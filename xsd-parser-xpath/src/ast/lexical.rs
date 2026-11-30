@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::str::{from_utf8, FromStr};
+use std::str::from_utf8;
 
 use nom::{
     branch::alt,
@@ -14,6 +14,8 @@ use nom::{
     AsChar, Err, IResult, Input, Parser,
 };
 use rust_decimal::Decimal;
+
+use crate::value::exact_decimal;
 
 /// Implementation of [`EQName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-EQName).
 ///
@@ -129,32 +131,6 @@ impl_nom_parser! {
             Ok(value) => Ok((after, Self(value))),
             Err(_) => Err(Err::Failure(Error::new(rest, ErrorKind::LengthValue))),
         }
-    }
-}
-
-/// Why [`exact_decimal`] rejected a decimal lexical form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DecimalError {
-    /// The value is outside the range of [`Decimal`].
-    Range,
-    /// The form has more fraction digits than [`Decimal`] keeps (28).
-    Precision,
-}
-
-/// Parses `[-]digits.digits` into a [`Decimal`] without rounding.
-///
-/// [`Decimal::from_str`] silently rounds excess fraction digits. Trailing zeros carry no value,
-/// so only the significant fraction digits are compared with the scale of the result.
-pub(crate) fn exact_decimal(text: &str) -> Result<Decimal, DecimalError> {
-    let value = Decimal::from_str(text).map_err(|_| DecimalError::Range)?;
-    let significant = text
-        .split_once('.')
-        .map_or("", |(_, fraction)| fraction.trim_end_matches('0'));
-
-    if significant.len() <= usize::try_from(value.scale()).unwrap_or(usize::MAX) {
-        Ok(value)
-    } else {
-        Err(DecimalError::Precision)
     }
 }
 
