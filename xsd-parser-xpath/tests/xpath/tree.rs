@@ -1,0 +1,156 @@
+use xsd_parser_xpath::{BuildError, Document, DocumentBuilder, Node, NodeKind, QName};
+
+#[test]
+fn builds_elements_attributes_and_text_in_document_order() {
+    let doc = build(|b| {
+        b.start_element("p:r", &[("xmlns:p", "urn:p"), ("id", "1")])?;
+        b.text("a")?;
+        b.text("b")?; // adjacent text merges
+        b.start_element("c", &[])?;
+        b.end_element()?;
+        b.text("  ")?; // whitespace-only text is kept
+        b.end_element()
+    })
+    .unwrap();
+
+    let root = doc.root_node();
+    assert_eq!(root.kind(), NodeKind::Document);
+    assert_eq!(doc.node(doc.root()), Some(root));
+    let r = children(root)[0];
+    assert_eq!(r.name(), Some(&QName::new("urn:p", "r")));
+    assert_eq!(r.prefix(), Some("p"));
+    assert_eq!(
+        r.namespace_declarations(),
+        [(Some("p".to_owned()), "urn:p".to_owned())]
+    );
+    let attributes: Vec<_> = r.attributes().collect();
+    assert_eq!(attributes.len(), 1); // xmlns:p is not an attribute node
+    let id = attributes[0];
+    assert_eq!(id.value(), "1");
+    assert_eq!(id.parent(), Some(r));
+    let content = children(r);
+    assert_eq!(content.len(), 3);
+    assert_eq!(content[0].value(), "ab");
+    assert_eq!(content[2].value(), "  ");
+    assert!(root < r && r < id && id < content[0]); // document order
+    assert_eq!(r.string_value(), "ab  ");
+    assert_eq!(content[1].lookup_namespace(Some("p")), Some("urn:p"));
+    assert_eq!(
+        content[1].lookup_namespace(Some("xml")),
+        Some("http://www.w3.org/XML/1998/namespace")
+    );
+    assert_eq!(content[1].lookup_namespace(None), None);
+}
+
+#[test]
+fn default_namespace_applies_to_elements_only() {
+    let doc = build(|b| {
+        b.start_element("x", &[("xmlns", "urn:d"), ("a", "1")])?;
+        b.start_element("y", &[("xmlns", "")])?;
+        b.end_element()?;
+        b.end_element()
+    })
+    .unwrap();
+    let x = children(doc.root_node())[0];
+    assert_eq!(x.name(), Some(&QName::new("urn:d", "x")));
+    let a = x.attributes().next().unwrap();
+    assert_eq!(a.name(), Some(&QName::local("a")));
+    let y = children(x)[0];
+    assert_eq!(y.name(), Some(&QName::local("y")));
+    assert_eq!(y.lookup_namespace(None), None);
+}
+
+#[test]
+fn nodes_of_different_documents_never_compare_equal() {
+    let one = build(|b| {
+        b.start_element("a", &[])?;
+        b.end_element()
+    })
+    .unwrap();
+    let two = one.clone();
+    let (a, b) = (one.root_node(), two.root_node());
+    assert_eq!(a.id(), b.id());
+    assert_ne!(a, b);
+    assert_eq!(a.cmp(&b), a.cmp(&b)); // stable
+    assert_ne!(a.cmp(&b), std::cmp::Ordering::Equal);
+    assert_eq!(a, one.root_node());
+
+    let big = build(|b| {
+        b.start_element("a", &[])?;
+        b.start_element("b", &[])?;
+        b.end_element()?;
+        b.end_element()
+    })
+    .unwrap();
+    let deep = children(children(big.root_node())[0])[0];
+    assert!(one.node(deep.id()).is_none()); // id out of range for `one`
+}
+
+#[test]
+fn rejects_unbalanced_and_invalid_input() {
+    assert!(matches!(
+        build(DocumentBuilder::end_element),
+        Err(BuildError::UnexpectedEnd)
+    ));
+    assert!(matches!(
+        build(|b| b.start_element("a", &[])),
+        Err(BuildError::UnclosedElements(1))
+    ));
+    assert!(matches!(build(|_| Ok(())), Err(BuildError::MissingRoot)));
+    assert!(matches!(
+        build(|b| b.start_element("q:a", &[])),
+        Err(BuildError::UnknownPrefix(p)) if p == "q"
+    ));
+    assert!(matches!(
+        build(|b| {
+            b.start_element("a", &[])?;
+            b.end_element()?;
+            b.start_element("b", &[])
+        }),
+        Err(BuildError::MultipleRoots)
+    ));
+    assert!(matches!(
+        build(|b| b.text("x")),
+        Err(BuildError::TextOutsideRoot)
+    ));
+    assert!(build(|b| {
+        b.text(" \n")?;
+        b.start_element("a", &[])?;
+        b.end_element()
+    })
+    .is_ok());
+}
+
+#[cfg(feature = "quick-xml")]
+#[test]
+fn from_reader_resolves_references_and_drops_comments() {
+    let xml = r#"<?xml version="1.0"?><!-- c --><a x="1 &amp; 2"><?pi x?>t&lt;&#65;<![CDATA[<c>]]><!-- c --></a>"#;
+    let doc = Document::from_reader(xml.as_bytes()).unwrap();
+    let a = children(doc.root_node())[0];
+    assert_eq!(children(a).len(), 1);
+    assert_eq!(a.string_value(), "t<A<c>");
+    assert_eq!(a.attributes().next().unwrap().value(), "1 & 2");
+}
+
+#[cfg(feature = "quick-xml")]
+#[test]
+fn from_reader_reports_malformed_xml() {
+    assert!(Document::from_reader("<a><b></a>".as_bytes()).is_err());
+    assert!(matches!(
+        Document::from_reader("<a>&unknown;</a>".as_bytes()),
+        Err(BuildError::UnknownEntity(name)) if name == "unknown"
+    ));
+}
+
+fn build(
+    f: impl FnOnce(&mut DocumentBuilder) -> Result<(), BuildError>,
+) -> Result<Document, BuildError> {
+    let mut builder = DocumentBuilder::new();
+    f(&mut builder)?;
+
+    builder.finish()
+}
+
+fn children(node: Node<'_>) -> Vec<Node<'_>> {
+    node.children().collect()
+}
