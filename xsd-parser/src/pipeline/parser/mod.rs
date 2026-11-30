@@ -65,7 +65,7 @@ pub use self::resolver::Resolver;
 #[must_use]
 #[derive(Default, Debug)]
 pub struct Parser<TResolver = NoOpResolver> {
-    cache: HashMap<Url, HashSet<TempSchemaId>>,
+    cache: HashMap<Url, CacheEntry>,
     entries: Vec<ParserEntry>,
     pending: VecDeque<(TempSchemaId, ResolveRequest)>,
     next_temp_id: TempSchemaId,
@@ -105,10 +105,17 @@ struct SchemasBuilder {
 
     id_cache: HashMap<TempSchemaId, SchemaId>,
     prefix_cache: HashMap<Option<Namespace>, PrefixEntry>,
-    location_cache: HashMap<Url, HashSet<TempSchemaId>>,
+    location_cache: HashMap<Url, CacheEntry>,
 
     generate_prefixes: bool,
     alternative_prefixes: bool,
+}
+
+/// Parsed instances of one schema location, keyed by effective target namespace.
+#[derive(Debug)]
+struct CacheEntry {
+    declared_ns: Option<Namespace>,
+    ids: HashMap<Option<Namespace>, HashSet<TempSchemaId>>,
 }
 
 #[derive(Default, Debug)]
@@ -461,10 +468,14 @@ where
             return Err(Error::UnableToResolve(Box::new(req)));
         };
 
-        if let Some(ids) = self.cache.get_mut(&location) {
-            ids.insert(id);
+        if let Some(entry) = self.cache.get_mut(&location) {
+            let target_ns = Self::effective_ns(&location, &req, entry.declared_ns.as_ref())?;
 
-            return Ok(());
+            if let Some(ids) = entry.ids.get_mut(&target_ns) {
+                ids.insert(id);
+
+                return Ok(());
+            }
         }
 
         let reader = IoReader::new(buffer);
@@ -477,29 +488,55 @@ where
                 location: Some(location.clone()),
             })?;
 
-        if let Some(current_ns) = req.current_ns {
-            if let Some(ns) = schema.target_namespace.as_ref() {
-                if req.request_type == ResolveRequestType::IncludeRequest
-                    && ns.as_bytes() != current_ns.as_ref()
-                {
-                    return Err(Error::MismatchingTargetNamespace {
-                        location,
-                        found: Namespace::new(ns.as_bytes().to_vec()),
-                        expected: current_ns,
-                    });
-                }
-            } else if req.request_type == ResolveRequestType::IncludeRequest {
-                let inherited_ns = current_ns.to_string();
-                schema.target_namespace = Some(inherited_ns);
-            }
+        let declared_ns = schema
+            .target_namespace
+            .as_deref()
+            .map(|ns| Namespace::from(ns.as_bytes().to_owned()));
+        let target_ns = Self::effective_ns(&location, &req, declared_ns.as_ref())?;
+
+        if declared_ns.is_none() {
+            schema.target_namespace = target_ns.as_ref().map(ToString::to_string);
         }
 
         let reader = reader.into_inner();
 
         self.add_schema(id, name, schema, Some(location.clone()), reader.namespaces);
-        self.cache.insert(location, HashSet::from([id]));
+        self.cache
+            .entry(location)
+            .or_insert_with(|| CacheEntry {
+                declared_ns,
+                ids: HashMap::new(),
+            })
+            .ids
+            .entry(target_ns)
+            .or_default()
+            .insert(id);
 
         Ok(())
+    }
+
+    /// Returns the namespace a schema of `location` gets for `req`: its declared
+    /// namespace or, for a chameleon include, the namespace of the including schema.
+    fn effective_ns(
+        location: &Url,
+        req: &ResolveRequest,
+        declared_ns: Option<&Namespace>,
+    ) -> Result<Option<Namespace>, Error<TResolver::Error>> {
+        let include_ns = (req.request_type == ResolveRequestType::IncludeRequest)
+            .then_some(req.current_ns.as_ref())
+            .flatten();
+
+        match (declared_ns, include_ns) {
+            (Some(found), Some(expected)) if found != expected => {
+                Err(Error::MismatchingTargetNamespace {
+                    location: location.clone(),
+                    found: found.clone(),
+                    expected: expected.clone(),
+                })
+            }
+            (Some(ns), _) | (None, Some(ns)) => Ok(Some(ns.clone())),
+            (None, None) => Ok(None),
+        }
     }
 
     fn add_schema(
@@ -659,14 +696,17 @@ impl SchemasBuilder {
             if let ParserEntry::Schema {
                 id: temp_id,
                 location,
+                target_ns,
                 ..
             } = entry
             {
                 let id = self.schemas.next_schema_id();
                 self.id_cache.insert(*temp_id, id);
 
-                if let Some(alternative_ids) =
-                    location.as_ref().and_then(|x| self.location_cache.get(x))
+                if let Some(alternative_ids) = location
+                    .as_ref()
+                    .and_then(|x| self.location_cache.get(x))
+                    .and_then(|x| x.ids.get(target_ns))
                 {
                     for temp_id in alternative_ids {
                         self.id_cache.insert(*temp_id, id);

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns="http://example.com/a" xmlns:b="http://example.com/b"
+           xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://example.com/a">
+
+    <xs:include schemaLocation="common.xsd"/>
+    <xs:import namespace="http://example.com/b" schemaLocation="b.xsd"/>
+
+    <xs:element name="Root">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Common" type="CommonType"/>
+                <xs:element ref="b:BElement"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

@@ -870,9 +870,16 @@ impl IdentQuadruple {
                 .find(|(_, info)| matches!(&info.name, Some(name) if *name == s))
                 .map_or(SchemaId::UNKNOWN, |(id, _)| *id),
             Some(SchemaIdent::Location(url)) => schemas
-                .schemas()
-                .find(|(_, info)| matches!(&info.location, Some(location) if *location == url))
-                .map_or(SchemaId::UNKNOWN, |(id, _)| *id),
+                .get_namespace_info(&ns)
+                .and_then(|info| {
+                    info.schemas.iter().find(|id| {
+                        schemas
+                            .get_schema(id)
+                            .is_some_and(|x| x.location.as_ref() == Some(&url))
+                    })
+                })
+                .copied()
+                .unwrap_or(SchemaId::UNKNOWN),
         };
 
         Ok(TypeIdent {
@@ -1079,6 +1086,9 @@ pub enum SchemaIdent {
     Name(String),
 
     /// Identify the schema by it's location.
+    ///
+    /// The location is matched within the resolved namespace, because a schema
+    /// without target namespace exists once per including namespace.
     Location(Url),
 }
 
