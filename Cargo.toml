@@ -10,10 +10,12 @@ members = [
     "examples/type_modules",
     "xsd-parser-types",
     "xsd-parser",
+    "xsd-parser-xpath",
 ]
 default-members = [
     "xsd-parser-types",
     "xsd-parser",
+    "xsd-parser-xpath",
 ]
 
 [workspace.package]
@@ -38,6 +40,7 @@ futures = "0.3"
 indexmap = "2.14"
 Inflector = "0.11"
 libc = "0.2"
+nom = "8.0"
 num = "0.4"
 parking_lot = "0.13"
 prettyplease = "0.2"

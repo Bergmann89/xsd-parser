@@ -1,0 +1,31 @@
+[package]
+name = "xsd-parser-xpath"
+version = "0.1.0"
+description = "XPath parser and reference evaluator used by xsd-parser"
+
+license.workspace = true
+edition.workspace = true
+authors.workspace = true
+keywords.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = ["quick-xml"]
+# Enable `Document::from_reader` and `DocumentBuilder::event` based on `quick-xml`
+quick-xml = ["dep:quick-xml"]
+
+[dependencies]
+nom = { workspace = true }
+quick-xml = { workspace = true, optional = true }
+rust_decimal = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+quick-xml = { workspace = true }
+
+[lints]
+workspace = true
