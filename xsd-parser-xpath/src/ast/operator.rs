@@ -4,7 +4,8 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use nom::{
     branch::alt,
-    bytes::complete::{tag, tag_no_case},
+    bytes::complete::tag,
+    character::complete::multispace0,
     combinator::opt,
     multi::{many0, separated_list1},
     sequence::preceded,
@@ -139,11 +140,23 @@ pub enum ComparisonExprOp {
     GreaterThan,
     /// Greater equal.
     GreaterEqual,
-    /// Is.
+    /// Value comparison `eq`.
+    ValueEqual,
+    /// Value comparison `ne`.
+    ValueNotEqual,
+    /// Value comparison `lt`.
+    ValueLowerThan,
+    /// Value comparison `le`.
+    ValueLowerEqual,
+    /// Value comparison `gt`.
+    ValueGreaterThan,
+    /// Value comparison `ge`.
+    ValueGreaterEqual,
+    /// Node comparison `is`.
     Is,
-    /// Precedes.
+    /// Node comparison `<<`.
     Precedes,
-    /// Follows.
+    /// Node comparison `>>`.
     Follows,
 }
 
@@ -172,18 +185,18 @@ impl_nom_parser! {
             tag("!=").map(|_| Self::NotEqual),
             tag("<=").map(|_| Self::LowerEqual),
             tag(">=").map(|_| Self::GreaterEqual),
-            tag("=").map(|_| Self::Equal),
-            tag("<").map(|_| Self::LowerEqual),
-            tag(">").map(|_| Self::GreaterThan),
-            tag_no_case("eq").map(|_| Self::Equal),
-            tag_no_case("ne").map(|_| Self::NotEqual),
-            tag_no_case("lt").map(|_| Self::LowerThan),
-            tag_no_case("le").map(|_| Self::LowerEqual),
-            tag_no_case("gt").map(|_| Self::GreaterThan),
-            tag_no_case("ge").map(|_| Self::GreaterEqual),
-            tag_no_case("is").map(|_| Self::Is),
             tag("<<").map(|_| Self::Precedes),
             tag(">>").map(|_| Self::Follows),
+            tag("=").map(|_| Self::Equal),
+            tag("<").map(|_| Self::LowerThan),
+            tag(">").map(|_| Self::GreaterThan),
+            tag("eq").map(|_| Self::ValueEqual),
+            tag("ne").map(|_| Self::ValueNotEqual),
+            tag("lt").map(|_| Self::ValueLowerThan),
+            tag("le").map(|_| Self::ValueLowerEqual),
+            tag("gt").map(|_| Self::ValueGreaterThan),
+            tag("ge").map(|_| Self::ValueGreaterEqual),
+            tag("is").map(|_| Self::Is),
         )).parse(rest)
     }
 }
@@ -205,12 +218,18 @@ impl Display for ComparisonExpr<'_> {
 impl Display for ComparisonExprOp {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
-            Self::Equal => write!(f, "eq"),
-            Self::NotEqual => write!(f, "ne"),
-            Self::LowerThan => write!(f, "lt"),
-            Self::LowerEqual => write!(f, "le"),
-            Self::GreaterThan => write!(f, "gt"),
-            Self::GreaterEqual => write!(f, "ge"),
+            Self::Equal => write!(f, "="),
+            Self::NotEqual => write!(f, "!="),
+            Self::LowerThan => write!(f, "<"),
+            Self::LowerEqual => write!(f, "<="),
+            Self::GreaterThan => write!(f, ">"),
+            Self::GreaterEqual => write!(f, ">="),
+            Self::ValueEqual => write!(f, "eq"),
+            Self::ValueNotEqual => write!(f, "ne"),
+            Self::ValueLowerThan => write!(f, "lt"),
+            Self::ValueLowerEqual => write!(f, "le"),
+            Self::ValueGreaterThan => write!(f, "gt"),
+            Self::ValueGreaterEqual => write!(f, "ge"),
             Self::Is => write!(f, "is"),
             Self::Precedes => write!(f, "<<"),
             Self::Follows => write!(f, ">>"),
@@ -288,7 +307,7 @@ impl_nom_parser! {
 
         let (rest, first) = AdditiveExpr::nom(rest)?;
         let (rest, second) =
-            opt(preceded(trim0(tag_no_case("to")), AdditiveExpr::nom)).parse(rest)?;
+            opt(preceded(trim0(tag("to")), AdditiveExpr::nom)).parse(rest)?;
 
         let ret = match second {
             Some(second) => Self::Range(first, second),
@@ -460,9 +479,9 @@ impl_nom_parser! {
 
         alt((
             tag("*").map(|_| Self::Mul),
-            tag_no_case("div").map(|_| Self::Div),
-            tag_no_case("idiv").map(|_| Self::IDiv),
-            tag_no_case("mod").map(|_| Self::Mod),
+            tag("div").map(|_| Self::Div),
+            tag("idiv").map(|_| Self::IDiv),
+            tag("mod").map(|_| Self::Mod),
         )).parse(rest)
     }
 }
@@ -519,7 +538,7 @@ impl_nom_parser! {
     fn UnionExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
 
-        separated_list1(trim0(alt((tag_no_case("union"), tag("|")))), IntersectExceptExpr::nom)
+        separated_list1(trim0(alt((tag("union"), tag("|")))), IntersectExceptExpr::nom)
             .map(Self)
             .parse(rest)
     }
@@ -598,8 +617,8 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         alt((
-            tag_no_case("except").map(|_| Self::Except),
-            tag_no_case("intersect").map(|_| Self::Intersect),
+            tag("except").map(|_| Self::Except),
+            tag("intersect").map(|_| Self::Intersect),
         )).parse(rest)
     }
 }
@@ -658,8 +677,8 @@ impl_nom_parser! {
         let (rest, expr) = TreatExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
             (
-                trim0(tag_no_case("instance")),
-                trim0(tag_no_case("of")),
+                trim0(tag("instance")),
+                trim0(tag("of")),
             ),
             SequenceType::nom,
         ))
@@ -714,8 +733,8 @@ impl_nom_parser! {
         let (rest, expr) = CastableExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
             (
-            trim0(tag_no_case("treat")),
-            trim0(tag_no_case("as")),
+            trim0(tag("treat")),
+            trim0(tag("as")),
             ),
             SequenceType::nom,
         ))
@@ -770,8 +789,8 @@ impl_nom_parser! {
         let (rest, expr) = CastExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
             (
-                trim0(tag_no_case("castable")),
-                trim0(tag_no_case("as")),
+                trim0(tag("castable")),
+                trim0(tag("as")),
             ),
             SingleType::nom,
         ))
@@ -826,8 +845,8 @@ impl_nom_parser! {
         let (rest, expr) = ArrowExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
             (
-            trim0(tag_no_case("cast")),
-            trim0(tag_no_case("as")),
+            trim0(tag("cast")),
+            trim0(tag("as")),
             ),
             SingleType::nom,
         ))
@@ -943,10 +962,13 @@ impl_nom_parser! {
     fn UnaryExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
 
-        let (rest, operators) = many0(alt((
-            tag("+").map(|_| UnaryExprOp::Pos),
-            tag("-").map(|_| UnaryExprOp::Neg),
-        )))
+        let (rest, operators) = many0(preceded(
+            multispace0,
+            alt((
+                tag("+").map(|_| UnaryExprOp::Pos),
+                tag("-").map(|_| UnaryExprOp::Neg),
+            )),
+        ))
         .parse(rest)?;
         let (rest, expr) = ValueExpr::nom(rest)?;
 

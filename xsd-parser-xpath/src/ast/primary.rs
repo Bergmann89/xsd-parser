@@ -4,16 +4,16 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use nom::{
     branch::alt,
-    bytes::complete::{tag, tag_no_case},
-    combinator::opt,
+    bytes::complete::tag,
+    combinator::{opt, verify},
     multi::separated_list0,
     sequence::{delimited, preceded},
     IResult, Parser,
 };
 
 use super::{
-    trim0, DecimalLiteral, DoubleLiteral, EQName, EnclosedExpr, Expr, ExprSingle, FunctionBody,
-    IntegerLiteral, ParamList, SequenceType, StringLiteral, UnaryLookup,
+    is_reserved_function_name, trim0, DecimalLiteral, DoubleLiteral, EQName, EnclosedExpr, Expr,
+    ExprSingle, FunctionBody, IntegerLiteral, ParamList, SequenceType, StringLiteral, UnaryLookup,
 };
 
 /// Implementation of [`ArgumentList`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ArgumentList).
@@ -392,7 +392,12 @@ impl_nom_parser! {
     fn FunctionCall<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
 
-        (EQName::nom, ArgumentList::nom)
+        (
+            verify(EQName::nom, |name: &EQName<'_>| {
+                !matches!(name, EQName::QName(name) if is_reserved_function_name(name))
+            }),
+            ArgumentList::nom,
+        )
             .map(|(name, arguments)| Self { name, arguments })
             .parse(rest)
     }
@@ -566,11 +571,11 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            tag_no_case("function"),
+            tag("function"),
             trim0(tag("(")),
             opt(ParamList::nom),
             trim0(tag(")")),
-            opt((trim0(tag_no_case("as")), SequenceType::nom).map(|(_, t)| t)),
+            opt((trim0(tag("as")), SequenceType::nom).map(|(_, t)| t)),
             FunctionBody::nom,
         )
             .map(|(_, _, parameters, _, return_type, body)| Self {
@@ -630,7 +635,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("map")),
+            trim0(tag("map")),
             trim0(tag("{")),
             separated_list0(trim0(tag(",")), MapConstructorEntry::nom),
             trim0(tag("}")),
@@ -839,7 +844,7 @@ impl_nom_parser! {
     fn CurlyArrayConstructor<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
 
-        preceded(tag_no_case("array"), EnclosedExpr::nom)
+        preceded(tag("array"), EnclosedExpr::nom)
             .map(Self)
             .parse(rest)
     }

@@ -4,7 +4,7 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use nom::{
     branch::alt,
-    bytes::complete::{tag, tag_no_case},
+    bytes::complete::tag,
     character::complete::multispace0,
     combinator::opt,
     error::Error,
@@ -13,7 +13,7 @@ use nom::{
     IResult, Parser,
 };
 
-use super::{trim0, EQName, NCName, StringLiteral};
+use super::{trim0, DepthGuard, EQName, NCName, StringLiteral};
 
 /// Implementation of [`SingleType`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SingleType).
 ///
@@ -84,7 +84,7 @@ impl_nom_parser! {
     fn TypeDeclaration<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
 
-        preceded(tag_no_case("as"), SequenceType::nom)
+        preceded(tag("as"), SequenceType::nom)
             .map(Self)
             .parse(rest)
     }
@@ -137,7 +137,7 @@ impl_nom_parser! {
 
         alt((
             (
-                trim0(tag_no_case("empty-sequence")),
+                trim0(tag("empty-sequence")),
                 trim0(tag("(")),
                 trim0(tag(")")),
             )
@@ -256,10 +256,11 @@ impl ItemType<'_> {
 
 impl_nom_parser! {
     fn ItemType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
+        let _guard = DepthGuard::enter(input)?;
         let rest = input.trim_ascii();
 
         alt((
-            (trim0(tag_no_case("item")), trim0(tag("(")), trim0(tag(")"))).map(|_| Self::AnyItem),
+            (trim0(tag("item")), trim0(tag("(")), trim0(tag(")"))).map(|_| Self::AnyItem),
             KindTest::nom.map(Box::new).map(Self::KindTest),
             FunctionTest::nom.map(Box::new).map(Self::Function),
             MapTest::nom.map(Box::new).map(Self::Map),
@@ -360,7 +361,7 @@ impl_nom_parser! {
         fn test(s: &str) -> impl Parser<&[u8], Output = (), Error = Error<&[u8]>> {
             (
                 multispace0,
-                tag_no_case(s),
+                tag(s),
                 multispace0,
                 tag("("),
                 multispace0,
@@ -435,7 +436,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("document-node")),
+            trim0(tag("document-node")),
             trim0(tag("(")),
             opt(alt((
                 ElementTest::nom.map(DocumentTestEntry::Element),
@@ -511,7 +512,7 @@ impl_nom_parser! {
 
         delimited(
             (
-                trim0(tag_no_case("processing-instruction")),
+                trim0(tag("processing-instruction")),
                 trim0(tag("(")),
             ),
             opt(alt((
@@ -570,7 +571,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("attribute")),
+            trim0(tag("attribute")),
             trim0(tag("(")),
             opt((
                 AttribNameOrWildcard::nom,
@@ -681,7 +682,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("schema-attribute")),
+            trim0(tag("schema-attribute")),
             trim0(tag("(")),
             AttributeDeclaration::nom,
             trim0(tag(")")),
@@ -733,7 +734,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("element")),
+            trim0(tag("element")),
             trim0(tag("(")),
             opt((
                 ElementNameOrWildcard::nom,
@@ -849,7 +850,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("schema-element")),
+            trim0(tag("schema-element")),
             trim0(tag("(")),
             ElementDeclaration::nom,
             trim0(tag(")")),
@@ -932,7 +933,7 @@ impl_nom_parser! {
         alt((
             (
                 multispace0,
-                tag_no_case("function"),
+                tag("function"),
                 multispace0,
                 tag("("),
                 multispace0,
@@ -990,11 +991,11 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("function")),
+            trim0(tag("function")),
             trim0(tag("(")),
             separated_list0(trim0(tag(",")), SequenceType::nom),
             trim0(tag(")")),
-            trim0(tag_no_case("as")),
+            trim0(tag("as")),
             SequenceType::nom,
         )
             .map(|(_, _, param_types, _, _, return_type)| Self {
@@ -1051,7 +1052,7 @@ impl_nom_parser! {
         alt((
             (
                 multispace0,
-                tag_no_case("map"),
+                tag("map"),
                 multispace0,
                 tag("("),
                 multispace0,
@@ -1105,7 +1106,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("map")),
+            trim0(tag("map")),
             trim0(tag("(")),
             AtomicOrUnionType::nom,
             trim0(tag(",")),
@@ -1158,7 +1159,7 @@ impl_nom_parser! {
         alt((
             (
                 multispace0,
-                tag_no_case("array"),
+                tag("array"),
                 multispace0,
                 tag("("),
                 multispace0,
@@ -1206,7 +1207,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         (
-            trim0(tag_no_case("array")),
+            trim0(tag("array")),
             trim0(tag("(")),
             SequenceType::nom,
             trim0(tag(")")),

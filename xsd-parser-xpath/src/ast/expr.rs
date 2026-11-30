@@ -12,7 +12,9 @@ use nom::{
     IResult, Parser,
 };
 
-use super::{trim0, EQName, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr, TypeDeclaration};
+use super::{
+    trim0, DepthGuard, EQName, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr, TypeDeclaration,
+};
 
 /// Implementation of [`ParamList`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ParamList).
 ///
@@ -224,7 +226,6 @@ impl ExprSingle<'_> {
 
 impl_nom_parser! {
     fn ExprSingle<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-
         #[inline]
         fn is_for_expr(input: &[u8]) -> bool {
             tag::<_, _, Error<&[u8]>>("for").parse(input).is_ok()
@@ -245,6 +246,7 @@ impl_nom_parser! {
             tag::<_, _, Error<&[u8]>>("if").parse(input).is_ok()
         }
 
+        let _guard = DepthGuard::enter(input)?;
         let rest = input.trim_ascii();
 
         if is_for_expr(rest) {

@@ -14,8 +14,8 @@ use nom::{
 };
 
 use super::{
-    trim0, ArgumentList, BracedURILiteral, EQName, Expr, IntegerLiteral, KindTest, NCName,
-    ParenthesizedExpr, PrimaryExpr, QName,
+    is_reserved_function_name, trim0, ArgumentList, BracedURILiteral, EQName, Expr, IntegerLiteral,
+    KindTest, NCName, ParenthesizedExpr, PrimaryExpr, QName,
 };
 
 /// Implementation of [`PathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PathExpr).
@@ -209,11 +209,14 @@ impl_nom_parser! {
             // QName "[" => Axis
             // QName "/" => Axis
             // QName "(" => Postfix
-            preceded((QName::nom, multispace0), alt((
+            (QName::nom, multispace0, alt((
                 tag("[").map(|_| Preview::Axis),
                 tag("/").map(|_| Preview::Axis),
                 tag("(").map(|_| Preview::Postfix),
-            ))),
+            ))).map(|(name, _, preview)| match preview {
+                Preview::Postfix if is_reserved_function_name(&name) => Preview::Axis,
+                preview => preview,
+            }),
         )).parse(rest).map_or(Preview::Unknown, |(_, p)| p);
 
         match preview {
@@ -224,6 +227,9 @@ impl_nom_parser! {
                 let ret_postfix = PostfixExpr::nom.map(Self::Postfix).parse(rest);
 
                 match (ret_axis, ret_postfix) {
+                    (Err(Err::Failure(error)), _) | (_, Err(Err::Failure(error))) => {
+                        Err(Err::Failure(error))
+                    },
                     (Ok((rest_axis, axis)), Ok((rest_postfix, postfix))) => {
                         if rest_axis.len() < rest_postfix.len() {
                             Ok((rest_axis, axis))
@@ -350,6 +356,13 @@ impl_nom_parser! {
             (test("following", AxisStepOp::Following), NodeTest::nom),
             (test("following-sibling", AxisStepOp::FollowingSibling), NodeTest::nom),
 
+            /* ReverseAxis */
+            (test("parent", AxisStepOp::Parent), NodeTest::nom),
+            (test("ancestor", AxisStepOp::Ancestor), NodeTest::nom),
+            (test("ancestor-or-self", AxisStepOp::AncestorOrSelf), NodeTest::nom),
+            (test("preceding", AxisStepOp::Preceding), NodeTest::nom),
+            (test("preceding-sibling", AxisStepOp::PrecedingSibling), NodeTest::nom),
+
             /* AbbrevForwardStep */
             (
                 opt((multispace0, tag("@"))).map(|op| {
@@ -361,13 +374,6 @@ impl_nom_parser! {
                 }),
                 NodeTest::nom,
             ),
-
-            /* ReverseAxis */
-            (test("parent", AxisStepOp::Parent), NodeTest::nom),
-            (test("ancestor", AxisStepOp::Ancestor), NodeTest::nom),
-            (test("ancestor-or-self", AxisStepOp::AncestorOrSelf), NodeTest::nom),
-            (test("preceding", AxisStepOp::Preceding), NodeTest::nom),
-            (test("preceding-sibling", AxisStepOp::PrecedingSibling), NodeTest::nom),
 
             /* AbbrevReverseStep */
             tag("..").map(|_| (AxisStepOp::Parent, NodeTest::node())),

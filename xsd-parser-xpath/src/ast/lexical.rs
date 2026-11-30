@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::str::from_utf8;
+use std::str::{from_utf8, FromStr};
 
 use nom::{
     branch::alt,
@@ -13,6 +13,7 @@ use nom::{
     sequence::{delimited, preceded},
     AsChar, Err, IResult, Input, Parser,
 };
+use rust_decimal::Decimal;
 
 /// Implementation of [`EQName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-EQName).
 ///
@@ -97,40 +98,73 @@ impl Display for IntegerLiteral {
 /// [114] DecimalLiteral ::= ("." Digits) | (Digits "." [0-9]*)
 /// [125] Digits         ::= [0-9]+
 /// ```
-#[derive(Debug, Clone)]
-pub struct DecimalLiteral(pub f64);
+///
+/// The value is exact and keeps its scale (`1.50` stays `1.50`). A literal with more than 28
+/// fraction digits, more than 28-29 significant digits in total, or a value beyond the range of
+/// [`Decimal`] is a parse error.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub struct DecimalLiteral(pub Decimal);
 
-impl_deref_mut!(DecimalLiteral, f64);
+impl_deref_mut!(DecimalLiteral, Decimal);
 
 impl_nom_parser! {
     fn DecimalLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
         let rest = input.trim_ascii();
 
-        recognize(alt((
+        let (after, literal) = recognize(alt((
             (tag("."), digit1).map(|_| ()),
             (digit1, tag("."), digit0).map(|_| ()),
         )))
-        .map_res(|b: &[u8]| {
-            let s = from_utf8(b).map_err(|_| ())?;
-            let v = s.parse::<f64>().map_err(|_| ())?;
+        .parse(rest)?;
+        let text = from_utf8(literal)
+            .map_err(|_| Err::Error(Error::new(rest, ErrorKind::Digit)))?;
+        let text = match (text.strip_prefix('.'), text.strip_suffix('.')) {
+            (Some(fraction), _) => format!("0.{fraction}"),
+            (_, Some(integer)) => format!("{integer}.0"),
+            _ => text.to_owned(),
+        };
 
-            Ok::<Self, ()>(Self(v))
-        })
-        .parse(rest)
+        // A valid literal that `xs:decimal` cannot hold is final: no other literal matches it.
+        match exact_decimal(&text) {
+            Ok(value) => Ok((after, Self(value))),
+            Err(_) => Err(Err::Failure(Error::new(rest, ErrorKind::LengthValue))),
+        }
     }
 }
 
-impl Eq for DecimalLiteral {}
+/// Why [`exact_decimal`] rejected a decimal lexical form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DecimalError {
+    /// The value is outside the range of [`Decimal`].
+    Range,
+    /// The form has more fraction digits than [`Decimal`] keeps (28).
+    Precision,
+}
 
-impl PartialEq for DecimalLiteral {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.eq(&other.0)
+/// Parses `[-]digits.digits` into a [`Decimal`] without rounding.
+///
+/// [`Decimal::from_str`] silently rounds excess fraction digits. Trailing zeros carry no value,
+/// so only the significant fraction digits are compared with the scale of the result.
+pub(crate) fn exact_decimal(text: &str) -> Result<Decimal, DecimalError> {
+    let value = Decimal::from_str(text).map_err(|_| DecimalError::Range)?;
+    let significant = text
+        .split_once('.')
+        .map_or("", |(_, fraction)| fraction.trim_end_matches('0'));
+
+    if significant.len() <= usize::try_from(value.scale()).unwrap_or(usize::MAX) {
+        Ok(value)
+    } else {
+        Err(DecimalError::Precision)
     }
 }
 
 impl Display for DecimalLiteral {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{:}", self.0)
+        if self.0.scale() == 0 {
+            write!(f, "{}.0", self.0)
+        } else {
+            write!(f, "{}", self.0)
+        }
     }
 }
 

@@ -6,6 +6,13 @@
 #[macro_use]
 mod macros;
 
+use std::cell::Cell;
+
+use nom::{
+    error::{Error, ErrorKind},
+    Err,
+};
+
 mod control;
 mod error;
 mod expr;
@@ -23,6 +30,38 @@ pub use self::operator::*;
 pub use self::path::*;
 pub use self::primary::*;
 pub use self::types::*;
+
+/// Deepest nesting of expressions the parser accepts. Deeper input is a [`ParseError`]
+/// instead of a stack overflow.
+pub const MAX_NESTING_DEPTH: usize = 16;
+
+thread_local! {
+    static DEPTH: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Counts the nesting depth of the running parse in [`DEPTH`] for as long as it lives.
+struct DepthGuard;
+
+impl DepthGuard {
+    fn enter(input: &[u8]) -> Result<Self, Err<Error<&[u8]>>> {
+        let depth = DEPTH.get() + 1;
+        DEPTH.set(depth);
+
+        // The guard is created first so it decrements again on the error path.
+        let guard = Self;
+        if depth > MAX_NESTING_DEPTH {
+            return Err(Err::Failure(Error::new(input, ErrorKind::TooLarge)));
+        }
+
+        Ok(guard)
+    }
+}
+
+impl Drop for DepthGuard {
+    fn drop(&mut self) {
+        DEPTH.set(DEPTH.get().saturating_sub(1));
+    }
+}
 
 impl<'a> Expr<'a> {
     /// Parses a complete `XPath` expression.
@@ -46,7 +85,16 @@ impl<'a> Expr<'a> {
             }
             Err(nom::Err::Error(error) | nom::Err::Failure(error)) => Err(ParseError {
                 offset: bytes.len().saturating_sub(error.input.len()),
-                message: format!("{:?}", error.code),
+                message: match error.code {
+                    ErrorKind::TooLarge => {
+                        format!("expression nested too deeply (limit {MAX_NESTING_DEPTH})")
+                    }
+                    ErrorKind::LengthValue => {
+                        "decimal literal has more significant digits than xs:decimal can hold, or is out of range"
+                            .into()
+                    }
+                    code => format!("{code:?}"),
+                },
             }),
             Err(nom::Err::Incomplete(_)) => Err(ParseError {
                 offset: bytes.len(),
@@ -63,3 +111,28 @@ impl<'a> TryFrom<&'a str> for Expr<'a> {
         Self::parse(input)
     }
 }
+
+fn is_reserved_function_name(name: &QName<'_>) -> bool {
+    name.prefix.is_none() && RESERVED_FUNCTION_NAMES.contains(&&*name.local.0)
+}
+
+const RESERVED_FUNCTION_NAMES: &[&[u8]] = &[
+    b"array",
+    b"attribute",
+    b"comment",
+    b"document-node",
+    b"element",
+    b"empty-sequence",
+    b"function",
+    b"if",
+    b"item",
+    b"map",
+    b"namespace-node",
+    b"node",
+    b"processing-instruction",
+    b"schema-attribute",
+    b"schema-element",
+    b"switch",
+    b"text",
+    b"typeswitch",
+];

@@ -3,11 +3,7 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use nom::{
-    branch::alt,
-    bytes::complete::{tag, tag_no_case},
-    multi::separated_list1,
-    sequence::preceded,
-    IResult, Parser,
+    branch::alt, bytes::complete::tag, multi::separated_list1, sequence::preceded, IResult, Parser,
 };
 
 use super::{trim0, Expr, ExprSingle, VarName};
@@ -42,7 +38,7 @@ impl_nom_parser! {
 
         let (rest, (clause, _, return_expr)) = (
             SimpleForClause::nom,
-            trim0(tag_no_case("return")),
+            trim0(tag("return")),
             ExprSingle::nom,
         )
             .parse(rest)?;
@@ -91,7 +87,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         preceded(
-            trim0(tag_no_case("for")),
+            trim0(tag("for")),
             separated_list1(trim0(tag(",")), SimpleForBinding::nom),
         )
         .map(Self)
@@ -146,7 +142,7 @@ impl_nom_parser! {
         let (rest, (_, var, _, in_expr)) = (
             tag("$"),
             VarName::nom,
-            trim0(tag_no_case("in")),
+            trim0(tag("in")),
             ExprSingle::nom,
         )
             .parse(rest)?;
@@ -191,7 +187,7 @@ impl_nom_parser! {
 
         let (rest, (clause, _, return_expr)) = (
             SimpleLetClause::nom,
-            trim0(tag_no_case("return")),
+            trim0(tag("return")),
             ExprSingle::nom,
         )
             .parse(rest)?;
@@ -240,7 +236,7 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         preceded(
-            trim0(tag_no_case("let")),
+            trim0(tag("let")),
             separated_list1(trim0(tag(",")), SimpleLetBinding::nom),
         )
         .map(Self)
@@ -360,11 +356,11 @@ impl_nom_parser! {
 
         let (rest, (quantifier, bindings, _, satisfies)) = (
             alt((
-                trim0(tag_no_case("some")).map(|_| Quantifier::Some),
-                trim0(tag_no_case("every")).map(|_| Quantifier::Every),
+                trim0(tag("some")).map(|_| Quantifier::Some),
+                trim0(tag("every")).map(|_| Quantifier::Every),
             )),
             separated_list1(trim0(tag(",")), QuantifiedBinding::nom),
-            trim0(tag_no_case("satisfies")),
+            trim0(tag("satisfies")),
             ExprSingle::nom,
         )
             .parse(rest)?;
@@ -417,7 +413,7 @@ impl_nom_parser! {
         let (rest, (_, var, _, in_expr)) = (
             tag("$"),
             VarName::nom,
-            trim0(tag_no_case("in")),
+            trim0(tag("in")),
             ExprSingle::nom,
         )
             .parse(rest)?;
@@ -464,13 +460,13 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         let (rest, (_, _, condition, _, _, then_, _, else_)) = (
-            trim0(tag_no_case("if")),
+            trim0(tag("if")),
             trim0(tag("(")),
             Expr::nom,
             trim0(tag(")")),
-            trim0(tag_no_case("then")),
+            trim0(tag("then")),
             ExprSingle::nom,
-            trim0(tag_no_case("else")),
+            trim0(tag("else")),
             ExprSingle::nom,
         )
             .parse(rest)?;
