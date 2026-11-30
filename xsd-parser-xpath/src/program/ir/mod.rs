@@ -1,0 +1,369 @@
+//! The owned intermediate representation the compiler lowers the syntax tree into.
+
+#![expect(dead_code, reason = "the fields are read by the evaluator")]
+
+mod builtin;
+
+pub(crate) use self::builtin::BuiltIn;
+
+use crate::tree::QName;
+use crate::value::{AtomicType, AtomicValue};
+
+/// A compiled expression the evaluator walks.
+#[derive(Debug, Clone)]
+pub(crate) enum Ir {
+    /// A literal atomic value.
+    Literal {
+        /// The value the literal evaluates to.
+        value: AtomicValue,
+    },
+    /// The empty sequence `()`.
+    Empty,
+    /// The context item `.`.
+    ContextItem,
+    /// `/`: the root of the context node's tree (must be a document node).
+    Root,
+    /// A reference to a variable bound by the expression or the dynamic context.
+    Var {
+        /// Expanded name of the variable.
+        name: QName,
+    },
+    /// A single axis step.
+    Step {
+        /// The step to evaluate against the context node.
+        step: Step,
+    },
+    /// `E1/E2/...`: evaluates each step once per node of the previous one. Chains are flat
+    /// vectors so their length costs no stack.
+    Path {
+        /// The steps in evaluation order.
+        steps: Vec<Ir>,
+    },
+    /// Primary expression with predicates.
+    Filter {
+        /// The expression whose items are filtered.
+        base: Box<Ir>,
+        /// The predicates applied in order.
+        predicates: Vec<Ir>,
+    },
+    /// The comma operator: the concatenation of its operands.
+    Sequence {
+        /// The operands in order.
+        items: Vec<Ir>,
+    },
+    /// `from to to`: the integers between both bounds.
+    Range {
+        /// The lower bound.
+        from: Box<Ir>,
+        /// The upper bound.
+        to: Box<Ir>,
+    },
+    /// A left-associative chain `head op1 e1 op2 e2 ...`.
+    Arithmetic {
+        /// The first operand.
+        head: Box<Ir>,
+        /// The operators with their right operands.
+        tail: Vec<(ArithOp, Ir)>,
+    },
+    /// Unary plus or minus.
+    Unary {
+        /// `true` for `-`, `false` for `+`.
+        negate: bool,
+        /// The operand.
+        expr: Box<Ir>,
+    },
+    /// A general comparison (`=`, `!=`, `<`, ...) with existential semantics.
+    GeneralCompare {
+        /// The comparison operator.
+        op: CompareOp,
+        /// The left operand.
+        left: Box<Ir>,
+        /// The right operand.
+        right: Box<Ir>,
+    },
+    /// A value comparison (`eq`, `ne`, `lt`, ...) of two single items.
+    ValueCompare {
+        /// The comparison operator.
+        op: CompareOp,
+        /// The left operand.
+        left: Box<Ir>,
+        /// The right operand.
+        right: Box<Ir>,
+    },
+    /// A node comparison (`is`, `<<`, `>>`).
+    NodeCompare {
+        /// The comparison operator.
+        op: NodeCompareOp,
+        /// The left operand.
+        left: Box<Ir>,
+        /// The right operand.
+        right: Box<Ir>,
+    },
+    /// `and`, short-circuiting.
+    And {
+        /// The operands in order.
+        operands: Vec<Ir>,
+    },
+    /// `or`, short-circuiting.
+    Or {
+        /// The operands in order.
+        operands: Vec<Ir>,
+    },
+    /// `if (condition) then ... else ...`.
+    If {
+        /// The tested expression, taken as effective boolean value.
+        condition: Box<Ir>,
+        /// The branch taken when the condition holds.
+        then: Box<Ir>,
+        /// The branch taken otherwise.
+        otherwise: Box<Ir>,
+    },
+    /// `for $var in source return body`.
+    For {
+        /// The bound variable.
+        var: QName,
+        /// The sequence the variable iterates over.
+        source: Box<Ir>,
+        /// The expression evaluated once per item.
+        body: Box<Ir>,
+    },
+    /// `some` or `every` quantified expression.
+    Quantified {
+        /// `true` for `every`, `false` for `some`.
+        every: bool,
+        /// The bound variable.
+        var: QName,
+        /// The sequence the variable iterates over.
+        source: Box<Ir>,
+        /// The condition tested per item.
+        test: Box<Ir>,
+    },
+    /// A left-associative chain `head op1 e1 op2 e2 ...` of node set operators.
+    Set {
+        /// The first operand.
+        head: Box<Ir>,
+        /// The operators with their right operands.
+        tail: Vec<(SetOp, Ir)>,
+    },
+    /// `expr cast as target`.
+    Cast {
+        /// The operand.
+        expr: Box<Ir>,
+        /// The atomic type to cast to.
+        target: AtomicType,
+        /// Whether the empty sequence is allowed (`?` after the type).
+        optional: bool,
+    },
+    /// `expr castable as target`.
+    Castable {
+        /// The operand.
+        expr: Box<Ir>,
+        /// The atomic type to test.
+        target: AtomicType,
+        /// Whether the empty sequence is allowed (`?` after the type).
+        optional: bool,
+    },
+    /// `expr instance of target`.
+    InstanceOf {
+        /// The operand.
+        expr: Box<Ir>,
+        /// The sequence type to match.
+        target: SequenceType,
+    },
+    /// `expr treat as target`.
+    Treat {
+        /// The operand.
+        expr: Box<Ir>,
+        /// The sequence type the value must match.
+        target: SequenceType,
+    },
+    /// A function call.
+    Call {
+        /// The function to call.
+        function: FunctionRef,
+        /// The argument expressions.
+        args: Vec<Ir>,
+    },
+}
+
+/// An axis step: axis, node test and predicates.
+#[derive(Debug, Clone)]
+pub(crate) struct Step {
+    /// The axis to walk.
+    pub(crate) axis: Axis,
+    /// The test a node on the axis has to pass.
+    pub(crate) test: NodeTest,
+    /// The predicates applied to the selected nodes in order.
+    pub(crate) predicates: Vec<Ir>,
+}
+
+/// A supported navigation axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Axis {
+    /// `child::`
+    Child,
+    /// `descendant::`
+    Descendant,
+    /// `attribute::`
+    Attribute,
+    /// `self::`
+    Self_,
+    /// `descendant-or-self::`
+    DescendantOrSelf,
+    /// `following-sibling::`
+    FollowingSibling,
+    /// `following::`
+    Following,
+    /// `parent::`
+    Parent,
+    /// `ancestor::`
+    Ancestor,
+    /// `preceding-sibling::`
+    PrecedingSibling,
+    /// `preceding::`
+    Preceding,
+    /// `ancestor-or-self::`
+    AncestorOrSelf,
+}
+
+/// The test a node on an axis has to pass.
+#[derive(Debug, Clone)]
+pub(crate) enum NodeTest {
+    /// Name test against the axis' principal node kind.
+    Name(NameTest),
+    /// `node()`: any node.
+    AnyKind,
+    /// `text()`: text nodes.
+    Text,
+    /// `document-node()`: the document node.
+    Document,
+    /// `element()`, optionally restricted by a name test.
+    Element(Option<NameTest>),
+    /// `attribute()`, optionally restricted by a name test.
+    Attribute(Option<NameTest>),
+}
+
+/// A name test split into its namespace and local name part.
+#[derive(Debug, Clone)]
+pub(crate) struct NameTest {
+    /// The namespace the node has to be in.
+    pub(crate) namespace: NamespaceTest,
+    /// `None` matches any local name.
+    pub(crate) local: Option<String>,
+}
+
+/// The namespace condition of a name test.
+#[derive(Debug, Clone)]
+pub(crate) enum NamespaceTest {
+    /// Matches any namespace, also none.
+    Any,
+    /// Matches only names without a namespace.
+    NoNamespace,
+    /// Matches only names in this namespace.
+    Uri(String),
+}
+
+/// An additive or multiplicative operator.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ArithOp {
+    /// `+`
+    Add,
+    /// `-`
+    Sub,
+    /// `*`
+    Mul,
+    /// `div`
+    Div,
+    /// `idiv`
+    IDiv,
+    /// `mod`
+    Mod,
+}
+
+/// A comparison operator shared by value and general comparisons.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum CompareOp {
+    /// `eq` or `=`
+    Eq,
+    /// `ne` or `!=`
+    Ne,
+    /// `lt` or `<`
+    Lt,
+    /// `le` or `<=`
+    Le,
+    /// `gt` or `>`
+    Gt,
+    /// `ge` or `>=`
+    Ge,
+}
+
+/// A node comparison operator.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum NodeCompareOp {
+    /// `is`: both operands are the same node.
+    Is,
+    /// `<<`: the left node precedes the right one in document order.
+    Precedes,
+    /// `>>`: the left node follows the right one in document order.
+    Follows,
+}
+
+/// A node set operator.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum SetOp {
+    /// `union` or `|`
+    Union,
+    /// `intersect`
+    Intersect,
+    /// `except`
+    Except,
+}
+
+/// The sequence type of `instance of` and `treat as`.
+#[derive(Debug, Clone)]
+pub(crate) enum SequenceType {
+    /// `empty-sequence()`
+    Empty,
+    /// An item type with an occurrence indicator.
+    Items {
+        /// The test every item has to pass.
+        test: ItemTest,
+        /// How many items are allowed.
+        occurrence: Occurrence,
+    },
+}
+
+/// The item type of a sequence type.
+#[derive(Debug, Clone)]
+pub(crate) enum ItemTest {
+    /// `item()`: any item.
+    AnyItem,
+    /// `xs:anyAtomicType`: any atomic value.
+    AnyAtomic,
+    /// A specific atomic type.
+    Atomic(AtomicType),
+    /// A node passing the test.
+    Node(NodeTest),
+}
+
+/// The occurrence indicator of a sequence type.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Occurrence {
+    /// Exactly one item.
+    One,
+    /// `?`: zero or one item.
+    Optional,
+    /// `*`: any number of items.
+    ZeroOrMore,
+    /// `+`: at least one item.
+    OneOrMore,
+}
+
+/// The target of a function call.
+#[derive(Debug, Clone)]
+pub(crate) enum FunctionRef {
+    /// A function of the built-in library.
+    BuiltIn(BuiltIn),
+    /// A function the host resolves at evaluation time.
+    Host(QName),
+}

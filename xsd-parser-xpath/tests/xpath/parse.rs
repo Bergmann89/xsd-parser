@@ -169,6 +169,16 @@ fn nesting_limit() {
     }
 }
 
+#[test]
+fn inline_functions_parse_as_function_items() {
+    for input in ["function($x) { $x }", "1 + function() { 2 }"] {
+        let result = Expr::parse(input);
+        assert!(result.is_ok(), "{input}: {result:?}");
+        let debug = format!("{result:?}");
+        assert!(debug.contains("Inline"), "{input}: {debug}");
+    }
+}
+
 fn reprint(input: &str) -> Result<String, ParseError> {
     Expr::parse(input).map(|expr| expr.to_string())
 }

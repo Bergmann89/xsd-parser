@@ -214,7 +214,7 @@ impl_nom_parser! {
                 tag("/").map(|_| Preview::Axis),
                 tag("(").map(|_| Preview::Postfix),
             ))).map(|(name, _, preview)| match preview {
-                Preview::Postfix if is_reserved_function_name(&name) => Preview::Axis,
+                Preview::Postfix if is_reserved_function_name(&name) => Preview::Unknown,
                 preview => preview,
             }),
         )).parse(rest).map_or(Preview::Unknown, |(_, p)| p);

@@ -7,6 +7,8 @@ use std::str::FromStr;
 use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
 use rust_decimal::Decimal;
 
+use crate::tree::{QName, XS_NAMESPACE};
+
 use super::{exact_decimal, DecimalError, EvalError};
 
 /// Atomic types supported by the evaluator.
@@ -37,6 +39,23 @@ impl AtomicType {
             Self::Decimal => "xs:decimal",
             Self::Double => "xs:double",
             Self::UntypedAtomic => "xs:untypedAtomic",
+        }
+    }
+
+    /// The atomic type named `name` in the XML Schema namespace.
+    pub(crate) fn from_qname(name: &QName) -> Option<Self> {
+        if name.namespace.as_deref() != Some(XS_NAMESPACE) {
+            return None;
+        }
+
+        match name.local.as_str() {
+            "string" => Some(Self::String),
+            "boolean" => Some(Self::Boolean),
+            "integer" => Some(Self::Integer),
+            "decimal" => Some(Self::Decimal),
+            "double" => Some(Self::Double),
+            "untypedAtomic" => Some(Self::UntypedAtomic),
+            _ => None,
         }
     }
 }
