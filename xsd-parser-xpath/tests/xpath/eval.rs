@@ -158,6 +158,13 @@ fn arithmetic() {
     assert_eq!(err!("(1, 2) + 1"), "XPTY0004");
     assert_eq!(one!("-(1)"), int(-1));
     assert_eq!(one!("--1"), int(1));
+    assert_eq!(one!("+5"), int(5));
+    assert_eq!(one!("+/r/d[1]"), V::Double(10.0));
+    assert_eq!(err!("+'1'"), "XPTY0004");
+    assert_eq!(err!("(1e0 div 0) idiv 1e0"), "FOAR0002");
+    assert_eq!(err!("1e0 idiv (0e0 div 0)"), "FOAR0002");
+    assert_eq!(err!("1e0 idiv 0e0"), "FOAR0001");
+    assert_eq!(one!("1e0 idiv (1e0 div 0)"), int(0));
     assert_eq!(one!("-/r/d[1]"), V::Double(-10.0));
     assert_eq!(err!("-'1'"), "XPTY0004");
 }
@@ -325,6 +332,31 @@ mod untyped {
         assert_eq!(one!("/r/n lt /r/m"), V::Boolean(true));
         assert_eq!(one!("/r/n < 9"), V::Boolean(false));
         assert_eq!(one!("/r/m < xs:double('10')"), V::Boolean(true));
+    }
+
+    #[test]
+    fn effective_boolean_value_of_mixed_sequences() {
+        assert!(b!("boolean((/r/n, 1))"));
+        assert_eq!(err!("boolean((1, /r/n))"), "FORG0006");
+        assert!(b!("boolean('false')"));
+        assert!(!b!("boolean(xs:double('NaN'))"));
+        assert!(!b!("boolean(0.0)"));
+    }
+
+    #[test]
+    fn path_results_are_in_document_order_without_duplicates() {
+        assert_eq!(
+            one!("string-join(/r/d[2] | /r/n | /r/d[2] | /r/n, ',')"),
+            V::String("10,x".into())
+        );
+        assert_eq!(
+            one!("count((/r/d[2], /r/d[1])/preceding-sibling::*)"),
+            V::Integer(3)
+        );
+        assert_eq!(
+            one!("string-join((/r/d[2], /r/n)/following-sibling::*, ',')"),
+            V::String("9,abc,x".into())
+        );
     }
 }
 

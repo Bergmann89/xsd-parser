@@ -128,6 +128,12 @@ impl From<bool> for Sequence<'_> {
     }
 }
 
+impl From<String> for Sequence<'_> {
+    fn from(text: String) -> Self {
+        Self::from(AtomicValue::String(text))
+    }
+}
+
 impl<'a> From<Vec<Node<'a>>> for Sequence<'a> {
     fn from(nodes: Vec<Node<'a>>) -> Self {
         nodes.into_iter().map(Item::Node).collect()

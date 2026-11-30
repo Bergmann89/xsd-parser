@@ -118,6 +118,17 @@ macro_rules! one {
     }};
 }
 
+/// The string result of `$expr`.
+#[cfg(feature = "quick-xml")]
+macro_rules! s {
+    ($expr:expr) => {
+        match $crate::utils::one!($expr) {
+            xsd_parser_xpath::AtomicValue::String(s) => s,
+            other => panic!("{}: {other:?}", $expr),
+        }
+    };
+}
+
 /// The boolean result of `$expr`.
 #[cfg(feature = "quick-xml")]
 macro_rules! b {
@@ -148,4 +159,4 @@ macro_rules! dec {
 
 pub(crate) use dec;
 #[cfg(feature = "quick-xml")]
-pub(crate) use {b, err, eval, eval_with, one, value};
+pub(crate) use {b, err, eval, eval_with, one, s, value};

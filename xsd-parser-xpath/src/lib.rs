@@ -1,4 +1,64 @@
 //! `XPath` parser, compiler and reference evaluator for `xsd-parser`.
+//!
+//! An expression goes through three steps: [`Expr::parse`] builds a lossless syntax tree,
+//! [`Program::compile`] resolves names against a [`StaticContext`] and lowers the tree into an
+//! owned program, and [`Program::evaluate`] runs the program against a [`Document`] in a
+//! [`DynamicContext`]. The crate exists to run Schematron assertions as a reference, it is not
+//! a general purpose `XPath` engine.
+//!
+//! # Supported subset
+//!
+//! The evaluator implements `XPath` 2.0 semantics for `xs:string`, `xs:boolean`, `xs:integer`,
+//! `xs:decimal`, `xs:double` and `xs:untypedAtomic` (the type of every node value), with path
+//! expressions, predicates, general and value comparisons, arithmetic, `for`, `some` and
+//! `every`, `if`, `to` ranges, set operators and a library of the common string, numeric,
+//! boolean, node and sequence functions. The processor is not schema-aware: nothing is typed
+//! by a schema, node values stay untyped and need an explicit `xs:decimal(..)` or similar.
+//!
+//! The parser accepts the `XPath` 3.1 grammar, the compiler rejects every construct it cannot
+//! evaluate (for example `let`, maps, arrays, arrow and simple map operators, `schema-element`
+//! tests, the namespace axis) with [`CompileError::Unsupported`], and unknown functions with
+//! [`CompileError::UnknownFunction`]. Functions that are not built in, such as `document()`,
+//! are provided by the host through a [`FunctionResolver`].
+//!
+//! # Features
+//!
+//! The `quick-xml` feature (default) enables `Document::from_reader` and
+//! `DocumentBuilder::event`. Without it, documents are built with [`DocumentBuilder`] calls.
+//!
+//! # Limits
+//!
+//! - `xs:decimal` is [`rust_decimal::Decimal`]: at most 28 fraction digits and 28-29 significant
+//!   digits in total (its 96-bit mantissa). Results beyond the range fail with `FOAR0002`,
+//!   casts and decimal literals with more digits fail with `FOCA0006` or are parse errors.
+//! - `Document::from_reader` reads the whole input into memory.
+//! - Expressions are limited by [`MAX_NESTING_DEPTH`] (16 levels of nesting) and `to` ranges by
+//!   [`MAX_RANGE_ITEMS`] (10 million items, `XPDY0130`). Both are fixed constants that protect
+//!   the stack and the memory against untrusted expressions. Operator and path chains are
+//!   evaluated in loops, so only real nesting costs stack, not the length of a chain.
+//! - Nodes carry their document. Nodes of several documents can share one sequence and are
+//!   ordered by document address, then by document order (stable, implementation-defined).
+//!   Host functions such as `document()` own the documents they return nodes from.
+//! - `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.
+//! - Names in expressions are ASCII only.
+//! - There are no date and time types and no regex functions.
+//!
+//! # Example
+//!
+//! ```
+//! use xsd_parser_xpath::{DocumentBuilder, DynamicContext, Expr, Program, StaticContext};
+//!
+//! let mut builder = DocumentBuilder::new();
+//! builder.start_element("invoice", &[("total", "10.50")])?;
+//! builder.end_element()?;
+//! let doc = builder.finish()?;
+//!
+//! let expr = Expr::parse("xs:decimal(/invoice/@total) > 10")?;
+//! let program = Program::compile(&expr, &StaticContext::new())?;
+//! let result = program.evaluate(&DynamicContext::new(&doc, doc.root()))?;
+//! assert!(result.effective_boolean_value()?);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 
 pub mod ast;
 

@@ -1,4 +1,9 @@
+#[cfg(feature = "quick-xml")]
+use xsd_parser_xpath::AtomicValue as V;
 use xsd_parser_xpath::{BuildError, Document, DocumentBuilder, Node, NodeKind, QName};
+
+#[cfg(feature = "quick-xml")]
+use crate::utils::eval;
 
 #[test]
 fn builds_elements_attributes_and_text_in_document_order() {
@@ -140,6 +145,22 @@ fn from_reader_reports_malformed_xml() {
         Document::from_reader("<a>&unknown;</a>".as_bytes()),
         Err(BuildError::UnknownEntity(name)) if name == "unknown"
     ));
+}
+
+#[cfg(feature = "quick-xml")]
+#[test]
+fn from_reader_keeps_whitespace_text_and_merges_across_dropped_comments() {
+    let xml = "<r> <a>x<!-- c -->y<?pi?>z</a>\n</r>";
+    assert_eq!(eval!(xml, "count(/r/text())").unwrap(), [V::Integer(2)]);
+    assert_eq!(
+        eval!(xml, "string-length(/r/text()[1])").unwrap(),
+        [V::Integer(1)]
+    );
+    assert_eq!(eval!(xml, "count(/r/a/node())").unwrap(), [V::Integer(1)]);
+    assert_eq!(
+        eval!(xml, "string(/r/a)").unwrap(),
+        [V::String("xyz".into())]
+    );
 }
 
 fn build(

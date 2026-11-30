@@ -3,6 +3,8 @@
 mod compile;
 #[cfg(feature = "quick-xml")]
 mod eval;
+#[cfg(feature = "quick-xml")]
+mod functions;
 mod parse;
 mod tree;
 mod utils;

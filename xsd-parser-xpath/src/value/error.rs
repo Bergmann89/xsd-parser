@@ -40,4 +40,9 @@ impl EvalError {
     pub(crate) fn arithmetic_overflow(message: &'static str) -> Self {
         Self::new("FOAR0002", message)
     }
+
+    /// `FOAR0002`: a built-in function produced a number outside the supported range.
+    pub(crate) fn numeric_overflow() -> Self {
+        Self::new("FOAR0002", "numeric overflow")
+    }
 }
