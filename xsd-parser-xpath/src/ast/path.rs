@@ -364,16 +364,18 @@ impl_nom_parser! {
             (test("preceding-sibling", AxisStepOp::PrecedingSibling), NodeTest::nom),
 
             /* AbbrevForwardStep */
-            (
-                opt((multispace0, tag("@"))).map(|op| {
-                    if op.is_some() {
-                        AxisStepOp::Attribute
-                    } else {
-                        AxisStepOp::Child
-                    }
-                }),
-                NodeTest::nom,
-            ),
+            (opt((multispace0, tag("@"))), NodeTest::nom).map(|(at, test)| {
+                // An attribute test selects along the attribute axis by default.
+                let attribute = at.is_some()
+                    || matches!(test, NodeTest::Kind(KindTest::Attribute(_)));
+                let op = if attribute {
+                    AxisStepOp::Attribute
+                } else {
+                    AxisStepOp::Child
+                };
+
+                (op, test)
+            }),
 
             /* AbbrevReverseStep */
             tag("..").map(|_| (AxisStepOp::Parent, NodeTest::node())),

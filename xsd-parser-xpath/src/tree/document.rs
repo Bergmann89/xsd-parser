@@ -71,6 +71,16 @@ impl Document {
 
         builder.finish()
     }
+
+    /// Number of nodes in the arena.
+    pub(crate) fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// The node at arena index `index`, `None` if the index is out of range.
+    pub(crate) fn at(&self, index: usize) -> Option<Node<'_>> {
+        self.node(NodeId(u32::try_from(index).ok()?))
+    }
 }
 
 /// The arena entry of one node.

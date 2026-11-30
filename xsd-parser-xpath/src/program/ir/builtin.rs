@@ -5,7 +5,7 @@ use crate::value::AtomicType;
 
 use self::BuiltIn as B;
 
-/// A built-in function.
+/// A built-in function; the implementations live next to the evaluator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BuiltIn {
     /// `fn:count`

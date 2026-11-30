@@ -135,6 +135,21 @@ impl<'a> Node<'a> {
         lookup_namespace(&self.doc.nodes, start, prefix)
     }
 
+    /// Arena index one past the last node of this node's subtree.
+    pub(crate) fn subtree_end(self) -> usize {
+        self.data().end
+    }
+
+    /// The topmost ancestor, the node itself if it has no parent.
+    pub(crate) fn top(self) -> Node<'a> {
+        let mut node = self;
+        while let Some(parent) = node.parent() {
+            node = parent;
+        }
+
+        node
+    }
+
     fn data(self) -> &'a NodeData {
         // A `Node` is only created for ids of its own document, so the index is in range.
         &self.doc.nodes[self.id.index()]

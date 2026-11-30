@@ -1,7 +1,5 @@
 //! The owned intermediate representation the compiler lowers the syntax tree into.
 
-#![expect(dead_code, reason = "the fields are read by the evaluator")]
-
 mod builtin;
 
 pub(crate) use self::builtin::BuiltIn;

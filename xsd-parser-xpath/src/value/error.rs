@@ -3,6 +3,10 @@
 use thiserror::Error;
 
 /// Error raised while casting or evaluating, carrying the W3C error code.
+///
+/// The crate raises `FORG0001`, `FORG0006`, `FOAR0001`, `FOAR0002`, `FOCA0002`, `FOCA0003`,
+/// `XPTY0004`, `XPTY0018`, `XPTY0019`, `XPTY0020`, `XPDY0002`, `XPDY0050`, `XPDY0130` and
+/// `XPST0017`; a host function may raise its own codes.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("{code}: {message}")]
 pub struct EvalError {
@@ -20,5 +24,20 @@ impl EvalError {
             code,
             message: message.into(),
         }
+    }
+
+    /// `XPTY0004`: an operand of an arithmetic operator is not numeric.
+    pub(crate) fn not_numeric() -> Self {
+        Self::new("XPTY0004", "a numeric operand was expected")
+    }
+
+    /// `FOAR0001`: division by zero.
+    pub(crate) fn division_by_zero() -> Self {
+        Self::new("FOAR0001", "division by zero")
+    }
+
+    /// `FOAR0002`: an arithmetic operation left the range of its result type.
+    pub(crate) fn arithmetic_overflow(message: &'static str) -> Self {
+        Self::new("FOAR0002", message)
     }
 }

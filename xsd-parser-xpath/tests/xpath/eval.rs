@@ -1,0 +1,403 @@
+use xsd_parser_xpath::{
+    AtomicValue as V, Document, DynamicContext, Expr, NodeKind, Program, QName, Sequence,
+    MAX_RANGE_ITEMS,
+};
+
+use crate::utils::{b, dec, err, eval, eval_with, factur_x_context, one, value};
+
+const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d></r>"#;
+
+#[test]
+fn forward_axes() {
+    assert_eq!(names("/r/*"), ["a", "a", "c", "d", "d", "d"]);
+    assert_eq!(names("/r/a/@id"), ["@id", "@id"]);
+    assert_eq!(names("/r/a/self::a"), ["a", "a"]);
+    assert!(names("/r/a/self::b").is_empty());
+    assert_eq!(names("//b"), ["b", "b"]);
+    assert_eq!(
+        names("/r/a[2]/descendant::node()"),
+        ["b", "#text", "b", "#text"]
+    );
+    assert_eq!(names("/r/a[2]/descendant-or-self::*"), ["a", "b", "b"]);
+    assert_eq!(
+        names("/r/a[1]/following-sibling::*"),
+        ["a", "c", "d", "d", "d"]
+    );
+    assert_eq!(
+        names("/r/a[2]/b[1]/following::node()"),
+        ["b", "#text", "c", "#text", "d", "#text", "d", "#text", "d", "#text"]
+    );
+    assert_eq!(names("/r/a[1]/@id/following::*[1]"), ["a"]);
+}
+
+#[test]
+fn reverse_axes() {
+    assert_eq!(names("//b[1]/.."), ["a"]);
+    assert_eq!(names("//@n/parent::*"), ["c"]);
+    assert_eq!(names("//b[1]/ancestor::*"), ["r", "a"]);
+    assert_eq!(names("//b[1]/ancestor::*[1]"), ["a"]);
+    assert_eq!(names("//b[1]/ancestor-or-self::*"), ["r", "a", "b"]);
+    assert_eq!(names("/r/d[1]/preceding-sibling::*"), ["a", "a", "c"]);
+    assert_eq!(names("/r/d[1]/preceding-sibling::*[1]"), ["c"]);
+    assert_eq!(
+        names("//b[2]/preceding::node()"),
+        ["a", "#text", "b", "#text"]
+    );
+    assert_eq!(names("//b[2]/preceding::*[1]"), ["b"]);
+    assert!(names("/r/a[1]/@id/preceding-sibling::node()").is_empty());
+}
+
+#[test]
+fn node_tests() {
+    assert_eq!(names("/r/a[1]/text()"), ["#text"]);
+    assert_eq!(one!("count(/r/node())"), int(6));
+    assert_eq!(one!("count(/r/element())"), int(6));
+    assert_eq!(names("/r/element(a)"), ["a", "a"]);
+    assert_eq!(names("/r/a/attribute(id)"), ["@id", "@id"]);
+    assert_eq!(names("/r/a/attribute()"), ["@id", "@id"]);
+    assert_eq!(names("/r/p:c"), ["c"]);
+    assert_eq!(names("/r/p:*"), ["c"]);
+    assert_eq!(names("/r/*:c"), ["c"]);
+    assert!(names("/r/c").is_empty());
+    assert_eq!(names("/self::document-node()"), ["/"]);
+    assert_eq!(names("/"), ["/"]);
+}
+
+#[test]
+fn default_namespace_does_not_match_unprefixed_names() {
+    let xml = r#"<x xmlns="urn:d"><a/></x>"#;
+    assert_eq!(eval!(xml, "count(/x/a)").unwrap(), [int(0)]);
+    assert_eq!(eval!(xml, "count(/*:x/*:a)").unwrap(), [int(1)]);
+}
+
+#[test]
+fn predicates_and_filters() {
+    assert_eq!(value!("string(/r/d[2])"), [V::String("20".into())]);
+    assert_eq!(value!("string(/r/d[last()])"), [V::String("abc".into())]);
+    assert_eq!(one!("count(/r/d[position() > 1])"), int(2));
+    assert_eq!(one!("count(/r/a[@id = '2']/b)"), int(2));
+    assert_eq!(one!("count(/r/a[b])"), int(1));
+    assert_eq!(value!("(1, 2, 3)[. > 1]"), [int(2), int(3)]);
+    assert_eq!(value!("(4, 5, 6)[2]"), [int(5)]);
+    assert_eq!(value!("(4, 5, 6)[2.5]"), Vec::<V>::new());
+    assert_eq!(err!("(1, 2)[a]"), "XPTY0020");
+}
+
+#[test]
+fn paths() {
+    assert_eq!(
+        value!("/r/a/string(@id)"),
+        [V::String("1".into()), V::String("2".into())]
+    );
+    assert_eq!(one!("count(/r/a/../a)"), int(2)); // deduplicated
+    assert_eq!(err!("(1)/a"), "XPTY0019");
+    assert_eq!(err!("/r/(a, 1)"), "XPTY0018");
+    assert_eq!(one!("count(.)"), int(1));
+}
+
+#[test]
+fn general_comparisons() {
+    assert!(b!("/r/d = 20"));
+    assert_eq!(err!("/r/d = 30"), "FORG0001"); // reaches 'abc'
+    assert!(b!("/r/p:c/@n = 12.5"));
+    assert!(!b!("/r/p:c/@n = '12.5'"));
+    assert!(b!("'abc' < 'abd'"));
+    assert!(!b!("1 != 1"));
+    assert!(b!("(1, 2) = (2, 3)"));
+    assert!(!b!("() = 1"));
+    assert!(!b!("/r/a/@id = /r/d"));
+    assert!(b!("/r/d[1] = '10'"));
+    assert_eq!(err!("'1' = 1"), "XPTY0004");
+    assert!(b!("1 = 1.0"));
+    assert!(b!("1 < 1.5e0"));
+}
+
+#[test]
+fn value_comparisons() {
+    assert!(b!("1 eq 1.0"));
+    assert!(b!("/r/d[1] eq '10'"));
+    assert_eq!(err!("/r/d[1] eq 10"), "XPTY0004");
+    assert!(value!("() eq 1").is_empty());
+    assert_eq!(err!("(1, 2) eq 1"), "XPTY0004");
+    assert!(b!("'b' gt 'a'"));
+    assert!(b!("0e0 div 0 ne 0e0 div 0")); // NaN ne NaN
+}
+
+#[test]
+fn node_comparisons() {
+    assert!(b!("/r/a[1] is /r/a[1]"));
+    assert!(b!("/r/a[1] << /r/a[2]"));
+    assert!(!b!("/r/a[1] >> /r/a[2]"));
+    assert!(value!("() is /r").is_empty());
+    assert_eq!(err!("1 is /r"), "XPTY0004");
+}
+
+#[test]
+fn arithmetic() {
+    assert_eq!(one!("1 + 2"), int(3));
+    assert_eq!(one!("5 div 2"), dec!("2.5"));
+    assert_eq!(one!("5 idiv 2"), int(2));
+    assert_eq!(one!("5 mod 2"), int(1));
+    assert_eq!(one!("-5 mod 2"), int(-1));
+    assert_eq!(one!("1.5 * 2"), dec!("3.0"));
+    assert_eq!(one!("1e0 + 1"), V::Double(2.0));
+    assert_eq!(one!("/r/d[1] + 1"), V::Double(11.0));
+    assert_eq!(one!("1 div 3"), dec!("0.3333333333333333333333333333"));
+    assert_eq!(err!("1 div 0"), "FOAR0001");
+    assert_eq!(err!("1.0 div 0"), "FOAR0001");
+    assert_eq!(err!("1 idiv 0"), "FOAR0001");
+    assert_eq!(err!("1 mod 0"), "FOAR0001");
+    assert_eq!(one!("1e0 div 0"), V::Double(f64::INFINITY));
+    assert_eq!(err!("9223372036854775807 + 1"), "FOAR0002");
+    assert_eq!(
+        err!("xs:decimal('79228162514264337593543950335') * 10"),
+        "FOAR0002"
+    );
+    assert!(value!("() + 1").is_empty());
+    assert_eq!(err!("'a' + 1"), "XPTY0004");
+    assert_eq!(err!("(1, 2) + 1"), "XPTY0004");
+    assert_eq!(one!("-(1)"), int(-1));
+    assert_eq!(one!("--1"), int(1));
+    assert_eq!(one!("-/r/d[1]"), V::Double(-10.0));
+    assert_eq!(err!("-'1'"), "XPTY0004");
+}
+
+#[test]
+fn sequences_ranges_and_sets() {
+    assert_eq!(value!("(1, (2, 3), ())"), [int(1), int(2), int(3)]);
+    assert_eq!(value!("1 to 3"), [int(1), int(2), int(3)]);
+    assert!(value!("3 to 1").is_empty());
+    assert!(value!("() to 3").is_empty());
+    assert_eq!(value!("count(/r/a | /r/d)"), [int(5)]);
+    assert_eq!(names("/r/d[1] | /r/a"), ["a", "a", "d"]);
+    assert_eq!(names("/r/* intersect /r/a"), ["a", "a"]);
+    assert_eq!(names("/r/* except /r/a"), ["c", "d", "d", "d"]);
+    assert_eq!(err!("1 | /r"), "XPTY0004");
+}
+
+#[test]
+fn logic_and_control_flow() {
+    assert!(!b!("1 and 0"));
+    assert!(b!("() or 1"));
+    assert_eq!(one!("if (/r/a) then 1 else 2"), int(1));
+    assert_eq!(err!("if ((1, 2)) then 1 else 0"), "FORG0006");
+    assert_eq!(
+        value!("for $x in (1, 2, 3) return $x * 2"),
+        [int(2), int(4), int(6)]
+    );
+    assert_eq!(
+        value!("for $x in (1, 2), $y in (10, 20) return $x + $y"),
+        [int(11), int(21), int(12), int(22)]
+    );
+    assert!(b!("some $x in (1, 2) satisfies $x > 1"));
+    assert!(!b!("every $x in (1, 2) satisfies $x > 1"));
+    assert!(b!("every $x in () satisfies false()"));
+    assert!(b!("every $x in (1, 2), $y in ($x) satisfies $x = $y"));
+}
+
+#[test]
+fn types() {
+    assert_eq!(one!("'12' cast as xs:integer"), int(12));
+    assert_eq!(err!("'abc' cast as xs:decimal"), "FORG0001");
+    assert!(value!("() cast as xs:integer?").is_empty());
+    assert_eq!(err!("() cast as xs:integer"), "XPTY0004");
+    assert_eq!(err!("(1, 2) cast as xs:integer"), "XPTY0004");
+    assert_eq!(one!("/r/d[1] cast as xs:double"), V::Double(10.0));
+    assert!(b!("'1' castable as xs:double"));
+    assert!(!b!("'x' castable as xs:double"));
+    assert!(b!("5 instance of xs:integer"));
+    assert!(b!("5 instance of xs:decimal"));
+    assert!(!b!("5 instance of xs:string"));
+    assert!(!b!("/r/d[1] instance of xs:string"));
+    assert!(b!("(1, 2) instance of xs:integer+"));
+    assert!(!b!("(1, 2) instance of xs:integer?"));
+    assert!(b!("() instance of empty-sequence()"));
+    assert!(b!("/r/a instance of element()*"));
+    assert!(b!("/r/a[1]/@id instance of attribute(id)"));
+    assert_eq!(one!("count(/r/a[1] treat as element())"), int(1));
+    assert_eq!(err!("1 treat as xs:string"), "XPDY0050");
+}
+
+#[test]
+fn variables() {
+    let result = eval_with!(XML, "$v + 1", ctx => {
+        ctx.variable(QName::local("v"), Sequence::from(int(41)))
+    });
+    assert_eq!(result.unwrap(), [int(42)]);
+    assert_eq!(eval!(XML, "$v").unwrap_err().code, "XPDY0002"); // declared, not supplied
+}
+
+#[test]
+fn context_node_outside_the_document_is_xpdy0002() {
+    let big = Document::from_reader(XML.as_bytes()).unwrap();
+    let small = Document::from_reader("<a/>".as_bytes()).unwrap();
+    let far = big
+        .root_node()
+        .children()
+        .next()
+        .unwrap()
+        .children()
+        .nth(5)
+        .unwrap()
+        .id(); // third <d>
+    let program = Program::compile(&Expr::parse("name(.)").unwrap(), &factur_x_context()).unwrap();
+    assert_eq!(
+        program
+            .evaluate(&DynamicContext::new(&small, far))
+            .unwrap_err()
+            .code,
+        "XPDY0002"
+    );
+}
+
+#[test]
+fn maximal_nesting_compiles_and_evaluates() {
+    let depth = xsd_parser_xpath::MAX_NESTING_DEPTH - 1;
+    let expr = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
+    assert_eq!(one!(&expr), int(1));
+}
+
+#[test]
+fn range_limit() {
+    assert_eq!(one!("count(1 to 1000)"), int(1000));
+    assert_eq!(
+        err!(&format!("count(1 to {})", MAX_RANGE_ITEMS + 1)),
+        "XPDY0130"
+    );
+    assert_eq!(err!("1 to 9223372036854775807"), "XPDY0130");
+    assert_eq!(
+        err!("-9223372036854775807 to 9223372036854775807"),
+        "XPDY0130"
+    );
+}
+
+#[test]
+fn unary_signs_may_be_separated_by_whitespace() {
+    assert_eq!(one!("- -1"), int(1));
+    assert_eq!(one!("- - - -1"), int(1));
+    assert_eq!(one!("+ - 1"), int(-1));
+}
+
+#[test]
+fn binary_operators_are_left_associative() {
+    assert_eq!(one!("10 - 2 - 3"), int(5));
+    assert_eq!(one!("8 div 2 div 2"), dec!("2"));
+    assert_eq!(one!("100 idiv 3 idiv 2"), int(16));
+    assert_eq!(one!("100 mod 7 mod 4"), int(2));
+    // Left: (all except a) intersect a[1] is empty, right-associative would leave five nodes.
+    assert_eq!(one!("count(/r/* except /r/a intersect /r/a[1])"), int(0));
+}
+
+#[test]
+fn decimal_casts_beyond_the_significant_digits_fail() {
+    let error = eval!(XML, "xs:decimal('12345678901234567890.1234567891')").unwrap_err();
+    assert_eq!(error.code, "FOCA0006");
+    assert_eq!(
+        error.message,
+        "`12345678901234567890.1234567891` has more significant digits than xs:decimal can hold"
+    );
+}
+
+#[test]
+fn long_flat_chains_do_not_overflow_the_stack() {
+    const TERMS: usize = 30_000;
+
+    assert_eq!(one!(&vec!["1"; TERMS].join("+")), int(30_000));
+    assert_eq!(one!(&vec!["0"; TERMS].join(" or ")), V::Boolean(false));
+    assert_eq!(one!(&vec!["1"; TERMS].join(" and ")), V::Boolean(true));
+    assert_eq!(value!(&format!("/r{}", "/r".repeat(TERMS))), []);
+    assert_eq!(
+        one!(&format!("count(/r/a{})", " | /r/a".repeat(TERMS))),
+        int(2)
+    );
+}
+
+/// Untyped node values against each other and in sequences.
+mod untyped {
+    use super::*;
+
+    const XML: &str = "<r><n>10</n><m>9</m><d>abc</d><d>x</d></r>";
+
+    #[test]
+    fn untyped_against_untyped_compares_as_string() {
+        // "10" < "9" as strings, but 10 > 9 as numbers.
+        assert_eq!(one!("/r/n < /r/m"), V::Boolean(true));
+        assert_eq!(one!("/r/n lt /r/m"), V::Boolean(true));
+        assert_eq!(one!("/r/n < 9"), V::Boolean(false));
+        assert_eq!(one!("/r/m < xs:double('10')"), V::Boolean(true));
+    }
+}
+
+#[test]
+fn program_can_be_evaluated_repeatedly_on_different_documents() {
+    let program =
+        Program::compile(&Expr::parse("count(/r/*)").unwrap(), &factur_x_context()).unwrap();
+    for (xml, expected) in [("<r/>", 0), ("<r><a/><b/></r>", 2), ("<r><a/></r>", 1)] {
+        let doc = Document::from_reader(xml.as_bytes()).unwrap();
+        let result = program
+            .evaluate(&DynamicContext::new(&doc, doc.root()))
+            .unwrap();
+        assert_eq!(result.atomize(), [V::Integer(expected)]);
+    }
+}
+
+#[test]
+fn doubled_quotes_collapse_to_one_quote() {
+    assert_eq!(one!("'it''s'"), V::String("it's".into()));
+    assert_eq!(one!(r#""a""b""#), V::String(r#"a"b"#.into()));
+    assert_eq!(one!("''''"), V::String("'".into()));
+}
+
+#[test]
+fn root_needs_a_node_context_item() {
+    assert_eq!(err!("(1)[/]"), "XPTY0020");
+    assert_eq!(one!("count((/r)[/])"), int(1));
+}
+
+#[test]
+fn arithmetic_edge_cases() {
+    assert_eq!(one!("(-9223372036854775807 - 1) mod -1"), int(0));
+    assert_eq!(one!("1 div +(-0e0)"), V::Double(f64::NEG_INFINITY));
+    assert_eq!(one!("1 div -(0e0)"), V::Double(f64::NEG_INFINITY));
+}
+
+#[test]
+fn casts_report_precision_and_range() {
+    assert_eq!(
+        err!("xs:decimal('0.00000000000000000000000000001')"),
+        "FOCA0006"
+    );
+    assert_eq!(
+        one!("xs:decimal('0.0000000000000000000000000001')"),
+        dec!("0.0000000000000000000000000001")
+    );
+    assert_eq!(
+        err!("xs:decimal('79228162514264337593543950336')"),
+        "FOAR0002"
+    );
+    assert_eq!(err!("xs:integer('9223372036854775808')"), "FOCA0003");
+    assert_eq!(one!("xs:integer('9223372036854775807')"), int(i64::MAX));
+}
+
+/// Local names of the resulting nodes, `#text` for text nodes, `@name` for attributes.
+fn names(expr: &str) -> Vec<String> {
+    let doc = Document::from_reader(XML.as_bytes()).unwrap();
+    let ctx = factur_x_context().namespace("p", "urn:p");
+    let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
+    let result = program
+        .evaluate(&DynamicContext::new(&doc, doc.root()))
+        .unwrap();
+    result
+        .nodes()
+        .map(|node| match node.kind() {
+            NodeKind::Text => "#text".to_owned(),
+            NodeKind::Document => "/".to_owned(),
+            NodeKind::Attribute => format!("@{}", node.name().unwrap().local),
+            NodeKind::Element => node.name().unwrap().local.clone(),
+        })
+        .collect()
+}
+
+fn int(i: i64) -> V {
+    V::Integer(i)
+}

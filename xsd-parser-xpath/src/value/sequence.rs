@@ -68,6 +68,18 @@ impl<'a> Sequence<'a> {
             .collect()
     }
 
+    /// The atomized single value of the sequence, `None` if it is empty.
+    pub(crate) fn single_atomic(&self) -> Result<Option<AtomicValue>, EvalError> {
+        if self.len() > 1 {
+            return Err(EvalError::new(
+                "XPTY0004",
+                "a single item was expected, found a sequence of several",
+            ));
+        }
+
+        Ok(self.atomize().pop())
+    }
+
     /// The effective boolean value of the sequence.
     ///
     /// # Errors
@@ -107,6 +119,18 @@ impl From<AtomicValue> for Sequence<'_> {
 impl<'a> From<Node<'a>> for Sequence<'a> {
     fn from(node: Node<'a>) -> Self {
         Self(vec![Item::Node(node)])
+    }
+}
+
+impl From<bool> for Sequence<'_> {
+    fn from(value: bool) -> Self {
+        Self::from(AtomicValue::Boolean(value))
+    }
+}
+
+impl<'a> From<Vec<Node<'a>>> for Sequence<'a> {
+    fn from(nodes: Vec<Node<'a>>) -> Self {
+        nodes.into_iter().map(Item::Node).collect()
     }
 }
 

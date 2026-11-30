@@ -1,28 +1,33 @@
-//! Compiles syntax trees into programs.
+//! Compiles syntax trees into programs and evaluates them.
 //!
 //! [`Program::compile`] lowers an [`Expr`] into an owned intermediate representation and rejects
 //! every construct outside the supported `XPath` 2.0 subset with a
 //! [`CompileError::Unsupported`], so the evaluator never meets a construct it cannot run.
+//! [`Program::evaluate`] is the reference semantics of the crate: it follows the `XPath` 2.0
+//! rules for the supported subset and reports every dynamic error with its W3C code.
 
 mod compile;
 mod context;
+mod eval;
 mod ir;
 
 pub use self::context::{DynamicContext, FunctionResolver, StaticContext};
+pub use self::eval::MAX_RANGE_ITEMS;
 
 use thiserror::Error;
 
 use crate::ast::Expr;
 use crate::tree::QName;
+use crate::value::{EvalError, Item, Sequence};
 
 use self::compile::Compiler;
+use self::eval::{Evaluator, Focus};
 use self::ir::Ir;
 
 /// An expression compiled to an owned, shareable program.
 #[derive(Debug, Clone)]
 pub struct Program {
     /// The lowered expression.
-    #[expect(dead_code, reason = "read by the evaluator")]
     ir: Ir,
 }
 
@@ -37,6 +42,28 @@ impl Program {
         let ir = Compiler::new(ctx).expr(ast)?;
 
         Ok(Program { ir })
+    }
+
+    /// Evaluates the program with the context node of `ctx` as the context item.
+    ///
+    /// # Errors
+    ///
+    /// Returns the dynamic error with its W3C code, e.g. `FORG0001` for an invalid cast or
+    /// `XPDY0002` for a declared variable the context does not bind.
+    pub fn evaluate<'a>(&self, ctx: &DynamicContext<'a>) -> Result<Sequence<'a>, EvalError> {
+        let Some(node) = ctx.document().node(ctx.context_node()) else {
+            return Err(EvalError::new(
+                "XPDY0002",
+                "the context node is not part of the document",
+            ));
+        };
+        let focus = Focus {
+            item: Item::Node(node),
+            position: 1,
+            size: 1,
+        };
+
+        Evaluator::new(ctx).eval(&self.ir, &focus)
     }
 }
 

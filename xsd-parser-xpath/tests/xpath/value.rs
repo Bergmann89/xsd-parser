@@ -1,19 +1,19 @@
 use std::fmt::Debug;
-use std::str::FromStr;
 
-use rust_decimal::Decimal;
 use xsd_parser_xpath::{
     AtomicType as T, AtomicValue as V, DocumentBuilder, EvalError, Item, Sequence,
 };
+
+use crate::utils::dec;
 
 #[test]
 fn casts_from_strings_trim_whitespace() {
     let s = |x: &str| V::UntypedAtomic(x.to_owned());
     assert_eq!(s(" 12 ").cast(T::Integer), Ok(V::Integer(12)));
-    assert_eq!(s("\n 12.50 \t").cast(T::Decimal), Ok(dec("12.50")));
+    assert_eq!(s("\n 12.50 \t").cast(T::Decimal), Ok(dec!("12.50")));
     assert_eq!(s(" 1 ").cast(T::Double), Ok(V::Double(1.0)));
-    assert_eq!(s("1.").cast(T::Decimal), Ok(dec("1")));
-    assert_eq!(s(".5").cast(T::Decimal), Ok(dec("0.5")));
+    assert_eq!(s("1.").cast(T::Decimal), Ok(dec!("1")));
+    assert_eq!(s(".5").cast(T::Decimal), Ok(dec!("0.5")));
     assert_eq!(s("-INF").cast(T::Double), Ok(V::Double(f64::NEG_INFINITY)));
     assert_eq!(s("1").cast(T::Boolean), Ok(V::Boolean(true)));
     assert_eq!(s("false").cast(T::Boolean), Ok(V::Boolean(false)));
@@ -37,10 +37,10 @@ fn numeric_casts() {
     assert_eq!(V::Double(-2.9).cast(T::Integer), Ok(V::Integer(-2)));
     assert_eq!(code(V::Double(f64::NAN).cast(T::Integer)), "FOCA0002");
     assert_eq!(code(V::Double(1e300).cast(T::Integer)), "FOCA0003");
-    assert_eq!(V::Double(0.1).cast(T::Decimal), Ok(dec("0.1")));
+    assert_eq!(V::Double(0.1).cast(T::Decimal), Ok(dec!("0.1")));
     assert_eq!(code(V::Double(f64::INFINITY).cast(T::Decimal)), "FOCA0002");
-    assert_eq!(dec("2.7").cast(T::Integer), Ok(V::Integer(2)));
-    assert_eq!(V::Integer(5).cast(T::Decimal), Ok(dec("5")));
+    assert_eq!(dec!("2.7").cast(T::Integer), Ok(V::Integer(2)));
+    assert_eq!(V::Integer(5).cast(T::Decimal), Ok(dec!("5")));
     assert_eq!(V::Boolean(true).cast(T::Integer), Ok(V::Integer(1)));
     assert_eq!(V::Double(f64::NAN).cast(T::Boolean), Ok(V::Boolean(false)));
     assert_eq!(
@@ -58,9 +58,9 @@ fn canonical_string_values() {
     assert_eq!(V::Double(-0.0).to_string(), "-0");
     assert_eq!(V::Double(f64::NAN).to_string(), "NaN");
     assert_eq!(V::Double(f64::INFINITY).to_string(), "INF");
-    assert_eq!(dec("1.50").to_string(), "1.5");
-    assert_eq!(dec("2.00").to_string(), "2");
-    assert_eq!(dec("-0.0").to_string(), "0");
+    assert_eq!(dec!("1.50").to_string(), "1.5");
+    assert_eq!(dec!("2.00").to_string(), "2");
+    assert_eq!(dec!("-0.0").to_string(), "0");
     assert_eq!(V::Boolean(true).to_string(), "true");
     assert_eq!(
         V::Double(12.5).cast(T::String),
@@ -77,7 +77,7 @@ fn effective_boolean_value() {
     assert_eq!(ebv(vec![a(V::UntypedAtomic("0".into()))]), Ok(true));
     assert_eq!(ebv(vec![a(V::Integer(0))]), Ok(false));
     assert_eq!(ebv(vec![a(V::Double(f64::NAN))]), Ok(false));
-    assert_eq!(ebv(vec![a(dec("0.0"))]), Ok(false));
+    assert_eq!(ebv(vec![a(dec!("0.0"))]), Ok(false));
     assert_eq!(
         code(ebv(vec![a(V::Integer(1)), a(V::Integer(2))])),
         "FORG0006"
@@ -99,10 +99,6 @@ fn nodes_atomize_to_untyped_and_are_true() {
         [V::UntypedAtomic("12".into()), V::UntypedAtomic("12".into())]
     );
     assert_eq!(seq.nodes().collect::<Vec<_>>(), [a, a]);
-}
-
-fn dec(s: &str) -> V {
-    V::Decimal(Decimal::from_str(s).unwrap())
 }
 
 fn code<X: Debug>(result: Result<X, EvalError>) -> &'static str {

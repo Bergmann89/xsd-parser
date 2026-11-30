@@ -29,6 +29,10 @@ pub trait FunctionResolver {
 
 /// Everything the compiler needs to resolve names: namespace prefixes, declared variables and
 /// the optional host function resolver.
+///
+/// The prefixes `xs`, `fn` and `xml` are predeclared. An unprefixed function name is in the
+/// `fn` namespace. A variable must be declared here to compile; evaluating a declared variable
+/// that the [`DynamicContext`] does not bind fails with `XPDY0002`.
 #[derive(Clone)]
 pub struct StaticContext<'a> {
     /// Namespace URI by prefix.
@@ -112,7 +116,7 @@ impl Debug for StaticContext<'_> {
 }
 
 /// The input of one evaluation: the context document and node, variable values and the host
-/// function resolver.
+/// function resolver. A declared variable without a value here is `XPDY0002`.
 pub struct DynamicContext<'a> {
     /// The document the context node belongs to.
     document: &'a Document,
@@ -162,6 +166,14 @@ impl<'a> DynamicContext<'a> {
     #[must_use]
     pub fn context_node(&self) -> NodeId {
         self.node
+    }
+
+    pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<'a>> {
+        self.variables.get(name)
+    }
+
+    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver> {
+        self.resolver
     }
 }
 
