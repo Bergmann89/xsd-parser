@@ -52,6 +52,10 @@ tokio = { workspace = true, optional = true }
 xsd-parser-document = { workspace = true, optional = true }
 xsd-parser-xpath = { workspace = true, optional = true }
 
+[dev-dependencies]
+roxmltree = { workspace = true }
+xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
+
 [[test]]
 name = "validator"
 path = "tests/validator/main.rs"

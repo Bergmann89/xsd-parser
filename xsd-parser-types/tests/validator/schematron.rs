@@ -1,0 +1,143 @@
+//! A throwaway reader for the Schematron subset of the Factur-X files.
+//!
+//! `pattern` is a rule group, `rule` a context with its `let`s, and every `assert` and `report`
+//! test is a test of the rule in document order. Everything else is ignored.
+
+use std::error::Error;
+use std::fs::read_to_string;
+use std::path::Path;
+
+use quick_xml::events::{BytesStart, Event};
+use quick_xml::{Reader, XmlVersion};
+use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet};
+use xsd_parser_xpath::stream::Pattern;
+use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
+
+use crate::utils::RESOLVER;
+
+/// The rules of one `.sch` file.
+#[derive(Debug)]
+pub(crate) struct Schema {
+    /// The `pattern`s in document order.
+    pub(crate) groups: Vec<SchGroup>,
+    /// `(prefix, uri)` of every `ns`.
+    pub(crate) namespaces: Vec<(String, String)>,
+}
+
+/// A `pattern`.
+#[derive(Debug)]
+pub(crate) struct SchGroup {
+    /// The `rule`s of the pattern in document order.
+    pub(crate) rules: Vec<SchRule>,
+}
+
+/// A `rule`.
+#[derive(Debug)]
+pub(crate) struct SchRule {
+    /// The `context` attribute.
+    pub(crate) context: String,
+    /// `(name, value)` of every `let`.
+    pub(crate) lets: Vec<(String, String)>,
+    /// The `test` attribute of every `assert` and `report`.
+    pub(crate) tests: Vec<String>,
+}
+
+impl Schema {
+    /// Reads the file at `path`.
+    pub(crate) fn read(path: &Path) -> Result<Self, Box<dyn Error>> {
+        let text = read_to_string(path)?;
+        let mut reader = Reader::from_str(&text);
+        let mut schema = Schema {
+            groups: Vec::new(),
+            namespaces: Vec::new(),
+        };
+        loop {
+            let event = reader.read_event()?;
+            let (Event::Start(start) | Event::Empty(start)) = &event else {
+                if event == Event::Eof {
+                    break;
+                }
+                continue;
+            };
+            match start.local_name().into_inner() {
+                "ns" => schema
+                    .namespaces
+                    .push((attribute(start, "prefix")?, attribute(start, "uri")?)),
+                "pattern" => schema.groups.push(SchGroup { rules: Vec::new() }),
+                "rule" => {
+                    let group = schema
+                        .groups
+                        .last_mut()
+                        .ok_or("rule outside of a pattern")?;
+                    group.rules.push(SchRule {
+                        context: attribute(start, "context")?,
+                        lets: Vec::new(),
+                        tests: Vec::new(),
+                    });
+                }
+                "let" => {
+                    let rule = schema.last_rule()?;
+                    rule.lets
+                        .push((attribute(start, "name")?, attribute(start, "value")?));
+                }
+                "assert" | "report" => {
+                    let rule = schema.last_rule()?;
+                    rule.tests.push(attribute(start, "test")?);
+                }
+                _ => {}
+            }
+        }
+
+        Ok(schema)
+    }
+
+    /// Compiles the rules, one rule group per `pattern`, declaring the host functions of the tests.
+    pub(crate) fn rule_set(&self) -> Result<RuleSet, Box<dyn Error>> {
+        let base = self.namespaces.iter().fold(
+            StaticContext::new().resolver(&*RESOLVER),
+            |ctx, (prefix, uri)| ctx.namespace(prefix, uri),
+        );
+        let mut groups = Vec::new();
+        for group in &self.groups {
+            let mut rules = Vec::new();
+            for rule in &group.rules {
+                let ctx = rule.lets.iter().fold(base.clone(), |ctx, (name, _)| {
+                    ctx.variable(QName::local(name))
+                });
+                let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
+                    Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
+                };
+                let mut compiled = Rule::new(Pattern::compile(&Expr::parse(&rule.context)?, &ctx)?);
+                for (name, value) in &rule.lets {
+                    compiled = compiled.with_let(QName::local(name), compile(value)?);
+                }
+                for test in &rule.tests {
+                    compiled = compiled.with_test(compile(test)?);
+                }
+                rules.push(compiled);
+            }
+            groups.push(RuleGroup::new(rules));
+        }
+
+        Ok(RuleSet::new(groups))
+    }
+
+    fn last_rule(&mut self) -> Result<&mut SchRule, Box<dyn Error>> {
+        Ok(self
+            .groups
+            .last_mut()
+            .and_then(|group| group.rules.last_mut())
+            .ok_or("let or test outside of a rule")?)
+    }
+}
+
+/// The unescaped value of the attribute `name`.
+fn attribute(start: &BytesStart<'_>, name: &str) -> Result<String, Box<dyn Error>> {
+    let attribute = start
+        .try_get_attribute(name)?
+        .ok_or_else(|| format!("missing attribute {name}"))?;
+
+    Ok(attribute
+        .normalized_value(XmlVersion::Implicit1_0)?
+        .into_owned())
+}

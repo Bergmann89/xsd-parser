@@ -3,12 +3,13 @@ use std::sync::LazyLock;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
+use roxmltree::Document as RoxDocument;
 use xsd_parser_document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{Resolver, Rule, RuleResult, RuleSet, RuleStream};
 use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{
     AtomicValue, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, Item,
-    Program, QName, Sequence, StaticContext, XNode, FN_NAMESPACE,
+    Program, QName, RoxNode, Sequence, StaticContext, XNode, FN_NAMESPACE,
 };
 
 pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
@@ -66,6 +67,31 @@ pub(crate) fn run_with(
     Ok(stream.finish()?)
 }
 
+/// Feeds `xml` to a stream over `set` and returns `peak_nodes` before the stream finishes.
+pub(crate) fn peak_nodes(
+    set: &RuleSet,
+    resolver: Option<&Resolver>,
+    xml: &str,
+) -> Result<usize, Box<dyn Error>> {
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(set, resolver, Vec::new());
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+    let peak = stream.peak_nodes();
+    stream.finish()?;
+
+    Ok(peak)
+}
+
+/// Orders results by `(rule, location, test)` so the stream and the oracle can be compared.
+pub(crate) fn sort(results: &mut [RuleResult]) {
+    results.sort_by(|a, b| (a.0, &a.2, a.1).cmp(&(b.0, &b.2, b.1)));
+}
+
 /// The hand-written code list `document()` returns for every argument.
 const CODE_LISTS: &str = r#"<codedb>
   <cl id="1"><enumeration value="urn:factur-x.eu:1p0:minimum"/><enumeration value="urn:factur-x.eu:1p0:basic"/></cl>
@@ -74,15 +100,18 @@ const CODE_LISTS: &str = r#"<codedb>
   <cl id="8"><enumeration value="EUR"/><enumeration value="USD"/></cl>
 </codedb>"#;
 
-/// Factur-X `document()` over [`CODE_LISTS`], and `tokenize` with the pattern `\s` only.
+/// Factur-X `document()` over [`CODE_LISTS`], and `tokenize` with the pattern `\s` only. The code
+/// lists are kept as an arena document for the stream and as a `roxmltree` document for the oracle.
 #[derive(Debug)]
 pub(crate) struct TestResolver {
     codedb: Document,
+    codedb_rox: RoxDocument<'static>,
 }
 
 /// The shared resolver of the Factur-X tests.
 pub(crate) static RESOLVER: LazyLock<TestResolver> = LazyLock::new(|| TestResolver {
     codedb: Document::from_reader(CODE_LISTS.as_bytes()).unwrap(),
+    codedb_rox: RoxDocument::parse(CODE_LISTS).unwrap(),
 });
 
 impl FunctionSignatures for TestResolver {
@@ -101,6 +130,21 @@ impl<'a> FunctionResolver<'a, Node<'a>> for TestResolver {
     ) -> Result<Sequence<Node<'a>>, EvalError> {
         if name.local == "document" {
             return Ok(Sequence::from(self.codedb.root_node()));
+        }
+
+        tokenize(args)
+    }
+}
+
+impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for TestResolver {
+    fn call(
+        &'a self,
+        name: &QName,
+        args: &[Sequence<RoxNode<'a, 'input>>],
+        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
+    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
+        if name.local == "document" {
+            return Ok(Sequence::from(RoxNode::root(&self.codedb_rox)));
         }
 
         tokenize(args)
