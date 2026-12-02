@@ -42,6 +42,7 @@ Available features:
   - `xml` - enables the unstructured XML types
   - `async` - adds async deserializer reader support
   - `quick-xml` - enables serialization/deserialization support
+  - `validator` - enables the streaming evaluation of XPath rules on `quick-xml` events (implies `quick-xml`)
 
 Most users do not need to enable features manually, `xsd-parser` will automatically do this.
 

@@ -8,6 +8,9 @@ mod encoding_writer;
 mod error;
 mod serialize;
 
+#[cfg(feature = "validator")]
+pub mod validator;
+
 use std::sync::LazyLock;
 
 pub use std::io::Write as XmlWrite;

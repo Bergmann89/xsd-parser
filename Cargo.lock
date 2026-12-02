@@ -3255,6 +3255,8 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "tokio",
+ "xsd-parser-document",
+ "xsd-parser-xpath",
 ]
 
 [[package]]

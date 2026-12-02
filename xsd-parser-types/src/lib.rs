@@ -11,3 +11,15 @@ pub mod xml;
 pub mod quick_xml;
 
 pub use self::traits::{AsAny, WithNamespace};
+
+/// The document crate `xsd-parser-document`, whose types appear in the
+/// [`validator`](quick_xml::validator) API, so users need no second dependency on the same
+/// version.
+#[cfg(feature = "validator")]
+pub use xsd_parser_document as document;
+
+/// The `XPath` crate `xsd-parser-xpath`, whose types appear in the
+/// [`validator`](quick_xml::validator) API, so users need no second dependency on the same
+/// version.
+#[cfg(feature = "validator")]
+pub use xsd_parser_xpath as xpath;
