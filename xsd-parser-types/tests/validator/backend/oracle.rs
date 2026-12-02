@@ -14,8 +14,8 @@ use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
 };
 
-use super::schematron::{SchRule, Schema};
-use super::utils::TestResolver;
+use crate::schematron::{SchRule, Schema};
+use crate::utils::TestResolver;
 
 /// Runs every group of `schema` on `xml`; the first rule of a group whose context selects an
 /// element is the one that applies. A dynamic error in a context fails the run.
@@ -43,7 +43,7 @@ pub(crate) fn run(
             } else {
                 format!("//{}", rule.context)
             };
-            let ctx = declare_lets(&base, rule);
+            let ctx = rule.declare_lets(&base);
             let program = Program::compile(&Expr::parse(&source)?, &ctx)?;
             let dynamic = DynamicContext::new(root).resolver(resolver);
             let nodes: BTreeSet<_> = program.evaluate(&dynamic)?.nodes().collect();
@@ -59,7 +59,7 @@ pub(crate) fn run(
             };
             let id = RuleId { group, rule: index };
             let location = location(element)?;
-            let ctx = declare_lets(&base, rule);
+            let ctx = rule.declare_lets(&base);
             for (test, outcome) in evaluate(element, rule, &ctx, resolver)?
                 .into_iter()
                 .enumerate()
@@ -105,12 +105,6 @@ fn evaluate<'a>(
             })
         })
         .collect()
-}
-
-fn declare_lets<'r>(base: &StaticContext<'r>, rule: &SchRule) -> StaticContext<'r> {
-    rule.lets.iter().fold(base.clone(), |ctx, (name, _)| {
-        ctx.variable(QName::local(name))
-    })
 }
 
 fn collect_elements<'a>(node: RoxNode<'a, 'a>, elements: &mut Vec<RoxNode<'a, 'a>>) {

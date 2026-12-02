@@ -12,9 +12,7 @@ use xsd_parser_xpath::{
     Program, QName, RoxNode, Sequence, StaticContext, XNode, FN_NAMESPACE,
 };
 
-pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
-pub(crate) const RAM: &str =
-    "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
+use super::schematron::{RAM, RSM};
 
 pub(crate) fn context() -> StaticContext<'static> {
     StaticContext::new()

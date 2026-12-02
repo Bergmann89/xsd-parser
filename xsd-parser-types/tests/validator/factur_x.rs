@@ -6,13 +6,14 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 use xsd_parser_document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
+use xsd_parser_types::quick_xml::validator::RuleId;
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{NodeKind, XNode};
 
-use super::oracle;
-use super::schematron::{SchGroup, SchRule, Schema};
-use super::utils::{peak_nodes, run_with, sort, RESOLVER};
+use super::backend::projection;
+use super::backend::{check_snapshot, Backend, BACKENDS};
+use super::schematron::{SchRule, Schema};
+use super::utils::{sort, RESOLVER};
 
 const FACTUR_X: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -78,26 +79,13 @@ fn load(example: &str) -> Result<String, Box<dyn Error>> {
     )?)
 }
 
-/// The results of the stream and of the oracle for `xml`, both sorted.
-fn both(schema: &Schema, xml: &str) -> Result<(Vec<RuleResult>, Vec<RuleResult>), Box<dyn Error>> {
-    let rules = schema.rule_set()?;
-    let mut actual = run_with(&rules, Some(&*RESOLVER), xml)?;
-    let mut expected = oracle::run(schema, xml, &RESOLVER)?;
-    sort(&mut actual);
-    sort(&mut expected);
-
-    Ok((actual, expected))
-}
-
 #[test]
-fn stream_equals_oracle_on_all_examples_and_profiles() -> Result<(), Box<dyn Error>> {
+fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
     for (dir, name) in PROFILES {
         let schema = Schema::read(&schema_path(dir, name))?;
         for example in EXAMPLES {
-            let (actual, expected) = both(&schema, &load(example)?)?;
-
-            assert!(!expected.is_empty(), "{name} on {example}");
-            assert_eq!(actual, expected, "{name} on {example}");
+            let snapshot = format!("{name}_{}", example.trim_end_matches(".xml"));
+            check_snapshot(&schema, &load(example)?, &snapshot)?;
         }
     }
 
@@ -105,17 +93,16 @@ fn stream_equals_oracle_on_all_examples_and_profiles() -> Result<(), Box<dyn Err
 }
 
 #[test]
-fn stream_equals_oracle_on_manipulated_examples() -> Result<(), Box<dyn Error>> {
+fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
     let (mut falses, mut errors) = (0, 0);
-    for (example, from, to) in MANIPULATIONS {
+    for (index, (example, from, to)) in MANIPULATIONS.into_iter().enumerate() {
         let xml = load(example)?;
         assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
         let xml = xml.replace(from, to);
         for (dir, name) in PROFILES {
             let schema = Schema::read(&schema_path(dir, name))?;
-            let (actual, expected) = both(&schema, &xml)?;
-
-            assert_eq!(actual, expected, "{name} on manipulated {example}");
+            check_snapshot(&schema, &xml, &format!("{name}_manipulated_{index}"))?;
+            let actual = Backend::Projection.run(&schema, &xml)?;
             falses += actual.iter().filter(|r| r.3 == Ok(false)).count();
             errors += actual.iter().filter(|r| r.3.is_err()).count();
         }
@@ -131,9 +118,8 @@ fn stream_equals_oracle_on_manipulated_examples() -> Result<(), Box<dyn Error>> 
 #[test]
 fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
     let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let rules = schema.rule_set()?;
     let outcomes = |xml: &str| -> Result<Vec<_>, Box<dyn Error>> {
-        let mut results = run_with(&rules, Some(&*RESOLVER), xml)?;
+        let mut results = projection::run(&schema, xml, &RESOLVER)?;
         sort(&mut results);
         Ok(results
             .into_iter()
@@ -168,9 +154,8 @@ fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
 fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error>> {
     let (_, from, to) = MANIPULATIONS[3];
     let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let rules = schema.rule_set()?;
     let winners = |xml: &str| -> Result<BTreeSet<(RuleId, String)>, Box<dyn Error>> {
-        Ok(run_with(&rules, Some(&*RESOLVER), xml)?
+        Ok(projection::run(&schema, xml, &RESOLVER)?
             .into_iter()
             .filter(|(_, _, location, _)| location.contains("/ram:TaxTotalAmount["))
             .map(|(id, _, location, _)| (id, location))
@@ -189,35 +174,22 @@ fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error
 /// reaches up to the settlement; only the first match runs.
 #[test]
 fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn Error>> {
-    let rule = |context: &str, test: &str| SchRule {
-        context: context.to_owned(),
-        lets: Vec::new(),
-        tests: vec![test.to_owned()],
-    };
-    let schema = Schema {
-        namespaces: Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?.namespaces,
-        groups: vec![SchGroup {
-            rules: vec![
-                rule(
-                    "//ram:TaxTotalAmount[@currencyID=../../ram:InvoiceCurrencyCode]",
-                    "xs:decimal(.) >= 0",
-                ),
-                rule("//ram:TaxTotalAmount", "xs:decimal(.) > 0"),
-            ],
-        }],
-    };
+    let schema = Schema::new(vec![vec![
+        SchRule::new(
+            "//ram:TaxTotalAmount[@currencyID=../../ram:InvoiceCurrencyCode]",
+            &[],
+            &["xs:decimal(.) >= 0"],
+        ),
+        SchRule::new("//ram:TaxTotalAmount", &[], &["xs:decimal(.) > 0"]),
+    ]]);
     let xml = load("en16931.xml")?;
     let flipped = xml.replace(MANIPULATIONS[3].1, MANIPULATIONS[3].2);
-    let rules = schema.rule_set()?;
-    for xml in [&xml, &flipped] {
-        let (actual, expected) = both(&schema, xml)?;
-
-        assert!(!expected.is_empty());
-        assert_eq!(actual, expected);
+    for (index, xml) in [&xml, &flipped].into_iter().enumerate() {
+        check_snapshot(&schema, xml, &format!("EN16931_overlapping_{index}"))?;
     }
 
     let winner = |xml: &str| -> Result<Vec<usize>, Box<dyn Error>> {
-        Ok(run_with(&rules, Some(&*RESOLVER), xml)?
+        Ok(projection::run(&schema, xml, &RESOLVER)?
             .into_iter()
             .map(|(id, ..)| id.rule)
             .collect())
@@ -230,33 +202,23 @@ fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn
 }
 
 #[test]
-fn fallback_classes_give_the_oracle_results() -> Result<(), Box<dyn Error>> {
-    let schema = Schema {
-        namespaces: Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?.namespaces,
-        groups: vec![
-            SchGroup {
-                rules: vec![SchRule {
-                    context: "//ram:SpecifiedTradeSettlementHeaderMonetarySummation".to_owned(),
-                    lets: Vec::new(),
-                    tests: vec![
-                        "count(*) > 3".to_owned(),
-                        "string(ram:*[1]) != ''".to_owned(),
-                    ],
-                }],
-            },
-            SchGroup {
-                rules: vec![SchRule {
-                    context: "//ram:LineTotalAmount".to_owned(),
-                    lets: Vec::new(),
-                    tests: vec![
-                        "following::ram:GrandTotalAmount".to_owned(),
-                        "count(preceding::ram:LineID) >= 0".to_owned(),
-                        "exists(root(.))".to_owned(),
-                    ],
-                }],
-            },
-        ],
-    };
+fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::new(vec![
+        vec![SchRule::new(
+            "//ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+            &[],
+            &["count(*) > 3", "string(ram:*[1]) != ''"],
+        )],
+        vec![SchRule::new(
+            "//ram:LineTotalAmount",
+            &[],
+            &[
+                "following::ram:GrandTotalAmount",
+                "count(preceding::ram:LineID) >= 0",
+                "exists(root(.))",
+            ],
+        )],
+    ]);
     let rules = schema.rule_set()?;
     assert_eq!(
         rules.class(RuleId { group: 0, rule: 0 }),
@@ -267,10 +229,7 @@ fn fallback_classes_give_the_oracle_results() -> Result<(), Box<dyn Error>> {
         Some(ProjectionClass::Document)
     );
 
-    let (actual, expected) = both(&schema, &load("en16931.xml")?)?;
-
-    assert!(!expected.is_empty());
-    assert_eq!(actual, expected);
+    check_snapshot(&schema, &load("en16931.xml")?, "EN16931_fallback")?;
 
     Ok(())
 }
@@ -306,13 +265,29 @@ fn with_line_items(total: usize) -> Result<String, Box<dyn Error>> {
 }
 
 #[test]
-fn stream_equals_oracle_on_repeated_line_items() -> Result<(), Box<dyn Error>> {
+fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
     let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    for total in [3, 300] {
-        let (actual, expected) = both(&schema, &with_line_items(total)?)?;
+    for total in [3, 30] {
+        check_snapshot(
+            &schema,
+            &with_line_items(total)?,
+            &format!("EN16931_lines_{total}"),
+        )?;
+    }
 
-        assert!(!expected.is_empty(), "{total} line items");
-        assert_eq!(actual, expected, "{total} line items");
+    Ok(())
+}
+
+/// Too big for a snapshot file: the backends are compared with the oracle directly.
+#[test]
+fn many_line_items_match_the_oracle() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let xml = with_line_items(300)?;
+    let expected = Backend::Oracle.run(&schema, &xml)?;
+
+    assert!(!expected.is_empty());
+    for backend in BACKENDS.into_iter().filter(|b| *b != Backend::Oracle) {
+        assert_eq!(backend.run(&schema, &xml)?, expected, "backend {backend:?}");
     }
 
     Ok(())
@@ -325,8 +300,9 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
     let full = Document::from_reader(big.as_bytes())?;
     let full_nodes = count_nodes(full.root_node());
     let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let rules = schema.rule_set()?;
-    let peak = peak_nodes(&rules, Some(&*RESOLVER), &big)?;
+    let peak = Backend::Projection
+        .peak_nodes(&schema, &big)?
+        .ok_or("the projection has a peak")?;
 
     assert!(peak * 3 < full_nodes, "peak {peak} of {full_nodes}");
 

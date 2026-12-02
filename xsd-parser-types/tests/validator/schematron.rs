@@ -15,6 +15,13 @@ use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
 
 use crate::utils::RESOLVER;
 
+/// The `rsm` namespace of the Factur-X files.
+pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
+
+/// The `ram` namespace of the Factur-X files.
+pub(crate) const RAM: &str =
+    "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
+
 /// The rules of one `.sch` file.
 #[derive(Debug)]
 pub(crate) struct Schema {
@@ -43,6 +50,17 @@ pub(crate) struct SchRule {
 }
 
 impl Schema {
+    /// A schema of the given groups with the `rsm` and `ram` namespaces declared.
+    pub(crate) fn new(groups: Vec<Vec<SchRule>>) -> Self {
+        Self {
+            groups: groups.into_iter().map(|rules| SchGroup { rules }).collect(),
+            namespaces: vec![
+                ("rsm".to_owned(), RSM.to_owned()),
+                ("ram".to_owned(), RAM.to_owned()),
+            ],
+        }
+    }
+
     /// Reads the file at `path`.
     pub(crate) fn read(path: &Path) -> Result<Self, Box<dyn Error>> {
         let text = read_to_string(path)?;
@@ -93,26 +111,18 @@ impl Schema {
 
     /// Compiles the rules, one rule group per `pattern`, declaring the host functions of the tests.
     pub(crate) fn rule_set(&self) -> Result<RuleSet, Box<dyn Error>> {
-        let base = self.namespaces.iter().fold(
-            StaticContext::new().resolver(&*RESOLVER),
-            |ctx, (prefix, uri)| ctx.namespace(prefix, uri),
-        );
+        let base = self.context();
         let mut groups = Vec::new();
         for group in &self.groups {
             let mut rules = Vec::new();
             for rule in &group.rules {
-                let ctx = rule.lets.iter().fold(base.clone(), |ctx, (name, _)| {
-                    ctx.variable(QName::local(name))
-                });
-                let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-                    Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
-                };
+                let ctx = rule.declare_lets(&base);
                 let mut compiled = Rule::new(Pattern::compile(&Expr::parse(&rule.context)?, &ctx)?);
-                for (name, value) in &rule.lets {
-                    compiled = compiled.with_let(QName::local(name), compile(value)?);
+                for (name, value) in rule.compile_lets(&ctx)? {
+                    compiled = compiled.with_let(name, value);
                 }
-                for test in &rule.tests {
-                    compiled = compiled.with_test(compile(test)?);
+                for test in rule.compile_tests(&ctx)? {
+                    compiled = compiled.with_test(test);
                 }
                 rules.push(compiled);
             }
@@ -122,6 +132,13 @@ impl Schema {
         Ok(RuleSet::new(groups))
     }
 
+    fn context(&self) -> StaticContext<'static> {
+        self.namespaces.iter().fold(
+            StaticContext::new().resolver(&*RESOLVER),
+            |ctx, (prefix, uri)| ctx.namespace(prefix, uri),
+        )
+    }
+
     fn last_rule(&mut self) -> Result<&mut SchRule, Box<dyn Error>> {
         Ok(self
             .groups
@@ -129,6 +146,48 @@ impl Schema {
             .and_then(|group| group.rules.last_mut())
             .ok_or("let or test outside of a rule")?)
     }
+}
+
+impl SchRule {
+    /// A rule from its context, `(name, value)` lets and tests.
+    pub(crate) fn new(context: &str, lets: &[(&str, &str)], tests: &[&str]) -> Self {
+        Self {
+            context: context.to_owned(),
+            lets: lets
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+                .collect(),
+            tests: tests.iter().map(|&test| test.to_owned()).collect(),
+        }
+    }
+
+    /// `base` with the lets of the rule declared as variables.
+    pub(crate) fn declare_lets<'a>(&self, base: &StaticContext<'a>) -> StaticContext<'a> {
+        self.lets.iter().fold(base.clone(), |ctx, (name, _)| {
+            ctx.variable(QName::local(name))
+        })
+    }
+
+    /// Compiles the lets, the lets of `ctx` must be declared.
+    fn compile_lets(
+        &self,
+        ctx: &StaticContext<'_>,
+    ) -> Result<Vec<(QName, Program)>, Box<dyn Error>> {
+        self.lets
+            .iter()
+            .map(|(name, value)| Ok((QName::local(name), compile(value, ctx)?)))
+            .collect()
+    }
+
+    /// Compiles the tests, the lets of `ctx` must be declared.
+    fn compile_tests(&self, ctx: &StaticContext<'_>) -> Result<Vec<Program>, Box<dyn Error>> {
+        self.tests.iter().map(|test| compile(test, ctx)).collect()
+    }
+}
+
+/// Compiles `source` in `ctx`.
+fn compile(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
 }
 
 /// The unescaped value of the attribute `name`.

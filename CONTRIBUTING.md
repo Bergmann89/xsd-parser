@@ -45,7 +45,7 @@ cargo test -p xsd-parser --features update-expectations,base64
 
 Then run the tests without the feature, they compile the updated expectations and run the read/write tests against them. Do not use `cargo test --all-features`, it enables `update-expectations` and rewrites the expected files instead of checking them.
 
-A bug fix should come with a test that fails without the fix.
+A bug fix should come with a test that fails without the fix. The rule results of the validator tests are snapshots too, see `AGENTS.md` for the command that rewrites them.
 
 ## Checks
 
@@ -55,7 +55,7 @@ The CI runs the following commands, please run them before opening a pull reques
 cargo fmt --all --check
 cargo clippy --all-targets --all-features -- --deny warnings
 cargo test
-cargo test -p xsd-parser-types --all-features
+cargo test -p xsd-parser-types --features async,base64,num,serde,validator
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 ```
 
