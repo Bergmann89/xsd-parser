@@ -23,7 +23,7 @@ use crate::value::{EvalError, Item, Sequence};
 use self::compile::Compiler;
 use self::eval::{Evaluator, Focus};
 pub(crate) use self::ir::{
-    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Step,
+    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, SetOp, Step,
 };
 
 /// An expression compiled to an owned, shareable program.
@@ -41,9 +41,9 @@ impl Program {
     /// Fails if a prefix, variable or function is unknown or the expression uses a construct
     /// outside the supported subset.
     pub fn compile(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Program, CompileError> {
-        let ir = Compiler::new(ctx).expr(ast)?;
-
-        Ok(Program { ir })
+        Ok(Program {
+            ir: compile_ir(ast, ctx)?,
+        })
     }
 
     /// Evaluates the program with the context node of `ctx` as the context item.
@@ -63,6 +63,11 @@ impl Program {
         };
 
         Evaluator::new(ctx).eval(&self.ir, &focus)
+    }
+
+    /// Wraps an already lowered expression.
+    pub(crate) fn from_ir(ir: Ir) -> Program {
+        Program { ir }
     }
 
     /// The lowered expression.
@@ -106,4 +111,16 @@ pub enum CompileError {
         /// Name of the unsupported construct.
         construct: &'static str,
     },
+}
+
+impl CompileError {
+    /// An [`Unsupported`](Self::Unsupported) error for `construct`.
+    pub(crate) fn unsupported(construct: &'static str) -> Self {
+        Self::Unsupported { construct }
+    }
+}
+
+/// Lowers `ast` without wrapping it in a [`Program`].
+pub(crate) fn compile_ir(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Ir, CompileError> {
+    Compiler::new(ctx).expr(ast)
 }

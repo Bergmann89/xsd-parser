@@ -55,12 +55,50 @@ impl Projection {
         self.class
     }
 
-    pub(super) fn new(needs: Vec<Need>, anchor: Anchor, class: ProjectionClass) -> Self {
-        Self {
+    /// Creates a projection; the anchor is the deepest reach of the needs.
+    pub(super) fn new(needs: Vec<Need>, class: ProjectionClass) -> Self {
+        let mut projection = Self {
             needs,
-            anchor,
+            anchor: Anchor::Context,
             class,
+        };
+        projection.update_anchor();
+
+        projection
+    }
+
+    /// Adds the needs of `other`, which keeps the anchor and class of both.
+    pub(super) fn merge(&mut self, other: Projection) {
+        for need in other.needs {
+            if !self.needs.contains(&need) {
+                self.needs.push(need);
+            }
         }
+        self.class = self.class.max(other.class);
+        self.update_anchor();
+    }
+
+    /// Moves the context of the needs `levels` parents up: they were relative to a descendant.
+    pub(super) fn shift(&mut self, levels: usize) {
+        for need in &mut self.needs {
+            if let Start::Context { up } = &mut need.start {
+                *up = up.saturating_add(levels);
+            }
+        }
+        self.update_anchor();
+    }
+
+    fn update_anchor(&mut self) {
+        self.anchor = self
+            .needs
+            .iter()
+            .map(|need| match need.start {
+                Start::Root => Anchor::DocumentEnd,
+                Start::Context { up: 0 } => Anchor::Context,
+                Start::Context { up } => Anchor::Ancestor(up),
+            })
+            .max()
+            .unwrap_or(Anchor::Context);
     }
 
     /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),

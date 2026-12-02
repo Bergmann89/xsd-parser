@@ -183,6 +183,18 @@ impl<'a, N> DynamicContext<'a, N> {
     pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {
         self.resolver
     }
+
+    /// The same context with `node` as the context item.
+    pub(crate) fn with_node(&self, node: N) -> Self
+    where
+        N: Clone,
+    {
+        Self {
+            node,
+            variables: self.variables.clone(),
+            resolver: self.resolver,
+        }
+    }
 }
 
 impl<N> Debug for DynamicContext<'_, N>

@@ -9,7 +9,7 @@ use crate::program::{
     Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
 };
 
-use super::projection::{Anchor, Need, NeedStep, Projection, ProjectionClass, Start};
+use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
 
 impl Program {
     /// Analyses which nodes the program reaches, relative to its context element.
@@ -159,20 +159,9 @@ impl Analyser {
                 subtree: true,
             };
 
-            return Projection::new(vec![need], Anchor::DocumentEnd, ProjectionClass::Document);
+            return Projection::new(vec![need], ProjectionClass::Document);
         }
-        let anchor = self
-            .needs
-            .iter()
-            .map(|need| match need.start {
-                Start::Root => Anchor::DocumentEnd,
-                Start::Context { up: 0 } => Anchor::Context,
-                Start::Context { up } => Anchor::Ancestor(up),
-            })
-            .max()
-            .unwrap_or(Anchor::Context);
-
-        Projection::new(self.needs, anchor, self.class)
+        Projection::new(self.needs, self.class)
     }
 
     fn value(&mut self, ir: &Ir, focus: &Value) -> Value {

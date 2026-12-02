@@ -8,8 +8,14 @@
 //! [`Program::projection`](crate::Program::projection) analyses a compiled program. Expressions
 //! whose needs no path can bound are never rejected: they fall back to a whole subtree or the
 //! whole document, see [`ProjectionClass`]. A fallback costs memory, never correctness.
+//!
+//! A [`Pattern`] is a rule context in the form of an XSLT match pattern. Its name steps are
+//! matched against the names of the open elements without a tree, its predicates are programs
+//! that run on the projected tree.
 
 mod analyse;
+mod pattern;
 mod projection;
 
+pub use self::pattern::Pattern;
 pub use self::projection::{Anchor, Projection, ProjectionClass};
