@@ -1,5 +1,5 @@
 use xsd_parser_xpath::{
-    AtomicValue as V, Document, DynamicContext, Expr, NodeKind, Program, QName, Sequence, XNode,
+    AtomicValue as V, DynamicContext, Expr, NodeKind, Program, QName, RoxNode, Sequence, XNode,
     MAX_RANGE_ITEMS,
 };
 
@@ -342,9 +342,9 @@ fn program_can_be_evaluated_repeatedly_on_different_documents() {
     let program =
         Program::compile(&Expr::parse("count(/r/*)").unwrap(), &factur_x_context()).unwrap();
     for (xml, expected) in [("<r/>", 0), ("<r><a/><b/></r>", 2), ("<r><a/></r>", 1)] {
-        let doc = Document::from_reader(xml.as_bytes()).unwrap();
+        let doc = roxmltree::Document::parse(xml).unwrap();
         let result = program
-            .evaluate(&DynamicContext::new(doc.root_node()))
+            .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
             .unwrap();
         assert_eq!(result.atomize(), [V::Integer(expected)]);
     }
@@ -406,11 +406,11 @@ fn axes_from_attributes_and_nested_nodes() {
 
 /// Local names of the resulting nodes, `#text` for text nodes, `@name` for attributes.
 fn names(expr: &str) -> Vec<String> {
-    let doc = Document::from_reader(XML.as_bytes()).unwrap();
+    let doc = roxmltree::Document::parse(XML).unwrap();
     let ctx = factur_x_context().namespace("p", "urn:p");
     let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
     let result = program
-        .evaluate(&DynamicContext::new(doc.root_node()))
+        .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
         .unwrap();
     result
         .nodes()

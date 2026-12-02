@@ -2,7 +2,7 @@
 
 use std::error::Error;
 
-use xsd_parser_xpath::{Document, DynamicContext, Expr, Node, Program};
+use xsd_parser_xpath::{DynamicContext, Expr, Program, RoxNode};
 
 use crate::utils::factur_x_context;
 
@@ -121,12 +121,12 @@ fn load(file: &str) -> Result<String, Box<dyn Error>> {
 
 /// Evaluates `test` for every node matched by the rule `context`, like a Schematron rule.
 fn check(xml: &str, context: &str, test: &str) -> Result<Vec<bool>, Box<dyn Error>> {
-    let doc = Document::from_reader(xml.as_bytes())?;
+    let doc = roxmltree::Document::parse(xml)?;
     let ctx = factur_x_context();
     let context = Program::compile(&Expr::parse(context)?, &ctx)?;
     let test = Program::compile(&Expr::parse(test)?, &ctx)?;
-    let result = context.evaluate(&DynamicContext::new(doc.root_node()))?;
-    let nodes: Vec<Node<'_>> = result.nodes().collect();
+    let result = context.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
+    let nodes: Vec<RoxNode<'_, '_>> = result.nodes().collect();
     assert!(!nodes.is_empty(), "rule context matched nothing");
 
     nodes

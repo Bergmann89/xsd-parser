@@ -76,3 +76,6 @@ pub use self::program::{
 };
 pub use self::tree::{BuildError, Document, DocumentBuilder, Node, NodeId};
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+
+#[cfg(feature = "roxmltree")]
+pub use self::node::RoxNode;

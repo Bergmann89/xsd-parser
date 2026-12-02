@@ -45,14 +45,14 @@ impl FunctionSignatures for DocumentFunction {
 macro_rules! eval_with {
     ($xml:expr, $expr:expr, $ctx:ident => $configure:expr) => {{
         let expr: &str = $expr;
-        let doc = xsd_parser_xpath::Document::from_reader(($xml).as_bytes()).unwrap();
+        let doc = ::roxmltree::Document::parse($xml).unwrap();
         let ctx = $crate::utils::factur_x_context()
             .namespace("p", "urn:p")
             .variable(xsd_parser_xpath::QName::local("v"));
         let program =
             xsd_parser_xpath::Program::compile(&xsd_parser_xpath::Expr::parse(expr).unwrap(), &ctx)
                 .unwrap();
-        let $ctx = xsd_parser_xpath::DynamicContext::new(doc.root_node());
+        let $ctx = xsd_parser_xpath::DynamicContext::new(xsd_parser_xpath::RoxNode::root(&doc));
         let context = $configure;
         let result = program.evaluate(&context);
 

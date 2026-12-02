@@ -5,10 +5,16 @@
 
 mod name;
 
+#[cfg(feature = "roxmltree")]
+mod roxmltree;
+
 use std::fmt::Debug;
 use std::iter::from_fn;
 
 pub use self::name::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
+
+#[cfg(feature = "roxmltree")]
+pub use self::roxmltree::RoxNode;
 
 /// Kind of a node. Comments and processing instructions are not nodes of the model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

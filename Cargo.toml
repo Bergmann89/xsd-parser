@@ -49,6 +49,7 @@ quick-xml = "0.42"
 quote = "1.0"
 regex = "1.13"
 reqwest = "0.13"
+roxmltree = "0.21"
 rust_decimal = "1.43"
 serde = "1.0"
 serde-xml-rs = "0.8"
@@ -68,6 +69,7 @@ url = "2.5"
 
 xsd-parser = { version = "1.8.0", path = "./xsd-parser" }
 xsd-parser-types = { version = "0.4.0", path = "./xsd-parser-types" }
+xsd-parser-xpath = { version = "0.1.0", path = "./xsd-parser-xpath" }
 
 [workspace.lints.rust]
 future_incompatible = { level = "warn", priority = -1}

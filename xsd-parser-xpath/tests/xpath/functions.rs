@@ -1,6 +1,6 @@
 use xsd_parser_xpath::{
-    AtomicValue as V, Document, DynamicContext, EvalError, Expr, FunctionResolver,
-    FunctionSignatures, Item, Node, Program, QName, Sequence, StaticContext, XNode, FN_NAMESPACE,
+    AtomicValue as V, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, Item,
+    Program, QName, RoxNode, Sequence, StaticContext, XNode, FN_NAMESPACE,
 };
 
 use crate::utils::{b, dec, err, eval, one, s, value};
@@ -161,13 +161,13 @@ impl<'a, N> FunctionResolver<'a, N> for Twice {
 
 #[test]
 fn host_functions_and_builtin_precedence() {
-    let doc = Document::from_reader("<a/>".as_bytes()).unwrap();
+    let doc = roxmltree::Document::parse("<a/>").unwrap();
     let ctx = StaticContext::new()
         .namespace("t", "urn:test")
         .resolver(&Twice);
     let run = |expr: &str| {
         let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        program.evaluate(&DynamicContext::new(doc.root_node()).resolver(&Twice))
+        program.evaluate(&DynamicContext::new(RoxNode::root(&doc)).resolver(&Twice))
     };
     assert_eq!(run("t:twice(21)").unwrap(), Sequence::from(V::Integer(42)));
     assert_eq!(run("count((1, 2))").unwrap(), Sequence::from(V::Integer(2)));
@@ -176,7 +176,7 @@ fn host_functions_and_builtin_precedence() {
     let program = Program::compile(&Expr::parse("t:twice(1)").unwrap(), &ctx).unwrap();
     assert_eq!(
         program
-            .evaluate(&DynamicContext::new(doc.root_node()))
+            .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
             .unwrap_err()
             .code,
         "XPST0017"
@@ -185,7 +185,7 @@ fn host_functions_and_builtin_precedence() {
 
 /// A `document()` like host function: the resolver owns its code list document.
 struct CodeLists {
-    codedb: Document,
+    codedb: roxmltree::Document<'static>,
 }
 
 impl FunctionSignatures for CodeLists {
@@ -194,29 +194,29 @@ impl FunctionSignatures for CodeLists {
     }
 }
 
-impl<'a> FunctionResolver<'a, Node<'a>> for CodeLists {
+impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CodeLists {
     fn call(
         &'a self,
         _name: &QName,
-        _args: &[Sequence<Node<'a>>],
-        _ctx: &DynamicContext<'a, Node<'a>>,
-    ) -> Result<Sequence<Node<'a>>, EvalError> {
-        Ok(Sequence::from(self.codedb.root_node()))
+        _args: &[Sequence<RoxNode<'a, 'input>>],
+        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
+    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
+        Ok(Sequence::from(RoxNode::root(&self.codedb)))
     }
 }
 
 #[test]
 fn host_documents_mix_with_the_context_document() {
-    let codedb =
+    const CODEDB: &str =
         r#"<codedb><cl id="1"><enumeration value="DE"/><enumeration value="FR"/></cl></codedb>"#;
+
     let resolver = CodeLists {
-        codedb: Document::from_reader(codedb.as_bytes()).unwrap(),
+        codedb: roxmltree::Document::parse(CODEDB).unwrap(),
     };
-    let doc = Document::from_reader("<inv><country>FR</country></inv>".as_bytes()).unwrap();
+    let doc = roxmltree::Document::parse("<inv><country>FR</country></inv>").unwrap();
     let code_value = QName::local("codeValue1");
     let country = QName::local("country");
-    let country_value = doc
-        .root_node()
+    let country_value = RoxNode::root(&doc)
         .children()
         .next()
         .and_then(|inv| inv.children().next())
@@ -228,7 +228,7 @@ fn host_documents_mix_with_the_context_document() {
         .variable(country.clone());
     let run = |expr: &str, value: &str| -> Vec<String> {
         let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        let dynamic = DynamicContext::new(doc.root_node())
+        let dynamic = DynamicContext::new(RoxNode::root(&doc))
             .resolver(&resolver)
             .variable(code_value.clone(), Sequence::from(V::String(value.into())))
             .variable(

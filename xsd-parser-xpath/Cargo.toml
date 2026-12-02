@@ -17,15 +17,21 @@ all-features = true
 default = ["quick-xml"]
 # Enable `Document::from_reader` and `DocumentBuilder::event` based on `quick-xml`
 quick-xml = ["dep:quick-xml"]
+# Implement the node trait for `roxmltree` documents (`RoxNode`)
+roxmltree = ["dep:roxmltree"]
 
 [dependencies]
 nom = { workspace = true }
 quick-xml = { workspace = true, optional = true }
+roxmltree = { workspace = true, optional = true }
 rust_decimal = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
 quick-xml = { workspace = true }
+roxmltree = { workspace = true }
+# The tests run on the roxmltree adapter, also without default features.
+xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
 
 [lints]
 workspace = true
