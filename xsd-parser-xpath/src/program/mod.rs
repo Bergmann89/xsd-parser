@@ -22,7 +22,9 @@ use crate::value::{EvalError, Item, Sequence};
 
 use self::compile::Compiler;
 use self::eval::{Evaluator, Focus};
-use self::ir::Ir;
+pub(crate) use self::ir::{
+    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Step,
+};
 
 /// An expression compiled to an owned, shareable program.
 #[derive(Debug, Clone)]
@@ -61,6 +63,11 @@ impl Program {
         };
 
         Evaluator::new(ctx).eval(&self.ir, &focus)
+    }
+
+    /// The lowered expression.
+    pub(crate) fn ir(&self) -> &Ir {
+        &self.ir
     }
 }
 

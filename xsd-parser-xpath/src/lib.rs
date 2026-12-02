@@ -22,6 +22,12 @@
 //! are provided by the host through a [`FunctionResolver`]. The same resolver is handed to the
 //! [`StaticContext`] as [`FunctionSignatures`], so the compiler knows which calls exist.
 //!
+//! # Streaming
+//!
+//! The [`stream`] module analyses which nodes of a document a compiled program reaches
+//! ([`Program::projection`]), so a consumer of an event stream can keep only those nodes and run
+//! the evaluator on the reduced tree.
+//!
 //! # Features
 //!
 //! The `roxmltree` feature implements the node trait for `roxmltree` documents (`RoxNode`). The
@@ -57,6 +63,7 @@
 //! ```
 
 pub mod ast;
+pub mod stream;
 
 mod node;
 mod program;

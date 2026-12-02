@@ -1,0 +1,268 @@
+//! The result of the projection analysis.
+
+use crate::program::NameTest;
+
+/// When an expression can be evaluated, relative to its context element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Anchor {
+    /// Everything the expression reaches lies in the subtree of the context element, so it can
+    /// be evaluated when the context element closes.
+    Context,
+    /// The expression reaches up to this many levels above the context element (`../..`), so it
+    /// can be evaluated when that ancestor closes.
+    Ancestor(usize),
+    /// The expression reaches from the document root (`/...`), so it can be evaluated when the
+    /// document ends.
+    DocumentEnd,
+}
+
+/// How precisely the needs of an expression are known, ordered from cheap to expensive.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ProjectionClass {
+    /// Every need is a path of named steps.
+    #[default]
+    Bounded,
+    /// Some need is the whole subtree below a path, for example `string(.)` or `node()`.
+    Subtree,
+    /// Some need cannot be bounded at all, for example `following::x` or `root()`: the whole
+    /// document is needed and the anchor is the end of the document.
+    Document,
+}
+
+/// The nodes an expression reaches, where they start and when they are complete.
+///
+/// Built by [`Program::projection`](crate::Program::projection).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Projection {
+    /// The needed paths in the order the analysis met them, without duplicates.
+    needs: Vec<Need>,
+    /// When everything the needs reach is complete.
+    anchor: Anchor,
+    /// How precisely the needs are known.
+    class: ProjectionClass,
+}
+
+impl Projection {
+    /// When everything the expression reaches is complete.
+    #[must_use]
+    pub fn anchor(&self) -> Anchor {
+        self.anchor
+    }
+
+    /// How precisely the needs of the expression are known.
+    #[must_use]
+    pub fn class(&self) -> ProjectionClass {
+        self.class
+    }
+
+    pub(super) fn new(needs: Vec<Need>, anchor: Anchor, class: ProjectionClass) -> Self {
+        Self {
+            needs,
+            anchor,
+            class,
+        }
+    }
+
+    /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),
+    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value
+    /// or `" "` for a needed existence.
+    #[cfg(test)]
+    pub(super) fn render(&self) -> Vec<String> {
+        self.needs.iter().map(Need::render).collect()
+    }
+}
+
+/// A path of nodes an expression reaches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Need {
+    /// Where the path starts.
+    pub(super) start: Start,
+    /// The steps from the start.
+    pub(super) steps: Vec<NeedStep>,
+    /// Whether the string value (the whole subtree with its text) is needed, not only the
+    /// existence of the elements.
+    pub(super) subtree: bool,
+}
+
+/// The start of a [`Need`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Start {
+    /// The context element or, with `up > 0`, the ancestor `up` levels above it.
+    Context {
+        /// Number of parent steps.
+        up: usize,
+    },
+    /// The document node.
+    Root,
+}
+
+/// A step of a [`Need`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum NeedStep {
+    /// The child elements matching the name test.
+    Child(NameTest),
+    /// Zero or more levels of elements.
+    Descendants,
+}
+
+#[cfg(test)]
+impl Need {
+    fn render(&self) -> String {
+        let mut text = match self.start {
+            Start::Context { up: 0 } => ".".to_owned(),
+            Start::Context { up } => vec![".."; up].join("/"),
+            Start::Root => String::new(),
+        };
+        for step in &self.steps {
+            match step {
+                NeedStep::Child(test) => {
+                    text.push('/');
+                    text.push_str(test.local.as_deref().unwrap_or("*"));
+                }
+                NeedStep::Descendants => text.push('/'),
+            }
+        }
+        if text.is_empty() {
+            text.push('/');
+        }
+        text.push_str(if self.subtree { " =" } else { " " });
+
+        text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Expr, FunctionSignatures, Program, QName, StaticContext, FN_NAMESPACE};
+
+    use super::{Anchor, Projection, ProjectionClass};
+
+    #[test]
+    fn child_attribute_and_value_needs_are_bounded_at_the_context() {
+        let p = projection("ram:A/ram:B = 1 and @x and count(ram:C) > 0");
+
+        assert_eq!(p.render(), ["./A/B =", ". ", "./C "]);
+        assert_eq!(p.anchor(), Anchor::Context);
+        assert_eq!(p.class(), ProjectionClass::Bounded);
+    }
+
+    #[test]
+    fn parent_steps_move_the_anchor_up() {
+        let p = projection("sum(../../ram:L/ram:T) = ram:S");
+
+        assert_eq!(p.render(), ["../../L/T =", "./S ="]);
+        assert_eq!(p.anchor(), Anchor::Ancestor(2));
+    }
+
+    #[test]
+    fn absolute_paths_anchor_at_the_document_end() {
+        let p = projection("@c = /rsm:I/ram:C and //ram:X");
+
+        assert_eq!(p.render(), [". ", "/I/C =", "//X "]);
+        assert_eq!(p.anchor(), Anchor::DocumentEnd);
+        assert_eq!(p.class(), ProjectionClass::Bounded);
+    }
+
+    #[test]
+    fn context_atomization_is_a_value_need_of_the_context() {
+        assert_eq!(projection("substring(., 1, 2) = 'DE'").render(), [". ="]);
+    }
+
+    #[test]
+    fn node_valued_lets_feed_the_test() {
+        let ctx = context().variable(QName::local("v"));
+        let let_ = Program::compile(&Expr::parse("@format").unwrap(), &ctx).unwrap();
+        let test = Program::compile(&Expr::parse("string-length($v) = 0").unwrap(), &ctx).unwrap();
+        let p = test.projection_with(&[(QName::local("v"), let_)]);
+
+        assert_eq!(p.render(), [". "]);
+        assert_eq!(p.class(), ProjectionClass::Bounded);
+    }
+
+    #[test]
+    fn unnamed_steps_keep_the_subtree() {
+        for expr in [
+            "count(*) = 2",
+            "node()",
+            "ram:A/*[2]",
+            "string(ram:A/node())",
+        ] {
+            let p = projection(expr);
+            assert_eq!(p.class(), ProjectionClass::Subtree, "{expr}");
+        }
+        assert_eq!(projection("ram:A/*[2]").render(), ["./A ="]);
+    }
+
+    #[test]
+    fn unbounded_axes_and_unknown_nodes_fall_back_to_the_document() {
+        let ctx = context().variable(QName::local("n"));
+        for expr in [
+            "following::ram:A",
+            "preceding-sibling::ram:A",
+            "root(.)",
+            "$n/ram:A",
+            "//ram:A/..",
+        ] {
+            let p = Program::compile(&Expr::parse(expr).unwrap(), &ctx)
+                .unwrap()
+                .projection();
+            assert_eq!(
+                (p.class(), p.anchor()),
+                (ProjectionClass::Document, Anchor::DocumentEnd),
+                "{expr}"
+            );
+            assert_eq!(p.render(), ["/ ="], "{expr}");
+        }
+    }
+
+    #[test]
+    fn ancestor_existence_stays_bounded() {
+        let p = projection("not(ancestor::ram:S)");
+        assert_eq!(
+            (p.class(), p.anchor()),
+            (ProjectionClass::Bounded, Anchor::Context)
+        );
+        assert_eq!(
+            projection("ancestor::ram:S/ram:X").class(),
+            ProjectionClass::Document
+        );
+    }
+
+    #[test]
+    fn host_results_are_foreign_but_their_predicates_count() {
+        let ctx = context()
+            .variable(QName::local("v"))
+            .resolver(&DocumentFunction);
+        let let_ = Program::compile(&Expr::parse(".").unwrap(), &ctx).unwrap();
+        let test = Program::compile(
+            &Expr::parse("document('x')/codedb/cl[@id=4]/enumeration[@value=$v]").unwrap(),
+            &ctx,
+        )
+        .unwrap();
+        let p = test.projection_with(&[(QName::local("v"), let_)]);
+
+        assert_eq!(p.render(), [". ="]);
+        assert_eq!(p.class(), ProjectionClass::Bounded);
+    }
+
+    fn projection(expr: &str) -> Projection {
+        Program::compile(&Expr::parse(expr).unwrap(), &context())
+            .unwrap()
+            .projection()
+    }
+
+    fn context() -> StaticContext<'static> {
+        StaticContext::new()
+            .namespace("ram", "urn:ram")
+            .namespace("rsm", "urn:rsm")
+    }
+
+    /// Declares `document#1`.
+    struct DocumentFunction;
+
+    impl FunctionSignatures for DocumentFunction {
+        fn has_function(&self, name: &QName, arity: usize) -> bool {
+            *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+        }
+    }
+}

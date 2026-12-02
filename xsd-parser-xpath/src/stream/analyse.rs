@@ -1,0 +1,551 @@
+//! Abstract interpretation of a compiled program that collects the nodes it needs.
+//!
+//! Every sub-expression evaluates to a [`Value`]: the paths of the document nodes it can yield.
+//! Where a value is used decides what it needs: atomizing it needs the string value of its
+//! nodes, testing its existence only the nodes themselves.
+
+use crate::node::QName;
+use crate::program::{
+    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
+};
+
+use super::projection::{Anchor, Need, NeedStep, Projection, ProjectionClass, Start};
+
+impl Program {
+    /// Analyses which nodes the program reaches, relative to its context element.
+    #[must_use]
+    pub fn projection(&self) -> Projection {
+        self.projection_with(&[])
+    }
+
+    /// Like [`projection`](Self::projection), for a program that runs with the variables
+    /// `lets` bound to the values of the given programs. The lets are analysed in order, each
+    /// sees the ones before it; a node-valued let feeds the needs of the program that uses it.
+    #[must_use]
+    pub fn projection_with(&self, lets: &[(QName, Program)]) -> Projection {
+        let mut analyser = Analyser::default();
+        let context = Value::from_path(Path::new(Start::Context { up: 0 }));
+        for (name, value) in lets {
+            let value = analyser.value(value.ir(), &context);
+            analyser.bindings.push((name.clone(), value));
+        }
+        let result = analyser.value(self.ir(), &context);
+        analyser.exists(&result);
+
+        analyser.finish()
+    }
+}
+
+/// What an expression can yield: document nodes by path, and whether more is unknown.
+#[derive(Debug, Clone, Default)]
+struct Value {
+    /// The nodes of the document the expression can yield.
+    paths: Vec<Path>,
+    /// Whether it can also yield nodes outside the document, such as the result of
+    /// `document()`. Their needs are not part of the stream.
+    foreign: bool,
+    /// Whether it can also yield document nodes the analysis cannot name.
+    unknown: bool,
+}
+
+impl Value {
+    fn from_path(path: Path) -> Self {
+        Self {
+            paths: vec![path],
+            ..Self::default()
+        }
+    }
+
+    fn unknown() -> Self {
+        Self {
+            unknown: true,
+            ..Self::default()
+        }
+    }
+
+    fn union(&mut self, other: Value) {
+        self.paths.extend(other.paths);
+        self.foreign |= other.foreign;
+        self.unknown |= other.unknown;
+    }
+}
+
+/// A set of document nodes: the elements (or their attributes or text) at the end of a path.
+#[derive(Debug, Clone)]
+struct Path {
+    /// Where the path starts: the document node or the context.
+    start: Start,
+    /// The steps from the start to the nodes.
+    steps: Vec<PathStep>,
+    /// What the nodes at the end are.
+    kind: PathKind,
+}
+
+impl Path {
+    fn new(start: Start) -> Self {
+        Self {
+            start,
+            steps: Vec::new(),
+            kind: PathKind::Element,
+        }
+    }
+
+    fn with_step(&self, step: PathStep) -> Self {
+        let mut path = self.clone();
+        path.steps.push(step);
+
+        path
+    }
+
+    fn with_kind(&self, kind: PathKind) -> Self {
+        Self {
+            kind,
+            ..self.clone()
+        }
+    }
+}
+
+/// A step of a [`Path`].
+#[derive(Debug, Clone)]
+enum PathStep {
+    /// A child element with a name that matches the test.
+    Child(NameTest),
+    /// Any number of nested elements, `//`.
+    Descendants,
+    /// A step no name can describe: `*`, `node()`, `element()`.
+    Any,
+}
+
+impl PathStep {
+    fn need(&self) -> Option<NeedStep> {
+        match self {
+            Self::Child(test) => Some(NeedStep::Child(test.clone())),
+            Self::Descendants => Some(NeedStep::Descendants),
+            Self::Any => None,
+        }
+    }
+}
+
+/// What the nodes of a [`Path`] are: the elements `steps` leads to, or their attributes or text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PathKind {
+    /// The elements at the end of the steps.
+    Element,
+    /// The attributes of those elements.
+    Attribute,
+    /// The text children of those elements.
+    Text,
+}
+
+/// The state of the analysis of one program: the needs found so far.
+#[derive(Default)]
+struct Analyser {
+    /// The variables in scope: the lets first, then the ones `for` and quantifiers bind.
+    bindings: Vec<(QName, Value)>,
+    /// The needs found so far.
+    needs: Vec<Need>,
+    /// The worst class of the needs found so far.
+    class: ProjectionClass,
+    /// Whether some need cannot be bounded, so the whole document is needed.
+    document: bool,
+}
+
+impl Analyser {
+    fn finish(self) -> Projection {
+        if self.document {
+            let need = Need {
+                start: Start::Root,
+                steps: Vec::new(),
+                subtree: true,
+            };
+
+            return Projection::new(vec![need], Anchor::DocumentEnd, ProjectionClass::Document);
+        }
+        let anchor = self
+            .needs
+            .iter()
+            .map(|need| match need.start {
+                Start::Root => Anchor::DocumentEnd,
+                Start::Context { up: 0 } => Anchor::Context,
+                Start::Context { up } => Anchor::Ancestor(up),
+            })
+            .max()
+            .unwrap_or(Anchor::Context);
+
+        Projection::new(self.needs, anchor, self.class)
+    }
+
+    fn value(&mut self, ir: &Ir, focus: &Value) -> Value {
+        match ir {
+            Ir::Literal { .. } | Ir::Empty => Value::default(),
+            Ir::ContextItem => focus.clone(),
+            Ir::Root => Value::from_path(Path::new(Start::Root)),
+            Ir::Var { name } => self.variable(name),
+            Ir::Step { step } => self.step(step, focus),
+            Ir::Path { steps } => steps
+                .iter()
+                .fold(focus.clone(), |current, step| self.value(step, &current)),
+            Ir::Filter { base, predicates } => {
+                let base = self.value(base, focus);
+                self.predicates(predicates, &base);
+
+                base
+            }
+            Ir::Sequence { items } => self.union(items, focus),
+            Ir::Set { head, tail } => {
+                let mut value = self.value(head, focus);
+                for (_, operand) in tail {
+                    value.union(self.value(operand, focus));
+                }
+
+                value
+            }
+            Ir::If {
+                condition,
+                then,
+                otherwise,
+            } => {
+                self.existence(condition, focus);
+                let mut value = self.value(then, focus);
+                value.union(self.value(otherwise, focus));
+
+                value
+            }
+            Ir::For { var, source, body } => self.binding(var, source, body, focus),
+            Ir::Quantified {
+                var, source, test, ..
+            } => {
+                let value = self.binding(var, source, test, focus);
+                self.exists(&value);
+
+                Value::default()
+            }
+            Ir::Treat { expr, .. } => self.value(expr, focus),
+            Ir::Call { function, args } => self.call(function, args, focus),
+            Ir::Range { .. }
+            | Ir::Arithmetic { .. }
+            | Ir::Unary { .. }
+            | Ir::Cast { .. }
+            | Ir::Castable { .. }
+            | Ir::InstanceOf { .. }
+            | Ir::GeneralCompare { .. }
+            | Ir::ValueCompare { .. }
+            | Ir::NodeCompare { .. }
+            | Ir::And { .. }
+            | Ir::Or { .. } => {
+                self.operator(ir, focus);
+
+                Value::default()
+            }
+        }
+    }
+
+    /// Operators with an atomic result: they use their operands.
+    fn operator(&mut self, ir: &Ir, focus: &Value) {
+        match ir {
+            Ir::Range { from: a, to: b }
+            | Ir::GeneralCompare {
+                left: a, right: b, ..
+            }
+            | Ir::ValueCompare {
+                left: a, right: b, ..
+            } => {
+                self.atomized(a, focus);
+                self.atomized(b, focus);
+            }
+            Ir::NodeCompare {
+                left: a, right: b, ..
+            } => {
+                self.existence(a, focus);
+                self.existence(b, focus);
+            }
+            Ir::Arithmetic { head, tail } => {
+                self.atomized(head, focus);
+                for (_, operand) in tail {
+                    self.atomized(operand, focus);
+                }
+            }
+            Ir::Unary { expr, .. } | Ir::Cast { expr, .. } => self.atomized(expr, focus),
+            Ir::Castable { expr, .. } | Ir::InstanceOf { expr, .. } => {
+                self.existence(expr, focus);
+            }
+            Ir::And { operands } | Ir::Or { operands } => {
+                for operand in operands {
+                    self.existence(operand, focus);
+                }
+            }
+            Ir::Literal { .. }
+            | Ir::Empty
+            | Ir::ContextItem
+            | Ir::Root
+            | Ir::Var { .. }
+            | Ir::Step { .. }
+            | Ir::Path { .. }
+            | Ir::Filter { .. }
+            | Ir::Sequence { .. }
+            | Ir::Set { .. }
+            | Ir::If { .. }
+            | Ir::For { .. }
+            | Ir::Quantified { .. }
+            | Ir::Treat { .. }
+            | Ir::Call { .. } => {}
+        }
+    }
+
+    fn union(&mut self, items: &[Ir], focus: &Value) -> Value {
+        let mut value = Value::default();
+        for item in items {
+            value.union(self.value(item, focus));
+        }
+
+        value
+    }
+
+    fn variable(&self, name: &QName) -> Value {
+        self.bindings
+            .iter()
+            .rev()
+            .find(|(bound, _)| bound == name)
+            .map_or_else(Value::unknown, |(_, value)| value.clone())
+    }
+
+    /// `for` and quantified expressions: the body sees the variable bound to the source.
+    fn binding(&mut self, var: &QName, source: &Ir, body: &Ir, focus: &Value) -> Value {
+        let source = self.value(source, focus);
+        self.exists(&source);
+        self.bindings.push((var.clone(), source));
+        let value = self.value(body, focus);
+        self.bindings.pop();
+
+        value
+    }
+
+    fn atomized(&mut self, ir: &Ir, focus: &Value) {
+        let value = self.value(ir, focus);
+        self.atomize(&value);
+    }
+
+    fn existence(&mut self, ir: &Ir, focus: &Value) {
+        let value = self.value(ir, focus);
+        self.exists(&value);
+    }
+
+    /// The string values of the nodes are needed.
+    fn atomize(&mut self, value: &Value) {
+        self.document |= value.unknown;
+        for path in &value.paths {
+            self.record(path, true);
+        }
+    }
+
+    /// Only the nodes themselves are needed.
+    fn exists(&mut self, value: &Value) {
+        for path in &value.paths {
+            self.record(path, false);
+        }
+    }
+
+    fn record(&mut self, path: &Path, atomize: bool) {
+        let steps: Vec<_> = path.steps.iter().map_while(PathStep::need).collect();
+        let cut = steps.len() < path.steps.len();
+        if cut {
+            self.class = self.class.max(ProjectionClass::Subtree);
+        }
+        let subtree =
+            cut || path.kind == PathKind::Text || (atomize && path.kind == PathKind::Element);
+        let need = Need {
+            start: path.start,
+            steps,
+            subtree,
+        };
+        if !self.needs.contains(&need) {
+            self.needs.push(need);
+        }
+    }
+
+    fn predicates(&mut self, predicates: &[Ir], focus: &Value) {
+        for predicate in predicates {
+            self.existence(predicate, focus);
+        }
+    }
+
+    fn step(&mut self, step: &Step, focus: &Value) -> Value {
+        let upward = matches!(step.axis, Axis::Ancestor | Axis::AncestorOrSelf);
+        let mut result = Value {
+            foreign: focus.foreign,
+            unknown: focus.unknown && upward,
+            ..Value::default()
+        };
+        self.document |= focus.unknown && !upward;
+        for path in &focus.paths {
+            self.axis(step.axis, &step.test, path, &mut result);
+        }
+        self.predicates(&step.predicates, &result);
+
+        result
+    }
+
+    fn axis(&mut self, axis: Axis, test: &NodeTest, path: &Path, result: &mut Value) {
+        match axis {
+            Axis::Child => down(path, test, false, result),
+            Axis::Descendant => down(path, test, true, result),
+            Axis::DescendantOrSelf => {
+                if matches!(test, NodeTest::AnyKind) {
+                    result.paths.push(if path.kind == PathKind::Element {
+                        path.with_step(PathStep::Descendants)
+                    } else {
+                        path.clone()
+                    });
+                } else {
+                    result.paths.push(path.clone());
+                    down(path, test, true, result);
+                }
+            }
+            Axis::Self_ => result.paths.push(path.clone()),
+            Axis::Attribute => {
+                if path.kind == PathKind::Element {
+                    result.paths.push(path.with_kind(PathKind::Attribute));
+                }
+            }
+            Axis::Parent => self.up(path, result),
+            Axis::Ancestor | Axis::AncestorOrSelf => result.unknown = true,
+            Axis::FollowingSibling | Axis::Following | Axis::PrecedingSibling | Axis::Preceding => {
+                self.document = true;
+            }
+        }
+    }
+
+    fn up(&mut self, path: &Path, result: &mut Value) {
+        if path.kind != PathKind::Element {
+            result.paths.push(path.with_kind(PathKind::Element));
+
+            return;
+        }
+        let mut parent = path.clone();
+        match parent.steps.pop() {
+            Some(PathStep::Descendants) => self.document = true,
+            Some(_) if matches!(parent.steps.last(), Some(PathStep::Descendants)) => {
+                self.document = true;
+            }
+            Some(_) => result.paths.push(parent),
+            None => {
+                if let Start::Context { up } = parent.start {
+                    parent.start = Start::Context {
+                        up: up.saturating_add(1),
+                    };
+                    result.paths.push(parent);
+                }
+            }
+        }
+    }
+
+    fn call(&mut self, function: &FunctionRef, args: &[Ir], focus: &Value) -> Value {
+        match function {
+            FunctionRef::Host(_) => {
+                for arg in args {
+                    let value = self.value(arg, focus);
+                    self.document |= !value.paths.is_empty() || value.unknown;
+                }
+
+                Value {
+                    foreign: true,
+                    ..Value::default()
+                }
+            }
+            FunctionRef::BuiltIn(function) => {
+                self.built_in(*function, args, focus);
+
+                Value::default()
+            }
+        }
+    }
+
+    fn built_in(&mut self, function: BuiltIn, args: &[Ir], focus: &Value) {
+        match function {
+            BuiltIn::True | BuiltIn::False | BuiltIn::Position | BuiltIn::Last => {}
+            BuiltIn::Root => self.document = true,
+            BuiltIn::Count
+            | BuiltIn::Boolean
+            | BuiltIn::Not
+            | BuiltIn::Exists
+            | BuiltIn::Empty
+            | BuiltIn::Name
+            | BuiltIn::LocalName
+            | BuiltIn::NamespaceUri => self.arguments(args, focus, false),
+            BuiltIn::Sum
+            | BuiltIn::Avg
+            | BuiltIn::Min
+            | BuiltIn::Max
+            | BuiltIn::Abs
+            | BuiltIn::Round
+            | BuiltIn::Floor
+            | BuiltIn::Ceiling
+            | BuiltIn::StringLength
+            | BuiltIn::NormalizeSpace
+            | BuiltIn::UpperCase
+            | BuiltIn::LowerCase
+            | BuiltIn::Contains
+            | BuiltIn::StartsWith
+            | BuiltIn::EndsWith
+            | BuiltIn::Substring
+            | BuiltIn::SubstringBefore
+            | BuiltIn::SubstringAfter
+            | BuiltIn::Concat
+            | BuiltIn::StringJoin
+            | BuiltIn::String
+            | BuiltIn::Number
+            | BuiltIn::DistinctValues
+            | BuiltIn::Data
+            | BuiltIn::Constructor(_) => self.arguments(args, focus, true),
+        }
+    }
+
+    /// Uses the arguments, or the context item for a function called without any.
+    fn arguments(&mut self, args: &[Ir], focus: &Value, atomize: bool) {
+        if args.is_empty() {
+            self.used(focus, atomize);
+        }
+        for arg in args {
+            let value = self.value(arg, focus);
+            self.used(&value, atomize);
+        }
+    }
+
+    fn used(&mut self, value: &Value, atomize: bool) {
+        if atomize {
+            self.atomize(value);
+        } else {
+            self.exists(value);
+        }
+    }
+}
+
+/// The child (or descendant) nodes of `path` that pass `test`.
+fn down(path: &Path, test: &NodeTest, descend: bool, result: &mut Value) {
+    if path.kind != PathKind::Element {
+        return;
+    }
+    let base = if descend {
+        path.with_step(PathStep::Descendants)
+    } else {
+        path.clone()
+    };
+    match test {
+        NodeTest::Text => result.paths.push(base.with_kind(PathKind::Text)),
+        NodeTest::Name(name) | NodeTest::Element(Some(name)) if is_exact(name) => {
+            result
+                .paths
+                .push(base.with_step(PathStep::Child(name.clone())));
+        }
+        NodeTest::Name(_)
+        | NodeTest::Element(_)
+        | NodeTest::AnyKind
+        | NodeTest::Document
+        | NodeTest::Attribute(_) => result.paths.push(base.with_step(PathStep::Any)),
+    }
+}
+
+/// Whether the name test selects one expanded name.
+fn is_exact(name: &NameTest) -> bool {
+    name.local.is_some() && !matches!(name.namespace, NamespaceTest::Any)
+}

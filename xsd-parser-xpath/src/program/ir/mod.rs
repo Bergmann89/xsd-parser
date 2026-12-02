@@ -242,7 +242,7 @@ pub(crate) enum NodeTest {
 }
 
 /// A name test split into its namespace and local name part.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NameTest {
     /// The namespace the node has to be in.
     pub(crate) namespace: NamespaceTest,
@@ -268,7 +268,7 @@ impl NameTest {
 }
 
 /// The namespace condition of a name test.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NamespaceTest {
     /// Matches any namespace, also none.
     Any,
