@@ -1,11 +1,12 @@
-//! The error of the builder.
+//! The error of the builders.
 
 use thiserror::Error;
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::Error as XmlError;
 
-/// Error returned by [`DocumentBuilder`](crate::DocumentBuilder) and `Document::from_reader`.
+/// Error returned by [`DocumentBuilder`](crate::DocumentBuilder),
+/// [`ProjectedBuilder`](crate::ProjectedBuilder) and `Document::from_reader`.
 #[derive(Debug, Error)]
 pub enum BuildError {
     /// An element or attribute uses a prefix that is not declared.

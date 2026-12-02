@@ -5,6 +5,12 @@
 //! directly. Documents are built with the neutral [`DocumentBuilder`] (start, text and end calls)
 //! or, with the `quick-xml` feature (default), from a reader with `Document::from_reader`.
 //!
+//! # Streaming
+//!
+//! A [`ProjectedBuilder`] builds a tree of only the nodes a set of rules needs from an event
+//! stream and drops them again when nothing needs them anymore, see the [`ProjectedBuilder`]
+//! docs. Both builders take their input through `EventTarget` (feature `quick-xml`).
+//!
 //! # Example
 //!
 //! ```
@@ -24,7 +30,12 @@
 //! ```
 
 mod common;
+mod stream;
 mod tree;
 
 pub use self::common::{BuildError, Document, Node, NodeId};
+pub use self::stream::ProjectedBuilder;
 pub use self::tree::DocumentBuilder;
+
+#[cfg(feature = "quick-xml")]
+pub use self::common::EventTarget;

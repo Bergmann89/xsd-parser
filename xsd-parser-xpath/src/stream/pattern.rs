@@ -12,7 +12,7 @@ use crate::program::{
 };
 use crate::value::EvalError;
 
-use super::projection::{Need, Projection, ProjectionClass, Start};
+use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
 
 /// A match pattern: the context of a rule.
 ///
@@ -127,6 +127,19 @@ impl Pattern {
         }
 
         projection
+    }
+
+    /// The alternatives as `(rooted, steps)`, for the path automaton.
+    pub(super) fn paths(&self) -> impl Iterator<Item = (bool, Vec<NeedStep>)> + '_ {
+        self.alternatives.iter().map(|alternative| {
+            let steps = alternative
+                .steps
+                .iter()
+                .map(|step| NeedStep::Child(step.test.clone()))
+                .collect();
+
+            (alternative.rooted, steps)
+        })
     }
 }
 

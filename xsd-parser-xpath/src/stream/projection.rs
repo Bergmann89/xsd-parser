@@ -49,6 +49,15 @@ impl Projection {
         self.anchor
     }
 
+    /// Makes the needs stay until `anchor` at least, for an expression that is not evaluated
+    /// when its own reach is complete but later, together with others.
+    #[must_use]
+    pub fn hold_until(mut self, anchor: Anchor) -> Self {
+        self.anchor = self.anchor.max(anchor);
+
+        self
+    }
+
     /// How precisely the needs of the expression are known.
     #[must_use]
     pub fn class(&self) -> ProjectionClass {
@@ -86,6 +95,11 @@ impl Projection {
             }
         }
         self.update_anchor();
+    }
+
+    /// The needed paths.
+    pub(super) fn needs(&self) -> &[Need] {
+        &self.needs
     }
 
     fn update_anchor(&mut self) {

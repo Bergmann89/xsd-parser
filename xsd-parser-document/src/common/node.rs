@@ -3,18 +3,20 @@
 use std::cmp::Ordering;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
+use std::ops::Range;
 use std::ptr::from_ref;
 
 use xsd_parser_xpath::{NameRef, NodeKind, QName, XNode};
 
-use super::document::{lookup_namespace, Document, NodeData};
+use super::document::{lookup_namespace, Document, NodeData, NodeRef};
 
-/// Index of a node in the arena of one [`Document`], in document order.
+/// Id of a node in one [`Document`]. Ids increase in document order and are never reused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct NodeId(pub(crate) u32);
+pub struct NodeId(pub(super) u32);
 
 impl NodeId {
-    /// Position of the node in its document's arena.
+    /// The number of the id. A document that was built without dropping nodes numbers them from
+    /// `0` without gaps.
     #[must_use]
     pub fn index(self) -> usize {
         self.0 as usize
@@ -32,8 +34,10 @@ impl NodeId {
 pub struct Node<'a> {
     /// The document the node lives in.
     pub(super) doc: &'a Document,
-    /// The index of the node in the arena of `doc`.
+    /// The id of the node.
     pub(super) id: NodeId,
+    /// The position of the node in the node list of `doc`.
+    pub(super) slot: usize,
 }
 
 impl<'a> Node<'a> {
@@ -61,13 +65,32 @@ impl<'a> Node<'a> {
         &self.data().namespaces
     }
 
-    fn data(self) -> &'a NodeData {
-        // A `Node` is only created for ids of its own document, so the index is in range.
-        &self.doc.nodes[self.id.index()]
+    /// Id one past the last node of this node's subtree.
+    pub(crate) fn subtree_end(self) -> NodeId {
+        self.data().end
     }
 
-    fn at(self, id: NodeId) -> Node<'a> {
-        Node { doc: self.doc, id }
+    /// The slots of the descendants of this node.
+    fn descendant_slots(self) -> Range<usize> {
+        let end_id = self.data().end;
+        let beg = self.slot + 1;
+        let tail = self.doc.nodes.get(beg..).unwrap_or_default();
+        let end = beg + tail.partition_point(|node| node.id < end_id);
+
+        beg..end
+    }
+
+    fn data(self) -> &'a NodeData {
+        // A `Node` is only created for slots of its own document.
+        &self.doc.nodes[self.slot]
+    }
+
+    fn resolve(self, node: NodeRef) -> Node<'a> {
+        Node {
+            doc: self.doc,
+            id: node.id,
+            slot: node.slot,
+        }
     }
 
     fn key(self) -> (usize, NodeId) {
@@ -89,15 +112,21 @@ impl<'a> XNode<'a> for Node<'a> {
     }
 
     fn parent(self) -> Option<Self> {
-        self.data().parent.map(|id| self.at(id))
+        self.data().parent.map(|node| self.resolve(node))
     }
 
     fn children(self) -> impl Iterator<Item = Self> {
-        self.data().children.iter().map(move |&id| self.at(id))
+        self.data()
+            .children
+            .iter()
+            .map(move |&node| self.resolve(node))
     }
 
     fn attributes(self) -> impl Iterator<Item = Self> {
-        self.data().attributes.iter().map(move |&id| self.at(id))
+        self.data()
+            .attributes
+            .iter()
+            .map(move |&node| self.resolve(node))
     }
 
     fn value(self) -> &'a str {
@@ -106,19 +135,17 @@ impl<'a> XNode<'a> for Node<'a> {
 
     fn lookup_namespace(self, prefix: Option<&str>) -> Option<&'a str> {
         let start = match self.kind() {
-            NodeKind::Document | NodeKind::Element => Some(self.id),
-            NodeKind::Attribute | NodeKind::Text => self.data().parent,
+            NodeKind::Document | NodeKind::Element => Some(self),
+            NodeKind::Attribute | NodeKind::Text => self.parent(),
         };
 
-        lookup_namespace(&self.doc.nodes, start, prefix)
+        lookup_namespace(start, prefix)
     }
 
-    /// The arena stores a subtree as one id range, so this is a slice walk.
+    /// The arena stores a subtree as one range of slots, so this is a slice walk.
     fn descendants(self) -> impl Iterator<Item = Self> {
-        let doc = self.doc;
-
-        (self.id.index() + 1..self.data().end)
-            .filter_map(move |index| doc.at(index))
+        self.doc
+            .nodes_at(self.descendant_slots())
             .filter(|node| node.kind() != NodeKind::Attribute)
     }
 }
