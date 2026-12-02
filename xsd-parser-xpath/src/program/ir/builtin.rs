@@ -1,6 +1,6 @@
 //! The table of built-in functions.
 
-use crate::tree::{QName, FN_NAMESPACE};
+use crate::node::{QName, FN_NAMESPACE};
 use crate::value::AtomicType;
 
 use self::BuiltIn as B;

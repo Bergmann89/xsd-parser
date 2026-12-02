@@ -1,5 +1,5 @@
 use xsd_parser_xpath::{
-    AtomicValue as V, Document, DynamicContext, Expr, NodeKind, Program, QName, Sequence,
+    AtomicValue as V, Document, DynamicContext, Expr, NodeKind, Program, QName, Sequence, XNode,
     MAX_RANGE_ITEMS,
 };
 
@@ -235,29 +235,6 @@ fn variables() {
 }
 
 #[test]
-fn context_node_outside_the_document_is_xpdy0002() {
-    let big = Document::from_reader(XML.as_bytes()).unwrap();
-    let small = Document::from_reader("<a/>".as_bytes()).unwrap();
-    let far = big
-        .root_node()
-        .children()
-        .next()
-        .unwrap()
-        .children()
-        .nth(5)
-        .unwrap()
-        .id(); // third <d>
-    let program = Program::compile(&Expr::parse("name(.)").unwrap(), &factur_x_context()).unwrap();
-    assert_eq!(
-        program
-            .evaluate(&DynamicContext::new(&small, far))
-            .unwrap_err()
-            .code,
-        "XPDY0002"
-    );
-}
-
-#[test]
 fn maximal_nesting_compiles_and_evaluates() {
     let depth = xsd_parser_xpath::MAX_NESTING_DEPTH - 1;
     let expr = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
@@ -367,7 +344,7 @@ fn program_can_be_evaluated_repeatedly_on_different_documents() {
     for (xml, expected) in [("<r/>", 0), ("<r><a/><b/></r>", 2), ("<r><a/></r>", 1)] {
         let doc = Document::from_reader(xml.as_bytes()).unwrap();
         let result = program
-            .evaluate(&DynamicContext::new(&doc, doc.root()))
+            .evaluate(&DynamicContext::new(doc.root_node()))
             .unwrap();
         assert_eq!(result.atomize(), [V::Integer(expected)]);
     }
@@ -411,13 +388,29 @@ fn casts_report_precision_and_range() {
     assert_eq!(one!("xs:integer('9223372036854775807')"), int(i64::MAX));
 }
 
+#[test]
+fn axes_from_attributes_and_nested_nodes() {
+    assert_eq!(names("/r/a[2]/@id/preceding::*"), ["a"]);
+    assert_eq!(
+        names("/r/a[2]/@id/following::*"),
+        ["b", "b", "c", "d", "d", "d"]
+    );
+    assert_eq!(names("/r/a[2]/@id/following::node()[1]"), ["b"]);
+    assert_eq!(
+        names("/r/a[2]/b[2]/preceding::node()"),
+        ["a", "#text", "b", "#text"]
+    );
+    assert_eq!(names("/r/d[3]/following::node()"), Vec::<String>::new());
+    assert_eq!(names("/r/a[1]/text()/following::b"), ["b", "b"]);
+}
+
 /// Local names of the resulting nodes, `#text` for text nodes, `@name` for attributes.
 fn names(expr: &str) -> Vec<String> {
     let doc = Document::from_reader(XML.as_bytes()).unwrap();
     let ctx = factur_x_context().namespace("p", "urn:p");
     let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
     let result = program
-        .evaluate(&DynamicContext::new(&doc, doc.root()))
+        .evaluate(&DynamicContext::new(doc.root_node()))
         .unwrap();
     result
         .nodes()
@@ -425,7 +418,7 @@ fn names(expr: &str) -> Vec<String> {
             NodeKind::Text => "#text".to_owned(),
             NodeKind::Document => "/".to_owned(),
             NodeKind::Attribute => format!("@{}", node.name().unwrap().local),
-            NodeKind::Element => node.name().unwrap().local.clone(),
+            NodeKind::Element => node.name().unwrap().local.to_owned(),
         })
         .collect()
 }

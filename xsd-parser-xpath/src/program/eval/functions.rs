@@ -2,158 +2,386 @@
 
 use std::borrow::Cow;
 use std::cmp::Ordering;
+use std::marker::PhantomData;
 
 use rust_decimal::{Decimal, RoundingStrategy};
 
+use crate::node::XNode;
 use crate::program::ir::{ArithOp, BuiltIn, BuiltIn as B, CompareOp};
-use crate::tree::Node;
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
+use super::axis::NodeExt;
 use super::Focus;
 
 impl BuiltIn {
     /// Calls the function with the evaluated `args`.
-    pub(super) fn call<'a>(
+    pub(super) fn call<'a, N>(
         self,
-        args: &[Sequence<'a>],
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
-        match self {
-            B::Count => integer(arg(args, 0)?.len()),
-            B::Sum => total(&numeric_values(arg(args, 0)?)?).map(Sequence::from),
-            B::Avg => average(arg(args, 0)?),
-            B::Min => extreme(arg(args, 0)?, CompareOp::Lt),
-            B::Max => extreme(arg(args, 0)?, CompareOp::Gt),
-            B::Abs | B::Round | B::Floor | B::Ceiling => rounding(self, arg(args, 0)?),
-            B::StringLength => {
-                let text = text(&context_or_arg(args, focus))?;
+        args: &[Sequence<N>],
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError>
+    where
+        N: XNode<'a>,
+    {
+        Functions::call(self, args, focus)
+    }
+}
 
-                integer(text.chars().count())
+/// The implementations of the built-in functions that work on sequences of `N`. A type of its
+/// own, so the node bound is written once.
+struct Functions<N>(PhantomData<N>);
+
+impl<'a, N> Functions<N>
+where
+    N: XNode<'a>,
+{
+    /// Calls `function` with the evaluated `args`.
+    fn call(
+        function: BuiltIn,
+        args: &[Sequence<N>],
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        match function {
+            B::Count => Self::integer(Self::arg(args, 0)?.len()),
+            B::Sum => total(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
+            B::Avg => Self::average(Self::arg(args, 0)?),
+            B::Min => Self::extreme(Self::arg(args, 0)?, CompareOp::Lt),
+            B::Max => Self::extreme(Self::arg(args, 0)?, CompareOp::Gt),
+            B::Abs | B::Round | B::Floor | B::Ceiling => {
+                Self::rounding(function, Self::arg(args, 0)?)
             }
-            B::NormalizeSpace => normalize_space(&context_or_arg(args, focus)),
-            B::UpperCase => Ok(Sequence::from(text(arg(args, 0)?)?.to_uppercase())),
-            B::LowerCase => Ok(Sequence::from(text(arg(args, 0)?)?.to_lowercase())),
-            B::Contains => both_texts(args, |text, part| text.contains(part)),
-            B::StartsWith => both_texts(args, |text, part| text.starts_with(part)),
-            B::EndsWith => both_texts(args, |text, part| text.ends_with(part)),
-            B::Substring => substring_of(args),
-            B::SubstringBefore => split_at_part(args, true),
-            B::SubstringAfter => split_at_part(args, false),
-            B::Concat => concat(args),
-            B::StringJoin => string_join(args),
-            B::String => string_of(&context_or_arg(args, focus)),
-            B::Number => number(&context_or_arg(args, focus)),
-            B::Boolean => Ok(Sequence::from(arg(args, 0)?.effective_boolean_value()?)),
-            B::Not => Ok(Sequence::from(!arg(args, 0)?.effective_boolean_value()?)),
+            B::StringLength => {
+                let text = Self::text(&Self::context_or_arg(args, focus))?;
+
+                Self::integer(text.chars().count())
+            }
+            B::NormalizeSpace => Self::normalize_space(&Self::context_or_arg(args, focus)),
+            B::UpperCase => Ok(Sequence::from(
+                Self::text(Self::arg(args, 0)?)?.to_uppercase(),
+            )),
+            B::LowerCase => Ok(Sequence::from(
+                Self::text(Self::arg(args, 0)?)?.to_lowercase(),
+            )),
+            B::Contains => Self::both_texts(args, |text, part| text.contains(part)),
+            B::StartsWith => Self::both_texts(args, |text, part| text.starts_with(part)),
+            B::EndsWith => Self::both_texts(args, |text, part| text.ends_with(part)),
+            B::Substring => Self::substring_of(args),
+            B::SubstringBefore => Self::split_at_part(args, true),
+            B::SubstringAfter => Self::split_at_part(args, false),
+            B::Concat => Self::concat(args),
+            B::StringJoin => Self::string_join(args),
+            B::String => Self::string_of(&Self::context_or_arg(args, focus)),
+            B::Number => Self::number(&Self::context_or_arg(args, focus)),
+            B::Boolean => Ok(Sequence::from(
+                Self::arg(args, 0)?.effective_boolean_value()?,
+            )),
+            B::Not => Ok(Sequence::from(
+                !Self::arg(args, 0)?.effective_boolean_value()?,
+            )),
             B::True => Ok(Sequence::from(true)),
             B::False => Ok(Sequence::from(false)),
-            B::Exists => Ok(Sequence::from(!arg(args, 0)?.is_empty())),
-            B::Empty => Ok(Sequence::from(arg(args, 0)?.is_empty())),
+            B::Exists => Ok(Sequence::from(!Self::arg(args, 0)?.is_empty())),
+            B::Empty => Ok(Sequence::from(Self::arg(args, 0)?.is_empty())),
             B::Name => Ok(Sequence::from(
-                node_arg(args, focus)?.map_or_else(String::new, prefixed_name),
+                Self::node_arg(args, focus)?.map_or_else(String::new, Self::prefixed_name),
             )),
             B::LocalName => Ok(Sequence::from(
-                node_arg(args, focus)?.map_or_else(String::new, local_name),
+                Self::node_arg(args, focus)?.map_or_else(String::new, Self::local_name),
             )),
             B::NamespaceUri => Ok(Sequence::from(
-                node_arg(args, focus)?
-                    .and_then(Node::name)
-                    .and_then(|name| name.namespace.clone())
-                    .unwrap_or_default(),
+                Self::node_arg(args, focus)?
+                    .and_then(XNode::name)
+                    .and_then(|name| name.namespace)
+                    .unwrap_or_default()
+                    .to_owned(),
             )),
-            B::Position => integer(focus.position),
-            B::Last => integer(focus.size),
-            B::DistinctValues => Ok(distinct_values(arg(args, 0)?)),
-            B::Data => Ok(arg(args, 0)?
+            B::Position => Self::integer(focus.position),
+            B::Last => Self::integer(focus.size),
+            B::DistinctValues => Ok(Self::distinct_values(Self::arg(args, 0)?)),
+            B::Data => Ok(Self::arg(args, 0)?
                 .atomize()
                 .into_iter()
                 .map(Item::Atomic)
                 .collect()),
-            B::Root => root(&context_or_arg(args, focus)),
-            B::Constructor(target) => match arg(args, 0)?.single_atomic()? {
+            B::Root => Self::root(&Self::context_or_arg(args, focus)),
+            B::Constructor(target) => match Self::arg(args, 0)?.single_atomic()? {
                 Some(value) => value.cast(target).map(Sequence::from),
                 None => Ok(Sequence::new()),
             },
         }
     }
-}
 
-fn normalize_space<'a>(value: &Sequence<'_>) -> Result<Sequence<'a>, EvalError> {
-    let text = text(value)?;
-    let words: Vec<_> = text
-        .split(XML_WHITESPACE)
-        .filter(|word| !word.is_empty())
-        .collect();
+    fn normalize_space(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        let text = Self::text(value)?;
+        let words: Vec<_> = text
+            .split(XML_WHITESPACE)
+            .filter(|word| !word.is_empty())
+            .collect();
 
-    Ok(Sequence::from(words.join(" ")))
-}
-
-fn substring_of<'a>(args: &[Sequence<'a>]) -> Result<Sequence<'a>, EvalError> {
-    let start = double_arg(arg(args, 1)?)?;
-    let length = args.get(2).map(double_arg).transpose()?;
-
-    Ok(Sequence::from(substring(
-        &text(arg(args, 0)?)?,
-        start,
-        length,
-    )))
-}
-
-/// `substring-before` (`before`) and `substring-after`, empty if the part is not found.
-fn split_at_part<'a>(args: &[Sequence<'a>], before: bool) -> Result<Sequence<'a>, EvalError> {
-    let (text, part) = (text(arg(args, 0)?)?, text(arg(args, 1)?)?);
-    let found = text
-        .split_once(&part)
-        .map(|(head, tail)| if before { head } else { tail });
-
-    Ok(Sequence::from(found.unwrap_or_default().to_owned()))
-}
-
-fn concat<'a>(args: &[Sequence<'a>]) -> Result<Sequence<'a>, EvalError> {
-    let mut result = String::new();
-    for arg in args {
-        result.push_str(&text(arg)?);
+        Ok(Sequence::from(words.join(" ")))
     }
 
-    Ok(Sequence::from(result))
-}
+    fn substring_of(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+        let start = Self::double_arg(Self::arg(args, 1)?)?;
+        let length = args.get(2).map(Self::double_arg).transpose()?;
 
-fn string_join<'a>(args: &[Sequence<'a>]) -> Result<Sequence<'a>, EvalError> {
-    let parts: Vec<_> = arg(args, 0)?
-        .atomize()
-        .iter()
-        .map(ToString::to_string)
-        .collect();
-
-    Ok(Sequence::from(parts.join(&text(arg(args, 1)?)?)))
-}
-
-fn string_of<'a>(value: &Sequence<'a>) -> Result<Sequence<'a>, EvalError> {
-    match value.items() {
-        [] => Ok(Sequence::from(String::new())),
-        [Item::Node(node)] => Ok(Sequence::from(node.string_value())),
-        [Item::Atomic(value)] => Ok(Sequence::from(value.to_string())),
-        _ => Err(EvalError::new("XPTY0004", "a single item was expected")),
+        Ok(Sequence::from(substring(
+            &Self::text(Self::arg(args, 0)?)?,
+            start,
+            length,
+        )))
     }
-}
 
-/// `number`: NaN for the empty sequence and for values that do not convert.
-fn number<'a>(value: &Sequence<'_>) -> Result<Sequence<'a>, EvalError> {
-    let number = match value.single_atomic()? {
-        Some(value) => value
-            .cast(AtomicType::Double)
-            .unwrap_or(AtomicValue::Double(f64::NAN)),
-        None => AtomicValue::Double(f64::NAN),
-    };
+    /// `substring-before` (`before`) and `substring-after`, empty if the part is not found.
+    fn split_at_part(args: &[Sequence<N>], before: bool) -> Result<Sequence<N>, EvalError> {
+        let (text, part) = (
+            Self::text(Self::arg(args, 0)?)?,
+            Self::text(Self::arg(args, 1)?)?,
+        );
+        let found = text
+            .split_once(&part)
+            .map(|(head, tail)| if before { head } else { tail });
 
-    Ok(Sequence::from(number))
-}
+        Ok(Sequence::from(found.unwrap_or_default().to_owned()))
+    }
 
-fn root<'a>(value: &Sequence<'a>) -> Result<Sequence<'a>, EvalError> {
-    match value.items() {
-        [] => Ok(Sequence::new()),
-        [Item::Node(node)] => Ok(Sequence::from(node.top())),
-        _ => Err(EvalError::new("XPTY0004", "a single node was expected")),
+    fn concat(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+        let mut result = String::new();
+        for arg in args {
+            result.push_str(&Self::text(arg)?);
+        }
+
+        Ok(Sequence::from(result))
+    }
+
+    fn string_join(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+        let parts: Vec<_> = Self::arg(args, 0)?
+            .atomize()
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+
+        Ok(Sequence::from(
+            parts.join(&Self::text(Self::arg(args, 1)?)?),
+        ))
+    }
+
+    fn string_of(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        match value.items() {
+            [] => Ok(Sequence::from(String::new())),
+            [Item::Node(node)] => Ok(Sequence::from(node.string_value())),
+            [Item::Atomic(value)] => Ok(Sequence::from(value.to_string())),
+            _ => Err(EvalError::new("XPTY0004", "a single item was expected")),
+        }
+    }
+
+    /// `number`: NaN for the empty sequence and for values that do not convert.
+    fn number(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        let number = match value.single_atomic()? {
+            Some(value) => value
+                .cast(AtomicType::Double)
+                .unwrap_or(AtomicValue::Double(f64::NAN)),
+            None => AtomicValue::Double(f64::NAN),
+        };
+
+        Ok(Sequence::from(number))
+    }
+
+    fn root(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        match value.items() {
+            [] => Ok(Sequence::new()),
+            [Item::Node(node)] => Ok(Sequence::from(node.top())),
+            _ => Err(EvalError::new("XPTY0004", "a single node was expected")),
+        }
+    }
+
+    fn average(values: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        let values = Self::numeric_values(values)?;
+        if values.is_empty() {
+            return Ok(Sequence::new());
+        }
+        let count = i64::try_from(values.len()).map_err(|_| EvalError::numeric_overflow())?;
+
+        ArithOp::Div
+            .apply(&total(&values)?, &AtomicValue::Integer(count))
+            .map(Sequence::from)
+    }
+
+    /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
+    fn extreme(values: &Sequence<N>, op: CompareOp) -> Result<Sequence<N>, EvalError> {
+        let values: Vec<_> = values
+            .atomize()
+            .into_iter()
+            .map(|value| match value {
+                AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
+                other => Ok(other),
+            })
+            .collect::<Result<_, _>>()?;
+        let numeric = values.iter().all(AtomicValue::is_numeric);
+        if !numeric
+            && !values
+                .iter()
+                .all(|value| matches!(value, AtomicValue::String(_)))
+        {
+            return Err(EvalError::new(
+                "FORG0006",
+                "min and max need values that are all numbers or all strings",
+            ));
+        }
+        if numeric && values.iter().any(is_nan) {
+            return Ok(Sequence::from(AtomicValue::Double(f64::NAN)));
+        }
+        let values = promote_numeric(values)?;
+
+        let mut values = values.into_iter();
+        let Some(mut best) = values.next() else {
+            return Ok(Sequence::new());
+        };
+        for value in values {
+            if op.atomic(&value, &best)? {
+                best = value;
+            }
+        }
+
+        Ok(Sequence::from(best))
+    }
+
+    /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
+    fn rounding(function: BuiltIn, value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+        let Some(value) = Self::numeric_arg(value)? else {
+            return Ok(Sequence::new());
+        };
+        let result = match (function, value) {
+            (B::Abs, AtomicValue::Integer(value)) => AtomicValue::Integer(
+                value
+                    .checked_abs()
+                    .ok_or_else(EvalError::numeric_overflow)?,
+            ),
+            (_, value @ AtomicValue::Integer(_)) => value,
+            (B::Abs, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.abs()),
+            (B::Floor, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.floor()),
+            (B::Ceiling, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.ceil()),
+            (_, AtomicValue::Decimal(value)) => AtomicValue::Decimal(round_decimal(value)),
+            (B::Abs, AtomicValue::Double(value)) => AtomicValue::Double(value.abs()),
+            (B::Floor, AtomicValue::Double(value)) => AtomicValue::Double(value.floor()),
+            (B::Ceiling, AtomicValue::Double(value)) => AtomicValue::Double(value.ceil()),
+            (_, AtomicValue::Double(value)) => AtomicValue::Double(round_double(value)),
+            (_, value) => value,
+        };
+
+        Ok(Sequence::from(result))
+    }
+
+    /// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
+    /// NaN and values of incomparable types are distinct.
+    fn distinct_values(values: &Sequence<N>) -> Sequence<N> {
+        // Quadratic in the number of values; a hash on a canonical key would scale to long lists.
+        let mut distinct: Vec<AtomicValue> = Vec::new();
+        for value in values.atomize() {
+            if !distinct.iter().any(|seen| same_value(seen, &value)) {
+                distinct.push(value);
+            }
+        }
+
+        distinct.into_iter().map(Item::Atomic).collect()
+    }
+
+    fn both_texts<F>(args: &[Sequence<N>], test: F) -> Result<Sequence<N>, EvalError>
+    where
+        F: Fn(&str, &str) -> bool,
+    {
+        let (text, part) = (
+            Self::text(Self::arg(args, 0)?)?,
+            Self::text(Self::arg(args, 1)?)?,
+        );
+
+        Ok(Sequence::from(test(&text, &part)))
+    }
+
+    fn local_name(node: N) -> String {
+        node.name()
+            .map(|name| name.local.to_owned())
+            .unwrap_or_default()
+    }
+
+    fn prefixed_name(node: N) -> String {
+        match (node.name(), node.prefix()) {
+            (Some(name), Some(prefix)) => format!("{prefix}:{}", name.local),
+            (Some(name), None) => name.local.to_owned(),
+            (None, _) => String::new(),
+        }
+    }
+
+    fn integer(value: usize) -> Result<Sequence<N>, EvalError> {
+        i64::try_from(value)
+            .map(|value| Sequence::from(AtomicValue::Integer(value)))
+            .map_err(|_| EvalError::numeric_overflow())
+    }
+
+    /// The string value of a single optional item, the empty string for the empty sequence.
+    fn text(value: &Sequence<N>) -> Result<String, EvalError> {
+        Ok(value
+            .single_atomic()?
+            .map(|value| value.to_string())
+            .unwrap_or_default())
+    }
+
+    /// The single numeric item of `value`, `None` if empty. Untyped values are taken as doubles.
+    fn numeric_arg(value: &Sequence<N>) -> Result<Option<AtomicValue>, EvalError> {
+        match value.single_atomic()? {
+            Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Double).map(Some),
+            Some(value) if value.is_numeric() => Ok(Some(value)),
+            Some(_) => Err(EvalError::new(
+                "XPTY0004",
+                "a numeric argument was expected",
+            )),
+            None => Ok(None),
+        }
+    }
+
+    /// A numeric argument as `f64`, NaN for the empty sequence.
+    fn double_arg(value: &Sequence<N>) -> Result<f64, EvalError> {
+        match Self::numeric_arg(value)? {
+            Some(value) => value.to_double().ok_or_else(EvalError::numeric_overflow),
+            None => Ok(f64::NAN),
+        }
+    }
+
+    /// The atomized values of `value` for `sum` and `avg`: untyped values become doubles and
+    /// anything else that is not numeric is `FORG0006`.
+    fn numeric_values(value: &Sequence<N>) -> Result<Vec<AtomicValue>, EvalError> {
+        value
+            .atomize()
+            .into_iter()
+            .map(|value| match value {
+                AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
+                value if value.is_numeric() => Ok(value),
+                _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
+            })
+            .collect()
+    }
+
+    fn node_arg(args: &[Sequence<N>], focus: &Focus<N>) -> Result<Option<N>, EvalError> {
+        match Self::context_or_arg(args, focus).items() {
+            [] => Ok(None),
+            [Item::Node(node)] => Ok(Some(*node)),
+            _ => Err(EvalError::new("XPTY0004", "a single node was expected")),
+        }
+    }
+
+    /// The first argument, or the context item for the zero-argument form.
+    fn context_or_arg<'s>(args: &'s [Sequence<N>], focus: &Focus<N>) -> Cow<'s, Sequence<N>> {
+        match args.first() {
+            Some(arg) => Cow::Borrowed(arg),
+            None => Cow::Owned(Sequence::from(vec![focus.item.clone()])),
+        }
+    }
+
+    /// The argument at `index`. The compiler checks the arity, so a missing one is an error of the
+    /// function table and reported as such.
+    fn arg(args: &[Sequence<N>], index: usize) -> Result<&Sequence<N>, EvalError> {
+        args.get(index)
+            .ok_or_else(|| EvalError::new("XPST0017", "missing function argument"))
     }
 }
 
@@ -171,57 +399,6 @@ fn total(values: &[AtomicValue]) -> Result<AtomicValue, EvalError> {
     Ok(total)
 }
 
-fn average<'a>(values: &Sequence<'_>) -> Result<Sequence<'a>, EvalError> {
-    let values = numeric_values(values)?;
-    if values.is_empty() {
-        return Ok(Sequence::new());
-    }
-    let count = i64::try_from(values.len()).map_err(|_| EvalError::numeric_overflow())?;
-
-    ArithOp::Div
-        .apply(&total(&values)?, &AtomicValue::Integer(count))
-        .map(Sequence::from)
-}
-
-/// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
-fn extreme<'a>(values: &Sequence<'_>, op: CompareOp) -> Result<Sequence<'a>, EvalError> {
-    let values: Vec<_> = values
-        .atomize()
-        .into_iter()
-        .map(|value| match value {
-            AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
-            other => Ok(other),
-        })
-        .collect::<Result<_, _>>()?;
-    let numeric = values.iter().all(AtomicValue::is_numeric);
-    if !numeric
-        && !values
-            .iter()
-            .all(|value| matches!(value, AtomicValue::String(_)))
-    {
-        return Err(EvalError::new(
-            "FORG0006",
-            "min and max need values that are all numbers or all strings",
-        ));
-    }
-    if numeric && values.iter().any(is_nan) {
-        return Ok(Sequence::from(AtomicValue::Double(f64::NAN)));
-    }
-    let values = promote_numeric(values)?;
-
-    let mut values = values.into_iter();
-    let Some(mut best) = values.next() else {
-        return Ok(Sequence::new());
-    };
-    for value in values {
-        if op.atomic(&value, &best)? {
-            best = value;
-        }
-    }
-
-    Ok(Sequence::from(best))
-}
-
 /// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is
 /// one. Strings are returned unchanged.
 fn promote_numeric(values: Vec<AtomicValue>) -> Result<Vec<AtomicValue>, EvalError> {
@@ -235,32 +412,6 @@ fn promote_numeric(values: Vec<AtomicValue>) -> Result<Vec<AtomicValue>, EvalErr
     };
 
     values.into_iter().map(|value| value.cast(target)).collect()
-}
-
-/// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
-fn rounding<'a>(function: BuiltIn, value: &Sequence<'_>) -> Result<Sequence<'a>, EvalError> {
-    let Some(value) = numeric_arg(value)? else {
-        return Ok(Sequence::new());
-    };
-    let result = match (function, value) {
-        (B::Abs, AtomicValue::Integer(value)) => AtomicValue::Integer(
-            value
-                .checked_abs()
-                .ok_or_else(EvalError::numeric_overflow)?,
-        ),
-        (_, value @ AtomicValue::Integer(_)) => value,
-        (B::Abs, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.abs()),
-        (B::Floor, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.floor()),
-        (B::Ceiling, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.ceil()),
-        (_, AtomicValue::Decimal(value)) => AtomicValue::Decimal(round_decimal(value)),
-        (B::Abs, AtomicValue::Double(value)) => AtomicValue::Double(value.abs()),
-        (B::Floor, AtomicValue::Double(value)) => AtomicValue::Double(value.floor()),
-        (B::Ceiling, AtomicValue::Double(value)) => AtomicValue::Double(value.ceil()),
-        (_, AtomicValue::Double(value)) => AtomicValue::Double(round_double(value)),
-        (_, value) => value,
-    };
-
-    Ok(Sequence::from(result))
 }
 
 /// Rounds half towards positive infinity, as `XPath` 2.0 requires. `x - floor` is exact for
@@ -313,20 +464,6 @@ fn substring(text: &str, start: f64, length: Option<f64>) -> String {
         .collect()
 }
 
-/// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
-/// NaN and values of incomparable types are distinct.
-fn distinct_values<'a>(values: &Sequence<'_>) -> Sequence<'a> {
-    // Quadratic in the number of values; a hash on a canonical key would scale to long lists.
-    let mut distinct: Vec<AtomicValue> = Vec::new();
-    for value in values.atomize() {
-        if !distinct.iter().any(|seen| same_value(seen, &value)) {
-            distinct.push(value);
-        }
-    }
-
-    distinct.into_iter().map(Item::Atomic).collect()
-}
-
 fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
     match (left, right) {
         (
@@ -343,101 +480,6 @@ fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
 
 fn is_nan(value: &AtomicValue) -> bool {
     value.to_double().is_some_and(f64::is_nan)
-}
-
-fn both_texts<'a, F>(args: &[Sequence<'a>], test: F) -> Result<Sequence<'a>, EvalError>
-where
-    F: Fn(&str, &str) -> bool,
-{
-    let (text, part) = (text(arg(args, 0)?)?, text(arg(args, 1)?)?);
-
-    Ok(Sequence::from(test(&text, &part)))
-}
-
-fn local_name(node: Node<'_>) -> String {
-    node.name()
-        .map(|name| name.local.clone())
-        .unwrap_or_default()
-}
-
-fn prefixed_name(node: Node<'_>) -> String {
-    match (node.name(), node.prefix()) {
-        (Some(name), Some(prefix)) => format!("{prefix}:{}", name.local),
-        (Some(name), None) => name.local.clone(),
-        (None, _) => String::new(),
-    }
-}
-
-fn integer<'a>(value: usize) -> Result<Sequence<'a>, EvalError> {
-    i64::try_from(value)
-        .map(|value| Sequence::from(AtomicValue::Integer(value)))
-        .map_err(|_| EvalError::numeric_overflow())
-}
-
-/// The string value of a single optional item, the empty string for the empty sequence.
-fn text(value: &Sequence<'_>) -> Result<String, EvalError> {
-    Ok(value
-        .single_atomic()?
-        .map(|value| value.to_string())
-        .unwrap_or_default())
-}
-
-/// The single numeric item of `value`, `None` if empty. Untyped values are taken as doubles.
-fn numeric_arg(value: &Sequence<'_>) -> Result<Option<AtomicValue>, EvalError> {
-    match value.single_atomic()? {
-        Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Double).map(Some),
-        Some(value) if value.is_numeric() => Ok(Some(value)),
-        Some(_) => Err(EvalError::new(
-            "XPTY0004",
-            "a numeric argument was expected",
-        )),
-        None => Ok(None),
-    }
-}
-
-/// A numeric argument as `f64`, NaN for the empty sequence.
-fn double_arg(value: &Sequence<'_>) -> Result<f64, EvalError> {
-    match numeric_arg(value)? {
-        Some(value) => value.to_double().ok_or_else(EvalError::numeric_overflow),
-        None => Ok(f64::NAN),
-    }
-}
-
-/// The atomized values of `value` for `sum` and `avg`: untyped values become doubles and
-/// anything else that is not numeric is `FORG0006`.
-fn numeric_values(value: &Sequence<'_>) -> Result<Vec<AtomicValue>, EvalError> {
-    value
-        .atomize()
-        .into_iter()
-        .map(|value| match value {
-            AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
-            value if value.is_numeric() => Ok(value),
-            _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
-        })
-        .collect()
-}
-
-fn node_arg<'a>(args: &[Sequence<'a>], focus: &Focus<'a>) -> Result<Option<Node<'a>>, EvalError> {
-    match context_or_arg(args, focus).items() {
-        [] => Ok(None),
-        [Item::Node(node)] => Ok(Some(*node)),
-        _ => Err(EvalError::new("XPTY0004", "a single node was expected")),
-    }
-}
-
-/// The first argument, or the context item for the zero-argument form.
-fn context_or_arg<'s, 'a>(args: &'s [Sequence<'a>], focus: &Focus<'a>) -> Cow<'s, Sequence<'a>> {
-    match args.first() {
-        Some(arg) => Cow::Borrowed(arg),
-        None => Cow::Owned(Sequence::from(vec![focus.item.clone()])),
-    }
-}
-
-/// The argument at `index`. The compiler checks the arity, so a missing one is an error of the
-/// function table and reported as such.
-fn arg<'s, 'a>(args: &'s [Sequence<'a>], index: usize) -> Result<&'s Sequence<'a>, EvalError> {
-    args.get(index)
-        .ok_or_else(|| EvalError::new("XPST0017", "missing function argument"))
 }
 
 /// The characters XML treats as whitespace.

@@ -5,7 +5,9 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 use std::ptr::from_ref;
 
-use super::{lookup_namespace, Document, NodeData, QName};
+use crate::node::{NameRef, NodeKind, QName, XNode};
+
+use super::{lookup_namespace, Document, NodeData};
 
 /// Index of a node in the arena of one [`Document`], in document order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -17,19 +19,6 @@ impl NodeId {
     pub fn index(self) -> usize {
         self.0 as usize
     }
-}
-
-/// Kind of a [`Node`]. Comments and processing instructions are not kept.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NodeKind {
-    /// The document node.
-    Document,
-    /// An element.
-    Element,
-    /// An attribute. Namespace declarations are not attribute nodes.
-    Attribute,
-    /// A text node.
-    Text,
 }
 
 /// A node together with the document it belongs to.
@@ -60,94 +49,16 @@ impl<'a> Node<'a> {
         self.id
     }
 
-    /// Kind of this node.
+    /// Expanded name of an element or attribute, as stored in the document.
     #[must_use]
-    pub fn kind(self) -> NodeKind {
-        self.data().kind
-    }
-
-    /// Expanded name of an element or attribute.
-    #[must_use]
-    pub fn name(self) -> Option<&'a QName> {
+    pub fn qname(self) -> Option<&'a QName> {
         self.data().name.as_ref()
-    }
-
-    /// Lexical prefix of an element or attribute as written in the source.
-    #[must_use]
-    pub fn prefix(self) -> Option<&'a str> {
-        self.data().prefix.as_deref()
-    }
-
-    /// Parent node, `None` for the document node.
-    #[must_use]
-    pub fn parent(self) -> Option<Node<'a>> {
-        self.data().parent.map(|id| self.at(id))
-    }
-
-    /// Element and text children in document order.
-    pub fn children(self) -> impl Iterator<Item = Node<'a>> {
-        self.data().children.iter().map(move |&id| self.at(id))
-    }
-
-    /// Attribute nodes of an element in document order.
-    pub fn attributes(self) -> impl Iterator<Item = Node<'a>> {
-        self.data().attributes.iter().map(move |&id| self.at(id))
-    }
-
-    /// Text of a text node or value of an attribute, the empty string otherwise.
-    #[must_use]
-    pub fn value(self) -> &'a str {
-        &self.data().value
     }
 
     /// Namespace declarations (`None` is the default namespace) made on this element.
     #[must_use]
     pub fn namespace_declarations(self) -> &'a [(Option<String>, String)] {
         &self.data().namespaces
-    }
-
-    /// String value: the concatenated text of an element or document, the value otherwise.
-    #[must_use]
-    pub fn string_value(self) -> String {
-        let data = self.data();
-        match data.kind {
-            NodeKind::Attribute | NodeKind::Text => data.value.clone(),
-            NodeKind::Document | NodeKind::Element => self
-                .doc
-                .nodes
-                .get(self.id.index() + 1..data.end)
-                .unwrap_or_default()
-                .iter()
-                .filter(|node| node.kind == NodeKind::Text)
-                .map(|node| node.value.as_str())
-                .collect(),
-        }
-    }
-
-    /// Namespace URI bound to `prefix` (`None` is the default namespace) in scope at this node.
-    #[must_use]
-    pub fn lookup_namespace(self, prefix: Option<&str>) -> Option<&'a str> {
-        let start = match self.kind() {
-            NodeKind::Document | NodeKind::Element => Some(self.id),
-            NodeKind::Attribute | NodeKind::Text => self.data().parent,
-        };
-
-        lookup_namespace(&self.doc.nodes, start, prefix)
-    }
-
-    /// Arena index one past the last node of this node's subtree.
-    pub(crate) fn subtree_end(self) -> usize {
-        self.data().end
-    }
-
-    /// The topmost ancestor, the node itself if it has no parent.
-    pub(crate) fn top(self) -> Node<'a> {
-        let mut node = self;
-        while let Some(parent) = node.parent() {
-            node = parent;
-        }
-
-        node
     }
 
     fn data(self) -> &'a NodeData {
@@ -161,6 +72,54 @@ impl<'a> Node<'a> {
 
     fn key(self) -> (usize, NodeId) {
         (from_ref(self.doc).addr(), self.id)
+    }
+}
+
+impl<'a> XNode<'a> for Node<'a> {
+    fn kind(self) -> NodeKind {
+        self.data().kind
+    }
+
+    fn name(self) -> Option<NameRef<'a>> {
+        self.qname().map(NameRef::from)
+    }
+
+    fn prefix(self) -> Option<&'a str> {
+        self.data().prefix.as_deref()
+    }
+
+    fn parent(self) -> Option<Self> {
+        self.data().parent.map(|id| self.at(id))
+    }
+
+    fn children(self) -> impl Iterator<Item = Self> {
+        self.data().children.iter().map(move |&id| self.at(id))
+    }
+
+    fn attributes(self) -> impl Iterator<Item = Self> {
+        self.data().attributes.iter().map(move |&id| self.at(id))
+    }
+
+    fn value(self) -> &'a str {
+        &self.data().value
+    }
+
+    fn lookup_namespace(self, prefix: Option<&str>) -> Option<&'a str> {
+        let start = match self.kind() {
+            NodeKind::Document | NodeKind::Element => Some(self.id),
+            NodeKind::Attribute | NodeKind::Text => self.data().parent,
+        };
+
+        lookup_namespace(&self.doc.nodes, start, prefix)
+    }
+
+    /// The arena stores a subtree as one id range, so this is a slice walk.
+    fn descendants(self) -> impl Iterator<Item = Self> {
+        let doc = self.doc;
+
+        (self.id.index() + 1..self.data().end)
+            .filter_map(move |index| doc.at(index))
+            .filter(|node| node.kind() != NodeKind::Attribute)
     }
 }
 

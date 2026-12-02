@@ -1,23 +1,23 @@
 //! Items and sequences.
 
-use crate::tree::Node;
+use crate::node::XNode;
 
 use super::{AtomicValue, EvalError};
 
 /// An item of a [`Sequence`]: a node or an atomic value.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Item<'a> {
-    /// A node of some document.
-    Node(Node<'a>),
+pub enum Item<N> {
+    /// A node of some tree.
+    Node(N),
     /// An atomic value.
     Atomic(AtomicValue),
 }
 
-/// A flat sequence of items.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Sequence<'a>(Vec<Item<'a>>);
+/// A flat sequence of items. All nodes of one sequence have the same node type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sequence<N>(Vec<Item<N>>);
 
-impl<'a> Sequence<'a> {
+impl<N> Sequence<N> {
     /// Creates an empty sequence.
     #[must_use]
     pub fn new() -> Self {
@@ -38,46 +38,14 @@ impl<'a> Sequence<'a> {
 
     /// The items.
     #[must_use]
-    pub fn items(&self) -> &[Item<'a>] {
+    pub fn items(&self) -> &[Item<N>] {
         &self.0
     }
 
     /// Consumes the sequence and returns its items.
     #[must_use]
-    pub fn into_items(self) -> Vec<Item<'a>> {
+    pub fn into_items(self) -> Vec<Item<N>> {
         self.0
-    }
-
-    /// The node items, skipping atomic values.
-    pub fn nodes(&self) -> impl Iterator<Item = Node<'a>> + '_ {
-        self.0.iter().filter_map(|item| match item {
-            Item::Node(node) => Some(*node),
-            Item::Atomic(_) => None,
-        })
-    }
-
-    /// Atomizes the sequence: nodes become `xs:untypedAtomic` values of their string value.
-    #[must_use]
-    pub fn atomize(&self) -> Vec<AtomicValue> {
-        self.0
-            .iter()
-            .map(|item| match item {
-                Item::Node(node) => AtomicValue::UntypedAtomic(node.string_value()),
-                Item::Atomic(value) => value.clone(),
-            })
-            .collect()
-    }
-
-    /// The atomized single value of the sequence, `None` if it is empty.
-    pub(crate) fn single_atomic(&self) -> Result<Option<AtomicValue>, EvalError> {
-        if self.len() > 1 {
-            return Err(EvalError::new(
-                "XPTY0004",
-                "a single item was expected, found a sequence of several",
-            ));
-        }
-
-        Ok(self.atomize().pop())
     }
 
     /// The effective boolean value of the sequence.
@@ -102,46 +70,99 @@ impl<'a> Sequence<'a> {
             )),
         }
     }
+
+    /// The node items, skipping atomic values.
+    pub fn nodes(&self) -> impl Iterator<Item = N> + '_
+    where
+        N: Copy,
+    {
+        self.0.iter().filter_map(|item| match item {
+            Item::Node(node) => Some(*node),
+            Item::Atomic(_) => None,
+        })
+    }
+
+    /// Atomizes the sequence: nodes become `xs:untypedAtomic` values of their string value.
+    #[must_use]
+    pub fn atomize<'a>(&self) -> Vec<AtomicValue>
+    where
+        N: XNode<'a>,
+    {
+        self.0
+            .iter()
+            .map(|item| match item {
+                Item::Node(node) => AtomicValue::UntypedAtomic(node.string_value()),
+                Item::Atomic(value) => value.clone(),
+            })
+            .collect()
+    }
+
+    /// The atomized single value of the sequence, `None` if it is empty.
+    pub(crate) fn single_atomic<'a>(&self) -> Result<Option<AtomicValue>, EvalError>
+    where
+        N: XNode<'a>,
+    {
+        if self.len() > 1 {
+            return Err(EvalError::new(
+                "XPTY0004",
+                "a single item was expected, found a sequence of several",
+            ));
+        }
+
+        Ok(self.atomize().pop())
+    }
 }
 
-impl<'a> From<Vec<Item<'a>>> for Sequence<'a> {
-    fn from(items: Vec<Item<'a>>) -> Self {
+impl<N> Default for Sequence<N> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<N> From<Vec<Item<N>>> for Sequence<N> {
+    fn from(items: Vec<Item<N>>) -> Self {
         Self(items)
     }
 }
 
-impl From<AtomicValue> for Sequence<'_> {
+impl<N> From<AtomicValue> for Sequence<N> {
     fn from(value: AtomicValue) -> Self {
         Self(vec![Item::Atomic(value)])
     }
 }
 
-impl<'a> From<Node<'a>> for Sequence<'a> {
-    fn from(node: Node<'a>) -> Self {
-        Self(vec![Item::Node(node)])
-    }
-}
-
-impl From<bool> for Sequence<'_> {
+impl<N> From<bool> for Sequence<N> {
     fn from(value: bool) -> Self {
         Self::from(AtomicValue::Boolean(value))
     }
 }
 
-impl From<String> for Sequence<'_> {
+impl<N> From<String> for Sequence<N> {
     fn from(text: String) -> Self {
         Self::from(AtomicValue::String(text))
     }
 }
 
-impl<'a> From<Vec<Node<'a>>> for Sequence<'a> {
-    fn from(nodes: Vec<Node<'a>>) -> Self {
+impl<'a, N> From<N> for Sequence<N>
+where
+    N: XNode<'a>,
+{
+    fn from(node: N) -> Self {
+        Self(vec![Item::Node(node)])
+    }
+}
+
+impl<'a, N> From<Vec<N>> for Sequence<N>
+where
+    N: XNode<'a>,
+{
+    fn from(nodes: Vec<N>) -> Self {
         nodes.into_iter().map(Item::Node).collect()
     }
 }
 
-impl<'a> FromIterator<Item<'a>> for Sequence<'a> {
-    fn from_iter<T: IntoIterator<Item = Item<'a>>>(iter: T) -> Self {
+impl<N> FromIterator<Item<N>> for Sequence<N> {
+    fn from_iter<T: IntoIterator<Item = Item<N>>>(iter: T) -> Self {
         Self(iter.into_iter().collect())
     }
 }

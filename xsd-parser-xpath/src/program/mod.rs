@@ -11,13 +11,13 @@ mod context;
 mod eval;
 mod ir;
 
-pub use self::context::{DynamicContext, FunctionResolver, StaticContext};
+pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
 pub use self::eval::MAX_RANGE_ITEMS;
 
 use thiserror::Error;
 
 use crate::ast::Expr;
-use crate::tree::QName;
+use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
 use self::compile::Compiler;
@@ -50,15 +50,12 @@ impl Program {
     ///
     /// Returns the dynamic error with its W3C code, e.g. `FORG0001` for an invalid cast or
     /// `XPDY0002` for a declared variable the context does not bind.
-    pub fn evaluate<'a>(&self, ctx: &DynamicContext<'a>) -> Result<Sequence<'a>, EvalError> {
-        let Some(node) = ctx.document().node(ctx.context_node()) else {
-            return Err(EvalError::new(
-                "XPDY0002",
-                "the context node is not part of the document",
-            ));
-        };
+    pub fn evaluate<'a, N>(&self, ctx: &DynamicContext<'a, N>) -> Result<Sequence<N>, EvalError>
+    where
+        N: XNode<'a>,
+    {
         let focus = Focus {
-            item: Item::Node(node),
+            item: Item::Node(ctx.context_node()),
             position: 1,
             size: 1,
         };

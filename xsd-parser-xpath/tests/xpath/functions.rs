@@ -1,6 +1,6 @@
 use xsd_parser_xpath::{
-    AtomicValue as V, Document, DynamicContext, EvalError, Expr, FunctionResolver, Item, Program,
-    QName, Sequence, StaticContext, FN_NAMESPACE,
+    AtomicValue as V, Document, DynamicContext, EvalError, Expr, FunctionResolver,
+    FunctionSignatures, Item, Node, Program, QName, Sequence, StaticContext, XNode, FN_NAMESPACE,
 };
 
 use crate::utils::{b, dec, err, eval, one, s, value};
@@ -135,18 +135,20 @@ fn constructors() {
 
 struct Twice;
 
-impl FunctionResolver for Twice {
+impl FunctionSignatures for Twice {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
-        name.namespace.as_deref() == Some("urn:test") && arity == 1 || name.local == "count"
-        // tries to shadow the built-in
+        // `count` tries to shadow the built-in
+        (name.namespace.as_deref() == Some("urn:test") || name.local == "count") && arity == 1
     }
+}
 
-    fn call<'a>(
+impl<'a, N> FunctionResolver<'a, N> for Twice {
+    fn call(
         &'a self,
         name: &QName,
-        args: &[Sequence<'a>],
-        _ctx: &DynamicContext<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        args: &[Sequence<N>],
+        _ctx: &DynamicContext<'a, N>,
+    ) -> Result<Sequence<N>, EvalError> {
         if name.local == "count" {
             return Ok(Sequence::from(V::Integer(-1)));
         }
@@ -165,7 +167,7 @@ fn host_functions_and_builtin_precedence() {
         .resolver(&Twice);
     let run = |expr: &str| {
         let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        program.evaluate(&DynamicContext::new(&doc, doc.root()).resolver(&Twice))
+        program.evaluate(&DynamicContext::new(doc.root_node()).resolver(&Twice))
     };
     assert_eq!(run("t:twice(21)").unwrap(), Sequence::from(V::Integer(42)));
     assert_eq!(run("count((1, 2))").unwrap(), Sequence::from(V::Integer(2)));
@@ -174,7 +176,7 @@ fn host_functions_and_builtin_precedence() {
     let program = Program::compile(&Expr::parse("t:twice(1)").unwrap(), &ctx).unwrap();
     assert_eq!(
         program
-            .evaluate(&DynamicContext::new(&doc, doc.root()))
+            .evaluate(&DynamicContext::new(doc.root_node()))
             .unwrap_err()
             .code,
         "XPST0017"
@@ -186,17 +188,19 @@ struct CodeLists {
     codedb: Document,
 }
 
-impl FunctionResolver for CodeLists {
+impl FunctionSignatures for CodeLists {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
         *name == QName::new(FN_NAMESPACE, "document") && arity == 1
     }
+}
 
-    fn call<'a>(
+impl<'a> FunctionResolver<'a, Node<'a>> for CodeLists {
+    fn call(
         &'a self,
         _name: &QName,
-        _args: &[Sequence<'a>],
-        _ctx: &DynamicContext<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        _args: &[Sequence<Node<'a>>],
+        _ctx: &DynamicContext<'a, Node<'a>>,
+    ) -> Result<Sequence<Node<'a>>, EvalError> {
         Ok(Sequence::from(self.codedb.root_node()))
     }
 }
@@ -216,7 +220,7 @@ fn host_documents_mix_with_the_context_document() {
         .children()
         .next()
         .and_then(|inv| inv.children().next())
-        .map(xsd_parser_xpath::Node::string_value)
+        .map(XNode::string_value)
         .unwrap();
     let ctx = StaticContext::new()
         .resolver(&resolver)
@@ -224,7 +228,7 @@ fn host_documents_mix_with_the_context_document() {
         .variable(country.clone());
     let run = |expr: &str, value: &str| -> Vec<String> {
         let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        let dynamic = DynamicContext::new(&doc, doc.root())
+        let dynamic = DynamicContext::new(doc.root_node())
             .resolver(&resolver)
             .variable(code_value.clone(), Sequence::from(V::String(value.into())))
             .variable(
@@ -236,7 +240,7 @@ fn host_documents_mix_with_the_context_document() {
         if result.nodes().next().is_some() {
             out = result
                 .nodes()
-                .map(|n| n.name().map_or_else(String::new, |q| q.local.clone()))
+                .map(|n| n.name().map_or_else(String::new, |q| q.local.to_owned()))
                 .collect();
         }
         out

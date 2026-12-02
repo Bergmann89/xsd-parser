@@ -1,9 +1,10 @@
 //! Atomic values, items, sequences and evaluation errors.
 //!
-//! Evaluation works on [`Sequence`]s of [`Item`]s. An item is a [`Node`](crate::tree::Node) or an
-//! [`AtomicValue`] of one of the supported types: `xs:string`, `xs:boolean`, `xs:integer`
-//! (`i64`), `xs:decimal` ([`rust_decimal::Decimal`], at most 28 fraction digits and 28-29
-//! significant digits in total) and `xs:double` (`f64`). Node values are `xs:untypedAtomic`.
+//! Evaluation works on [`Sequence`]s of [`Item`]s. An item is a node of any
+//! [`XNode`](crate::XNode) tree or an [`AtomicValue`] of one of the supported types: `xs:string`,
+//! `xs:boolean`, `xs:integer` (`i64`), `xs:decimal` ([`rust_decimal::Decimal`], at most 28
+//! fraction digits and 28-29 significant digits in total) and `xs:double` (`f64`). Node values
+//! are `xs:untypedAtomic`.
 
 mod atomic;
 mod decimal;

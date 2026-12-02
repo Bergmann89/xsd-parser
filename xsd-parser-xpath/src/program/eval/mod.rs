@@ -1,19 +1,22 @@
 //! Tree-walking evaluator for compiled programs.
 //!
-//! Every node carries its own document, so navigation never leaves the document a node belongs
-//! to, and nodes of several documents can live in one sequence.
+//! The evaluator is generic over the node type: everything it needs from a tree goes through
+//! [`XNode`], and nodes of several trees can live in one sequence as long as their `Ord` keeps
+//! the trees apart.
 
 mod axis;
 mod functions;
 mod ops;
 
 use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
+use crate::node::{NodeKind, QName, XNode};
 use crate::program::context::DynamicContext;
 use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step};
-use crate::tree::{Node, NodeKind, QName};
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+
+use self::axis::NodeExt;
 
 /// Largest number of items a `to` range may produce. A larger range fails with `XPDY0130`
 /// before anything is allocated, so an expression cannot exhaust memory. Fixed, not
@@ -22,18 +25,21 @@ pub const MAX_RANGE_ITEMS: usize = 10_000_000;
 
 /// The context item with its position and the size of the sequence it came from.
 #[derive(Debug)]
-pub(crate) struct Focus<'a> {
+pub(crate) struct Focus<N> {
     /// The context item.
-    pub(crate) item: Item<'a>,
+    pub(crate) item: Item<N>,
     /// The 1-based position of the context item.
     pub(crate) position: usize,
     /// The number of items in the sequence the context item came from.
     pub(crate) size: usize,
 }
 
-impl<'a> Focus<'a> {
+impl<'a, N> Focus<N>
+where
+    N: XNode<'a>,
+{
     /// The root of the tree of the context node, which must be a document node.
-    pub(super) fn document_root(&self) -> Result<Node<'a>, EvalError> {
+    pub(super) fn document_root(&self) -> Result<N, EvalError> {
         let Item::Node(node) = &self.item else {
             return Err(EvalError::new(
                 "XPTY0020",
@@ -53,22 +59,25 @@ impl<'a> Focus<'a> {
 }
 
 /// Walks an [`Ir`] against a dynamic context.
-pub(super) struct Evaluator<'c, 'a> {
+pub(super) struct Evaluator<'c, 'a, N> {
     /// Host functions and variables supplied for this evaluation.
-    ctx: &'c DynamicContext<'a>,
+    ctx: &'c DynamicContext<'a, N>,
     /// Variables bound by the enclosing `for` and quantified expressions, innermost last.
-    locals: Vec<(QName, Sequence<'a>)>,
+    locals: Vec<(QName, Sequence<N>)>,
 }
 
-impl<'c, 'a> Evaluator<'c, 'a> {
-    pub(super) fn new(ctx: &'c DynamicContext<'a>) -> Self {
+impl<'c, 'a, N> Evaluator<'c, 'a, N>
+where
+    N: XNode<'a>,
+{
+    pub(super) fn new(ctx: &'c DynamicContext<'a, N>) -> Self {
         Self {
             ctx,
             locals: Vec::new(),
         }
     }
 
-    pub(super) fn eval(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<Sequence<'a>, EvalError> {
+    pub(super) fn eval(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         match ir {
             Ir::Literal { value } => Ok(Sequence::from(value.clone())),
             Ir::Empty => Ok(Sequence::new()),
@@ -178,8 +187,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         &mut self,
         operands: &[Ir],
         stop_on: bool,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         for operand in operands {
             if self.ebv(operand, focus)? == stop_on {
                 return Ok(Sequence::from(stop_on));
@@ -193,8 +202,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         &mut self,
         negate: bool,
         expr: &Ir,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let Some(value) = self.atomic(expr, focus)? else {
             return Ok(Sequence::new());
         };
@@ -209,8 +218,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         var: &QName,
         source: &Ir,
         test: &Ir,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         for item in self.eval(source, focus)?.into_items() {
             let result = self.bound(var, item, test, focus)?;
             if result.effective_boolean_value()? != every {
@@ -226,8 +235,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         expr: &Ir,
         target: AtomicType,
         optional: bool,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         match self.atomic(expr, focus)? {
             Some(value) => value.cast(target).map(Sequence::from),
             None if optional => Ok(Sequence::new()),
@@ -238,7 +247,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         }
     }
 
-    fn variable(&self, name: &QName) -> Result<Sequence<'a>, EvalError> {
+    fn variable(&self, name: &QName) -> Result<Sequence<N>, EvalError> {
         self.locals
             .iter()
             .rev()
@@ -253,10 +262,10 @@ impl<'c, 'a> Evaluator<'c, 'a> {
     fn bound(
         &mut self,
         var: &QName,
-        item: Item<'a>,
+        item: Item<N>,
         body: &Ir,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         self.locals.push((var.clone(), Sequence::from(vec![item])));
         let result = self.eval(body, focus);
         self.locals.pop();
@@ -264,15 +273,15 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         result
     }
 
-    fn atomic(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<Option<AtomicValue>, EvalError> {
+    fn atomic(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Option<AtomicValue>, EvalError> {
         self.eval(ir, focus)?.single_atomic()
     }
 
-    fn ebv(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<bool, EvalError> {
+    fn ebv(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<bool, EvalError> {
         self.eval(ir, focus)?.effective_boolean_value()
     }
 
-    fn step(&mut self, step: &Step, focus: &Focus<'a>) -> Result<Sequence<'a>, EvalError> {
+    fn step(&mut self, step: &Step, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         let Item::Node(node) = &focus.item else {
             return Err(EvalError::new(
                 "XPTY0020",
@@ -284,7 +293,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         } else {
             NodeKind::Element
         };
-        let mut items: Vec<Item<'a>> = step
+        let mut items: Vec<Item<N>> = step
             .axis
             .nodes(*node)
             .into_iter()
@@ -294,7 +303,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         for predicate in &step.predicates {
             items = self.predicate(items, predicate)?;
         }
-        let mut nodes: Vec<Node<'a>> = items
+        let mut nodes: Vec<N> = items
             .into_iter()
             .filter_map(|item| match item {
                 Item::Node(node) => Some(node),
@@ -306,7 +315,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         Ok(Sequence::from(nodes))
     }
 
-    fn path(&mut self, steps: &[Ir], focus: &Focus<'a>) -> Result<Sequence<'a>, EvalError> {
+    fn path(&mut self, steps: &[Ir], focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         let Some((first, rest)) = steps.split_first() else {
             return Ok(Sequence::new());
         };
@@ -319,7 +328,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
     }
 
     /// Evaluates `step` once per node of `left`.
-    fn path_step(&mut self, left: Sequence<'a>, step: &Ir) -> Result<Sequence<'a>, EvalError> {
+    fn path_step(&mut self, left: Sequence<N>, step: &Ir) -> Result<Sequence<N>, EvalError> {
         let mut nodes = Vec::new();
         for item in left.into_items() {
             match item {
@@ -353,7 +362,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
                 "the last step of a path must not mix nodes and atomic values",
             ));
         }
-        let mut nodes: Vec<Node<'a>> = Sequence::from(items).nodes().collect();
+        let mut nodes: Vec<N> = Sequence::from(items).nodes().collect();
         nodes.sort();
         nodes.dedup();
 
@@ -362,9 +371,9 @@ impl<'c, 'a> Evaluator<'c, 'a> {
 
     fn predicate(
         &mut self,
-        items: Vec<Item<'a>>,
+        items: Vec<Item<N>>,
         predicate: &Ir,
-    ) -> Result<Vec<Item<'a>>, EvalError> {
+    ) -> Result<Vec<Item<N>>, EvalError> {
         let size = items.len();
         let mut kept = Vec::new();
         for (index, item) in items.into_iter().enumerate() {
@@ -391,7 +400,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         Ok(kept)
     }
 
-    fn range(&mut self, from: &Ir, to: &Ir, focus: &Focus<'a>) -> Result<Sequence<'a>, EvalError> {
+    fn range(&mut self, from: &Ir, to: &Ir, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         let (Some(from), Some(to)) = (self.integer(from, focus)?, self.integer(to, focus)?) else {
             return Ok(Sequence::new());
         };
@@ -411,7 +420,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
             .collect())
     }
 
-    fn integer(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<Option<i64>, EvalError> {
+    fn integer(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Option<i64>, EvalError> {
         let value = match self.atomic(ir, focus)? {
             None => return Ok(None),
             Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Integer)?,
@@ -431,8 +440,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         &mut self,
         head: &Ir,
         tail: &[(ArithOp, Ir)],
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let mut acc = self.atomic(head, focus)?;
         for (op, operand) in tail {
             let right = self.atomic(operand, focus)?;
@@ -450,8 +459,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         op: CompareOp,
         left: &Ir,
         right: &Ir,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let (Some(left), Some(right)) = (self.atomic(left, focus)?, self.atomic(right, focus)?)
         else {
             return Ok(Sequence::new());
@@ -465,8 +474,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         op: NodeCompareOp,
         left: &Ir,
         right: &Ir,
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let (Some(left), Some(right)) = (self.node(left, focus)?, self.node(right, focus)?) else {
             return Ok(Sequence::new());
         };
@@ -478,7 +487,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         }))
     }
 
-    fn node(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<Option<Node<'a>>, EvalError> {
+    fn node(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Option<N>, EvalError> {
         match self.eval(ir, focus)?.items() {
             [] => Ok(None),
             [Item::Node(node)] => Ok(Some(*node)),
@@ -493,15 +502,15 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         &mut self,
         head: &Ir,
         tail: &[(SetOp, Ir)],
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let mut nodes = self.node_set(head, focus)?;
         for (op, operand) in tail {
             let right = self.node_set(operand, focus)?;
             nodes = match op {
                 SetOp::Union => nodes.into_iter().chain(right).collect(),
                 SetOp::Intersect => {
-                    let right: HashSet<_> = right.into_iter().collect();
+                    let right: BTreeSet<_> = right.into_iter().collect();
 
                     nodes
                         .into_iter()
@@ -509,7 +518,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
                         .collect()
                 }
                 SetOp::Except => {
-                    let right: HashSet<_> = right.into_iter().collect();
+                    let right: BTreeSet<_> = right.into_iter().collect();
 
                     nodes
                         .into_iter()
@@ -524,7 +533,7 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         Ok(Sequence::from(nodes))
     }
 
-    fn node_set(&mut self, ir: &Ir, focus: &Focus<'a>) -> Result<Vec<Node<'a>>, EvalError> {
+    fn node_set(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Vec<N>, EvalError> {
         self.eval(ir, focus)?
             .into_items()
             .into_iter()
@@ -542,8 +551,8 @@ impl<'c, 'a> Evaluator<'c, 'a> {
         &mut self,
         function: &FunctionRef,
         args: &[Ir],
-        focus: &Focus<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
         let mut values = Vec::with_capacity(args.len());
         for arg in args {
             values.push(self.eval(arg, focus)?);

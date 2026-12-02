@@ -3,44 +3,54 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-use crate::tree::{Document, NodeId, QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
+use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 use crate::value::{EvalError, Sequence};
+
+/// The host functions a [`StaticContext`] lets an expression call, by name and arity.
+///
+/// Every [`FunctionResolver`] is one, so the same resolver serves the compiler and the
+/// evaluator. A type of its own, because the compiler does not know the node type a program
+/// will run on.
+pub trait FunctionSignatures {
+    /// Whether the host provides the function `name` with `arity` arguments.
+    fn has_function(&self, name: &QName, arity: usize) -> bool;
+}
 
 /// Host functions that extend the built-in functions, e.g. `document()` for code lists.
 ///
-/// Built-in functions take precedence over the resolver.
-pub trait FunctionResolver {
-    /// Whether the resolver provides the function `name` with `arity` arguments.
-    fn has_function(&self, name: &QName, arity: usize) -> bool;
-
-    /// Calls the function. The resolver owns every document it returns nodes from (for example
-    /// cached code lists), so the returned nodes borrow from `self`.
+/// Built-in functions take precedence. The resolver owns every tree it returns nodes from (for
+/// example cached code lists), so the returned nodes borrow from `self` for `'a`, and they have
+/// the node type `N` of the evaluated tree.
+pub trait FunctionResolver<'a, N>: FunctionSignatures {
+    /// Calls the function `name` with the evaluated `args`.
     ///
     /// # Errors
     ///
     /// Returns the error raised by the function.
-    fn call<'a>(
+    fn call(
         &'a self,
         name: &QName,
-        args: &[Sequence<'a>],
-        ctx: &DynamicContext<'a>,
-    ) -> Result<Sequence<'a>, EvalError>;
+        args: &[Sequence<N>],
+        ctx: &DynamicContext<'a, N>,
+    ) -> Result<Sequence<N>, EvalError>;
 }
 
 /// Everything the compiler needs to resolve names: namespace prefixes, declared variables and
-/// the optional host function resolver.
+/// the host functions.
 ///
 /// The prefixes `xs`, `fn` and `xml` are predeclared. An unprefixed function name is in the
 /// `fn` namespace. A variable must be declared here to compile; evaluating a declared variable
-/// that the [`DynamicContext`] does not bind fails with `XPDY0002`.
+/// that the [`DynamicContext`] does not bind fails with `XPDY0002`. A host function compiles if
+/// the [`FunctionSignatures`] of this context provide it; the [`FunctionResolver`] of the
+/// dynamic context runs it.
 #[derive(Clone)]
 pub struct StaticContext<'a> {
     /// Namespace URI by prefix.
     namespaces: HashMap<String, String>,
     /// The variables an expression may refer to.
     variables: HashSet<QName>,
-    /// Host function resolver for calls that are not built in.
-    resolver: Option<&'a dyn FunctionResolver>,
+    /// The host functions an expression may call.
+    functions: Option<&'a dyn FunctionSignatures>,
 }
 
 impl<'a> StaticContext<'a> {
@@ -59,7 +69,7 @@ impl<'a> StaticContext<'a> {
         Self {
             namespaces,
             variables: HashSet::new(),
-            resolver: None,
+            functions: None,
         }
     }
 
@@ -79,12 +89,20 @@ impl<'a> StaticContext<'a> {
         self
     }
 
-    /// Sets the resolver for functions that are not built in.
+    /// Sets the host functions an expression may call, usually the [`FunctionResolver`] that
+    /// is later handed to the [`DynamicContext`].
     #[must_use]
-    pub fn resolver(mut self, resolver: &'a dyn FunctionResolver) -> Self {
-        self.resolver = Some(resolver);
+    pub fn resolver(mut self, functions: &'a dyn FunctionSignatures) -> Self {
+        self.functions = Some(functions);
 
         self
+    }
+
+    /// Whether a host function `name` with `arity` arguments is declared.
+    #[must_use]
+    pub fn has_function(&self, name: &QName, arity: usize) -> bool {
+        self.functions
+            .is_some_and(|functions| functions.has_function(name, arity))
     }
 
     pub(crate) fn resolve_prefix(&self, prefix: &str) -> Option<&str> {
@@ -93,10 +111,6 @@ impl<'a> StaticContext<'a> {
 
     pub(crate) fn is_declared(&self, name: &QName) -> bool {
         self.variables.contains(name)
-    }
-
-    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver> {
-        self.resolver
     }
 }
 
@@ -115,25 +129,22 @@ impl Debug for StaticContext<'_> {
     }
 }
 
-/// The input of one evaluation: the context document and node, variable values and the host
-/// function resolver. A declared variable without a value here is `XPDY0002`.
-pub struct DynamicContext<'a> {
-    /// The document the context node belongs to.
-    document: &'a Document,
+/// The input of one evaluation: the context node, variable values and the host function
+/// resolver. A declared variable without a value here is `XPDY0002`.
+pub struct DynamicContext<'a, N> {
     /// The context node.
-    node: NodeId,
+    node: N,
     /// Values of the declared variables.
-    variables: HashMap<QName, Sequence<'a>>,
+    variables: HashMap<QName, Sequence<N>>,
     /// Host function resolver for calls that are not built in.
-    resolver: Option<&'a dyn FunctionResolver>,
+    resolver: Option<&'a dyn FunctionResolver<'a, N>>,
 }
 
-impl<'a> DynamicContext<'a> {
-    /// Creates a context whose context item is the node `node` of `document`.
+impl<'a, N> DynamicContext<'a, N> {
+    /// Creates a context whose context item is the node `node`.
     #[must_use]
-    pub fn new(document: &'a Document, node: NodeId) -> Self {
+    pub fn new(node: N) -> Self {
         Self {
-            document,
             node,
             variables: HashMap::new(),
             resolver: None,
@@ -142,7 +153,7 @@ impl<'a> DynamicContext<'a> {
 
     /// Binds the variable `name` to `value`.
     #[must_use]
-    pub fn variable(mut self, name: QName, value: Sequence<'a>) -> Self {
+    pub fn variable(mut self, name: QName, value: Sequence<N>) -> Self {
         self.variables.insert(name, value);
 
         self
@@ -150,34 +161,34 @@ impl<'a> DynamicContext<'a> {
 
     /// Sets the resolver for functions that are not built in.
     #[must_use]
-    pub fn resolver(mut self, resolver: &'a dyn FunctionResolver) -> Self {
+    pub fn resolver(mut self, resolver: &'a dyn FunctionResolver<'a, N>) -> Self {
         self.resolver = Some(resolver);
 
         self
     }
 
-    /// The context document.
-    #[must_use]
-    pub fn document(&self) -> &'a Document {
-        self.document
-    }
-
     /// The context node.
     #[must_use]
-    pub fn context_node(&self) -> NodeId {
+    pub fn context_node(&self) -> N
+    where
+        N: Copy,
+    {
         self.node
     }
 
-    pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<'a>> {
+    pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<N>> {
         self.variables.get(name)
     }
 
-    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver> {
+    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {
         self.resolver
     }
 }
 
-impl Debug for DynamicContext<'_> {
+impl<N> Debug for DynamicContext<'_, N>
+where
+    N: Debug,
+{
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("DynamicContext")
             .field("node", &self.node)

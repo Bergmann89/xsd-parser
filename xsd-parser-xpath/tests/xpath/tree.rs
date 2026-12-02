@@ -1,6 +1,6 @@
 #[cfg(feature = "quick-xml")]
 use xsd_parser_xpath::AtomicValue as V;
-use xsd_parser_xpath::{BuildError, Document, DocumentBuilder, Node, NodeKind, QName};
+use xsd_parser_xpath::{BuildError, Document, DocumentBuilder, Node, NodeKind, QName, XNode};
 
 #[cfg(feature = "quick-xml")]
 use crate::utils::eval;
@@ -22,7 +22,7 @@ fn builds_elements_attributes_and_text_in_document_order() {
     assert_eq!(root.kind(), NodeKind::Document);
     assert_eq!(doc.node(doc.root()), Some(root));
     let r = children(root)[0];
-    assert_eq!(r.name(), Some(&QName::new("urn:p", "r")));
+    assert_eq!(r.qname(), Some(&QName::new("urn:p", "r")));
     assert_eq!(r.prefix(), Some("p"));
     assert_eq!(
         r.namespace_declarations(),
@@ -57,11 +57,11 @@ fn default_namespace_applies_to_elements_only() {
     })
     .unwrap();
     let x = children(doc.root_node())[0];
-    assert_eq!(x.name(), Some(&QName::new("urn:d", "x")));
+    assert_eq!(x.qname(), Some(&QName::new("urn:d", "x")));
     let a = x.attributes().next().unwrap();
-    assert_eq!(a.name(), Some(&QName::local("a")));
+    assert_eq!(a.qname(), Some(&QName::local("a")));
     let y = children(x)[0];
-    assert_eq!(y.name(), Some(&QName::local("y")));
+    assert_eq!(y.qname(), Some(&QName::local("y")));
     assert_eq!(y.lookup_namespace(None), None);
 }
 

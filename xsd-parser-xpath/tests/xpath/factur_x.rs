@@ -125,7 +125,7 @@ fn check(xml: &str, context: &str, test: &str) -> Result<Vec<bool>, Box<dyn Erro
     let ctx = factur_x_context();
     let context = Program::compile(&Expr::parse(context)?, &ctx)?;
     let test = Program::compile(&Expr::parse(test)?, &ctx)?;
-    let result = context.evaluate(&DynamicContext::new(&doc, doc.root()))?;
+    let result = context.evaluate(&DynamicContext::new(doc.root_node()))?;
     let nodes: Vec<Node<'_>> = result.nodes().collect();
     assert!(!nodes.is_empty(), "rule context matched nothing");
 
@@ -133,7 +133,7 @@ fn check(xml: &str, context: &str, test: &str) -> Result<Vec<bool>, Box<dyn Erro
         .into_iter()
         .map(|node| {
             Ok(test
-                .evaluate(&DynamicContext::new(&doc, node.id()))?
+                .evaluate(&DynamicContext::new(node))?
                 .effective_boolean_value()?)
         })
         .collect()

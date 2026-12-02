@@ -4,7 +4,7 @@ mod builtin;
 
 pub(crate) use self::builtin::BuiltIn;
 
-use crate::tree::QName;
+use crate::node::{NameRef, QName};
 use crate::value::{AtomicType, AtomicValue};
 
 /// A compiled expression the evaluator walks.
@@ -248,6 +248,23 @@ pub(crate) struct NameTest {
     pub(crate) namespace: NamespaceTest,
     /// `None` matches any local name.
     pub(crate) local: Option<String>,
+}
+
+impl NameTest {
+    /// Whether the expanded name `name` passes the test.
+    pub(crate) fn matches_name(&self, name: NameRef<'_>) -> bool {
+        let namespace = match &self.namespace {
+            NamespaceTest::Any => true,
+            NamespaceTest::NoNamespace => name.namespace.is_none(),
+            NamespaceTest::Uri(uri) => name.namespace == Some(uri.as_str()),
+        };
+
+        namespace
+            && self
+                .local
+                .as_deref()
+                .is_none_or(|local| local == name.local)
+    }
 }
 
 /// The namespace condition of a name test.

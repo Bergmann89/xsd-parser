@@ -19,22 +19,19 @@ use crate::ast::{
     RelativePathExprOp, SequenceType as AstSequenceType, SimpleMapExpr, SingleType, StepExpr,
     TreatExpr, UnaryExpr, UnaryExprOp, UnionExpr, Wildcard,
 };
-use crate::tree::{QName, FN_NAMESPACE, XS_NAMESPACE};
+use crate::node::{QName, FN_NAMESPACE, XS_NAMESPACE};
 use crate::value::{AtomicType, AtomicValue};
 
 /// Lowers a syntax tree into [`Ir`], resolving names against a static context.
-pub(super) struct Compiler<'c, 'a> {
+pub(super) struct Compiler<'c> {
     /// Namespace prefixes, variables and host functions the expression may refer to.
-    ctx: &'c StaticContext<'a>,
+    ctx: &'c StaticContext<'c>,
     /// Variables bound by the enclosing `for` and quantified expressions, innermost last.
     scope: Vec<QName>,
 }
 
-/// A variable name with the expression it iterates over in a `for` or quantified clause.
-type Binding<'e, 'a> = (&'e EQName<'a>, &'e ExprSingle<'a>);
-
-impl<'c, 'a> Compiler<'c, 'a> {
-    pub(super) fn new(ctx: &'c StaticContext<'a>) -> Self {
+impl<'c> Compiler<'c> {
+    pub(super) fn new(ctx: &'c StaticContext<'c>) -> Self {
         Self {
             ctx,
             scope: Vec::new(),
@@ -587,11 +584,7 @@ impl<'c, 'a> Compiler<'c, 'a> {
                 args,
             });
         }
-        let hosted = self
-            .ctx
-            .function_resolver()
-            .is_some_and(|resolver| resolver.has_function(&name, arity));
-        if hosted {
+        if self.ctx.has_function(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::Host(name),
                 args,
@@ -792,6 +785,9 @@ impl<'c, 'a> Compiler<'c, 'a> {
         items.iter().map(|item| compile(self, item)).collect()
     }
 }
+
+/// A variable name with the expression it iterates over in a `for` or quantified clause.
+type Binding<'e, 'a> = (&'e EQName<'a>, &'e ExprSingle<'a>);
 
 /// The operand list as one n-ary node; a single operand is returned as is.
 fn join(mut items: Vec<Ir>, make: fn(Vec<Ir>) -> Ir) -> Ir {

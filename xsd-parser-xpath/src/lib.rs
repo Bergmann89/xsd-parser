@@ -2,8 +2,8 @@
 //!
 //! An expression goes through three steps: [`Expr::parse`] builds a lossless syntax tree,
 //! [`Program::compile`] resolves names against a [`StaticContext`] and lowers the tree into an
-//! owned program, and [`Program::evaluate`] runs the program against a [`Document`] in a
-//! [`DynamicContext`]. The crate exists to run Schematron assertions as a reference, it is not
+//! owned program, and [`Program::evaluate`] runs the program against any tree whose nodes
+//! implement [`XNode`] in a [`DynamicContext`]. The crate exists to run Schematron assertions as a reference, it is not
 //! a general purpose `XPath` engine.
 //!
 //! # Supported subset
@@ -19,7 +19,8 @@
 //! evaluate (for example `let`, maps, arrays, arrow and simple map operators, `schema-element`
 //! tests, the namespace axis) with [`CompileError::Unsupported`], and unknown functions with
 //! [`CompileError::UnknownFunction`]. Functions that are not built in, such as `document()`,
-//! are provided by the host through a [`FunctionResolver`].
+//! are provided by the host through a [`FunctionResolver`]. The same resolver is handed to the
+//! [`StaticContext`] as [`FunctionSignatures`], so the compiler knows which calls exist.
 //!
 //! # Features
 //!
@@ -36,9 +37,9 @@
 //!   [`MAX_RANGE_ITEMS`] (10 million items, `XPDY0130`). Both are fixed constants that protect
 //!   the stack and the memory against untrusted expressions. Operator and path chains are
 //!   evaluated in loops, so only real nesting costs stack, not the length of a chain.
-//! - Nodes carry their document. Nodes of several documents can share one sequence and are
-//!   ordered by document address, then by document order (stable, implementation-defined).
-//!   Host functions such as `document()` own the documents they return nodes from.
+//! - Nodes of several trees can share one sequence (for example code lists from `document()`).
+//!   They are ordered by the `Ord` of the node type, which never interleaves two trees. Host
+//!   functions such as `document()` own the trees they return nodes from.
 //! - `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.
 //! - Names in expressions are ASCII only.
 //! - There are no date and time types and no regex functions.
@@ -55,23 +56,23 @@
 //!
 //! let expr = Expr::parse("xs:decimal(/invoice/@total) > 10")?;
 //! let program = Program::compile(&expr, &StaticContext::new())?;
-//! let result = program.evaluate(&DynamicContext::new(&doc, doc.root()))?;
+//! let result = program.evaluate(&DynamicContext::new(doc.root_node()))?;
 //! assert!(result.effective_boolean_value()?);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
 pub mod ast;
 
+mod node;
 mod program;
 mod tree;
 mod value;
 
 pub use self::ast::{Expr, ParseError, MAX_NESTING_DEPTH};
+pub use self::node::{NameRef, NodeKind, QName, XNode, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 pub use self::program::{
-    CompileError, DynamicContext, FunctionResolver, Program, StaticContext, MAX_RANGE_ITEMS,
+    CompileError, DynamicContext, FunctionResolver, FunctionSignatures, Program, StaticContext,
+    MAX_RANGE_ITEMS,
 };
-pub use self::tree::{
-    BuildError, Document, DocumentBuilder, Node, NodeId, NodeKind, QName, FN_NAMESPACE,
-    XML_NAMESPACE, XS_NAMESPACE,
-};
+pub use self::tree::{BuildError, Document, DocumentBuilder, Node, NodeId};
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};

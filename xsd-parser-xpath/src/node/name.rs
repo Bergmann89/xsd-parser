@@ -1,4 +1,4 @@
-//! Qualified names and the well-known namespaces.
+//! Expanded names and the well-known namespaces.
 
 use std::fmt::{Display, Formatter, Result as FmtResult};
 

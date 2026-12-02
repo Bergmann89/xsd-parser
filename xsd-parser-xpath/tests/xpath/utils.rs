@@ -1,35 +1,10 @@
-use xsd_parser_xpath::{
-    DynamicContext, EvalError, FunctionResolver, QName, Sequence, StaticContext, FN_NAMESPACE,
-};
+use xsd_parser_xpath::{FunctionSignatures, QName, StaticContext, FN_NAMESPACE};
 
 pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
 pub(crate) const QDT: &str = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100";
 pub(crate) const RAM: &str =
     "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
 pub(crate) const UDT: &str = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100";
-
-pub(crate) static RESOLVER: TestResolver = TestResolver;
-
-/// Accepts `document#1` like a Schematron host would; never called in these tests.
-pub(crate) struct TestResolver;
-
-impl FunctionResolver for TestResolver {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
-    }
-
-    fn call<'a>(
-        &'a self,
-        name: &QName,
-        _args: &[Sequence<'a>],
-        _ctx: &DynamicContext<'a>,
-    ) -> Result<Sequence<'a>, EvalError> {
-        Err(EvalError::new(
-            "FODC0002",
-            format!("{name} is not available in tests"),
-        ))
-    }
-}
 
 pub(crate) fn corpus() -> Vec<String> {
     include_str!("../xpaths")
@@ -40,18 +15,27 @@ pub(crate) fn corpus() -> Vec<String> {
         .collect()
 }
 
-/// Factur-X prefixes, the Schematron `let` variables of the corpus and the test resolver.
+/// Factur-X prefixes, the Schematron `let` variables of the corpus and the declared `document#1`.
 pub(crate) fn factur_x_context() -> StaticContext<'static> {
     let ctx = StaticContext::new()
         .namespace("rsm", RSM)
         .namespace("qdt", QDT)
         .namespace("ram", RAM)
         .namespace("udt", UDT)
-        .resolver(&RESOLVER);
+        .resolver(&DocumentFunction);
 
     (1..=45).fold(ctx, |ctx, i| {
         ctx.variable(QName::local(format!("codeValue{i}")))
     })
+}
+
+/// Declares `document#1` for programs that are only compiled.
+pub(crate) struct DocumentFunction;
+
+impl FunctionSignatures for DocumentFunction {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+    }
 }
 
 /// Evaluates `$expr` against the document `$xml`. `$configure` builds the dynamic context from
@@ -68,7 +52,7 @@ macro_rules! eval_with {
         let program =
             xsd_parser_xpath::Program::compile(&xsd_parser_xpath::Expr::parse(expr).unwrap(), &ctx)
                 .unwrap();
-        let $ctx = xsd_parser_xpath::DynamicContext::new(&doc, doc.root());
+        let $ctx = xsd_parser_xpath::DynamicContext::new(doc.root_node());
         let context = $configure;
         let result = program.evaluate(&context);
 

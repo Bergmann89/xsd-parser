@@ -7,7 +7,7 @@ use std::str::FromStr;
 use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
 use rust_decimal::Decimal;
 
-use crate::tree::{QName, XS_NAMESPACE};
+use crate::node::{QName, XS_NAMESPACE};
 
 use super::{exact_decimal, DecimalError, EvalError};
 

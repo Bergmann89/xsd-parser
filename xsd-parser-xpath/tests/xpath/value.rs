@@ -1,7 +1,7 @@
 use std::fmt::Debug;
 
 use xsd_parser_xpath::{
-    AtomicType as T, AtomicValue as V, DocumentBuilder, EvalError, Item, Sequence,
+    AtomicType as T, AtomicValue as V, DocumentBuilder, EvalError, Item, Node, Sequence, XNode,
 };
 
 use crate::utils::dec;
@@ -70,7 +70,7 @@ fn canonical_string_values() {
 
 #[test]
 fn effective_boolean_value() {
-    let ebv = |items: Vec<Item<'_>>| Sequence::from(items).effective_boolean_value();
+    let ebv = |items: Vec<Item<Node<'_>>>| Sequence::from(items).effective_boolean_value();
     let a = Item::Atomic;
     assert_eq!(ebv(vec![]), Ok(false));
     assert_eq!(ebv(vec![a(V::String(String::new()))]), Ok(false));
@@ -92,7 +92,7 @@ fn nodes_atomize_to_untyped_and_are_true() {
     builder.end_element().unwrap();
     let doc = builder.finish().unwrap();
     let a = doc.root_node().children().next().unwrap();
-    let seq: Sequence<'_> = vec![Item::Node(a), Item::Node(a)].into();
+    let seq: Sequence<Node<'_>> = vec![Item::Node(a), Item::Node(a)].into();
     assert_eq!(seq.effective_boolean_value(), Ok(true));
     assert_eq!(
         seq.atomize(),

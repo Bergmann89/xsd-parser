@@ -9,12 +9,12 @@
 
 mod builder;
 mod document;
-mod name;
 mod node;
 
 pub use self::builder::{BuildError, DocumentBuilder};
 pub use self::document::Document;
-pub use self::name::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
-pub use self::node::{Node, NodeId, NodeKind};
+pub use self::node::{Node, NodeId};
+
+use crate::node::{NodeKind, QName, XML_NAMESPACE};
 
 use self::document::{lookup_namespace, NodeData};
