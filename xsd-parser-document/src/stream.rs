@@ -5,8 +5,9 @@
 //! projections of all rules of one stream into a path automaton. A [`ProjectedBuilder`] is fed
 //! the events of a document and builds the tree of only the nodes the set needs, in one shared
 //! arena. When an element closes it removes the nodes of its subtree nobody needs anymore,
-//! without renumbering the others; [`ProjectedBuilder::pin`] keeps the nodes of a pending
-//! evaluation alive, and [`ProjectedBuilder::peak_nodes`] reports the memory use.
+//! without renumbering the others; [`ProjectedBuilder::pin`] keeps a node of a pending
+//! evaluation alive, with or without its subtree (see [`PinScope`]), and
+//! [`ProjectedBuilder::peak_nodes`] reports the memory use.
 //!
 //! # Example
 //!
@@ -89,12 +90,22 @@ pub struct ProjectedBuilder<'s> {
     /// The kept elements sorted by id, each with the depth whose close ends its own need, `0`
     /// for the end of the document.
     holds: Vec<(NodeId, usize)>,
-    /// The nodes pending evaluations still need, with the number of pins.
-    pins: BTreeMap<NodeId, usize>,
+    /// The nodes pending evaluations still need, with the number of pins per scope.
+    pins: BTreeMap<NodeId, Pins>,
     /// The element closed last, whose subtree is not yet compacted.
     closed: Option<Closed>,
     /// The largest size the arena had.
     peak: usize,
+}
+
+/// What a [`pin`](ProjectedBuilder::pin) protects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinScope {
+    /// The node itself; the nodes below survive only by their own holds.
+    Node,
+    /// The node and its whole subtree, for evaluations that read string values of complex
+    /// elements (a `Subtree` projection).
+    Subtree,
 }
 
 impl<'s> ProjectedBuilder<'s> {
@@ -236,18 +247,21 @@ impl<'s> ProjectedBuilder<'s> {
         self.open.len()
     }
 
-    /// Protects `node` and its subtree from the compaction of an element around it until it is
-    /// [unpinned](Self::unpin) as often as it was pinned. Pin before the element of `node` ends.
-    pub fn pin(&mut self, node: NodeId) {
+    /// Protects `node` from the compaction of an element around it until it is
+    /// [unpinned](Self::unpin) as often as it was pinned with the same `scope`. Pin before the
+    /// element of `node` ends.
+    pub fn pin(&mut self, node: NodeId, scope: PinScope) {
         let pins = self.pins.entry(node).or_default();
-        *pins = pins.saturating_add(1);
+        let count = pins.count_mut(scope);
+        *count = count.saturating_add(1);
     }
 
-    /// Releases one pin of `node`.
-    pub fn unpin(&mut self, node: NodeId) {
+    /// Releases one pin of `node` with `scope`.
+    pub fn unpin(&mut self, node: NodeId, scope: PinScope) {
         if let Some(pins) = self.pins.get_mut(&node) {
-            *pins = pins.saturating_sub(1);
-            if *pins == 0 {
+            let count = pins.count_mut(scope);
+            *count = count.saturating_sub(1);
+            if pins.node == 0 && pins.subtree == 0 {
                 self.pins.remove(&node);
             }
         }
@@ -315,7 +329,8 @@ impl<'s> ProjectedBuilder<'s> {
     }
 
     /// What happens to each kept element from `holds[first..]` on. Elements stay if they are
-    /// needed or have a needed element below. A pinned element and its subtree count as needed.
+    /// needed or have a needed element below. A pinned element counts as needed, with its subtree
+    /// for a [`PinScope::Subtree`] pin.
     fn survivors(&self, closed: &Closed, first: usize) -> Vec<Survivor> {
         let doc = self.inner.document();
         let tail = self.holds.get(first..).unwrap_or_default();
@@ -323,10 +338,15 @@ impl<'s> ProjectedBuilder<'s> {
             .iter()
             .map(|&(_, hold)| Survivor::new(hold < closed.depth))
             .collect();
-        for (&pin, _) in self.pins.range(closed.node..) {
-            let end = doc.node(pin).map(Node::subtree_end);
+        for (&pin, pins) in self.pins.range(closed.node..) {
             let from = tail.partition_point(|&(id, _)| id < pin);
-            let to = end.map_or(0, |end| tail.partition_point(|&(id, _)| id < end));
+            let to = if pins.subtree > 0 {
+                let end = doc.node(pin).map(Node::subtree_end);
+                end.map_or(0, |end| tail.partition_point(|&(id, _)| id < end))
+            } else {
+                tail.binary_search_by_key(&pin, |&(id, _)| id)
+                    .map_or(0, |index| index.saturating_add(1))
+            };
             for pinned in survivors.get_mut(from..to).unwrap_or_default() {
                 *pinned = Survivor::new(true);
             }
@@ -359,6 +379,24 @@ impl EventTarget for ProjectedBuilder<'_> {
 
     fn end_element(&mut self) -> Result<(), BuildError> {
         Self::end_element(self)
+    }
+}
+
+/// The pins of one node, counted per scope.
+#[derive(Debug, Default)]
+struct Pins {
+    /// The pins of [`PinScope::Node`].
+    node: usize,
+    /// The pins of [`PinScope::Subtree`].
+    subtree: usize,
+}
+
+impl Pins {
+    fn count_mut(&mut self, scope: PinScope) -> &mut usize {
+        match scope {
+            PinScope::Node => &mut self.node,
+            PinScope::Subtree => &mut self.subtree,
+        }
     }
 }
 

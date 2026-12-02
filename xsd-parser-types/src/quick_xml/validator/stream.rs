@@ -6,7 +6,9 @@ use std::mem::take;
 
 use quick_xml::events::{BytesStart, Event};
 use thiserror::Error;
-use xsd_parser_document::{BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder};
+use xsd_parser_document::{
+    BuildError, Document, EventTarget, Node, NodeId, PinScope, ProjectedBuilder,
+};
 use xsd_parser_xpath::stream::Anchor;
 use xsd_parser_xpath::{DynamicContext, EvalError};
 
@@ -133,7 +135,7 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
             }
         }
         for _ in &work {
-            self.builder.pin(node);
+            self.builder.pin(node, PinScope::Subtree);
         }
 
         self.run(None, work);
@@ -163,7 +165,7 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
         run.process(work);
         let released = run.released;
         for node in released {
-            self.builder.unpin(node);
+            self.builder.unpin(node, PinScope::Subtree);
         }
     }
 }

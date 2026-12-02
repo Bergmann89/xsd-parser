@@ -34,7 +34,7 @@ mod stream;
 mod tree;
 
 pub use self::common::{BuildError, Document, Node, NodeId};
-pub use self::stream::ProjectedBuilder;
+pub use self::stream::{PinScope, ProjectedBuilder};
 pub use self::tree::DocumentBuilder;
 
 #[cfg(feature = "quick-xml")]

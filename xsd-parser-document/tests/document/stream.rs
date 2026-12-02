@@ -6,7 +6,7 @@ use std::mem::discriminant;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
-use xsd_parser_document::{BuildError, Document, EventTarget, Node, ProjectedBuilder};
+use xsd_parser_document::{BuildError, Document, EventTarget, Node, PinScope, ProjectedBuilder};
 use xsd_parser_xpath::stream::{Pattern, ProjectionSet};
 use xsd_parser_xpath::{DynamicContext, Expr, NodeKind, Program, QName, StaticContext, XNode};
 
@@ -129,7 +129,7 @@ fn a_document_need_keeps_what_follows_the_pinned_context() -> Result<(), Box<dyn
     builder.start_element("s", &[])?;
     builder.start_element("l", &[])?;
     let l = builder.current().ok_or("l not kept")?;
-    builder.pin(l);
+    builder.pin(l, PinScope::Subtree);
     builder.end_element()?;
     builder.start_element("g", &[])?;
     builder.end_element()?;
@@ -137,6 +137,34 @@ fn a_document_need_keeps_what_follows_the_pinned_context() -> Result<(), Box<dyn
     builder.start_element("z", &[])?;
 
     assert_eq!(names(builder.document()), ["r", "s", "l", "g", "z"]);
+
+    Ok(())
+}
+
+#[test]
+fn a_node_pin_keeps_the_node_but_not_its_subtree() -> Result<(), Box<dyn Error>> {
+    let (set, _) = rule("//item", "price > 0")?;
+    for (scope, price_survives) in [(PinScope::Node, false), (PinScope::Subtree, true)] {
+        let mut builder = ProjectedBuilder::new(&set);
+        builder.start_element("list", &[])?;
+        builder.start_element("item", &[])?;
+        let item = builder.current().ok_or("the item is open")?;
+        builder.pin(item, scope);
+        builder.start_element("price", &[])?;
+        let price = builder.current().ok_or("the price is open")?;
+        builder.text("5")?;
+        builder.end_element()?;
+        builder.end_element()?;
+        // The next event compacts the closed item.
+        builder.start_element("other", &[])?;
+
+        assert!(builder.document().node(item).is_some(), "{scope:?}");
+        assert_eq!(
+            builder.document().node(price).is_some(),
+            price_survives,
+            "{scope:?}"
+        );
+    }
 
     Ok(())
 }
@@ -152,7 +180,7 @@ fn a_pin_keeps_the_tail_of_every_ancestor() -> Result<(), Box<dyn Error>> {
         builder.start_element("b", &[])?;
         let b = builder.current().ok_or("b not kept")?;
         if pin {
-            builder.pin(b);
+            builder.pin(b, PinScope::Subtree);
         }
         builder.start_element("c", &[])?;
         builder.end_element()?;
