@@ -1,22 +1,13 @@
 //! The arena that backs a [`Document`].
 
-#[cfg(feature = "quick-xml")]
-use std::io::BufRead;
-
-#[cfg(feature = "quick-xml")]
-use quick_xml::events::Event;
-#[cfg(feature = "quick-xml")]
-use quick_xml::Reader;
-
-#[cfg(feature = "quick-xml")]
-use super::{BuildError, DocumentBuilder};
-use super::{Node, NodeId, NodeKind, QName, XML_NAMESPACE};
+use super::{Node, NodeId};
+use xsd_parser_xpath::{NodeKind, QName, XML_NAMESPACE};
 
 /// Immutable XML document with nodes in document order.
 #[derive(Debug, Clone)]
 pub struct Document {
     /// The arena of all nodes, the document node first.
-    pub(super) nodes: Vec<NodeData>,
+    pub(crate) nodes: Vec<NodeData>,
 }
 
 impl Document {
@@ -45,33 +36,6 @@ impl Document {
         }
     }
 
-    /// Reads a document from an XML reader.
-    ///
-    /// Reads the whole input into memory. This is the reference path for tests and for small
-    /// code lists loaded through `document()`; it is not the streaming path.
-    ///
-    /// Comments, processing instructions and the DTD are dropped, entity and character
-    /// references are resolved.
-    ///
-    /// # Errors
-    ///
-    /// Returns a [`BuildError`] if the XML is malformed or uses an undeclared prefix or entity.
-    #[cfg(feature = "quick-xml")]
-    pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, BuildError> {
-        let mut reader = Reader::from_reader(reader);
-        let mut builder = DocumentBuilder::new();
-        let mut buffer = Vec::new();
-        loop {
-            match reader.read_event_into(&mut buffer)? {
-                Event::Eof => break,
-                event => builder.event(&event)?,
-            }
-            buffer.clear();
-        }
-
-        builder.finish()
-    }
-
     /// The node at arena index `index`, `None` if the index is out of range.
     pub(crate) fn at(&self, index: usize) -> Option<Node<'_>> {
         self.node(NodeId(u32::try_from(index).ok()?))
@@ -80,29 +44,29 @@ impl Document {
 
 /// The arena entry of one node.
 #[derive(Debug, Clone)]
-pub(super) struct NodeData {
+pub(crate) struct NodeData {
     /// What kind of node this is.
-    pub(super) kind: NodeKind,
+    pub(crate) kind: NodeKind,
     /// Expanded name of an element or attribute.
-    pub(super) name: Option<QName>,
+    pub(crate) name: Option<QName>,
     /// The prefix the name was written with, if any.
-    pub(super) prefix: Option<String>,
+    pub(crate) prefix: Option<String>,
     /// Text content of a text node or value of an attribute.
-    pub(super) value: String,
+    pub(crate) value: String,
     /// The parent node, `None` for the document node.
-    pub(super) parent: Option<NodeId>,
+    pub(crate) parent: Option<NodeId>,
     /// The child nodes in document order.
-    pub(super) children: Vec<NodeId>,
+    pub(crate) children: Vec<NodeId>,
     /// The attribute nodes in document order.
-    pub(super) attributes: Vec<NodeId>,
+    pub(crate) attributes: Vec<NodeId>,
     /// Namespace declarations made on this node as `(prefix, uri)` pairs.
-    pub(super) namespaces: Vec<(Option<String>, String)>,
+    pub(crate) namespaces: Vec<(Option<String>, String)>,
     /// Arena index one past the last descendant of this node.
-    pub(super) end: usize,
+    pub(crate) end: usize,
 }
 
 impl NodeData {
-    pub(super) fn new(
+    pub(crate) fn new(
         kind: NodeKind,
         name: Option<QName>,
         prefix: Option<&str>,
@@ -124,7 +88,7 @@ impl NodeData {
 
 /// Innermost binding of `prefix` on `start` or its ancestors. An empty URI undeclares the prefix
 /// and yields `None`.
-pub(super) fn lookup_namespace<'n>(
+pub(crate) fn lookup_namespace<'n>(
     nodes: &'n [NodeData],
     start: Option<NodeId>,
     prefix: Option<&str>,

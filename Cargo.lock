@@ -3231,6 +3231,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xsd-parser-document"
+version = "0.1.0"
+dependencies = [
+ "quick-xml",
+ "roxmltree",
+ "thiserror 2.0.21",
+ "xsd-parser-xpath",
+]
+
+[[package]]
 name = "xsd-parser-types"
 version = "0.4.0"
 dependencies = [
@@ -3252,7 +3262,6 @@ name = "xsd-parser-xpath"
 version = "0.1.0"
 dependencies = [
  "nom",
- "quick-xml",
  "roxmltree",
  "rust_decimal",
  "thiserror 2.0.21",

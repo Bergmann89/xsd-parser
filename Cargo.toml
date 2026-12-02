@@ -8,11 +8,13 @@ members = [
     "examples/serde_large_arrays",
     "examples/vsme",
     "examples/type_modules",
+    "xsd-parser-document",
     "xsd-parser-types",
     "xsd-parser",
     "xsd-parser-xpath",
 ]
 default-members = [
+    "xsd-parser-document",
     "xsd-parser-types",
     "xsd-parser",
     "xsd-parser-xpath",
@@ -68,6 +70,7 @@ unindent = "0.2"
 url = "2.5"
 
 xsd-parser = { version = "1.8.0", path = "./xsd-parser" }
+xsd-parser-document = { version = "0.1.0", path = "./xsd-parser-document" }
 xsd-parser-types = { version = "0.4.0", path = "./xsd-parser-types" }
 xsd-parser-xpath = { version = "0.1.0", path = "./xsd-parser-xpath" }
 

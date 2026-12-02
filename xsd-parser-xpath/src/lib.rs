@@ -24,15 +24,14 @@
 //!
 //! # Features
 //!
-//! The `quick-xml` feature (default) enables `Document::from_reader` and
-//! `DocumentBuilder::event`. Without it, documents are built with [`DocumentBuilder`] calls.
+//! The `roxmltree` feature implements the node trait for `roxmltree` documents (`RoxNode`). The
+//! arena document of `xsd-parser` lives in the crate `xsd-parser-document`.
 //!
 //! # Limits
 //!
 //! - `xs:decimal` is [`rust_decimal::Decimal`]: at most 28 fraction digits and 28-29 significant
 //!   digits in total (its 96-bit mantissa). Results beyond the range fail with `FOAR0002`,
 //!   casts and decimal literals with more digits fail with `FOCA0006` or are parse errors.
-//! - `Document::from_reader` reads the whole input into memory.
 //! - Expressions are limited by [`MAX_NESTING_DEPTH`] (16 levels of nesting) and `to` ranges by
 //!   [`MAX_RANGE_ITEMS`] (10 million items, `XPDY0130`). Both are fixed constants that protect
 //!   the stack and the memory against untrusted expressions. Operator and path chains are
@@ -47,16 +46,12 @@
 //! # Example
 //!
 //! ```
-//! use xsd_parser_xpath::{DocumentBuilder, DynamicContext, Expr, Program, StaticContext};
+//! use xsd_parser_xpath::{DynamicContext, Expr, Program, RoxNode, StaticContext};
 //!
-//! let mut builder = DocumentBuilder::new();
-//! builder.start_element("invoice", &[("total", "10.50")])?;
-//! builder.end_element()?;
-//! let doc = builder.finish()?;
-//!
+//! let doc = roxmltree::Document::parse(r#"<invoice total="10.50"/>"#)?;
 //! let expr = Expr::parse("xs:decimal(/invoice/@total) > 10")?;
 //! let program = Program::compile(&expr, &StaticContext::new())?;
-//! let result = program.evaluate(&DynamicContext::new(doc.root_node()))?;
+//! let result = program.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
 //! assert!(result.effective_boolean_value()?);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -65,7 +60,6 @@ pub mod ast;
 
 mod node;
 mod program;
-mod tree;
 mod value;
 
 pub use self::ast::{Expr, ParseError, MAX_NESTING_DEPTH};
@@ -74,7 +68,6 @@ pub use self::program::{
     CompileError, DynamicContext, FunctionResolver, FunctionSignatures, Program, StaticContext,
     MAX_RANGE_ITEMS,
 };
-pub use self::tree::{BuildError, Document, DocumentBuilder, Node, NodeId};
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 #[cfg(feature = "roxmltree")]

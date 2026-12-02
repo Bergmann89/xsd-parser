@@ -1,14 +1,22 @@
-//! Builds a [`Document`] from events.
+//! The builder of the full document tree.
+//!
+//! A [`DocumentBuilder`] takes start, text and end calls and builds the [`Document`](crate::Document)
+//! of the whole input. With the `quick-xml` feature, `Document::from_reader` reads a whole
+//! document into memory.
+
+use xsd_parser_xpath::{NodeKind, QName};
+
+use crate::common::{lookup_namespace, BuildError, Document, NodeData, NodeId};
+
+#[cfg(feature = "quick-xml")]
+use std::io::BufRead;
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::{
     escape::resolve_predefined_entity,
     events::{BytesStart, Event},
-    Error as XmlError, XmlVersion,
+    Error as XmlError, Reader, XmlVersion,
 };
-use thiserror::Error;
-
-use super::{lookup_namespace, Document, NodeData, NodeId, NodeKind, QName};
 
 /// Builds a [`Document`] from start, text and end calls.
 ///
@@ -279,50 +287,39 @@ impl Default for DocumentBuilder {
     }
 }
 
-/// Error returned by [`DocumentBuilder`] and `Document::from_reader`.
-#[derive(Debug, Error)]
-pub enum BuildError {
-    /// An element or attribute uses a prefix that is not declared.
-    #[error("unknown namespace prefix `{0}`")]
-    UnknownPrefix(String),
-
-    /// An end tag without a matching start tag.
-    #[error("end tag without a matching start tag")]
-    UnexpectedEnd,
-
-    /// The input ended while this many elements were still open.
-    #[error("{0} element(s) not closed")]
-    UnclosedElements(usize),
-
-    /// The input contains no root element.
-    #[error("document has no root element")]
-    MissingRoot,
-
-    /// The input contains more than one root element.
-    #[error("document has more than one root element")]
-    MultipleRoots,
-
-    /// Non-whitespace text outside the root element.
-    #[error("text outside of the root element")]
-    TextOutsideRoot,
-
-    /// The document has more nodes than a node id can address.
-    #[error("document has too many nodes")]
-    TooManyNodes,
-
-    /// A reference to an entity that is not predefined.
-    #[error("unknown entity `{0}`")]
-    UnknownEntity(String),
-
-    /// The XML is malformed.
-    #[cfg(feature = "quick-xml")]
-    #[error("malformed XML: {0}")]
-    Xml(#[from] XmlError),
-}
-
 fn split_name(name: &str) -> (Option<&str>, &str) {
     match name.split_once(':') {
         Some((prefix, local)) => (Some(prefix), local),
         None => (None, name),
+    }
+}
+
+#[cfg(feature = "quick-xml")]
+impl Document {
+    /// Reads a document from an XML reader.
+    ///
+    /// Reads the whole input into memory. This is the reference path for tests and for small
+    /// code lists loaded through `document()`; it is not the streaming path.
+    ///
+    /// Comments, processing instructions and the DTD are dropped, entity and character
+    /// references are resolved.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`BuildError`] if the XML is malformed or uses an undeclared prefix or entity.
+    #[cfg(feature = "quick-xml")]
+    pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, BuildError> {
+        let mut reader = Reader::from_reader(reader);
+        let mut builder = DocumentBuilder::new();
+        let mut buffer = Vec::new();
+        loop {
+            match reader.read_event_into(&mut buffer)? {
+                Event::Eof => break,
+                event => builder.event(&event)?,
+            }
+            buffer.clear();
+        }
+
+        builder.finish()
     }
 }

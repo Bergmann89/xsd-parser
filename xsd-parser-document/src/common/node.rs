@@ -5,13 +5,13 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 use std::ptr::from_ref;
 
-use crate::node::{NameRef, NodeKind, QName, XNode};
+use xsd_parser_xpath::{NameRef, NodeKind, QName, XNode};
 
-use super::{lookup_namespace, Document, NodeData};
+use super::document::{lookup_namespace, Document, NodeData};
 
 /// Index of a node in the arena of one [`Document`], in document order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct NodeId(pub(super) u32);
+pub struct NodeId(pub(crate) u32);
 
 impl NodeId {
     /// Position of the node in its document's arena.

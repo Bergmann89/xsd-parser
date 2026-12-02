@@ -1,24 +1,10 @@
+use xsd_parser_document::{BuildError, Document, DocumentBuilder, Node};
 #[cfg(feature = "quick-xml")]
 use xsd_parser_xpath::AtomicValue as V;
-use xsd_parser_xpath::{
-    BuildError, Document, DocumentBuilder, DynamicContext, Expr, Node, NodeKind, Program, QName,
-    StaticContext, XNode,
-};
+use xsd_parser_xpath::{NodeKind, QName, XNode};
 
-/// Evaluates `$expr` with the document node of the arena built from `$xml` as context and
-/// returns the atomic values, `Result<Vec<AtomicValue>, EvalError>`.
 #[cfg(feature = "quick-xml")]
-macro_rules! eval {
-    ($xml:expr, $expr:expr) => {{
-        let doc = Document::from_reader(($xml).as_bytes()).unwrap();
-        let program =
-            Program::compile(&Expr::parse($expr).unwrap(), &StaticContext::new()).unwrap();
-
-        program
-            .evaluate(&DynamicContext::new(doc.root_node()))
-            .map(|sequence| sequence.atomize())
-    }};
-}
+use crate::utils::eval;
 
 #[test]
 fn builds_elements_attributes_and_text_in_document_order() {

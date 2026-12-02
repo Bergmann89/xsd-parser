@@ -11,8 +11,20 @@ pub(crate) fn corpus() -> Vec<String> {
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
-        .map(|line| quick_xml::escape::unescape(line).unwrap().into_owned())
+        .map(unescape)
         .collect()
+}
+
+/// Resolves the entities the corpus file is written with: the five predefined ones and the
+/// character references for line feed and carriage return.
+fn unescape(line: &str) -> String {
+    line.replace("&#10;", "\n")
+        .replace("&#13;", "\r")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&apos;", "'")
+        .replace("&quot;", "\"")
+        .replace("&amp;", "&")
 }
 
 /// Factur-X prefixes, the Schematron `let` variables of the corpus and the declared `document#1`.
@@ -41,7 +53,6 @@ impl FunctionSignatures for DocumentFunction {
 /// Evaluates `$expr` against the document `$xml`. `$configure` builds the dynamic context from
 /// the default one, which it sees as `$ctx`. Yields `Result<Vec<AtomicValue>, EvalError>`; a node
 /// in the result fails the calling test, node results are checked with the tests' own `names`.
-#[cfg(feature = "quick-xml")]
 macro_rules! eval_with {
     ($xml:expr, $expr:expr, $ctx:ident => $configure:expr) => {{
         let expr: &str = $expr;
@@ -72,7 +83,6 @@ macro_rules! eval_with {
 }
 
 /// Like `eval_with!` without configuring the context.
-#[cfg(feature = "quick-xml")]
 macro_rules! eval {
     ($xml:expr, $expr:expr) => {
         $crate::utils::eval_with!($xml, $expr, ctx => ctx)
@@ -81,7 +91,6 @@ macro_rules! eval {
 
 /// The values of `$expr` on the `XML` constant of the calling module; a dynamic error fails the
 /// calling test.
-#[cfg(feature = "quick-xml")]
 macro_rules! value {
     ($expr:expr) => {{
         let expr: &str = $expr;
@@ -91,7 +100,6 @@ macro_rules! value {
 }
 
 /// The single value of `$expr` on the `XML` constant of the calling module.
-#[cfg(feature = "quick-xml")]
 macro_rules! one {
     ($expr:expr) => {{
         let expr: &str = $expr;
@@ -103,7 +111,6 @@ macro_rules! one {
 }
 
 /// The string result of `$expr`.
-#[cfg(feature = "quick-xml")]
 macro_rules! s {
     ($expr:expr) => {
         match $crate::utils::one!($expr) {
@@ -114,7 +121,6 @@ macro_rules! s {
 }
 
 /// The boolean result of `$expr`.
-#[cfg(feature = "quick-xml")]
 macro_rules! b {
     ($expr:expr) => {
         match $crate::utils::one!($expr) {
@@ -125,7 +131,6 @@ macro_rules! b {
 }
 
 /// The error code `$expr` fails with on the `XML` constant of the calling module.
-#[cfg(feature = "quick-xml")]
 macro_rules! err {
     ($expr:expr) => {
         $crate::utils::eval!(XML, $expr).unwrap_err().code
@@ -142,5 +147,4 @@ macro_rules! dec {
 }
 
 pub(crate) use dec;
-#[cfg(feature = "quick-xml")]
 pub(crate) use {b, err, eval, eval_with, one, s, value};

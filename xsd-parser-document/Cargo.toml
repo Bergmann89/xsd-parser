@@ -1,0 +1,36 @@
+[package]
+name = "xsd-parser-document"
+version = "0.1.0"
+description = "XML document trees for the XPath evaluator of xsd-parser"
+
+license.workspace = true
+edition.workspace = true
+authors.workspace = true
+keywords.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = ["quick-xml"]
+# Enable `Document::from_reader` and the `quick-xml` event input of the builders
+quick-xml = ["dep:quick-xml"]
+
+[dependencies]
+quick-xml = { workspace = true, optional = true }
+thiserror = { workspace = true }
+xsd-parser-xpath = { workspace = true }
+
+[dev-dependencies]
+quick-xml = { workspace = true }
+roxmltree = { workspace = true }
+xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
+
+[[test]]
+name = "document"
+path = "tests/document/main.rs"
+
+[lints]
+workspace = true
