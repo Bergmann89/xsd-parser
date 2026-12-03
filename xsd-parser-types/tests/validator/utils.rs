@@ -5,7 +5,9 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use roxmltree::Document as RoxDocument;
 use xsd_parser_document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{Resolver, Rule, RuleResult, RuleSet, RuleStream};
+use xsd_parser_types::quick_xml::validator::{
+    Resolver, Rule, RuleResult, RuleSet, RuleStream, Strategy,
+};
 use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{
     AtomicValue, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, Item,
@@ -48,8 +50,8 @@ pub(crate) fn run(set: &RuleSet, xml: &str) -> Result<Vec<RuleResult>, Box<dyn E
 }
 
 /// Like [`run`], with the host functions of `resolver`.
-pub(crate) fn run_with(
-    set: &RuleSet,
+pub(crate) fn run_with<T: Strategy>(
+    set: &RuleSet<T>,
     resolver: Option<&Resolver>,
     xml: &str,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
@@ -66,8 +68,8 @@ pub(crate) fn run_with(
 }
 
 /// Feeds `xml` to a stream over `set` and returns `peak_nodes` before the stream finishes.
-pub(crate) fn peak_nodes(
-    set: &RuleSet,
+pub(crate) fn peak_nodes<T: Strategy>(
+    set: &RuleSet<T>,
     resolver: Option<&Resolver>,
     xml: &str,
 ) -> Result<usize, Box<dyn Error>> {

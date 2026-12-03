@@ -1,10 +1,14 @@
 //! Rules and rule sets.
 
 use std::collections::HashMap;
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 use xsd_parser_document::PinScope;
 use xsd_parser_xpath::stream::{Anchor, Pattern, Projection, ProjectionClass, ProjectionSet};
 use xsd_parser_xpath::{Program, QName};
+
+use super::strategy::sealed::Sealed;
+use super::strategy::{self, Strategy};
 
 /// A rule: a context pattern, variables and tests.
 ///
@@ -63,19 +67,41 @@ impl RuleGroup {
     }
 }
 
-/// Groups of rules and everything the stream precomputes about them.
-#[derive(Debug)]
-pub struct RuleSet {
+/// Groups of rules and everything the stream precomputes about them, for the evaluation
+/// strategy `T`.
+pub struct RuleSet<T: Strategy = strategy::Projection> {
     /// The groups with their plans, in the order given.
     pub(super) groups: Vec<PlannedGroup>,
     /// What all rules need from the document.
     pub(super) projections: ProjectionSet,
+    /// What the strategy precomputed.
+    pub(super) plan: <T as Sealed>::Plan,
 }
 
 impl RuleSet {
-    /// Analyses the rules of `groups` and registers what they need in one projection set.
+    /// Analyses the rules of `groups` for the [`strategy::Projection`] strategy and registers what they
+    /// need in one projection set.
     #[must_use]
     pub fn new(groups: Vec<RuleGroup>) -> Self {
+        Self::with_strategy(groups)
+    }
+}
+
+impl<T: Strategy> Debug for RuleSet<T> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.debug_struct("RuleSet")
+            .field("groups", &self.groups)
+            .field("projections", &self.projections)
+            .field("plan", &self.plan)
+            .finish()
+    }
+}
+
+impl<T: Strategy> RuleSet<T> {
+    /// Analyses the rules of `groups` for the strategy `T` and registers what they need in one
+    /// projection set, for example `RuleSet::<Hybrid>::with_strategy(groups)`.
+    #[must_use]
+    pub fn with_strategy(groups: Vec<RuleGroup>) -> Self {
         let mut projections = ProjectionSet::new();
         let groups = groups
             .into_iter()
@@ -85,6 +111,7 @@ impl RuleSet {
         Self {
             groups,
             projections,
+            plan: T::new_plan(),
         }
     }
 

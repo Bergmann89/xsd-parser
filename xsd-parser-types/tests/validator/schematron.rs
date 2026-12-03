@@ -9,7 +9,7 @@ use std::path::Path;
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
-use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet};
+use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet, Strategy};
 use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
 
@@ -110,7 +110,7 @@ impl Schema {
     }
 
     /// Compiles the rules, one rule group per `pattern`, declaring the host functions of the tests.
-    pub(crate) fn rule_set(&self) -> Result<RuleSet, Box<dyn Error>> {
+    pub(crate) fn rule_set<T: Strategy>(&self) -> Result<RuleSet<T>, Box<dyn Error>> {
         let base = self.context();
         let mut groups = Vec::new();
         for group in &self.groups {
@@ -129,7 +129,7 @@ impl Schema {
             groups.push(RuleGroup::new(rules));
         }
 
-        Ok(RuleSet::new(groups))
+        Ok(RuleSet::with_strategy(groups))
     }
 
     fn context(&self) -> StaticContext<'static> {

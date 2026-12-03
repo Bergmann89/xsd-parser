@@ -15,17 +15,19 @@ use xsd_parser_xpath::{DynamicContext, EvalError};
 use super::location::Location;
 use super::rule::{RuleId, RulePlan, RuleSet};
 use super::sink::RuleSink;
+use super::strategy::sealed::Sealed;
+use super::strategy::{Projection, Strategy};
 use super::Resolver;
 
-/// Evaluates the rules of a [`RuleSet`] on the events of one document.
+/// Evaluates the rules of a [`RuleSet`] on the events of one document with the strategy `T`.
 ///
 /// Every element is matched against the contexts of the rules when it opens. The tests of the
 /// winning rule of a group run when everything they reach is complete, usually when the
 /// context element closes, on a tree that holds only the nodes the rules need. The outcome of
 /// every test goes to the [`RuleSink`] together with the location of the context element.
-pub struct RuleStream<'r, S: RuleSink> {
+pub struct RuleStream<'r, S: RuleSink, T: Strategy = Projection> {
     /// The rules to evaluate.
-    rules: &'r RuleSet,
+    rules: &'r RuleSet<T>,
     /// Provides the functions the evaluator does not know.
     resolver: Option<&'r Resolver>,
     /// Receives the outcomes.
@@ -36,12 +38,14 @@ pub struct RuleStream<'r, S: RuleSink> {
     location: Location,
     /// Work by the depth of the element whose close triggers it, `0` is the end of the document.
     pending: BTreeMap<usize, Vec<Work>>,
+    /// What the strategy keeps per stream.
+    state: <T as Sealed>::State,
 }
 
-impl<'r, S: RuleSink> RuleStream<'r, S> {
+impl<'r, S: RuleSink, T: Strategy> RuleStream<'r, S, T> {
     /// Creates a stream that reports to `sink`. Functions the compiled programs call that the
     /// evaluator does not know are resolved by `resolver`.
-    pub fn new(rules: &'r RuleSet, resolver: Option<&'r Resolver>, sink: S) -> Self {
+    pub fn new(rules: &'r RuleSet<T>, resolver: Option<&'r Resolver>, sink: S) -> Self {
         Self {
             rules,
             resolver,
@@ -49,6 +53,7 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
             builder: ProjectedBuilder::new(&rules.projections),
             location: Location::new(),
             pending: BTreeMap::new(),
+            state: T::new_state(&rules.plan),
         }
     }
 
@@ -173,12 +178,13 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
     }
 }
 
-impl<S: RuleSink> Debug for RuleStream<'_, S> {
+impl<S: RuleSink, T: Strategy> Debug for RuleStream<'_, S, T> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("RuleStream")
             .field("rules", &self.rules)
             .field("builder", &self.builder)
             .field("pending", &self.pending)
+            .field("state", &self.state)
             .finish_non_exhaustive()
     }
 }
@@ -234,9 +240,9 @@ struct Evaluation {
 }
 
 /// One batch of work on a document state.
-struct Run<'a, S: RuleSink> {
+struct Run<'a, S: RuleSink, T: Strategy> {
     /// The rules to evaluate.
-    rules: &'a RuleSet,
+    rules: &'a RuleSet<T>,
     /// Provides the functions the evaluator does not know.
     resolver: Option<&'a Resolver>,
     /// The projected tree the batch works on.
@@ -256,9 +262,9 @@ struct Run<'a, S: RuleSink> {
     released: Vec<(NodeId, PinScope)>,
 }
 
-impl<'a, S: RuleSink> Run<'a, S> {
+impl<'a, S: RuleSink, T: Strategy> Run<'a, S, T> {
     fn new(
-        rules: &'a RuleSet,
+        rules: &'a RuleSet<T>,
         resolver: Option<&'a Resolver>,
         document: &'a Document,
         closing: Option<usize>,

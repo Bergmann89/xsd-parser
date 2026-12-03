@@ -15,6 +15,12 @@
 //! Rules whose paths cannot be bounded still give the same results, they only keep more of the
 //! document, see [`RuleSet::class`].
 //!
+//! The evaluation strategy is a type parameter of [`RuleSet`] and [`RuleStream`], [`Projection`]
+//! by default: it keeps every node a test reaches and evaluates the test on that tree. [`Hybrid`]
+//! is meant to compute the streamable parts of a test while the events pass by and to keep fewer
+//! nodes; for now it behaves like [`Projection`]. Both give the same results. Create a set for
+//! another strategy with [`RuleSet::with_strategy`].
+//!
 //! # Example
 //!
 //! ```
@@ -53,6 +59,7 @@
 mod location;
 mod rule;
 mod sink;
+mod strategy;
 mod stream;
 
 use xsd_parser_document::Node;
@@ -60,6 +67,7 @@ use xsd_parser_xpath::FunctionResolver;
 
 pub use self::rule::{Rule, RuleGroup, RuleId, RuleSet};
 pub use self::sink::{RuleResult, RuleSink};
+pub use self::strategy::{Hybrid, Projection, Strategy};
 pub use self::stream::{RuleStream, StreamError};
 
 /// The host function resolver of a [`RuleStream`]. The stream evaluates on short borrows of its

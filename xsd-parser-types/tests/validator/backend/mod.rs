@@ -14,6 +14,7 @@ use xsd_parser_types::quick_xml::validator::RuleId;
 use crate::schematron::Schema;
 use crate::utils::{sort, RESOLVER};
 
+pub(crate) mod hybrid;
 pub(crate) mod oracle;
 pub(crate) mod projection;
 
@@ -27,10 +28,12 @@ pub(crate) enum Backend {
     Oracle,
     /// The rule stream on the projected tree.
     Projection,
+    /// The rule stream with the streamable parts computed on the fly.
+    Hybrid,
 }
 
 /// Every backend `check` runs.
-pub(crate) const BACKENDS: [Backend; 2] = [Backend::Oracle, Backend::Projection];
+pub(crate) const BACKENDS: [Backend; 3] = [Backend::Oracle, Backend::Projection, Backend::Hybrid];
 
 impl Backend {
     /// The sorted outcomes of `schema` on `xml`.
@@ -38,6 +41,7 @@ impl Backend {
         let mut results = match self {
             Self::Oracle => oracle::run(schema, xml, &RESOLVER)?,
             Self::Projection => projection::run(schema, xml, &RESOLVER)?,
+            Self::Hybrid => hybrid::run(schema, xml, &RESOLVER)?,
         };
         sort(&mut results);
 
@@ -63,6 +67,7 @@ impl Backend {
         Ok(match self {
             Self::Oracle => None,
             Self::Projection => Some(projection::peak_nodes(schema, xml, &RESOLVER)?),
+            Self::Hybrid => Some(hybrid::peak_nodes(schema, xml, &RESOLVER)?),
         })
     }
 }

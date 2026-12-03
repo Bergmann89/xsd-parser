@@ -6,7 +6,7 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 use xsd_parser_document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::RuleId;
+use xsd_parser_types::quick_xml::validator::{Projection, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{NodeKind, XNode};
 
@@ -219,7 +219,7 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
             ],
         )],
     ]);
-    let rules = schema.rule_set()?;
+    let rules = schema.rule_set::<Projection>()?;
     assert_eq!(
         rules.class(RuleId { group: 0, rule: 0 }),
         Some(ProjectionClass::Subtree)
@@ -315,7 +315,7 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name) in PROFILES {
         let schema = Schema::read(&schema_path(dir, name))?;
-        let rules = schema.rule_set()?;
+        let rules = schema.rule_set::<Projection>()?;
         for (group, sch_group) in schema.groups.iter().enumerate() {
             for (rule, sch_rule) in sch_group.rules.iter().enumerate() {
                 let class = rules.class(RuleId { group, rule });
