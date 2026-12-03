@@ -219,7 +219,7 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
             ],
         )],
     ]);
-    let rules = schema.rule_set::<Projection>()?;
+    let rules = schema.rule_set::<Projection>(&*RESOLVER)?;
     assert_eq!(
         rules.class(RuleId { group: 0, rule: 0 }),
         Some(ProjectionClass::Subtree)
@@ -327,7 +327,7 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name) in PROFILES {
         let schema = Schema::read(&schema_path(dir, name))?;
-        let rules = schema.rule_set::<Projection>()?;
+        let rules = schema.rule_set::<Projection>(&*RESOLVER)?;
         for (group, sch_group) in schema.groups.iter().enumerate() {
             for (rule, sch_rule) in sch_group.rules.iter().enumerate() {
                 let class = rules.class(RuleId { group, rule });

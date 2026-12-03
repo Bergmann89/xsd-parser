@@ -13,7 +13,7 @@ pub(crate) fn run(
     xml: &str,
     resolver: &TestResolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
-    utils::run_with(&schema.rule_set::<Hybrid>()?, Some(resolver), xml)
+    utils::run_with(&schema.rule_set::<Hybrid>(resolver)?, Some(resolver), xml)
 }
 
 /// The peak of the projected tree while `schema` runs on `xml`.
@@ -22,5 +22,5 @@ pub(crate) fn peak_nodes(
     xml: &str,
     resolver: &TestResolver,
 ) -> Result<usize, Box<dyn Error>> {
-    utils::peak_nodes(&schema.rule_set::<Hybrid>()?, Some(resolver), xml)
+    utils::peak_nodes(&schema.rule_set::<Hybrid>(resolver)?, Some(resolver), xml)
 }

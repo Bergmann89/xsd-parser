@@ -5,6 +5,7 @@ use std::error::Error;
 
 use super::backend::{check, err, ok, Backend, Outcome};
 use super::schematron::{SchRule, Schema};
+use super::utils::RESOLVER;
 
 /// The general document of the table.
 pub(crate) const D1: &str = r#"<r><l t="a"><v>1</v><v>2</v><c>B</c></l><l t="b"><v>x</v><c>S</c><d/><d/><d/></l><l t="a"><v>3.5</v><k>19</k><k>19.00</k></l><s><l t="a"><v>4</v></l></s><rate>19</rate></r>"#;
@@ -163,7 +164,7 @@ fn check_row((xml, context, lets, test, expected, streamed): &Row) -> Result<(),
         })
         .collect();
     check(&schema, xml, &expected)?;
-    assert_eq!(schema.streamed(0, 0)?, [*streamed], "{test}");
+    assert_eq!(schema.streamed(&*RESOLVER, 0, 0)?, [*streamed], "{test}");
 
     Ok(())
 }

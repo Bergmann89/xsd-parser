@@ -35,9 +35,17 @@ The benchmark runner prints a summary table to the terminal
 
 Typical metrics include:
 - Runtime (min / max / avg / median across runs),
-- Stack usage.
+- Stack usage,
+- Peak heap bytes and, for the rule streams, the peak number of document nodes.
 
 The reported stack usage is a high-water-mark estimate based on stack painting and scanning. It is Linux-only and should be treated as an approximation.
+The reported heap size is the peak of live bytes during one extra run, tracked by a counting global allocator (`CountingAlloc`) that wraps the system allocator. The inputs of the case are not part of it.
+
+## Rule streams
+
+The `Factur-X EN16931` cases (`Runner::add_test_validator_stream`) run the EN16931 Schematron rules over the example invoice repeated to 10, 100, 1,000 and 10,000 line items, once with `RuleStream<Projection>` and once with `RuleStream<Hybrid>`. The `Nodes` column is `peak_nodes` of the stream. The `.sch` reader is the one of the validator tests (`xsd-parser-types/tests/validator/schematron.rs`), the code lists are hand-written (`benchmark/src/rule_stream.rs`).
+
+Numbers for the strategy decision come from `cargo run -p benchmark --release -- --warmup 1 --runs 5`.
 
 ## Adding a new benchmark case
 

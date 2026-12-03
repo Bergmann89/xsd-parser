@@ -119,28 +119,36 @@ The examples in [`xsd-parser/examples`](https://github.com/Bergmann89/xsd-parser
 
 Below you can find a list of some benchmarks for serializing and deserializing different XML documents for different schemas. For more details please have a look to the [`benchmark`](https://github.com/Bergmann89/xsd-parser/blob/master/benchmark/README.md) crate.
 
-| Schema                                | Document              | Engine              | Op          | Min        | Avg        | Mdn        | Max        | Stack     |
-|---------------------------------------|-----------------------|---------------------|-------------|------------|------------|------------|------------|-----------|
-| XMLSchema                             | XMLSchema             | quick_xml           | serialize   | 364.30 µs  | 382.06 µs  | 377.74 µs  | 488.40 µs  |  12.8 KiB |
-| XMLSchema                             | XMLSchema             | quick_xml           | deserialize |   1.71 ms  |   1.74 ms  |   1.74 ms  |   1.84 ms  | 141.6 KiB |
-| XMLSchema (boxed)                     | XMLSchema             | quick_xml           | deserialize |   1.62 ms  |   1.65 ms  |   1.64 ms  |   1.78 ms  |  73.8 KiB |
-| XMLSchema                             | ONIX_BookProduct_3.1  | quick_xml           | serialize   |   3.42 ms  |   3.49 ms  |   3.47 ms  |   3.95 ms  |  10.0 KiB |
-| XMLSchema                             | ONIX_BookProduct_3.1  | quick_xml           | deserialize |  17.89 ms  |  18.44 ms  |  18.32 ms  |  20.65 ms  | 117.3 KiB |
-| XMLSchema (boxed)                     | ONIX_BookProduct_3.1  | quick_xml           | deserialize |  16.07 ms  |  16.45 ms  |  16.38 ms  |  18.58 ms  |  67.6 KiB |
-| XMLSchema                             | XJustiz 3.4.1 (dabag) | quick_xml           | serialize   |   1.19 ms  |   1.22 ms  |   1.21 ms  |   1.29 ms  |  50.2 KiB |
-| XMLSchema                             | XJustiz 3.4.1 (dabag) | quick_xml           | deserialize |   8.29 ms  |   8.51 ms  |   8.41 ms  |   9.77 ms  | 520.1 KiB |
-| XMLSchema (boxed)                     | XJustiz 3.4.1 (dabag) | quick_xml           | deserialize |   6.91 ms  |   7.04 ms  |   7.00 ms  |   7.94 ms  | 262.3 KiB |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | quick_xml           | serialize   |   3.60 µs  |   4.00 µs  |   3.90 µs  |   7.54 µs  |     214 B |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | serde (quick_xml)   | serialize   |   2.82 µs  |   3.04 µs  |   2.95 µs  |   4.65 µs  |       0 B |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | serde (xml_rs)      | serialize   |   4.30 µs  |   4.52 µs  |   4.50 µs  |   5.44 µs  |    1014 B |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | quick_xml           | deserialize |  16.70 µs  |  17.57 µs  |  17.17 µs  |  37.88 µs  |  14.5 KiB |
-| iDEAL 3.3.1 Merchant-Acquirer (boxed) | merchant-acquirer.xml | quick_xml           | deserialize |  11.61 µs  |  12.09 µs  |  11.87 µs  |  14.66 µs  |   9.9 KiB |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | serde (quick_xml)   | deserialize |   8.59 µs  |   9.15 µs  |   9.02 µs  |  15.09 µs  |   4.7 KiB |
-| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml | serde (xml_rs v0.7) | deserialize |  43.31 µs  |  50.66 µs  |  49.08 µs  |  66.58 µs  |   8.9 KiB |
+| Schema                                | Document                       | Engine              | Op          | Min        | Avg        | Mdn        | Max        | Stack     | Heap       | Nodes  |
+|---------------------------------------|--------------------------------|---------------------|-------------|------------|------------|------------|------------|-----------|------------|--------|
+| XMLSchema                             | XMLSchema                      | quick_xml           | serialize   | 453.80 µs  | 465.52 µs  | 463.12 µs  | 485.06 µs  |  13.4 KiB |   69.5 KiB |      - |
+| XMLSchema                             | XMLSchema                      | quick_xml           | deserialize |   1.88 ms  |   1.89 ms  |   1.89 ms  |   1.92 ms  | 142.1 KiB |  478.4 KiB |      - |
+| XMLSchema (boxed)                     | XMLSchema                      | quick_xml           | deserialize |   1.83 ms  |   1.88 ms  |   1.89 ms  |   1.90 ms  |  74.4 KiB |  476.7 KiB |      - |
+| XMLSchema                             | ONIX_BookProduct_3.1           | quick_xml           | serialize   |   4.39 ms  |   4.47 ms  |   4.43 ms  |   4.62 ms  |  11.1 KiB | 1005.8 KiB |      - |
+| XMLSchema                             | ONIX_BookProduct_3.1           | quick_xml           | deserialize |  19.75 ms  |  20.03 ms  |  20.07 ms  |  20.21 ms  | 117.8 KiB |    3.8 MiB |      - |
+| XMLSchema (boxed)                     | ONIX_BookProduct_3.1           | quick_xml           | deserialize |  18.02 ms  |  18.43 ms  |  18.17 ms  |  18.98 ms  |  68.2 KiB |    3.8 MiB |      - |
+| XMLSchema                             | XJustiz 3.4.1 (dabag)          | quick_xml           | serialize   |   1.37 ms  |   1.40 ms  |   1.38 ms  |   1.45 ms  |  52.1 KiB |  251.8 KiB |      - |
+| XMLSchema                             | XJustiz 3.4.1 (dabag)          | quick_xml           | deserialize |   9.38 ms  |   9.52 ms  |   9.54 ms  |   9.61 ms  | 520.6 KiB |    1.1 MiB |      - |
+| XMLSchema (boxed)                     | XJustiz 3.4.1 (dabag)          | quick_xml           | deserialize |   7.62 ms  |   7.78 ms  |   7.72 ms  |   8.01 ms  | 262.9 KiB |    1.1 MiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | quick_xml           | serialize   |   4.96 µs  |   5.78 µs  |   5.32 µs  |   7.68 µs  |     568 B |    3.4 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (quick_xml)   | serialize   |   4.32 µs  |   5.17 µs  |   4.78 µs  |   7.07 µs  |       0 B |    5.1 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (xml_rs)      | serialize   |   5.74 µs  |   6.42 µs  |   6.32 µs  |   7.53 µs  |     496 B |    2.7 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | quick_xml           | deserialize |  19.59 µs  |  22.51 µs  |  22.42 µs  |  27.33 µs  |  15.2 KiB |    4.5 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer (boxed) | merchant-acquirer.xml          | quick_xml           | deserialize |  21.04 µs  |  23.71 µs  |  21.83 µs  |  30.16 µs  |  10.7 KiB |    4.5 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (quick_xml)   | deserialize |  12.19 µs  |  13.96 µs  |  12.97 µs  |  17.87 µs  |   4.7 KiB |   11.3 KiB |      - |
+| iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (xml_rs v0.7) | deserialize |  48.47 µs  |  50.19 µs  |  49.28 µs  |  53.91 µs  |   9.8 KiB |   17.6 KiB |      - |
+| Factur-X EN16931                      | en16931.xml (10 line items)    | projection          | validate    |   4.56 ms  |   4.65 ms  |   4.61 ms  |   4.85 ms  |  10.3 KiB |    1.2 MiB |    183 |
+| Factur-X EN16931                      | en16931.xml (10 line items)    | hybrid              | validate    |  18.10 ms  |  19.03 ms  |  18.55 ms  |  20.41 ms  |  10.3 KiB |    4.2 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (100 line items)   | projection          | validate    |  18.48 ms  |  18.69 ms  |  18.63 ms  |  19.01 ms  |  10.6 KiB |    1.9 MiB |   1083 |
+| Factur-X EN16931                      | en16931.xml (100 line items)   | hybrid              | validate    |  30.96 ms  |  31.45 ms  |  31.57 ms  |  31.77 ms  |  10.3 KiB |    4.2 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (1000 line items)  | projection          | validate    | 170.26 ms  | 173.97 ms  | 172.20 ms  | 180.68 ms  |  10.6 KiB |    8.2 MiB |  10083 |
+| Factur-X EN16931                      | en16931.xml (1000 line items)  | hybrid              | validate    | 161.13 ms  | 163.27 ms  | 163.37 ms  | 165.22 ms  |  10.3 KiB |    4.4 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (10000 line items) | projection          | validate    |   3.13 sec |   3.20 sec |   3.19 sec |   3.28 sec |  10.6 KiB |   66.5 MiB | 100083 |
+| Factur-X EN16931                      | en16931.xml (10000 line items) | hybrid              | validate    |   1.47 sec |   1.50 sec |   1.49 sec |   1.54 sec |  10.3 KiB |    6.2 MiB |     38 |
 
 The benchmarks were created on the following system:
 - OS:                  Linux (Ubuntu 24.04)
-- Kernel:              Linux 7.0.0-43-generic
+- Kernel:              Linux 7.0.0-44-generic
 - CPU Arch:            x86_64
 - CPU Brand:           12th Gen Intel(R) Core(TM) i9-12900H
 - CPU Vendor:          GenuineIntel

@@ -20,7 +20,9 @@ serde-xml-rs = { workspace = true }
 serde-xml-rs-v7 = { workspace = true }
 sysinfo = { workspace = true }
 
-xsd-parser-types = { workspace = true, features = [ "quick-xml", "serde" ] }
+xsd-parser-document = { workspace = true }
+xsd-parser-types = { workspace = true, features = [ "quick-xml", "serde", "validator" ] }
+xsd-parser-xpath = { workspace = true }
 
 [build-dependencies]
 anyhow = { workspace = true}

@@ -1,6 +1,8 @@
 #![recursion_limit = "256"]
 #![allow(missing_docs, clippy::missing_errors_doc)]
 
+use std::alloc::{GlobalAlloc, Layout, System as SystemAlloc};
+use std::any::type_name;
 use std::env::var;
 use std::error::Error as StdError;
 use std::fs::read;
@@ -9,6 +11,7 @@ use std::io::BufReader;
 use std::iter::Sum;
 use std::path::PathBuf;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use std::{fs::read_to_string, path::Path};
 
@@ -18,11 +21,79 @@ use clap::Parser;
 use comfy_table::{presets::ASCII_MARKDOWN, Cell, CellAlignment, Table};
 use serde::{Deserialize, Serialize};
 use sysinfo::{CpuRefreshKind, RefreshKind, System};
+use xsd_parser_types::quick_xml::validator::{RuleSet, RuleStream, Strategy};
 use xsd_parser_types::quick_xml::{
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };
 
+use crate::rule_stream::{with_line_items, CodeLists, CountingSink};
+
+pub mod rule_stream;
 pub mod schemas;
+
+#[path = "../../xsd-parser-types/tests/validator/schematron.rs"]
+#[allow(dead_code)]
+mod schematron;
+
+/// Forwards to the system allocator and tracks the current and the peak number of live bytes.
+#[derive(Debug)]
+pub struct CountingAlloc;
+
+static CURRENT: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
+
+impl CountingAlloc {
+    /// Starts a new peak measurement and returns the bytes that are live now.
+    pub fn reset_peak() -> usize {
+        let current = CURRENT.load(Ordering::Relaxed);
+        PEAK.store(current, Ordering::Relaxed);
+
+        current
+    }
+
+    /// The most bytes that were live at once since the last [`reset_peak`](Self::reset_peak).
+    pub fn peak() -> usize {
+        PEAK.load(Ordering::Relaxed)
+    }
+}
+
+unsafe impl GlobalAlloc for CountingAlloc {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let ptr = unsafe { SystemAlloc.alloc(layout) };
+        if !ptr.is_null() {
+            let current = CURRENT.fetch_add(layout.size(), Ordering::Relaxed) + layout.size();
+            PEAK.fetch_max(current, Ordering::Relaxed);
+        }
+
+        ptr
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { SystemAlloc.dealloc(ptr, layout) };
+        CURRENT.fetch_sub(layout.size(), Ordering::Relaxed);
+    }
+
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        let ptr = unsafe { SystemAlloc.alloc_zeroed(layout) };
+        if !ptr.is_null() {
+            let current = CURRENT.fetch_add(layout.size(), Ordering::Relaxed) + layout.size();
+            PEAK.fetch_max(current, Ordering::Relaxed);
+        }
+
+        ptr
+    }
+
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let new = unsafe { SystemAlloc.realloc(ptr, layout, new_size) };
+        if !new.is_null() {
+            CURRENT.fetch_sub(layout.size(), Ordering::Relaxed);
+            let current = CURRENT.fetch_add(new_size, Ordering::Relaxed) + new_size;
+            PEAK.fetch_max(current, Ordering::Relaxed);
+        }
+
+        new
+    }
+}
 
 #[derive(Debug, Parser)]
 pub struct Args {
@@ -40,6 +111,14 @@ pub struct Runner {
     cargo_dir: PathBuf,
 }
 
+/// Memory figures of one case, `None` where they are not available.
+#[derive(Debug, Clone, Copy)]
+struct Memory {
+    stack: Option<usize>,
+    heap: Option<usize>,
+    nodes: Option<usize>,
+}
+
 #[derive(Debug)]
 pub struct Executor<'a> {
     runner: &'a mut Runner,
@@ -49,13 +128,15 @@ pub struct Executor<'a> {
     document: &'a str,
     engine: &'a str,
     op: &'a str,
+    nodes: Option<usize>,
 }
 
 impl Runner {
     pub fn new(args: Args) -> Result<Self, Error> {
         let mut table = Table::new();
         table.load_style(ASCII_MARKDOWN).set_header([
-            "Schema", "Document", "Engine", "Op", "Min", "Avg", "Mdn", "Max", "Stack",
+            "Schema", "Document", "Engine", "Op", "Min", "Avg", "Mdn", "Max", "Stack", "Heap",
+            "Nodes",
         ]);
 
         let cargo_dir = var("CARGO_MANIFEST_DIR")
@@ -506,6 +587,49 @@ impl Runner {
             })
     }
 
+    /// Validates the example at `xml` with the Schematron rules at `schematron` using the
+    /// strategy `T`, once its line items are repeated to `line_items`.
+    pub fn add_test_validator_stream<T, P1, P2>(
+        &mut self,
+        name: &str,
+        schematron: P1,
+        xml: P2,
+        line_items: usize,
+    ) -> Result<(), Error>
+    where
+        T: Strategy,
+        RuleSet<T>: Sync,
+        P1: AsRef<Path>,
+        P2: AsRef<Path>,
+    {
+        let code_lists = CodeLists::new()?;
+        let rules = code_lists.rule_set::<T>(&self.resolve_path(schematron))?;
+        let xml = String::from_utf8(self.load_bytes(xml)?)?;
+        let xml = with_line_items(&xml, line_items)?;
+        let run = || -> Result<usize, Error> {
+            let mut reader = quick_xml::Reader::from_str(&xml);
+            let mut stream = RuleStream::new(&rules, Some(&code_lists), CountingSink::default());
+            loop {
+                match reader.read_event()? {
+                    quick_xml::events::Event::Eof => break,
+                    event => stream.event(&event)?,
+                }
+            }
+            let peak = stream.peak_nodes();
+            black_box(stream.finish()?);
+
+            Ok(peak)
+        };
+        let nodes = run()?;
+        let document = format!("en16931.xml ({line_items} line items)");
+        let engine = type_name::<T>().rsplit("::").next().unwrap_or_default();
+        let engine = engine.to_lowercase();
+        let mut executor = self.executor(name, &document, &engine, "validate");
+        executor.nodes = Some(nodes);
+
+        executor.run(move || run().map(drop))
+    }
+
     fn executor<'a>(
         &'a mut self,
         schema: &'a str,
@@ -520,6 +644,7 @@ impl Runner {
             document,
             engine,
             op,
+            nodes: None,
         }
     }
 
@@ -530,7 +655,7 @@ impl Runner {
         engine: &str,
         op: &str,
         mut times: Vec<Duration>,
-        stack: Option<usize>,
+        memory: Memory,
     ) {
         fn time_str(d: Duration) -> String {
             const SEC: Duration = Duration::from_secs(1);
@@ -547,6 +672,8 @@ impl Runner {
             let d = 1000 * d;
             format!("{:.02} µs ", d.as_secs_f64())
         }
+
+        let Memory { stack, heap, nodes } = memory;
 
         times.sort();
 
@@ -567,9 +694,15 @@ impl Runner {
         let max = Cell::new(max).set_alignment(CellAlignment::Right);
         let stack = stack.map_or_else(|| String::from("-"), |b| ByteSize::b(b as u64).to_string());
         let stack = Cell::new(stack).set_alignment(CellAlignment::Right);
+        let bytes = |n: Option<usize>, f: fn(usize) -> String| {
+            Cell::new(n.map_or_else(|| String::from("-"), f)).set_alignment(CellAlignment::Right)
+        };
+        let heap = bytes(heap, |b| ByteSize::b(b as u64).to_string());
+        let nodes = bytes(nodes, |n| n.to_string());
 
-        self.table
-            .add_row([schema, document, engine, op, min, avg, mdn, max, stack]);
+        self.table.add_row([
+            schema, document, engine, op, min, avg, mdn, max, stack, heap, nodes,
+        ]);
     }
 }
 
@@ -585,6 +718,7 @@ impl Executor<'_> {
             document,
             engine,
             op,
+            nodes,
         } = self;
 
         // Setup
@@ -618,13 +752,25 @@ impl Executor<'_> {
         #[cfg(target_os = "linux")]
         let stack = stack_usage::exec(&mut f)?;
 
+        // Measure heap size
+
+        let heap = if CountingAlloc::peak() == 0 {
+            None
+        } else {
+            let base = CountingAlloc::reset_peak();
+            f()?;
+
+            Some(CountingAlloc::peak() - base)
+        };
+
         // Cleanup
 
         let total_end = Instant::now();
         let elapsed = (total_end - total_beg).as_secs_f64();
         println!("    Done ({elapsed:.02} secs)");
 
-        runner.add_results(schema, document, engine, op, times, stack);
+        let memory = Memory { stack, heap, nodes };
+        runner.add_results(schema, document, engine, op, times, memory);
 
         Ok(())
     }

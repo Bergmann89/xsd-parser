@@ -11,9 +11,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet, Strategy};
 use xsd_parser_xpath::stream::{Pattern, RuleSplit, Split};
-use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
-
-use crate::utils::RESOLVER;
+use xsd_parser_xpath::{Expr, FunctionSignatures, Program, QName, StaticContext};
 
 /// The `rsm` namespace of the Factur-X files.
 pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
@@ -109,9 +107,13 @@ impl Schema {
         Ok(schema)
     }
 
-    /// Compiles the rules, one rule group per `pattern`, declaring the host functions of the tests.
-    pub(crate) fn rule_set<T: Strategy>(&self) -> Result<RuleSet<T>, Box<dyn Error>> {
-        let base = self.context();
+    /// Compiles the rules, one rule group per `pattern`, declaring the host `functions` of the
+    /// tests.
+    pub(crate) fn rule_set<T: Strategy>(
+        &self,
+        functions: &dyn FunctionSignatures,
+    ) -> Result<RuleSet<T>, Box<dyn Error>> {
+        let base = self.context(functions);
         let mut groups = Vec::new();
         for group in &self.groups {
             let mut rules = Vec::new();
@@ -136,13 +138,18 @@ impl Schema {
     /// parts of it while the events pass by.
     ///
     /// [`Hybrid`]: xsd_parser_types::quick_xml::validator::Hybrid
-    pub(crate) fn streamed(&self, group: usize, rule: usize) -> Result<Vec<bool>, Box<dyn Error>> {
+    pub(crate) fn streamed(
+        &self,
+        functions: &dyn FunctionSignatures,
+        group: usize,
+        rule: usize,
+    ) -> Result<Vec<bool>, Box<dyn Error>> {
         let rule = self
             .groups
             .get(group)
             .and_then(|group| group.rules.get(rule))
             .ok_or("unknown rule")?;
-        let ctx = rule.declare_lets(&self.context());
+        let ctx = rule.declare_lets(&self.context(functions));
         let lets = rule.compile_lets(&ctx)?;
         let tests = rule.compile_tests(&ctx)?;
 
@@ -153,9 +160,9 @@ impl Schema {
             .collect())
     }
 
-    fn context(&self) -> StaticContext<'static> {
+    fn context<'a>(&self, functions: &'a dyn FunctionSignatures) -> StaticContext<'a> {
         self.namespaces.iter().fold(
-            StaticContext::new().resolver(&*RESOLVER),
+            StaticContext::new().resolver(functions),
             |ctx, (prefix, uri)| ctx.namespace(prefix, uri),
         )
     }

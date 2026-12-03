@@ -1,9 +1,18 @@
 #![allow(missing_docs, clippy::wildcard_imports)]
 
 use anyhow::Error;
-use benchmark::{schemas::*, Args, Runner};
+use benchmark::{schemas::*, Args, CountingAlloc, Runner};
 use clap::Parser;
+use xsd_parser_types::quick_xml::validator::{Hybrid, Projection};
 
+#[global_allocator]
+static ALLOC: CountingAlloc = CountingAlloc;
+
+const SCHEMATRON: &str =
+    "../xsd-parser/tests/schema/factur_x/schema/3 1.07.2 EN16931/Factur-X_1.07.3_EN16931.sch";
+const EXAMPLE: &str = "../xsd-parser/tests/schema/factur_x/examples/en16931.xml";
+
+#[allow(clippy::too_many_lines)]
 fn main() -> Result<(), Error> {
     let args = Args::parse();
 
@@ -108,6 +117,23 @@ fn main() -> Result<(), Error> {
             "merchant-acquirer.xml",
             "../xsd-parser/tests/schema/ideal_merchant_acquirer/example/merchant-acquirer.xml",
         )?;
+
+    /* Factur-X EN16931 validator streams */
+
+    for line_items in [10, 100, 1_000, 10_000] {
+        runner.add_test_validator_stream::<Projection, _, _>(
+            "Factur-X EN16931",
+            SCHEMATRON,
+            EXAMPLE,
+            line_items,
+        )?;
+        runner.add_test_validator_stream::<Hybrid, _, _>(
+            "Factur-X EN16931",
+            SCHEMATRON,
+            EXAMPLE,
+            line_items,
+        )?;
+    }
 
     /* Summary */
 
