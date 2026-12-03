@@ -3,7 +3,7 @@
 
 use std::error::Error;
 
-use super::backend::{check, err, ok, Outcome};
+use super::backend::{check, err, ok, Backend, Outcome};
 use super::schematron::{SchRule, Schema};
 
 /// The general document of the table.
@@ -11,6 +11,9 @@ pub(crate) const D1: &str = r#"<r><l t="a"><v>1</v><v>2</v><c>B</c></l><l t="b">
 
 /// Nested items for the double-count trap.
 const D2: &str = "<r><i><a>1</a><i><a>2</a></i><a>3</a></i></r>";
+
+/// Values with an empty element, overflowing decimals, a comment and CDATA.
+const D3: &str = "<r><a n=\"1\">1</a><a>2.5</a><a/><b>79228162514264337593543950335</b><b>79228162514264337593543950335</b><b>x</b><c>1<!-- c -->2</c><c><![CDATA[3]]></c></r>";
 
 /// A document, a context, the lets as `(name, value)`, a test, the expected outcomes as
 /// `(location, outcome)` and whether `Hybrid` streams the test.
@@ -194,4 +197,659 @@ fn positions_count_on_all_siblings() -> Result<(), Box<dyn Error>> {
     }
 
     Ok(())
+}
+
+const VALUES: &[Row] = &[
+    (D3, "/r", &[], "sum(a)", &[("/r[1]", Err("FORG0001"))], true),
+    (D3, "/r", &[], "count(a) = 3", &[("/r[1]", Ok(true))], true),
+    (D3, "/r", &[], "sum(a/@n) = 1", &[("/r[1]", Ok(true))], true),
+    // the value stage (cast of 'x') wins over the earlier overflow of the fold
+    (
+        D3,
+        "/r",
+        &[],
+        "sum(b/xs:decimal(.)) > 0",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    (D3, "/r", &[], "sum(c) = 15", &[("/r[1]", Ok(true))], true),
+    (
+        D3,
+        "/r",
+        &[],
+        "sum(x) instance of xs:integer",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (D3, "/r", &[], "sum(x) = 0", &[("/r[1]", Ok(true))], true),
+    (D3, "/r", &[], "avg(c) = 7.5", &[("/r[1]", Ok(true))], true),
+    (D3, "/r", &[], "empty(avg(x))", &[("/r[1]", Ok(true))], true),
+    (D3, "/r", &[], "max(c) = 12", &[("/r[1]", Ok(true))], true),
+    (
+        D3,
+        "/r",
+        &[],
+        "min(c/string(.)) = '12'",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D3,
+        "/r",
+        &[],
+        "max(a/(if (@n) then xs:decimal(.) else string(.)))",
+        &[("/r[1]", Err("FORG0006"))],
+        true,
+    ),
+    // a string is no number: FORG0006 from the fold, not from the cast
+    (
+        D3,
+        "/r",
+        &[],
+        "sum(a/(if (@n) then xs:decimal(.) else string(.)))",
+        &[("/r[1]", Err("FORG0006"))],
+        true,
+    ),
+    (
+        D3,
+        "/r",
+        &[],
+        "count(distinct-values(c)) = 2",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D3,
+        "/r",
+        &[],
+        "sum(distinct-values(c)) = 15",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(distinct-values(l/@t)) = 2",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(l/v) = 6.5",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    // mix check before NaN: a string and a NaN are FORG0006, not NaN
+    (
+        D3,
+        "/r",
+        &[],
+        "max(c/(if (. = '3') then number('x') else string(.))) = 1",
+        &[("/r[1]", Err("FORG0006"))],
+        true,
+    ),
+    // nested matches of the same step count and sum once
+    (
+        D2,
+        "/r",
+        &[],
+        "sum(//i//a) = 6",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+];
+
+#[test]
+fn value_aggregates() -> Result<(), Box<dyn Error>> {
+    VALUES.iter().try_for_each(check_row)
+}
+
+const FILTERS: &[Row] = &[
+    (
+        D1,
+        "/r",
+        &[],
+        "count(l[@t = 'a']) = 2",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(//l[@t = 'a']) = 3",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    // the filtered-out line with 'x' contributes nothing, not even its error
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(l[@t = 'a']/v) = 6.5",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(l[@t = 'b']/v)",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(l[count(d) > 2]) = 1",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(l[c = 'B' or k = 19]) = 2",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(l[xs:integer(k) = 19])",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    // a filter error of the third line wins over the value errors of the first two
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(l[not(xs:integer(k) = 0)]/xs:decimal(c))",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(l[position() = 2]/v) = 1",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(//d[last() = 3]) = 3",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D3,
+        "/r",
+        &[],
+        "sum(b[position() < 3]/xs:decimal(.))",
+        &[("/r[1]", Err("FOAR0002"))],
+        false,
+    ),
+    // a predicate on nested candidates: every nested item counts for the instances above it
+    (
+        D2,
+        "/r",
+        &[],
+        "count(//i[count(a) = 1]) = 1",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D2,
+        "/r",
+        &[],
+        "sum(//i[a = '1']//a) = 6",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+];
+
+#[test]
+fn filtered_paths() -> Result<(), Box<dyn Error>> {
+    FILTERS.iter().try_for_each(check_row)
+}
+
+#[test]
+fn a_predicate_over_a_large_subtree_keeps_no_detail() -> Result<(), Box<dyn Error>> {
+    let xml = format!("<r><i>{}</i><i><d/></i></r>", "<d/>".repeat(1000));
+    let schema = Schema::new(vec![vec![SchRule::new(
+        "/r",
+        &[],
+        &["count(i[count(.//d) > 100]) = 1"],
+    )]]);
+
+    check(&schema, &xml, &[ok(0, 0, 0, "/r[1]", true)])?;
+    let hybrid = Backend::Hybrid
+        .peak_nodes(&schema, &xml)?
+        .ok_or("no peak")?;
+    assert!(hybrid < 20, "hybrid peak {hybrid}");
+
+    Ok(())
+}
+
+/// Rates and lines keyed by their rate, without and with a non-numeric key.
+const D4: &str = "<r><rate>19</rate><rate>7</rate><l><k>19</k><v>10</v></l><l><k>19.00</k><v>5</v></l><l><k>7</k><k>7</k><v>1</v></l></r>";
+const D4X: &str = "<r><rate>19</rate><rate>7</rate><l><k>19</k><v>10</v></l><l><k>19.00</k><v>5</v></l><l><k>7</k><k>7</k><v>1</v></l><l><k>x</k><v>100</v></l></r>";
+
+const KEYED: &[Row] = &[
+    // untyped against untyped compares strings: 19 matches only "19"
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies sum(l[k = $r]/v) > 0",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "some $r in rate satisfies sum(l[k = $r]/v) = 15",
+        &[("/r[1]", Ok(false))],
+        true,
+    ),
+    // a numeric lookup matches "19" and "19.00"; the line with two 7 keys counts once
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies sum(l[k = xs:decimal($r)]/v) >= 15",
+        &[("/r[1]", Ok(false))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate[. = '7'] satisfies sum(l[k = xs:decimal($r)]/v) = 1",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "some $r in rate satisfies sum(l[xs:decimal($r) = k]/v) = 15",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    // NaN never matches
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(l[k = number($r) * 0 div 0]) = 0",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    // a key that is no number fails a numeric lookup, not a string lookup
+    (
+        D4X,
+        "/r",
+        &[],
+        "every $r in rate satisfies sum(l[k = xs:decimal($r)]/v) >= 0",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    (
+        D4X,
+        "/r",
+        &[],
+        "every $r in rate satisfies sum(l[k = $r]/v) > 0",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    // the key of the first line decides the numeric lookup before the failing line
+    (
+        D4X,
+        "/r",
+        &[],
+        "some $r in rate[. = '19'] satisfies exists(l[k = xs:decimal($r)])",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    // no line, no comparison, no error of the lookup value
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(m[k = xs:decimal('x')]) = 0",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(m[k = xs:decimal($r)]) = 0",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(l[k = xs:decimal(concat($r, 'x'))]) = 0",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    // eq needs a single key per line
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(l[k eq $r]) >= 1",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies count(l[k eq xs:string($r)]) >= 1",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    (
+        D4X,
+        "/r",
+        &[],
+        "some $r in rate satisfies count(l[k eq 'x']) = 1",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    // a lookup value that depends on the line falls back
+    (
+        D4,
+        "/r",
+        &[],
+        "every $r in rate satisfies sum(l[k = ../rate[1]]/v) > 0",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+];
+
+#[test]
+fn keyed_lookups() -> Result<(), Box<dyn Error>> {
+    KEYED.iter().try_for_each(check_row)
+}
+
+/// Lines with a category, typed and multi-step keys and an amount, as in the Factur-X rates.
+const D5: &str = "<r><rate>19</rate><rate>7</rate><l><f>S</f><t><p>19</p></t><a>10</a></l><l><f>S</f><t><p>19.00</p></t><a>5</a></l><l><f>X</f><t><p>19</p></t><a>100</a></l><l><f>S</f><t><p>7</p></t><t><p>7.0</p></t><a>1</a></l></r>";
+/// [`D5`] with a line whose key is no number.
+const D5X: &str = "<r><rate>19</rate><rate>7</rate><l><f>S</f><t><p>19</p></t><a>10</a></l><l><f>S</f><t><p>19.00</p></t><a>5</a></l><l><f>X</f><t><p>19</p></t><a>100</a></l><l><f>S</f><t><p>7</p></t><t><p>7.0</p></t><a>1</a></l><l><f>S</f><t><p>x</p></t><a>1</a></l></r>";
+/// [`D5`] with a line whose key is no number but whose first conjunct is false.
+const D5Y: &str = "<r><rate>19</rate><rate>7</rate><l><f>S</f><t><p>19</p></t><a>10</a></l><l><f>S</f><t><p>19.00</p></t><a>5</a></l><l><f>X</f><t><p>19</p></t><a>100</a></l><l><f>S</f><t><p>7</p></t><t><p>7.0</p></t><a>1</a></l><l><f>X</f><t><p>x</p></t><a>1</a></l></r>";
+/// A rate that is no number, with a line that passes the first conjunct.
+const D6: &str = "<r><rate>x</rate><l><f>S</f><t><p>1</p></t><a>1</a></l></r>";
+/// A rate that is no number, with a line that fails the first conjunct.
+const D6M: &str = "<r><rate>x</rate><l><f>X</f><t><p>1</p></t><a>1</a></l></r>";
+/// A rate nothing matches and a rate one line matches.
+const D6P: &str = "<r><rate>3</rate><rate>19</rate><l><f>S</f><t><p>19</p></t><a>1</a></l></r>";
+
+const KEYED_CONJUNCTS: &[Row] = &[
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) = 15", &[("/r[1]", Ok(true))], true),
+    // a line with the key 7 twice counts once
+    (D5, "/r", &[], "every $r in rate[. = '7'] satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) = 1", &[("/r[1]", Ok(true))], true),
+    (D5, "/r", &[], "every $r in rate satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) = 15", &[("/r[1]", Ok(false))], true),
+    // the key first, in the middle and with the lookup value on the left
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[t/xs:decimal(p) = $r and f = 'S']/a) = 15", &[("/r[1]", Ok(true))], true),
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r and a > 7]/a) = 10", &[("/r[1]", Ok(true))], true),
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[f = 'S' and $r = t/xs:decimal(p)]/a) = 15", &[("/r[1]", Ok(true))], true),
+    // 19 and "19.00" are the same decimal, and 7 and 7.0 the same double
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[t/xs:decimal(p) = xs:decimal(concat($r, '.00'))]/a) = 115", &[("/r[1]", Ok(true))], true),
+    (D5, "/r", &[], "every $r in rate[. = '7'] satisfies sum(l[t/xs:double(p) = $r]/a) = 1", &[("/r[1]", Ok(true))], true),
+    // untyped keys of a multi-step path are compared as strings
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[t/p = $r]/a) = 110", &[("/r[1]", Ok(true))], true),
+    (D5, "/r", &[], "every $r in rate satisfies sum(l[t/xs:decimal(p) = string($r)]/a) = 0", &[("/r[1]", Err("XPTY0004"))], true),
+    // a key that is no number, behind a true and behind a false conjunct
+    (D5X, "/r", &[], "every $r in rate satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) > 0", &[("/r[1]", Err("FORG0001"))], true),
+    (D5Y, "/r", &[], "every $r in rate satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) > 0", &[("/r[1]", Ok(true))], true),
+    // a rate that is no number fails only if a candidate is compared
+    (D6, "/r", &[], "every $r in rate satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) = 0", &[("/r[1]", Err("FORG0001"))], true),
+    (D6M, "/r", &[], "every $r in rate satisfies sum(l[f = 'S' and t/xs:decimal(p) = $r]/a) = 0", &[("/r[1]", Ok(true))], true),
+    // an error of a conjunct before the false one wins, after it is masked
+    (D5, "/r", &[], "every $r in rate satisfies sum(l[xs:decimal(f) > 0 and f = 'Q' and t/xs:decimal(p) = $r]/a) = 0", &[("/r[1]", Err("FORG0001"))], true),
+    (D5, "/r", &[], "every $r in rate satisfies sum(l[f = 'Q' and xs:decimal(f) > 0 and t/xs:decimal(p) = $r]/a) = 0", &[("/r[1]", Ok(true))], true),
+    // an error of a conjunct after the key only counts for the rates the key matches
+    (D6P, "/r", &[], "every $r in rate[. = '3'] satisfies sum(l[t/xs:decimal(p) = $r and xs:decimal(f) > 0]/a) = 0", &[("/r[1]", Ok(true))], true),
+    (D6P, "/r", &[], "every $r in rate[. = '19'] satisfies sum(l[t/xs:decimal(p) = $r and xs:decimal(f) > 0]/a) = 0", &[("/r[1]", Err("FORG0001"))], true),
+    // a typed key of a value comparison stays on the projection
+    (D5, "/r", &[], "every $r in rate[. = '19'] satisfies count(l[xs:decimal(a) eq xs:decimal($r)]) = 0", &[("/r[1]", Ok(true))], false),
+];
+
+#[test]
+fn keyed_conjuncts_and_typed_keys() -> Result<(), Box<dyn Error>> {
+    KEYED_CONJUNCTS.iter().try_for_each(check_row)
+}
+
+const COMPARISONS: &[Row] = &[
+    (D1, "/r", &[], "//c = 'B'", &[("/r[1]", Ok(true))], true),
+    (
+        D1,
+        "/r",
+        &[],
+        "//c = ('X', 'S')",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    // the error before the first decisive pair wins, after it it is masked
+    (
+        D1,
+        "/r",
+        &[],
+        "l/v = 3.5",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    (D1, "/r", &[], "l/v = 2", &[("/r[1]", Ok(true))], true),
+    (D1, "/r", &[], "s/l/v eq '4'", &[("/r[1]", Ok(true))], true),
+    (
+        D1,
+        "/r",
+        &[],
+        "s/l/v eq 4",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "l/v eq '1'",
+        &[("/r[1]", Err("XPTY0004"))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "some $x in l/v satisfies $x = 2",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "every $x in l/v satisfies $x > 0",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "every $x in //d satisfies empty($x/*)",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(for $x in l/v return 1) = 4",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "sum(for $x in l return count($x/v)) = 4",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D2,
+        "/r",
+        &[],
+        "count(.//a | i/a) = 3",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[("n", "l")],
+        "count($n) = 3",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[("e", "xs:integer('x')")],
+        "count(l) = 3",
+        &[("/r[1]", Err("FORG0001"))],
+        true,
+    ),
+    // a later let that reads the first one keeps it evaluated
+    (
+        D1,
+        "/r",
+        &[("n", "l"), ("m", "count($n)")],
+        "$m = 3",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    // errors behind and/or are masked, after a decisive item of some/every too
+    (
+        D1,
+        "/r",
+        &[],
+        "some $x in l/v satisfies $x = 1 or $x = 'z'",
+        &[("/r[1]", Ok(true))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "every $x in l/v satisfies $x < 0 and $x = 'z'",
+        &[("/r[1]", Ok(false))],
+        true,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "false() and l/v = 3.5",
+        &[("/r[1]", Ok(false))],
+        true,
+    ),
+    // fallbacks
+    (D1, "/r", &[], "l/v = //k", &[("/r[1]", Ok(false))], false),
+    (
+        D1,
+        "/r",
+        &[],
+        "('S', 'X') = //c",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+];
+
+#[test]
+fn comparisons_quantifiers_unions_and_lets() -> Result<(), Box<dyn Error>> {
+    COMPARISONS.iter().try_for_each(check_row)
+}
+
+/// A line without a value, a line with an empty attribute and two lines.
+const D7: &str = "<r><l><c/></l></r>";
+const D7A: &str = "<r><l a=\"\"/></r>";
+const D7B: &str = "<r><l><v>x</v></l></r>";
+const D7C: &str = "<r><l><c/></l><l><c/></l></r>";
+
+/// Atomic path tails have no node-existence boolean value, so they stay on the projection.
+const ATOMIC_TAILS: &[Row] = &[
+    (D7, "/r", &[], "l/string(c)", &[("/r[1]", Ok(false))], false),
+    (
+        D7B,
+        "/r",
+        &[],
+        "l/number(v)",
+        &[("/r[1]", Ok(false))],
+        false,
+    ),
+    (
+        D7A,
+        "/r",
+        &[],
+        "l/@a/string()",
+        &[("/r[1]", Ok(false))],
+        false,
+    ),
+    (
+        D7C,
+        "/r",
+        &[],
+        "l/string(c)",
+        &[("/r[1]", Err("FORG0006"))],
+        false,
+    ),
+    (
+        D7C,
+        "/r",
+        &[],
+        "not(l/string(c))",
+        &[("/r[1]", Err("FORG0006"))],
+        false,
+    ),
+    (
+        D7C,
+        "/r",
+        &[],
+        "if (l/string(c)) then 1 else 0 = 1",
+        &[("/r[1]", Err("FORG0006"))],
+        false,
+    ),
+    (
+        D7C,
+        "/r",
+        &[],
+        "l/(c = '1')",
+        &[("/r[1]", Err("FORG0006"))],
+        false,
+    ),
+    (D7, "/r", &[], "l/@a", &[("/r[1]", Ok(false))], true),
+];
+
+#[test]
+fn atomic_path_tails_in_boolean_positions() -> Result<(), Box<dyn Error>> {
+    ATOMIC_TAILS.iter().try_for_each(check_row)
 }

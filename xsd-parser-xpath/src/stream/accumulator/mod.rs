@@ -13,17 +13,20 @@
 //! [`Automaton`](super::Automaton), not for typical `XPath` users.
 
 mod fold;
+mod keyed;
 mod runtime;
 mod split;
 
 pub use self::runtime::{Accumulators, Finished};
 pub use self::split::{RuleSplit, Split};
 
-use crate::program::Program;
+use crate::node::QName;
+use crate::program::{CompareOp, Ir, Program};
+use crate::value::{AtomicValue, KeyType};
 
 use super::automaton::{NfaPath, ProjectionSet, ReportId};
 use super::pattern::Pattern;
-use super::projection::{Anchor, NeedStep, Start};
+use super::projection::{Anchor, NeedStep, Projection, Start};
 use super::Hold;
 
 /// A streamable subexpression of a test with the state it needs, computed by
@@ -34,9 +37,19 @@ pub struct Accumulator {
     scope: Scope,
     /// The paths from the scope element to the candidate elements.
     candidates: Vec<Vec<NeedStep>>,
-    /// Per candidate, the items that are folded; `None` is the candidate itself.
+    /// The predicate of the candidate, evaluated on its projected subtree when it closes. Its
+    /// slots are accumulators of their own, scoped to the candidate.
+    filter: Option<Box<Split>>,
+    /// Per candidate, the source items; `None` is the candidate itself.
     value: Option<Program>,
-    /// How the items are combined.
+    /// What is done with the source items of a candidate.
+    per_item: PerItem,
+    /// The key of a keyed accumulator.
+    key: Option<Key>,
+    /// The conjuncts of the predicate behind the key comparison, evaluated on the candidate
+    /// after its key, with the slots of the accumulators of `filter`.
+    after: Option<Program>,
+    /// How the items of the candidates are combined.
     fold: FoldKind,
 }
 
@@ -50,6 +63,74 @@ impl Accumulator {
             Scope::Document => Anchor::DocumentEnd,
         }
     }
+
+    /// What the programs run on a candidate read of its subtree.
+    fn projections(&self) -> Vec<Projection> {
+        let candidate = Program::from_ir(Ir::ContextItem);
+        let bound = |var: &QName, program: &Program| {
+            program.projection_with(&[(var.clone(), candidate.clone())])
+        };
+        let mut all: Vec<Projection> = self.value.iter().map(Program::projection).collect();
+        all.extend(self.filter.iter().map(|filter| filter.rest().projection()));
+        all.extend(self.key.iter().map(|key| key.path.projection()));
+        all.extend(self.after.iter().map(Program::projection));
+        match &self.per_item {
+            PerItem::For { var, program } | PerItem::Quantified { var, program, .. } => {
+                all.push(bound(var, program));
+            }
+            PerItem::Items | PerItem::Compare { .. } => {}
+        }
+
+        all
+    }
+}
+
+/// What is done with the source items of a candidate.
+#[derive(Debug, Clone)]
+enum PerItem {
+    /// The items are what the fold combines.
+    Items,
+    /// `for $var in items return program`: the results are what the fold combines.
+    For {
+        /// The variable bound to each item.
+        var: QName,
+        /// The body, evaluated with the variable bound.
+        program: Program,
+    },
+    /// `some` or `every`: a candidate decides if an item makes `program` true (`some`) or false
+    /// (`every`).
+    Quantified {
+        /// Whether the quantifier is `every`.
+        every: bool,
+        /// The variable bound to each item.
+        var: QName,
+        /// The condition, evaluated with the variable bound.
+        program: Program,
+    },
+    /// A general comparison of the items with literals: a candidate decides if some pair
+    /// compares true.
+    Compare {
+        /// The operator.
+        op: CompareOp,
+        /// The atomized literals.
+        literals: Vec<AtomicValue>,
+        /// Whether the literals are the left operand.
+        literal_left: bool,
+    },
+}
+
+/// The key of a keyed accumulator: the candidates are folded under the values of the path
+/// `K` of their predicate `K = E`.
+#[derive(Debug, Clone)]
+struct Key {
+    /// `K` relative to the candidate.
+    path: Program,
+    /// The type of the values of `K`.
+    key_type: KeyType,
+    /// Whether the predicate is a value comparison (`eq`) instead of a general one.
+    value_comparison: bool,
+    /// Whether `K` is the left operand.
+    key_first: bool,
 }
 
 /// Identifies an accumulator registered in an [`AccumulatorPlan`].
@@ -59,7 +140,7 @@ pub struct AccumulatorId(usize);
 /// The accumulators of all rules of one stream and the report ids they get in the automaton.
 #[derive(Debug, Default)]
 pub struct AccumulatorPlan {
-    /// One node per registered accumulator.
+    /// One node per registered accumulator, nested ones after the one they belong to.
     nodes: Vec<PlanNode>,
     /// What each report id stands for: the index of the node and the role of the element.
     reports: Vec<(usize, Role)>,
@@ -73,35 +154,65 @@ impl AccumulatorPlan {
     }
 
     /// Registers `accumulator` for the rule context `pattern` in `set`: report paths for its
-    /// scope and candidate elements, and keep paths for what its value program reads from a
-    /// candidate.
+    /// scope and candidate elements, and keep paths for what its programs read from a
+    /// candidate. Accumulators nested in its filter are registered with it.
     pub fn add(
         &mut self,
         pattern: &Pattern,
         accumulator: &Accumulator,
         set: &mut ProjectionSet,
     ) -> AccumulatorId {
+        let scopes: Vec<Vec<NeedStep>> = pattern
+            .paths()
+            .filter_map(|(rooted, steps)| accumulator.scope.prefix(rooted, &steps))
+            .collect();
+        let opens_at_document = accumulator.scope == Scope::Document
+            || scopes
+                .iter()
+                .any(|prefix| prefix.is_empty() || *prefix == [NeedStep::Descendants]);
+        let node = self.register(accumulator, &scopes, None, set);
+        if let Some(planned) = self.nodes.get_mut(node) {
+            planned.opens_at_document = opens_at_document;
+        }
+
+        AccumulatorId(node)
+    }
+
+    /// Registers `accumulator` whose scope elements are at the paths `scopes` from the document
+    /// node, nested in the accumulator `parent` if any.
+    fn register(
+        &mut self,
+        accumulator: &Accumulator,
+        scopes: &[Vec<NeedStep>],
+        parent: Option<usize>,
+        set: &mut ProjectionSet,
+    ) -> usize {
         let node = self.nodes.len();
+        let level = parent
+            .and_then(|parent| self.nodes.get(parent))
+            .map_or(0, |parent| parent.level.saturating_add(1));
+        self.nodes.push(PlanNode {
+            accumulator: accumulator.clone(),
+            parent,
+            level,
+            children: Vec::new(),
+            opens_at_document: false,
+        });
         let scope_id = self.report(node, Role::Scope);
         let candidate_id = self.report(node, Role::Candidate);
-        let needs = accumulator.value.as_ref().map(Program::projection);
-        let mut opens_at_document = false;
-        for (rooted, steps) in pattern.paths() {
-            let Some(prefix) = accumulator.scope.prefix(rooted, &steps) else {
-                continue;
-            };
-            opens_at_document |= prefix.is_empty() || prefix == [NeedStep::Descendants];
+        let needs = accumulator.projections();
+        let mut candidate_paths = Vec::new();
+        for prefix in scopes {
             if !prefix.is_empty() {
                 set.push(NfaPath::report_path(prefix.clone(), scope_id));
             }
             for candidate in &accumulator.candidates {
                 let path: Vec<NeedStep> = prefix.iter().chain(candidate).cloned().collect();
                 set.push(NfaPath::report_path(path.clone(), candidate_id));
-                let Some(needs) = &needs else {
-                    continue;
-                };
-                set.push(NfaPath::keep_path(path.clone(), false, Hold::Up(0)));
-                for need in needs.needs() {
+                if !needs.is_empty() {
+                    set.push(NfaPath::keep_path(path.clone(), false, Hold::Up(0)));
+                }
+                for need in needs.iter().flat_map(Projection::needs) {
                     if need.start != (Start::Context { up: 0 }) {
                         continue;
                     }
@@ -115,14 +226,21 @@ impl AccumulatorPlan {
                     let steps = path.iter().chain(&need.steps).cloned().collect();
                     set.push(NfaPath::keep_path(steps, need.subtree, hold));
                 }
+                candidate_paths.push(path);
             }
         }
-        self.nodes.push(PlanNode {
-            accumulator: accumulator.clone(),
-            opens_at_document: opens_at_document || accumulator.scope == Scope::Document,
-        });
+        if let Some(filter) = &accumulator.filter {
+            let children = filter
+                .accumulators()
+                .iter()
+                .map(|nested| self.register(nested, &candidate_paths, Some(node), set))
+                .collect();
+            if let Some(planned) = self.nodes.get_mut(node) {
+                planned.children = children;
+            }
+        }
 
-        AccumulatorId(node)
+        node
     }
 
     fn report(&mut self, node: usize, role: Role) -> ReportId {
@@ -173,6 +291,29 @@ enum FoldKind {
     Count,
     /// Whether there is an item.
     Exists,
+    /// The sum of the items.
+    Sum,
+    /// The average of the items.
+    Avg,
+    /// The minimum of the items.
+    Min,
+    /// The maximum of the items.
+    Max,
+    /// The distinct items, combined by the inner fold.
+    Distinct(Box<FoldKind>),
+    /// The item, if there is exactly one.
+    Single,
+    /// Whether some candidate decides.
+    Any,
+    /// Whether no candidate decides, for `every`: a candidate decides if it fails the test.
+    All,
+}
+
+impl FoldKind {
+    /// Whether the fold looks at the values of the items, not only at their number.
+    fn needs_values(&self) -> bool {
+        !matches!(self, Self::Count | Self::Exists)
+    }
 }
 
 /// A registered accumulator.
@@ -180,6 +321,12 @@ enum FoldKind {
 struct PlanNode {
     /// The accumulator.
     accumulator: Accumulator,
+    /// The accumulator whose filter this one is nested in.
+    parent: Option<usize>,
+    /// How deeply it is nested, `0` for the accumulator of a test.
+    level: usize,
+    /// The accumulators nested in its filter, in the slot order of the filter.
+    children: Vec<usize>,
     /// Whether the instance of the document node can be the scope of a match. The automaton
     /// reports elements only, so such an instance exists from the start of the stream.
     opens_at_document: bool,

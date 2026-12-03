@@ -219,6 +219,11 @@ impl Analyser {
             }
             Ir::Treat { expr, .. } => self.value(expr, focus),
             Ir::Call { function, args } => self.call(function, args, focus),
+            Ir::SlotLookup { key, .. } => {
+                self.atomized(key, focus);
+
+                Value::default()
+            }
             Ir::Range { .. }
             | Ir::Arithmetic { .. }
             | Ir::Unary { .. }
@@ -286,6 +291,7 @@ impl Analyser {
             | Ir::Quantified { .. }
             | Ir::Treat { .. }
             | Ir::Slot { .. }
+            | Ir::SlotLookup { .. }
             | Ir::Call { .. } => {}
         }
     }

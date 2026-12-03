@@ -217,33 +217,10 @@ where
                 other => Ok(other),
             })
             .collect::<Result<_, _>>()?;
-        let numeric = values.iter().all(AtomicValue::is_numeric);
-        if !numeric
-            && !values
-                .iter()
-                .all(|value| matches!(value, AtomicValue::String(_)))
-        {
-            return Err(EvalError::new(
-                "FORG0006",
-                "min and max need values that are all numbers or all strings",
-            ));
-        }
-        if numeric && values.iter().any(is_nan) {
-            return Ok(Sequence::from(AtomicValue::Double(f64::NAN)));
-        }
-        let values = promote_numeric(values)?;
 
-        let mut values = values.into_iter();
-        let Some(mut best) = values.next() else {
-            return Ok(Sequence::new());
-        };
-        for value in values {
-            if op.atomic(&value, &best)? {
-                best = value;
-            }
-        }
-
-        Ok(Sequence::from(best))
+        Ok(extreme_of(values, op)?
+            .map(Sequence::from)
+            .unwrap_or_default())
     }
 
     /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
@@ -347,18 +324,9 @@ where
         }
     }
 
-    /// The atomized values of `value` for `sum` and `avg`: untyped values become doubles and
-    /// anything else that is not numeric is `FORG0006`.
+    /// The atomized values of `value` for `sum` and `avg`, see [`numeric_value`].
     fn numeric_values(value: &Sequence<N>) -> Result<Vec<AtomicValue>, EvalError> {
-        value
-            .atomize()
-            .into_iter()
-            .map(|value| match value {
-                AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
-                value if value.is_numeric() => Ok(value),
-                _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
-            })
-            .collect()
+        value.atomize().into_iter().map(numeric_value).collect()
     }
 
     fn node_arg(args: &[Sequence<N>], focus: &Focus<N>) -> Result<Option<N>, EvalError> {
@@ -383,6 +351,51 @@ where
         args.get(index)
             .ok_or_else(|| EvalError::new("XPST0017", "missing function argument"))
     }
+}
+
+/// The numeric value of one item for `sum` and `avg`: untyped values become doubles and
+/// anything else that is not numeric is `FORG0006`.
+pub(crate) fn numeric_value(value: AtomicValue) -> Result<AtomicValue, EvalError> {
+    match value {
+        AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
+        value if value.is_numeric() => Ok(value),
+        _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
+    }
+}
+
+/// The minimum (`Lt`) or maximum (`Gt`) of `values`, whose untyped items are already doubles,
+/// `None` for no values.
+pub(crate) fn extreme_of(
+    values: Vec<AtomicValue>,
+    op: CompareOp,
+) -> Result<Option<AtomicValue>, EvalError> {
+    let numeric = values.iter().all(AtomicValue::is_numeric);
+    if !numeric
+        && !values
+            .iter()
+            .all(|value| matches!(value, AtomicValue::String(_)))
+    {
+        return Err(EvalError::new(
+            "FORG0006",
+            "min and max need values that are all numbers or all strings",
+        ));
+    }
+    if numeric && values.iter().any(is_nan) {
+        return Ok(Some(AtomicValue::Double(f64::NAN)));
+    }
+    let values = promote_numeric(values)?;
+
+    let mut values = values.into_iter();
+    let Some(mut best) = values.next() else {
+        return Ok(None);
+    };
+    for value in values {
+        if op.atomic(&value, &best)? {
+            best = value;
+        }
+    }
+
+    Ok(Some(best))
 }
 
 /// `sum` of already validated numeric values, `0` for no values.
@@ -464,7 +477,7 @@ fn substring(text: &str, start: f64, length: Option<f64>) -> String {
         .collect()
 }
 
-fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
+pub(crate) fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
     match (left, right) {
         (
             AtomicValue::String(l) | AtomicValue::UntypedAtomic(l),
@@ -478,7 +491,7 @@ fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
     }
 }
 
-fn is_nan(value: &AtomicValue) -> bool {
+pub(crate) fn is_nan(value: &AtomicValue) -> bool {
     value.to_double().is_some_and(f64::is_nan)
 }
 

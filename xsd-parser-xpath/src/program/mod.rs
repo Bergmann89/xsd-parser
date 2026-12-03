@@ -21,9 +21,11 @@ use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
 use self::compile::Compiler;
+pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
 use self::eval::{Evaluator, Focus};
 pub(crate) use self::ir::{
-    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, SetOp, Step,
+    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, SetOp,
+    Step,
 };
 
 /// An expression compiled to an owned, shareable program.

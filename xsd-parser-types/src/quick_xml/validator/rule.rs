@@ -232,18 +232,24 @@ impl RulePlan {
         let pattern = rule.context.projection();
         let decide = rule.context.has_predicates().then(|| pattern.anchor());
         let deferred = earlier.max(decide.unwrap_or(Anchor::Context));
-        let let_projections: Vec<Projection> = rule
+        let evaluated: Vec<(QName, Program)> = rule
             .lets
             .iter()
             .enumerate()
+            .filter(|&(index, _)| split.evaluates_let(index))
+            .map(|(_, binding)| binding.clone())
+            .collect();
+        let let_projections: Vec<Projection> = evaluated
+            .iter()
+            .enumerate()
             .map(|(position, (_, value))| {
-                value.projection_with(rule.lets.get(..position).unwrap_or_default())
+                value.projection_with(evaluated.get(..position).unwrap_or_default())
             })
             .collect();
         let test_projections: Vec<Projection> = split
             .tests()
             .iter()
-            .map(|test| test.rest().projection_with(&rule.lets))
+            .map(|test| test.rest().projection_with(&evaluated))
             .collect();
         let let_anchor = let_projections
             .iter()

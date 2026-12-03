@@ -13,7 +13,7 @@ impl CompareOp {
     /// General comparison: true if any pair of `left` and `right` compares true. The pairs are
     /// visited in order and the search stops at the first match, so an error in a later pair is
     /// only raised when no earlier pair matched.
-    pub(super) fn general(
+    pub(crate) fn general(
         self,
         left: &[AtomicValue],
         right: &[AtomicValue],
@@ -31,12 +31,12 @@ impl CompareOp {
     }
 
     /// Value comparison of two single atomic values. Untyped values are compared as strings.
-    pub(super) fn value(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
+    pub(crate) fn value(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
         self.atomic(&untyped_as_string(left), &untyped_as_string(right))
     }
 
     /// Compares two atomic values of comparable types.
-    pub(super) fn atomic(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
+    pub(crate) fn atomic(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
         let ordering = match (left, right) {
             (AtomicValue::String(l), AtomicValue::String(r)) => Some(l.cmp(r)),
             (AtomicValue::Boolean(l), AtomicValue::Boolean(r)) => Some(l.cmp(r)),
@@ -66,7 +66,7 @@ impl CompareOp {
 
 impl ArithOp {
     /// Applies the operator to two numeric values.
-    pub(super) fn apply(
+    pub(crate) fn apply(
         self,
         left: &AtomicValue,
         right: &AtomicValue,

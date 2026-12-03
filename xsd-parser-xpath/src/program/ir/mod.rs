@@ -182,6 +182,14 @@ pub(crate) enum Ir {
         /// The position of the value in [`DynamicContext::slots`](crate::DynamicContext::slots).
         index: usize,
     },
+    /// The result of accumulator `index` for the key `key`: the keyed accumulator folded
+    /// the candidates by their keys, the key is evaluated by the evaluator.
+    SlotLookup {
+        /// The position of the value in [`DynamicContext::slots`](crate::DynamicContext::slots).
+        index: usize,
+        /// The key to look up, atomized.
+        key: Box<Ir>,
+    },
     /// A function call.
     Call {
         /// The function to call.
@@ -252,6 +260,34 @@ impl Ir {
         position || self.operands().into_iter().any(Ir::uses_position)
     }
 
+    /// Whether the expression reads the focus it is evaluated with (the context item, position
+    /// or size), not counting the focus the steps of a path and the predicates set up
+    /// themselves.
+    pub(crate) fn uses_focus(&self) -> bool {
+        match self {
+            Ir::ContextItem | Ir::Root | Ir::Step { .. } => true,
+            Ir::Path { steps } => steps.first().is_some_and(Ir::uses_focus),
+            Ir::Filter { base, .. } => base.uses_focus(),
+            Ir::Call {
+                function: FunctionRef::BuiltIn(function),
+                args,
+            } if args.is_empty() => matches!(
+                function,
+                BuiltIn::String
+                    | BuiltIn::StringLength
+                    | BuiltIn::NormalizeSpace
+                    | BuiltIn::Number
+                    | BuiltIn::Name
+                    | BuiltIn::LocalName
+                    | BuiltIn::NamespaceUri
+                    | BuiltIn::Root
+                    | BuiltIn::Position
+                    | BuiltIn::Last
+            ),
+            other => other.operands().into_iter().any(Ir::uses_focus),
+        }
+    }
+
     /// Whether `test` holds for the expression or any expression below it, predicates of steps
     /// and filters included.
     pub(crate) fn any(&self, test: &dyn Fn(&Ir) -> bool) -> bool {
@@ -270,7 +306,7 @@ impl Ir {
     }
 
     /// The direct operands of the expression, without the predicates of steps and filters.
-    fn operands(&self) -> Vec<&Ir> {
+    pub(crate) fn operands(&self) -> Vec<&Ir> {
         match self {
             Ir::Literal { .. }
             | Ir::Empty
@@ -289,7 +325,8 @@ impl Ir {
             | Ir::Cast { expr: a, .. }
             | Ir::Castable { expr: a, .. }
             | Ir::InstanceOf { expr: a, .. }
-            | Ir::Treat { expr: a, .. } => vec![a],
+            | Ir::Treat { expr: a, .. }
+            | Ir::SlotLookup { key: a, .. } => vec![a],
             Ir::Range { from: a, to: b }
             | Ir::GeneralCompare {
                 left: a, right: b, ..
