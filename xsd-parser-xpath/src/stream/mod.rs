@@ -13,11 +13,15 @@
 //! matched against the names of the open elements without a tree, its predicates are programs
 //! that run on the projected tree.
 //!
+//! Streamable subexpressions of a test, such as `count(//line)`, can be computed while the events
+//! pass by instead of being kept: [`RuleSplit`] splits the programs of a rule into
+//! [`Accumulator`]s and a rest program that reads their results, see [`Accumulators`].
+//!
 //! A [`ProjectionSet`] collects the patterns and projections of all rules of one stream into a
 //! path [`Automaton`] over the open element names; the projected builder of `xsd-parser-document`
-//! drives it to keep only the nodes the set needs. [`Automaton`], [`AutomatonState`], [`StateId`]
-//! and [`Hold`] are the low-level API for implementers of such builders, not for typical `XPath`
-//! users.
+//! drives it to keep only the nodes the set needs. [`Automaton`], [`AutomatonState`], [`StateId`],
+//! [`ReportId`] and [`Hold`] are the low-level API for implementers of such builders, not for
+//! typical `XPath` users.
 //!
 //! # Example
 //!
@@ -40,11 +44,15 @@
 //! # }
 //! ```
 
+mod accumulator;
 mod analyse;
 mod automaton;
 mod pattern;
 mod projection;
 
-pub use self::automaton::{Automaton, AutomatonState, Hold, ProjectionSet, StateId};
+pub use self::accumulator::{
+    Accumulator, AccumulatorId, AccumulatorPlan, Accumulators, Finished, RuleSplit, Split,
+};
+pub use self::automaton::{Automaton, AutomatonState, Hold, ProjectionSet, ReportId, StateId};
 pub use self::pattern::Pattern;
 pub use self::projection::{Anchor, Projection, ProjectionClass};

@@ -75,7 +75,7 @@ pub use self::program::{
     CompileError, DynamicContext, FunctionResolver, FunctionSignatures, Program, StaticContext,
     MAX_RANGE_ITEMS,
 };
-pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, SlotValue};
 
 #[cfg(feature = "roxmltree")]
 pub use self::node::RoxNode;

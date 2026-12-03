@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use crate::node::{NodeKind, QName, XNode};
 use crate::program::context::DynamicContext;
 use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step};
-use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, SlotValue};
 
 use self::axis::NodeExt;
 
@@ -178,6 +178,19 @@ where
                 }
             }
             Ir::Call { function, args } => self.call(function, args, focus),
+            Ir::Slot { index } => Self::slot(self.ctx, *index),
+        }
+    }
+
+    /// The value of accumulator `index`, an error if the slot holds one or does not exist.
+    fn slot(ctx: &DynamicContext<'a, N>, index: usize) -> Result<Sequence<N>, EvalError> {
+        match ctx.slot(index).map(SlotValue::scalar_result) {
+            Some(Ok(values)) => Ok(values.iter().cloned().map(Item::Atomic).collect()),
+            Some(Err(error)) => Err(error.clone()),
+            None => Err(EvalError::new(
+                "XPDY0002",
+                format!("no value for slot {index}"),
+            )),
         }
     }
 
@@ -568,5 +581,44 @@ where
                 resolver.call(name, &values, self.ctx)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::program::ir::{BuiltIn, FunctionRef, Ir};
+    use crate::value::SlotValue;
+    use crate::{AtomicValue, DynamicContext, EvalError, Program, RoxNode};
+
+    #[test]
+    fn slots_are_read_lazily() {
+        let doc = roxmltree::Document::parse("<r/>").unwrap();
+        let error = EvalError::new("FORG0001", "bad");
+        let slots = vec![
+            SlotValue::scalar(Ok(vec![AtomicValue::Integer(3)])),
+            SlotValue::scalar(Err(error.clone())),
+        ];
+        let ctx = DynamicContext::new(RoxNode::root(&doc)).slots(slots);
+        let program = |ir| Program::from_ir(ir);
+        let slot = |index| Ir::Slot { index };
+        let no = Ir::Call {
+            function: FunctionRef::BuiltIn(BuiltIn::False),
+            args: vec![],
+        };
+
+        let read = program(slot(0)).evaluate(&ctx).unwrap();
+        assert_eq!(read.atomize(), [AtomicValue::Integer(3)]);
+        let masked = program(Ir::And {
+            operands: vec![no, slot(1)],
+        });
+        assert_eq!(
+            masked.evaluate(&ctx).unwrap().effective_boolean_value(),
+            Ok(false)
+        );
+        assert_eq!(program(slot(1)).evaluate(&ctx).map(|_| ()), Err(error));
+        assert_eq!(
+            program(slot(7)).evaluate(&ctx).map_err(|e| e.code),
+            Err("XPDY0002")
+        );
     }
 }

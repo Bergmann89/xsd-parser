@@ -37,11 +37,16 @@ impl ProjectionSet {
         for (rooted, steps) in pattern.paths() {
             for need in projection.needs() {
                 if let Some(path) = NfaPath::new(rooted, &steps, need, projection.anchor()) {
-                    if !self.paths.contains(&path) {
-                        self.paths.push(path);
-                    }
+                    self.push(path);
                 }
             }
+        }
+    }
+
+    /// Registers `path` unless it is known.
+    pub(super) fn push(&mut self, path: NfaPath) {
+        if !self.paths.contains(&path) {
+            self.paths.push(path);
         }
     }
 }
@@ -165,18 +170,25 @@ impl<'s> Automaton<'s> {
             live: false,
             needed: None,
             subtree: false,
+            reports: Vec::new(),
         };
         for &(path, position) in threads {
             let Some(nfa) = self.set.paths.get(path) else {
                 continue;
             };
-            if position < nfa.steps.len() {
-                state.live = true;
-            } else {
-                state.subtree |= nfa.subtree;
-                state.needed = Some(state.needed.map_or(nfa.hold, |hold| hold.max(nfa.hold)));
+            let complete = position >= nfa.steps.len();
+            match nfa.report {
+                Some(id) if complete => state.reports.push(id),
+                Some(_) => {}
+                None if complete => {
+                    state.subtree |= nfa.subtree;
+                    state.needed = Some(state.needed.map_or(nfa.hold, |hold| hold.max(nfa.hold)));
+                }
+                None => state.live = true,
             }
         }
+        state.reports.sort_unstable();
+        state.reports.dedup();
 
         state
     }
@@ -202,6 +214,8 @@ pub struct AutomatonState {
     needed: Option<Hold>,
     /// Whether the whole subtree of the element is needed.
     subtree: bool,
+    /// The report paths that end at the element, sorted, without duplicates.
+    reports: Vec<ReportId>,
 }
 
 impl AutomatonState {
@@ -221,6 +235,29 @@ impl AutomatonState {
     #[must_use]
     pub fn subtree(&self) -> bool {
         self.subtree
+    }
+
+    /// The report paths that end at the element, each once however many paths lead to it. A
+    /// report keeps nothing: it only tells the consumer that the element matches.
+    #[must_use]
+    pub fn reports(&self) -> &[ReportId] {
+        &self.reports
+    }
+}
+
+/// Names a report path of a [`ProjectionSet`]. Part of the low-level API of the [`Automaton`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ReportId(usize);
+
+impl ReportId {
+    /// The id for the position `index` of the registrant.
+    pub(super) fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    /// The position the id was created for.
+    pub(super) fn index(self) -> usize {
+        self.0
     }
 }
 
@@ -243,18 +280,43 @@ impl Hold {
     }
 }
 
-/// A path from the document node and how long the node it ends at is needed.
+/// A path from the document node and how long the node it ends at is needed, or the elements it
+/// only reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct NfaPath {
+pub(super) struct NfaPath {
     /// The steps from the document node to the needed node.
     steps: Vec<NeedStep>,
     /// Whether the whole subtree of the node is needed.
     subtree: bool,
     /// How long the node has to stay.
     hold: Hold,
+    /// The id the path reports for the elements it ends at, if it is a report path. Such a path
+    /// keeps nothing.
+    report: Option<ReportId>,
 }
 
 impl NfaPath {
+    /// A path that reports the elements `steps` leads to as `id` and keeps nothing.
+    pub(super) fn report_path(steps: Vec<NeedStep>, id: ReportId) -> Self {
+        Self {
+            steps,
+            subtree: false,
+            hold: Hold::Up(0),
+            report: Some(id),
+        }
+    }
+
+    /// A path that keeps the nodes `steps` leads to, with their subtree if `subtree`, as long
+    /// as `hold` says.
+    pub(super) fn keep_path(steps: Vec<NeedStep>, subtree: bool, hold: Hold) -> Self {
+        Self {
+            steps,
+            subtree,
+            hold,
+            report: None,
+        }
+    }
+
     /// Resolves `need` of an element matched by the pattern alternative `steps`, held until the
     /// close that `anchor` names. `None` if the need lies above the document node.
     fn new(rooted: bool, steps: &[NeedStep], need: &Need, anchor: Anchor) -> Option<Self> {
@@ -292,6 +354,7 @@ impl NfaPath {
             steps: path,
             subtree: need.subtree,
             hold,
+            report: None,
         })
     }
 }
@@ -314,14 +377,17 @@ static DEAD_STATE: AutomatonState = AutomatonState {
     live: false,
     needed: None,
     subtree: false,
+    reports: Vec::new(),
 };
 
 #[cfg(test)]
 mod tests {
+    use crate::program::{NameTest, NamespaceTest};
+    use crate::stream::projection::NeedStep;
     use crate::stream::Pattern;
     use crate::{Expr, Program, QName, StaticContext};
 
-    use super::{Automaton, Hold, ProjectionSet};
+    use super::{Automaton, Hold, NfaPath, ProjectionSet, ReportId};
 
     #[test]
     fn needs_relative_to_a_pattern_become_document_paths() {
@@ -385,6 +451,34 @@ mod tests {
         assert!(auto.state(matched).needed().is_some());
         assert_eq!(auto.state(absolute).needed(), Some(Hold::DocumentEnd));
         assert_eq!(auto.step(root, &name("x")), other);
+    }
+
+    #[test]
+    fn report_paths_report_without_keeping() {
+        let mut set = ProjectionSet::new();
+        set.add_pattern(&pattern("/r/k"));
+        let id = ReportId(7);
+        set.push(NfaPath::report_path(
+            vec![NeedStep::Descendants, step("b"), step("c")],
+            id,
+        ));
+        let mut auto = Automaton::new(&set);
+        let r = auto.step(Automaton::ROOT, &name("r"));
+        let b = auto.step(r, &name("b"));
+        let c = auto.step(b, &name("c"));
+        let other = auto.step(r, &name("c"));
+
+        assert_eq!(auto.state(c).reports(), [id]);
+        assert!(auto.state(b).reports().is_empty() && auto.state(other).reports().is_empty());
+        assert!(!auto.state(b).live() && auto.state(b).needed().is_none());
+        assert!(!auto.state(c).live() && auto.state(c).needed().is_none());
+    }
+
+    fn step(local: &str) -> NeedStep {
+        NeedStep::Child(NameTest {
+            namespace: NamespaceTest::NoNamespace,
+            local: Some(local.to_owned()),
+        })
     }
 
     fn name(local: &str) -> QName {

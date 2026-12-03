@@ -177,6 +177,11 @@ pub(crate) enum Ir {
         /// The sequence type the value must match.
         target: SequenceType,
     },
+    /// The result of accumulator `index`, read from the dynamic context.
+    Slot {
+        /// The position of the value in [`DynamicContext::slots`](crate::DynamicContext::slots).
+        index: usize,
+    },
     /// A function call.
     Call {
         /// The function to call.
@@ -272,6 +277,7 @@ impl Ir {
             | Ir::ContextItem
             | Ir::Root
             | Ir::Var { .. }
+            | Ir::Slot { .. }
             | Ir::Step { .. } => Vec::new(),
             Ir::Path { steps: items }
             | Ir::Sequence { items }

@@ -22,6 +22,9 @@ impl Strategy for Hybrid {}
 pub(super) mod sealed {
     use std::fmt::Debug;
 
+    use xsd_parser_xpath::stream::RuleSplit;
+
+    use super::super::rule::Rule;
     use super::{Hybrid, Projection};
 
     /// The hooks of a [`Strategy`](super::Strategy).
@@ -30,6 +33,9 @@ pub(super) mod sealed {
         type Plan: Debug;
         /// What the strategy keeps per stream.
         type State: Debug;
+
+        /// Splits the tests of `rule` into what the strategy streams and what it evaluates.
+        fn split(rule: &Rule) -> RuleSplit;
 
         /// Creates the empty plan.
         fn new_plan() -> Self::Plan;
@@ -42,6 +48,10 @@ pub(super) mod sealed {
         type Plan = ();
         type State = ();
 
+        fn split(rule: &Rule) -> RuleSplit {
+            RuleSplit::unsplit(&rule.lets, &rule.tests)
+        }
+
         fn new_plan() {}
 
         fn new_state((): &()) {}
@@ -50,6 +60,10 @@ pub(super) mod sealed {
     impl Sealed for Hybrid {
         type Plan = ();
         type State = ();
+
+        fn split(rule: &Rule) -> RuleSplit {
+            RuleSplit::unsplit(&rule.lets, &rule.tests)
+        }
 
         fn new_plan() {}
 

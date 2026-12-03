@@ -166,7 +166,7 @@ impl Analyser {
 
     fn value(&mut self, ir: &Ir, focus: &Value) -> Value {
         match ir {
-            Ir::Literal { .. } | Ir::Empty => Value::default(),
+            Ir::Literal { .. } | Ir::Empty | Ir::Slot { .. } => Value::default(),
             Ir::ContextItem => focus.clone(),
             Ir::Root => Value::from_path(Path::new(Start::Root)),
             Ir::Var { name } => self.variable(name),
@@ -285,6 +285,7 @@ impl Analyser {
             | Ir::For { .. }
             | Ir::Quantified { .. }
             | Ir::Treat { .. }
+            | Ir::Slot { .. }
             | Ir::Call { .. } => {}
         }
     }

@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 use xsd_parser_document::PinScope;
-use xsd_parser_xpath::stream::{Anchor, Pattern, Projection, ProjectionClass, ProjectionSet};
+use xsd_parser_xpath::stream::{
+    Anchor, Pattern, Projection, ProjectionClass, ProjectionSet, RuleSplit,
+};
 use xsd_parser_xpath::{Program, QName};
 
 use super::strategy::sealed::Sealed;
@@ -105,7 +107,7 @@ impl<T: Strategy> RuleSet<T> {
         let mut projections = ProjectionSet::new();
         let groups = groups
             .into_iter()
-            .map(|group| PlannedGroup::new(group, &mut projections))
+            .map(|group| PlannedGroup::new::<T>(group, &mut projections))
             .collect();
 
         Self {
@@ -154,7 +156,7 @@ pub(super) struct PlannedGroup {
 
 impl PlannedGroup {
     /// Plans the rules of `group` and registers what they need in `projections`.
-    fn new(group: RuleGroup, projections: &mut ProjectionSet) -> Self {
+    fn new<T: Strategy>(group: RuleGroup, projections: &mut ProjectionSet) -> Self {
         let mut plans = Vec::new();
         let mut index = GroupIndex::default();
         let mut deciding: Vec<(Vec<Option<&str>>, Anchor)> = Vec::new();
@@ -166,7 +168,7 @@ impl PlannedGroup {
                 .map(|&(_, anchor)| anchor)
                 .max()
                 .unwrap_or(Anchor::Context);
-            let plan = RulePlan::new(rule, earlier, projections);
+            let plan = RulePlan::new(rule, &T::split(rule), earlier, projections);
             if let Some(anchor) = plan.decide {
                 deciding.push((names, anchor));
             }
@@ -207,14 +209,15 @@ pub(super) struct RulePlan {
 }
 
 impl RulePlan {
-    /// Plans `rule` and registers its needs. `earlier` is when the decisions of the rules before
+    /// Plans `rule`, split into streamed and rest programs by `split`, and registers its needs.
+    /// `earlier` is when the decisions of the rules before
     /// it in the group that can match the same element are complete: such a rule that reaches
     /// up holds this one's decision back, so its nodes have to stay until then.
     ///
     /// Every test runs at its own anchor: the latest of what it reaches, what the lets reach
     /// (a failing let fails every test) and the decision. The nodes of a test are held until
     /// then only, the nodes of the lets until the latest test.
-    fn new(rule: &Rule, earlier: Anchor, set: &mut ProjectionSet) -> Self {
+    fn new(rule: &Rule, split: &RuleSplit, earlier: Anchor, set: &mut ProjectionSet) -> Self {
         let pattern = rule.context.projection();
         let decide = rule.context.has_predicates().then(|| pattern.anchor());
         let deferred = earlier.max(decide.unwrap_or(Anchor::Context));
@@ -226,10 +229,10 @@ impl RulePlan {
                 value.projection_with(rule.lets.get(..position).unwrap_or_default())
             })
             .collect();
-        let test_projections: Vec<Projection> = rule
-            .tests
+        let test_projections: Vec<Projection> = split
+            .tests()
             .iter()
-            .map(|test| test.projection_with(&rule.lets))
+            .map(|test| test.rest().projection_with(&rule.lets))
             .collect();
         let let_anchor = let_projections
             .iter()
@@ -242,11 +245,13 @@ impl RulePlan {
             .map(Projection::class)
             .fold(pattern.class(), ProjectionClass::max);
 
-        let tests: Vec<TestPlan> = rule
-            .tests
+        let tests: Vec<TestPlan> = split
+            .tests()
             .iter()
             .zip(&test_projections)
-            .map(|(test, projection)| TestPlan::new(rule, test, projection, let_anchor, deferred))
+            .map(|(test, projection)| {
+                TestPlan::new(rule, test.rest(), projection, let_anchor, deferred)
+            })
             .collect();
         let tests_end = tests
             .iter()
@@ -272,7 +277,9 @@ impl RulePlan {
         Self {
             decide,
             class,
-            lets: (0..rule.lets.len()).collect(),
+            lets: (0..rule.lets.len())
+                .filter(|&index| split.evaluates_let(index))
+                .collect(),
             tests,
         }
     }
