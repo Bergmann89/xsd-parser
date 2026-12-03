@@ -13,7 +13,7 @@ use xsd_parser_xpath::stream::Anchor;
 use xsd_parser_xpath::{DynamicContext, EvalError};
 
 use super::location::Location;
-use super::rule::{RuleId, RuleSet};
+use super::rule::{RuleId, RulePlan, RuleSet};
 use super::sink::RuleSink;
 use super::Resolver;
 
@@ -135,7 +135,7 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
             }
         }
         for _ in &work {
-            self.builder.pin(node, PinScope::Subtree);
+            self.builder.pin(node, PinScope::Node);
         }
 
         self.run(None, work);
@@ -163,9 +163,12 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
             &mut self.sink,
         );
         run.process(work);
-        let released = run.released;
-        for node in released {
-            self.builder.unpin(node, PinScope::Subtree);
+        let (pinned, released) = (run.pinned, run.released);
+        for (node, scope) in pinned {
+            self.builder.pin(node, scope);
+        }
+        for (node, scope) in released {
+            self.builder.unpin(node, scope);
         }
     }
 }
@@ -215,7 +218,7 @@ struct Decision {
     next: usize,
 }
 
-/// The tests of the winning rule for one element.
+/// The tests of the winning rule for one element that run at the same time.
 #[derive(Debug)]
 struct Evaluation {
     /// The winning rule.
@@ -224,6 +227,10 @@ struct Evaluation {
     node: NodeId,
     /// The location of the context element.
     location: String,
+    /// The indices of the tests to run.
+    tests: Vec<usize>,
+    /// What the evaluation keeps of the context element, `None` if none of its tests reads it.
+    pin: Option<PinScope>,
 }
 
 /// One batch of work on a document state.
@@ -243,8 +250,10 @@ struct Run<'a, S: RuleSink> {
     sink: &'a mut S,
     /// The evaluations that can run now.
     ready: Vec<Evaluation>,
+    /// The nodes this batch pins for evaluations that have to wait.
+    pinned: Vec<(NodeId, PinScope)>,
     /// The nodes whose pin this batch is done with.
-    released: Vec<NodeId>,
+    released: Vec<(NodeId, PinScope)>,
 }
 
 impl<'a, S: RuleSink> Run<'a, S> {
@@ -264,6 +273,7 @@ impl<'a, S: RuleSink> Run<'a, S> {
             pending,
             sink,
             ready: Vec::new(),
+            pinned: Vec::new(),
             released: Vec::new(),
         }
     }
@@ -281,7 +291,9 @@ impl<'a, S: RuleSink> Run<'a, S> {
         ready.sort_by_key(|evaluation| (evaluation.rule, evaluation.node));
         for evaluation in ready {
             self.evaluate(&evaluation);
-            self.released.push(evaluation.node);
+            if let Some(scope) = evaluation.pin {
+                self.released.push((evaluation.node, scope));
+            }
         }
     }
 
@@ -320,11 +332,39 @@ impl<'a, S: RuleSink> Run<'a, S> {
                 }
             }
 
-            let at = depth_of(plan.evaluate, decision.depth);
+            self.schedule(id, plan, &decision);
+
+            return;
+        }
+
+        self.released.push((decision.node, PinScope::Node));
+    }
+
+    /// Splits the tests of the winning rule by their anchors into evaluations, each of which pins
+    /// the context element as far as its tests read it, and releases the pin of the decision.
+    fn schedule(&mut self, rule: RuleId, plan: &RulePlan, decision: &Decision) {
+        let mut batches: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (index, test) in plan.tests.iter().enumerate() {
+            batches
+                .entry(depth_of(test.anchor, decision.depth))
+                .or_default()
+                .push(index);
+        }
+
+        for (at, tests) in batches {
+            let pin = tests
+                .iter()
+                .filter_map(|&index| plan.tests.get(index)?.pin)
+                .max_by_key(|&pin| pin == PinScope::Subtree);
+            if let Some(scope) = pin {
+                self.pinned.push((decision.node, scope));
+            }
             let evaluation = Evaluation {
-                rule: id,
+                rule,
                 node: decision.node,
-                location: decision.location,
+                location: decision.location.clone(),
+                tests,
+                pin,
             };
             if self.complete(at) {
                 self.ready.push(evaluation);
@@ -334,11 +374,9 @@ impl<'a, S: RuleSink> Run<'a, S> {
                     .or_default()
                     .push(Work::Evaluate(evaluation));
             }
-
-            return;
         }
 
-        self.released.push(decision.node);
+        self.released.push((decision.node, PinScope::Node));
     }
 
     /// Whether the context pattern of `rule` matches `node`. A failing predicate does not match.
@@ -352,24 +390,35 @@ impl<'a, S: RuleSink> Run<'a, S> {
 
     /// The evaluation context for `node`, `None` if the node is not in the projected document.
     fn context(&self, node: NodeId) -> Option<DynamicContext<'a, Node<'a>>> {
-        let ctx = DynamicContext::new(self.document.node(node)?);
+        self.document.node(node).map(|node| self.context_of(node))
+    }
 
-        Some(match self.resolver {
+    fn context_of(&self, node: Node<'a>) -> DynamicContext<'a, Node<'a>> {
+        let ctx = DynamicContext::new(node);
+
+        match self.resolver {
             Some(resolver) => ctx.resolver(resolver),
             None => ctx,
-        })
+        }
     }
 
     fn evaluate(&mut self, evaluation: &Evaluation) {
-        let Some(rule) = self.rules.rule(evaluation.rule) else {
+        let (Some(plan), Some(rule)) = (
+            self.rules.plan(evaluation.rule),
+            self.rules.rule(evaluation.rule),
+        ) else {
             return;
         };
-        let Some(mut ctx) = self.context(evaluation.node) else {
+        let context = match evaluation.pin {
+            Some(_) => self.context(evaluation.node),
+            None => Some(self.context_of(self.document.root_node())),
+        };
+        let Some(mut ctx) = context else {
             let error = EvalError::new(
                 "XPDY0002",
                 "the context node is not part of the projected document",
             );
-            for index in 0..rule.tests.len() {
+            for &index in &evaluation.tests {
                 self.sink.result(
                     evaluation.rule,
                     index,
@@ -381,7 +430,10 @@ impl<'a, S: RuleSink> Run<'a, S> {
             return;
         };
         let mut failed: Option<EvalError> = None;
-        for (name, value) in &rule.lets {
+        for &index in &plan.lets {
+            let Some((name, value)) = rule.lets.get(index) else {
+                continue;
+            };
             match value.evaluate(&ctx) {
                 Ok(value) => ctx = ctx.variable(name.clone(), value),
                 Err(error) => {
@@ -391,10 +443,14 @@ impl<'a, S: RuleSink> Run<'a, S> {
             }
         }
 
-        for (index, test) in rule.tests.iter().enumerate() {
+        for &index in &evaluation.tests {
+            let Some(test) = plan.tests.get(index) else {
+                continue;
+            };
             let outcome = match &failed {
                 Some(error) => Err(error.clone()),
                 None => test
+                    .program
                     .evaluate(&ctx)
                     .and_then(|result| result.effective_boolean_value()),
             };

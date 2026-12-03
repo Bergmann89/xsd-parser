@@ -2,7 +2,8 @@
 
 use std::collections::HashMap;
 
-use xsd_parser_xpath::stream::{Anchor, Pattern, ProjectionClass, ProjectionSet};
+use xsd_parser_document::PinScope;
+use xsd_parser_xpath::stream::{Anchor, Pattern, Projection, ProjectionClass, ProjectionSet};
 use xsd_parser_xpath::{Program, QName};
 
 /// A rule: a context pattern, variables and tests.
@@ -170,45 +171,119 @@ pub(super) struct PlannedRule {
 pub(super) struct RulePlan {
     /// When the context predicates can be decided, `None` if the pattern has none.
     pub(super) decide: Option<Anchor>,
-    /// When the lets and tests can be evaluated.
-    pub(super) evaluate: Anchor,
     /// How precisely the nodes the rule needs are known.
     pub(super) class: ProjectionClass,
+    /// The indices of the lets that are evaluated, in order.
+    pub(super) lets: Vec<usize>,
+    /// The tests with their own anchors, in the order their outcomes are reported.
+    pub(super) tests: Vec<TestPlan>,
 }
 
 impl RulePlan {
     /// Plans `rule` and registers its needs. `earlier` is when the decisions of the rules before
     /// it in the group that can match the same element are complete: such a rule that reaches
     /// up holds this one's decision back, so its nodes have to stay until then.
+    ///
+    /// Every test runs at its own anchor: the latest of what it reaches, what the lets reach
+    /// (a failing let fails every test) and the decision. The nodes of a test are held until
+    /// then only, the nodes of the lets until the latest test.
     fn new(rule: &Rule, earlier: Anchor, set: &mut ProjectionSet) -> Self {
         let pattern = rule.context.projection();
         let decide = rule.context.has_predicates().then(|| pattern.anchor());
         let deferred = earlier.max(decide.unwrap_or(Anchor::Context));
-        let mut evaluate = Anchor::Context;
-        let mut class = pattern.class();
-        let mut projections = Vec::new();
+        let let_projections: Vec<Projection> = rule
+            .lets
+            .iter()
+            .enumerate()
+            .map(|(position, (_, value))| {
+                value.projection_with(rule.lets.get(..position).unwrap_or_default())
+            })
+            .collect();
+        let test_projections: Vec<Projection> = rule
+            .tests
+            .iter()
+            .map(|test| test.projection_with(&rule.lets))
+            .collect();
+        let let_anchor = let_projections
+            .iter()
+            .map(Projection::anchor)
+            .max()
+            .unwrap_or(Anchor::Context);
+        let class = let_projections
+            .iter()
+            .chain(&test_projections)
+            .map(Projection::class)
+            .fold(pattern.class(), ProjectionClass::max);
 
-        for (position, (_, value)) in rule.lets.iter().enumerate() {
-            projections.push(value.projection_with(rule.lets.get(..position).unwrap_or_default()));
-        }
-        for test in &rule.tests {
-            projections.push(test.projection_with(&rule.lets));
-        }
-        for projection in &projections {
-            evaluate = evaluate.max(projection.anchor());
-            class = class.max(projection.class());
-        }
+        let tests: Vec<TestPlan> = rule
+            .tests
+            .iter()
+            .zip(&test_projections)
+            .map(|(test, projection)| TestPlan::new(rule, test, projection, let_anchor, deferred))
+            .collect();
+        let tests_end = tests
+            .iter()
+            .map(|test| test.anchor)
+            .max()
+            .unwrap_or(Anchor::Context);
+        let context_end = tests
+            .iter()
+            .filter(|test| test.pin.is_some())
+            .map(|test| test.anchor)
+            .max()
+            .unwrap_or(Anchor::Context)
+            .max(deferred);
 
-        let hold = evaluate.max(deferred);
-        set.add(&rule.context, &pattern.hold_until(hold));
-        for projection in projections {
-            set.add(&rule.context, &projection.hold_until(hold));
+        set.add(&rule.context, &pattern.hold_until(context_end));
+        for projection in let_projections {
+            set.add(&rule.context, &projection.hold_until(tests_end));
+        }
+        for (projection, test) in test_projections.into_iter().zip(&tests) {
+            set.add(&rule.context, &projection.hold_until(test.anchor));
         }
 
         Self {
             decide,
-            evaluate,
             class,
+            lets: (0..rule.lets.len()).collect(),
+            tests,
+        }
+    }
+}
+
+/// When one test of a rule is evaluated and what it needs from its context element.
+#[derive(Debug)]
+pub(super) struct TestPlan {
+    /// The test.
+    pub(super) program: Program,
+    /// When everything the test and the lets of its rule reach is complete.
+    pub(super) anchor: Anchor,
+    /// What a pending evaluation keeps of the context element, `None` if the test does not read
+    /// its context: it runs on the document node and the context element is not kept for it.
+    pub(super) pin: Option<PinScope>,
+}
+
+impl TestPlan {
+    fn new(
+        rule: &Rule,
+        test: &Program,
+        projection: &Projection,
+        let_anchor: Anchor,
+        deferred: Anchor,
+    ) -> Self {
+        let context_free = projection.needs_nothing() && !test.calls_host() && rule.lets.is_empty();
+        let pin = if context_free {
+            None
+        } else if projection.class() >= ProjectionClass::Subtree {
+            Some(PinScope::Subtree)
+        } else {
+            Some(PinScope::Node)
+        };
+
+        Self {
+            program: test.clone(),
+            anchor: projection.anchor().max(let_anchor).max(deferred),
+            pin,
         }
     }
 }

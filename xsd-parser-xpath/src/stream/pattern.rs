@@ -1,14 +1,13 @@
 //! Match patterns for rule contexts.
 
 use std::borrow::Borrow;
-use std::iter::once;
 use std::slice::from_ref;
 
 use crate::ast::Expr;
 use crate::node::{NameRef, NodeKind, QName, XNode};
 use crate::program::{
-    compile_ir, Axis, BuiltIn, CompileError, DynamicContext, FunctionRef, Ir, NameTest, NodeTest,
-    Program, SetOp, StaticContext, Step,
+    compile_ir, Axis, CompileError, DynamicContext, Ir, NameTest, NodeTest, Program, SetOp,
+    StaticContext, Step,
 };
 use crate::value::EvalError;
 
@@ -286,104 +285,5 @@ impl Step {
         self.axis == Axis::DescendantOrSelf
             && matches!(self.test, NodeTest::AnyKind)
             && self.predicates.is_empty()
-    }
-}
-
-impl Ir {
-    /// Whether the predicate can never be a position, which a predicate with only the step element
-    /// as focus item cannot evaluate.
-    fn is_boolean_valued(&self) -> bool {
-        match self {
-            Ir::GeneralCompare { .. }
-            | Ir::ValueCompare { .. }
-            | Ir::NodeCompare { .. }
-            | Ir::And { .. }
-            | Ir::Or { .. }
-            | Ir::Quantified { .. }
-            | Ir::Step { .. }
-            | Ir::InstanceOf { .. }
-            | Ir::Castable { .. } => true,
-            Ir::Call {
-                function: FunctionRef::BuiltIn(function),
-                ..
-            } => matches!(
-                function,
-                BuiltIn::Not
-                    | BuiltIn::Boolean
-                    | BuiltIn::Exists
-                    | BuiltIn::Empty
-                    | BuiltIn::True
-                    | BuiltIn::False
-                    | BuiltIn::Contains
-                    | BuiltIn::StartsWith
-                    | BuiltIn::EndsWith
-            ),
-            Ir::Path { steps } => matches!(steps.last(), Some(Ir::Step { .. })),
-            _ => false,
-        }
-    }
-
-    /// Whether `position()` or `last()` is called with the focus of the expression itself, not inside the
-    /// predicates of a nested step.
-    fn uses_position(&self) -> bool {
-        let position = matches!(
-            self,
-            Ir::Call {
-                function: FunctionRef::BuiltIn(BuiltIn::Position | BuiltIn::Last),
-                ..
-            }
-        );
-
-        position || self.operands().into_iter().any(Ir::uses_position)
-    }
-
-    /// The direct operands of the expression, without the predicates of steps and filters.
-    fn operands(&self) -> Vec<&Ir> {
-        match self {
-            Ir::Literal { .. }
-            | Ir::Empty
-            | Ir::ContextItem
-            | Ir::Root
-            | Ir::Var { .. }
-            | Ir::Step { .. } => Vec::new(),
-            Ir::Path { steps: items }
-            | Ir::Sequence { items }
-            | Ir::And { operands: items }
-            | Ir::Or { operands: items }
-            | Ir::Call { args: items, .. } => items.iter().collect(),
-            Ir::Filter { base: a, .. }
-            | Ir::Unary { expr: a, .. }
-            | Ir::Cast { expr: a, .. }
-            | Ir::Castable { expr: a, .. }
-            | Ir::InstanceOf { expr: a, .. }
-            | Ir::Treat { expr: a, .. } => vec![a],
-            Ir::Range { from: a, to: b }
-            | Ir::GeneralCompare {
-                left: a, right: b, ..
-            }
-            | Ir::ValueCompare {
-                left: a, right: b, ..
-            }
-            | Ir::NodeCompare {
-                left: a, right: b, ..
-            }
-            | Ir::For {
-                source: a, body: b, ..
-            }
-            | Ir::Quantified {
-                source: a, test: b, ..
-            } => vec![a, b],
-            Ir::Arithmetic { head, tail } => once(&**head)
-                .chain(tail.iter().map(|(_, operand)| operand))
-                .collect(),
-            Ir::Set { head, tail } => once(&**head)
-                .chain(tail.iter().map(|(_, operand)| operand))
-                .collect(),
-            Ir::If {
-                condition,
-                then,
-                otherwise,
-            } => vec![condition, then, otherwise],
-        }
     }
 }

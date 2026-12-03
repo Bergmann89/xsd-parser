@@ -65,6 +65,13 @@ impl Program {
         Evaluator::new(ctx).eval(&self.ir, &focus)
     }
 
+    /// Whether the program calls a host function anywhere, predicates included. A host function
+    /// receives the context node, so such a program cannot run without its context.
+    #[must_use]
+    pub fn calls_host(&self) -> bool {
+        self.ir.calls_host()
+    }
+
     /// Wraps an already lowered expression.
     pub(crate) fn from_ir(ir: Ir) -> Program {
         Program { ir }

@@ -58,6 +58,12 @@ impl Projection {
         self
     }
 
+    /// Whether the expression needs nothing of the document, so it does not touch the stream.
+    #[must_use]
+    pub fn needs_nothing(&self) -> bool {
+        self.needs.is_empty()
+    }
+
     /// How precisely the needs of the expression are known.
     #[must_use]
     pub fn class(&self) -> ProjectionClass {
@@ -278,6 +284,24 @@ mod tests {
             projection("ancestor::ram:S/ram:X").class(),
             ProjectionClass::Document
         );
+    }
+
+    #[test]
+    fn needs_nothing_and_host_calls_are_told_apart() {
+        let ctx = context().resolver(&DocumentFunction);
+        let program = |expr: &str| Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
+        let cases = [
+            ("1 + 1 = 2", true, false),
+            ("ram:A = 1", false, false),
+            ("document('x')", true, true),
+            ("ram:A[document('x')]", false, true),
+        ];
+
+        for (expr, nothing, host) in cases {
+            let program = program(expr);
+            assert_eq!(program.projection().needs_nothing(), nothing, "{expr}");
+            assert_eq!(program.calls_host(), host, "{expr}");
+        }
     }
 
     #[test]

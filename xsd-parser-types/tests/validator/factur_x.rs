@@ -305,6 +305,7 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
         .ok_or("the projection has a peak")?;
 
     assert!(peak * 3 < full_nodes, "peak {peak} of {full_nodes}");
+    assert!(peak <= 100_083, "peak {peak} above 100083 nodes");
 
     Ok(())
 }

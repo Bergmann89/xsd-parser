@@ -171,9 +171,17 @@ impl Analyser {
             Ir::Root => Value::from_path(Path::new(Start::Root)),
             Ir::Var { name } => self.variable(name),
             Ir::Step { step } => self.step(step, focus),
-            Ir::Path { steps } => steps
-                .iter()
-                .fold(focus.clone(), |current, step| self.value(step, &current)),
+            Ir::Path { steps } => {
+                let mut current = focus.clone();
+                for (index, step) in steps.iter().enumerate() {
+                    if index > 0 && !matches!(step, Ir::Step { .. }) {
+                        self.exists(&current);
+                    }
+                    current = self.value(step, &current);
+                }
+
+                current
+            }
             Ir::Filter { base, predicates } => {
                 let base = self.value(base, focus);
                 self.predicates(predicates, &base);
@@ -352,7 +360,16 @@ impl Analyser {
         }
     }
 
+    /// The predicates over the nodes `focus`. A predicate that can be a position or reads one
+    /// counts on the siblings, so the nodes themselves are all needed, not only those that lead
+    /// to a need.
     fn predicates(&mut self, predicates: &[Ir], focus: &Value) {
+        if predicates
+            .iter()
+            .any(|predicate| !predicate.is_boolean_valued() || predicate.uses_position())
+        {
+            self.exists(focus);
+        }
         for predicate in predicates {
             self.existence(predicate, focus);
         }
@@ -397,7 +414,10 @@ impl Analyser {
                 }
             }
             Axis::Parent => self.up(path, result),
-            Axis::Ancestor | Axis::AncestorOrSelf => result.unknown = true,
+            Axis::Ancestor | Axis::AncestorOrSelf => {
+                self.record(path, false);
+                result.unknown = true;
+            }
             Axis::FollowingSibling | Axis::Following | Axis::PrecedingSibling | Axis::Preceding => {
                 self.document = true;
             }
@@ -406,6 +426,7 @@ impl Analyser {
 
     fn up(&mut self, path: &Path, result: &mut Value) {
         if path.kind != PathKind::Element {
+            self.record(path, false);
             result.paths.push(path.with_kind(PathKind::Element));
 
             return;
@@ -416,7 +437,10 @@ impl Analyser {
             Some(_) if matches!(parent.steps.last(), Some(PathStep::Descendants)) => {
                 self.document = true;
             }
-            Some(_) => result.paths.push(parent),
+            Some(_) => {
+                self.record(path, false);
+                result.paths.push(parent);
+            }
             None => {
                 if let Start::Context { up } = parent.start {
                     parent.start = Start::Context {
