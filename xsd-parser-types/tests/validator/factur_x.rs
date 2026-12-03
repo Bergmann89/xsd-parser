@@ -311,6 +311,18 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 }
 
 #[test]
+fn hybrid_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let thousand = Backend::Hybrid.peak_nodes(&schema, &with_line_items(1_000)?)?;
+    let ten_thousand = Backend::Hybrid.peak_nodes(&schema, &with_line_items(10_000)?)?;
+
+    assert!(thousand.is_some());
+    assert_eq!(ten_thousand, thousand);
+
+    Ok(())
+}
+
+#[test]
 fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name) in PROFILES {
