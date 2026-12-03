@@ -5,7 +5,7 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 use xsd_parser_document::PinScope;
 use xsd_parser_xpath::stream::{
-    Anchor, Pattern, Projection, ProjectionClass, ProjectionSet, RuleSplit,
+    AccumulatorId, Anchor, Pattern, Projection, ProjectionClass, ProjectionSet, Split,
 };
 use xsd_parser_xpath::{Program, QName};
 
@@ -105,15 +105,16 @@ impl<T: Strategy> RuleSet<T> {
     #[must_use]
     pub fn with_strategy(groups: Vec<RuleGroup>) -> Self {
         let mut projections = ProjectionSet::new();
+        let mut plan = T::new_plan();
         let groups = groups
             .into_iter()
-            .map(|group| PlannedGroup::new::<T>(group, &mut projections))
+            .map(|group| PlannedGroup::new::<T>(group, &mut projections, &mut plan))
             .collect();
 
         Self {
             groups,
             projections,
-            plan: T::new_plan(),
+            plan,
         }
     }
 
@@ -155,8 +156,12 @@ pub(super) struct PlannedGroup {
 }
 
 impl PlannedGroup {
-    /// Plans the rules of `group` and registers what they need in `projections`.
-    fn new<T: Strategy>(group: RuleGroup, projections: &mut ProjectionSet) -> Self {
+    /// Plans the rules of `group` and registers what they need in `projections` and `plan`.
+    fn new<T: Strategy>(
+        group: RuleGroup,
+        projections: &mut ProjectionSet,
+        plan: &mut <T as Sealed>::Plan,
+    ) -> Self {
         let mut plans = Vec::new();
         let mut index = GroupIndex::default();
         let mut deciding: Vec<(Vec<Option<&str>>, Anchor)> = Vec::new();
@@ -168,12 +173,12 @@ impl PlannedGroup {
                 .map(|&(_, anchor)| anchor)
                 .max()
                 .unwrap_or(Anchor::Context);
-            let plan = RulePlan::new(rule, &T::split(rule), earlier, projections);
-            if let Some(anchor) = plan.decide {
+            let rule_plan = RulePlan::new::<T>(rule, earlier, projections, plan);
+            if let Some(anchor) = rule_plan.decide {
                 deciding.push((names, anchor));
             }
             index.add(position, &rule.context);
-            plans.push(plan);
+            plans.push(rule_plan);
         }
         let rules = group
             .rules
@@ -209,15 +214,21 @@ pub(super) struct RulePlan {
 }
 
 impl RulePlan {
-    /// Plans `rule`, split into streamed and rest programs by `split`, and registers its needs.
-    /// `earlier` is when the decisions of the rules before
+    /// Plans `rule`, split into streamed and rest programs by the strategy `T`, and registers its
+    /// needs and accumulators. `earlier` is when the decisions of the rules before
     /// it in the group that can match the same element are complete: such a rule that reaches
     /// up holds this one's decision back, so its nodes have to stay until then.
     ///
-    /// Every test runs at its own anchor: the latest of what it reaches, what the lets reach
-    /// (a failing let fails every test) and the decision. The nodes of a test are held until
-    /// then only, the nodes of the lets until the latest test.
-    fn new(rule: &Rule, split: &RuleSplit, earlier: Anchor, set: &mut ProjectionSet) -> Self {
+    /// Every test runs at its own anchor: the latest of what its rest program and its
+    /// accumulators reach, what the lets reach (a failing let fails every test) and the decision.
+    /// The nodes of a test are held until then only, the nodes of the lets until the latest test.
+    fn new<T: Strategy>(
+        rule: &Rule,
+        earlier: Anchor,
+        set: &mut ProjectionSet,
+        plan: &mut <T as Sealed>::Plan,
+    ) -> Self {
+        let split = T::split(rule);
         let pattern = rule.context.projection();
         let decide = rule.context.has_predicates().then(|| pattern.anchor());
         let deferred = earlier.max(decide.unwrap_or(Anchor::Context));
@@ -245,12 +256,22 @@ impl RulePlan {
             .map(Projection::class)
             .fold(pattern.class(), ProjectionClass::max);
 
+        let lets: Vec<usize> = (0..rule.lets.len())
+            .filter(|&index| split.evaluates_let(index))
+            .collect();
         let tests: Vec<TestPlan> = split
             .tests()
             .iter()
             .zip(&test_projections)
             .map(|(test, projection)| {
-                TestPlan::new(rule, test.rest(), projection, let_anchor, deferred)
+                let slots = T::register(plan, &rule.context, test, set);
+                TestPlan::new(
+                    test,
+                    projection,
+                    slots,
+                    (let_anchor, !lets.is_empty()),
+                    deferred,
+                )
             })
             .collect();
         let tests_end = tests
@@ -277,9 +298,7 @@ impl RulePlan {
         Self {
             decide,
             class,
-            lets: (0..rule.lets.len())
-                .filter(|&index| split.evaluates_let(index))
-                .collect(),
+            lets,
             tests,
         }
     }
@@ -288,24 +307,39 @@ impl RulePlan {
 /// When one test of a rule is evaluated and what it needs from its context element.
 #[derive(Debug)]
 pub(super) struct TestPlan {
-    /// The test.
+    /// The rest of the test: what remains after the streamed parts became slots.
     pub(super) program: Program,
-    /// When everything the test and the lets of its rule reach is complete.
+    /// When everything the rest, the accumulators and the lets of its rule reach is complete.
     pub(super) anchor: Anchor,
     /// What a pending evaluation keeps of the context element, `None` if the test does not read
     /// its context: it runs on the document node and the context element is not kept for it.
     pub(super) pin: Option<PinScope>,
+    /// The accumulators the rest reads, in slot order.
+    pub(super) slots: Vec<SlotRef>,
 }
 
 impl TestPlan {
+    /// Plans `test`, which reads the accumulators `slots` and, if `lets` says so, the lets of its
+    /// rule, whose reach ends at the given anchor.
     fn new(
-        rule: &Rule,
-        test: &Program,
+        test: &Split,
         projection: &Projection,
-        let_anchor: Anchor,
+        slots: Vec<AccumulatorId>,
+        lets: (Anchor, bool),
         deferred: Anchor,
     ) -> Self {
-        let context_free = projection.needs_nothing() && !test.calls_host() && rule.lets.is_empty();
+        let (let_anchor, lets_evaluated) = lets;
+        let program = test.rest();
+        let slots: Vec<SlotRef> = test
+            .accumulators()
+            .iter()
+            .zip(slots)
+            .map(|(accumulator, id)| SlotRef {
+                accumulator: id,
+                anchor: accumulator.anchor(),
+            })
+            .collect();
+        let context_free = projection.needs_nothing() && !program.calls_host() && !lets_evaluated;
         let pin = if context_free {
             None
         } else if projection.class() >= ProjectionClass::Subtree {
@@ -313,13 +347,38 @@ impl TestPlan {
         } else {
             Some(PinScope::Node)
         };
+        let anchor = slots.iter().map(|slot| slot.anchor).fold(
+            projection.anchor().max(let_anchor).max(deferred),
+            Anchor::max,
+        );
 
         Self {
-            program: test.clone(),
-            anchor: projection.anchor().max(let_anchor).max(deferred),
+            program: program.clone(),
+            anchor,
             pin,
+            slots,
         }
     }
+
+    /// Whether the test is evaluated once at the end of the document for all its matches: it
+    /// does not read its context and everything it reads is document-wide.
+    pub(super) fn fans_out(&self) -> bool {
+        self.pin.is_none()
+            && self.anchor == Anchor::DocumentEnd
+            && self
+                .slots
+                .iter()
+                .all(|slot| slot.anchor == Anchor::DocumentEnd)
+    }
+}
+
+/// An accumulator a test reads and the scope its instance lives in.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SlotRef {
+    /// The accumulator.
+    pub(super) accumulator: AccumulatorId,
+    /// The scope element of the instance relative to the rule context.
+    pub(super) anchor: Anchor,
 }
 
 /// The rules of a group by the local name of their context.
@@ -363,4 +422,40 @@ impl GroupIndex {
 fn overlap(left: &[Option<&str>], right: &[Option<&str>]) -> bool {
     left.iter()
         .any(|a| right.iter().any(|b| a.is_none() || b.is_none() || a == b))
+}
+
+#[cfg(test)]
+mod tests {
+    use xsd_parser_xpath::stream::Pattern;
+    use xsd_parser_xpath::{Expr, FunctionSignatures, Program, QName, StaticContext, FN_NAMESPACE};
+
+    use super::super::strategy::Hybrid;
+    use super::{Rule, RuleGroup, RuleId, RuleSet};
+
+    /// Declares `document#1`.
+    struct Documents;
+
+    impl FunctionSignatures for Documents {
+        fn has_function(&self, name: &QName, arity: usize) -> bool {
+            *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+        }
+    }
+
+    #[test]
+    fn host_calls_keep_their_context() {
+        let ctx = StaticContext::new().resolver(&Documents);
+        let context = Pattern::compile(&Expr::parse("//line").unwrap(), &ctx).unwrap();
+        let test = Program::compile(
+            &Expr::parse("count(document('x')//enumeration) > 1").unwrap(),
+            &ctx,
+        )
+        .unwrap();
+        let rules =
+            RuleSet::<Hybrid>::with_strategy(vec![RuleGroup::new(vec![
+                Rule::new(context).with_test(test)
+            ])]);
+        let plan = rules.plan(RuleId { group: 0, rule: 0 }).unwrap();
+
+        assert!(plan.tests[0].pin.is_some(), "a host call keeps its context");
+    }
 }

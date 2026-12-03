@@ -54,7 +54,7 @@
 use std::collections::BTreeMap;
 use std::iter::successors;
 
-use xsd_parser_xpath::stream::{Automaton, Hold, ProjectionSet, StateId};
+use xsd_parser_xpath::stream::{Automaton, Hold, ProjectionSet, ReportId, StateId};
 use xsd_parser_xpath::{NodeKind, QName, XNode};
 
 use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
@@ -239,6 +239,15 @@ impl<'s> ProjectedBuilder<'s> {
         names.reverse();
 
         names
+    }
+
+    /// The reports of the automaton for the innermost open element, empty if none is open. They
+    /// tell the consumer which report paths of the projection set end at the element.
+    #[must_use]
+    pub fn reports(&self) -> &[ReportId] {
+        self.open
+            .last()
+            .map_or(&[], |open| self.automaton.state(open.state).reports())
     }
 
     /// The number of open elements.

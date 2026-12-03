@@ -10,7 +10,7 @@ use std::path::Path;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet, Strategy};
-use xsd_parser_xpath::stream::Pattern;
+use xsd_parser_xpath::stream::{Pattern, RuleSplit, Split};
 use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
 
 use crate::utils::RESOLVER;
@@ -130,6 +130,27 @@ impl Schema {
         }
 
         Ok(RuleSet::with_strategy(groups))
+    }
+
+    /// For every test of rule `rule` of group `group`, whether the [`Hybrid`] strategy computes
+    /// parts of it while the events pass by.
+    ///
+    /// [`Hybrid`]: xsd_parser_types::quick_xml::validator::Hybrid
+    pub(crate) fn streamed(&self, group: usize, rule: usize) -> Result<Vec<bool>, Box<dyn Error>> {
+        let rule = self
+            .groups
+            .get(group)
+            .and_then(|group| group.rules.get(rule))
+            .ok_or("unknown rule")?;
+        let ctx = rule.declare_lets(&self.context());
+        let lets = rule.compile_lets(&ctx)?;
+        let tests = rule.compile_tests(&ctx)?;
+
+        Ok(RuleSplit::new(&lets, &tests)
+            .tests()
+            .iter()
+            .map(Split::is_streamed)
+            .collect())
     }
 
     fn context(&self) -> StaticContext<'static> {

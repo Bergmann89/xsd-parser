@@ -4,6 +4,7 @@ use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
 use super::backend::{check, err, ok, Backend};
+use super::differential::D1;
 use super::schematron::{SchRule, Schema, RAM, RSM};
 use super::utils::{rule, run};
 
@@ -230,6 +231,68 @@ fn a_resolver_owning_its_documents_runs_on_every_close() -> Result<(), Box<dyn E
             ok(0, 0, 0, "/doc[1]/line[2]", false),
             ok(0, 0, 0, "/doc[1]/line[3]", true),
         ],
+    )
+}
+
+#[test]
+fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::new(vec![vec![SchRule::new(
+        "//ram:L",
+        &[],
+        &["count(//ram:A) > 0"],
+    )]]);
+    let xml = |items: usize| {
+        format!(
+            r#"<r xmlns:ram="{RAM}">{}</r>"#,
+            "<ram:L><ram:A>1</ram:A></ram:L>".repeat(items)
+        )
+    };
+
+    assert_eq!(
+        Backend::Hybrid.peak_nodes(&schema, &xml(100))?,
+        Backend::Hybrid.peak_nodes(&schema, &xml(10))?
+    );
+    check(
+        &schema,
+        &xml(2),
+        &[
+            ok(0, 0, 0, "/r[1]/ram:L[1]", true),
+            ok(0, 0, 0, "/r[1]/ram:L[2]", true),
+        ],
+    )
+}
+
+#[test]
+fn losing_rules_of_a_group_discard_their_accumulators() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::new(vec![vec![
+        SchRule::new("//l[../rate]", &[], &["count(v) = 2"]),
+        SchRule::new("//l", &[], &["count(v) = 1"]),
+    ]]);
+
+    check(
+        &schema,
+        D1,
+        &[
+            ok(0, 0, 0, "/r[1]/l[1]", true),
+            ok(0, 0, 0, "/r[1]/l[2]", false),
+            ok(0, 0, 0, "/r[1]/l[3]", false),
+            ok(0, 1, 0, "/r[1]/s[1]/l[1]", true),
+        ],
+    )
+}
+
+#[test]
+fn host_calls_give_the_oracle_results() -> Result<(), Box<dyn Error>> {
+    let schema = Schema::new(vec![vec![SchRule::new(
+        "//line",
+        &[],
+        &["count(document('x')//enumeration) > 1"],
+    )]]);
+
+    check(
+        &schema,
+        "<doc><line/></doc>",
+        &[ok(0, 0, 0, "/doc[1]/line[1]", true)],
     )
 }
 

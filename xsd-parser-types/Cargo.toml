@@ -59,6 +59,10 @@ xsd-parser-xpath = { workspace = true, optional = true }
 roxmltree = { workspace = true }
 xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
 
+[[example]]
+name = "rule_stream"
+required-features = ["validator"]
+
 [[test]]
 name = "validator"
 path = "tests/validator/main.rs"

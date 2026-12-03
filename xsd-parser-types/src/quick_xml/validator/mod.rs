@@ -17,9 +17,9 @@
 //!
 //! The evaluation strategy is a type parameter of [`RuleSet`] and [`RuleStream`], [`Projection`]
 //! by default: it keeps every node a test reaches and evaluates the test on that tree. [`Hybrid`]
-//! is meant to compute the streamable parts of a test while the events pass by and to keep fewer
-//! nodes; for now it behaves like [`Projection`]. Both give the same results. Create a set for
-//! another strategy with [`RuleSet::with_strategy`].
+//! computes the streamable parts of a test, such as counts and existence checks, while the events
+//! pass by and evaluates only the rest on the tree, which then keeps fewer nodes. Both give the
+//! same results. Create a set for another strategy with [`RuleSet::with_strategy`].
 //!
 //! # Example
 //!
