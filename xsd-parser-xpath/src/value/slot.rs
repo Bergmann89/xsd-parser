@@ -76,16 +76,8 @@ impl SlotValue {
 pub(crate) struct KeyedValue {
     /// The type of the keys of the candidates.
     pub(crate) key_type: KeyType,
-    /// The aggregates of the candidates whose key text equals the key, for untyped and string
-    /// lookups.
-    pub(crate) by_string: HashMap<String, Scalar>,
-    /// The aggregates by canonical double key, for numeric lookups.
-    pub(crate) by_double: HashMap<u64, Scalar>,
-    /// The aggregates by decimal key, for integer and decimal lookups of integer and decimal
-    /// keys.
-    pub(crate) by_decimal: HashMap<Decimal, Scalar>,
-    /// The aggregates by boolean key, for boolean lookups.
-    pub(crate) by_boolean: [Option<Scalar>; 2],
+    /// The aggregates of the candidates by key.
+    pub(crate) entries: HashMap<Key, Scalar>,
     /// The aggregate of no candidate, for a key nothing matched.
     pub(crate) nothing: Scalar,
     /// The errors in the order of the candidates that raised them.
@@ -98,86 +90,6 @@ pub(crate) struct KeyedValue {
     pub(crate) key_first: bool,
     /// Whether the first candidate had several keys.
     pub(crate) first_multi: bool,
-}
-
-/// The type of the keys of a keyed accumulator, which decides how a lookup value is compared
-/// with them: node values are untyped, a cast or constructor fixes the type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum KeyType {
-    /// `xs:untypedAtomic`, the values of nodes.
-    Untyped,
-    /// `xs:string`.
-    String,
-    /// `xs:boolean`.
-    Boolean,
-    /// `xs:integer` and `xs:decimal`.
-    Exact,
-    /// `xs:double`.
-    Double,
-}
-
-impl KeyType {
-    /// The key type of values of the atomic type `target`.
-    pub(crate) fn of(target: AtomicType) -> Self {
-        match target {
-            AtomicType::UntypedAtomic => Self::Untyped,
-            AtomicType::String => Self::String,
-            AtomicType::Boolean => Self::Boolean,
-            AtomicType::Integer | AtomicType::Decimal => Self::Exact,
-            AtomicType::Double => Self::Double,
-        }
-    }
-}
-
-/// An error a candidate raises when its keys are compared with some lookup values.
-#[derive(Debug, Clone)]
-pub(crate) struct KeyError {
-    /// The error.
-    pub(crate) error: EvalError,
-    /// The lookups it is raised for.
-    pub(crate) applies: Applies,
-    /// The canonical keys of the candidate before the failing one: a lookup equal to one of them
-    /// decides the comparison before the failure.
-    pub(crate) before: Vec<u64>,
-}
-
-/// The kinds of lookup values an error applies to.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Applies {
-    /// Every lookup.
-    Any,
-    /// Lookups that are neither strings nor untyped.
-    NotString,
-    /// Numeric lookups.
-    Numeric,
-    /// Boolean lookups.
-    Boolean,
-    /// Lookups that cannot be compared with the keys of the type of the accumulator. The error
-    /// is the one the comparison raises, not the one of the record.
-    Route,
-    /// Lookups that equal one of these keys: the candidate passed the comparison and failed
-    /// a conjunct behind it.
-    Replay(Vec<AtomicValue>),
-}
-
-/// A lookup value reduced to the index it reads.
-enum Index {
-    /// Text.
-    String(String),
-    /// Numbers by canonical double, `None` for NaN.
-    Double(Option<u64>),
-    /// Integers and decimals.
-    Exact(Decimal),
-    /// Booleans.
-    Boolean(bool),
-}
-
-/// The error of a value comparison with a sequence of several items.
-pub(crate) fn multiple_keys() -> EvalError {
-    EvalError::new(
-        "XPTY0004",
-        "a single item was expected, found a sequence of several",
-    )
 }
 
 impl KeyedValue {
@@ -248,16 +160,10 @@ impl KeyedValue {
             return Err(error);
         }
 
-        let found = match index {
-            Some(Index::String(text)) => self.by_string.get(text),
-            Some(Index::Double(Some(bits))) => self.by_double.get(bits),
-            Some(Index::Exact(value)) => self.by_decimal.get(value),
-            Some(Index::Boolean(value)) => self
-                .by_boolean
-                .get(usize::from(*value))
-                .and_then(Option::as_ref),
-            Some(Index::Double(None)) | None => None,
-        };
+        let found = route
+            .and_then(Result::ok)
+            .and_then(Index::into_key)
+            .and_then(|key| self.entries.get(&key));
 
         found.unwrap_or(&self.nothing).clone()
     }
@@ -304,5 +210,134 @@ impl KeyedValue {
                 value.atomic_type().name()
             ),
         )
+    }
+}
+
+/// A key of a keyed accumulator, by the kind of lookup that reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) enum Key {
+    /// The key text, for untyped and string lookups.
+    String(String),
+    /// The canonical double, for numeric lookups.
+    Double(u64),
+    /// The integer or decimal, for lookups of integer and decimal keys.
+    Decimal(Decimal),
+    /// The boolean, for boolean lookups.
+    Boolean(bool),
+}
+
+/// The type of the keys of a keyed accumulator, which decides how a lookup value is compared
+/// with them: node values are untyped, a cast or constructor fixes the type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyType {
+    /// `xs:untypedAtomic`, the values of nodes.
+    Untyped,
+    /// `xs:string`.
+    String,
+    /// `xs:boolean`.
+    Boolean,
+    /// `xs:integer` and `xs:decimal`.
+    Exact,
+    /// `xs:double`.
+    Double,
+}
+
+impl KeyType {
+    /// The key type of values of the atomic type `target`.
+    pub(crate) fn of(target: AtomicType) -> Self {
+        match target {
+            AtomicType::UntypedAtomic => Self::Untyped,
+            AtomicType::String => Self::String,
+            AtomicType::Boolean => Self::Boolean,
+            AtomicType::Integer | AtomicType::Decimal => Self::Exact,
+            AtomicType::Double => Self::Double,
+        }
+    }
+}
+
+/// An error a candidate raises when its keys are compared with some lookup values.
+#[derive(Debug, Clone)]
+pub(crate) struct KeyError {
+    /// The error.
+    pub(crate) error: EvalError,
+    /// The lookups it is raised for.
+    pub(crate) applies: Applies,
+    /// The canonical keys of the candidate before the failing one: a lookup equal to one of them
+    /// decides the comparison before the failure.
+    pub(crate) before: Vec<u64>,
+}
+
+/// The kinds of lookup values an error applies to.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Applies {
+    /// Every lookup.
+    Any,
+    /// Lookups that are neither strings nor untyped.
+    NotString,
+    /// Numeric lookups.
+    Numeric,
+    /// Boolean lookups.
+    Boolean,
+    /// Lookups that cannot be compared with the keys of the type of the accumulator. The error
+    /// is the one the comparison raises, not the one of the record.
+    Route,
+    /// Lookups that equal one of these keys: the candidate passed the comparison and failed
+    /// a conjunct behind it.
+    Replay(Vec<AtomicValue>),
+}
+
+/// The error of a value comparison with a sequence of several items.
+pub(crate) fn multiple_keys() -> EvalError {
+    EvalError::new(
+        "XPTY0004",
+        "a single item was expected, found a sequence of several",
+    )
+}
+
+/// A lookup value reduced to the index it reads.
+enum Index {
+    /// Text.
+    String(String),
+    /// Numbers by canonical double, `None` for NaN.
+    Double(Option<u64>),
+    /// Integers and decimals.
+    Exact(Decimal),
+    /// Booleans.
+    Boolean(bool),
+}
+
+impl Index {
+    /// The key of the entry the lookup reads, `None` for NaN, which matches nothing.
+    fn into_key(self) -> Option<Key> {
+        match self {
+            Self::String(text) => Some(Key::String(text)),
+            Self::Double(bits) => bits.map(Key::Double),
+            Self::Exact(value) => Some(Key::Decimal(value)),
+            Self::Boolean(value) => Some(Key::Boolean(value)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_boolean_lookup_reads_the_entry_of_its_key() {
+        let one = Ok(vec![AtomicValue::Integer(1)]);
+        let nothing = Ok(vec![AtomicValue::Integer(0)]);
+        let keyed = KeyedValue {
+            key_type: KeyType::Boolean,
+            entries: HashMap::from([(Key::Boolean(true), one.clone())]),
+            nothing: nothing.clone(),
+            errors: Vec::new(),
+            candidates: true,
+            key_first: false,
+            first_multi: false,
+        };
+        let lookup = |value| keyed.lookup(Ok(vec![AtomicValue::Boolean(value)]));
+
+        assert_eq!(lookup(true), one);
+        assert_eq!(lookup(false), nothing);
     }
 }

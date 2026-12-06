@@ -2,28 +2,14 @@
 //! predicate, for `agg(path[K = E]/value)` where `E` is known outside the stream.
 
 use std::collections::HashMap;
-use std::hash::Hash;
-
-use rust_decimal::Decimal;
 
 use crate::value::{
-    multiple_keys, Applies, AtomicType, AtomicValue, EvalError, KeyError, KeyType, KeyedValue,
-    SlotValue,
+    multiple_keys, Applies, AtomicType, AtomicValue, EvalError, Key as EntryKey, KeyError, KeyType,
+    KeyedValue, SlotValue,
 };
 
 use super::fold::{Fold, Outcome};
 use super::{FoldKind, Key};
-
-/// What the conjuncts of a predicate behind the key comparison make of a candidate.
-#[derive(Debug, Clone)]
-pub(super) enum After {
-    /// They hold: the candidate is folded.
-    Holds,
-    /// One is false: the candidate is not folded.
-    Fails,
-    /// One fails with an error, which is raised for the lookups the keys of the candidate equal.
-    Raises(EvalError),
-}
 
 /// The state of one instance of a keyed accumulator: a fold per key and per way the keys are
 /// compared with a lookup value.
@@ -37,14 +23,8 @@ pub(super) struct KeyedFold {
     value_comparison: bool,
     /// Whether the keys are evaluated before the lookup value.
     key_first: bool,
-    /// The folds by key text, for untyped and string lookups.
-    by_string: HashMap<String, Fold>,
-    /// The folds by canonical double.
-    by_double: HashMap<u64, Fold>,
-    /// The folds by integer or decimal.
-    by_decimal: HashMap<Decimal, Fold>,
-    /// The folds by boolean.
-    by_boolean: [Option<Fold>; 2],
+    /// The folds by key.
+    entries: HashMap<EntryKey, Fold>,
     /// The errors in the order of the candidates.
     errors: Vec<KeyError>,
     /// Whether any candidate was seen.
@@ -61,10 +41,7 @@ impl KeyedFold {
             key_type: key.key_type,
             value_comparison: key.value_comparison,
             key_first: key.value_comparison && key.key_first,
-            by_string: HashMap::new(),
-            by_double: HashMap::new(),
-            by_decimal: HashMap::new(),
-            by_boolean: [None, None],
+            entries: HashMap::new(),
             errors: Vec::new(),
             candidates: false,
             first_multi: None,
@@ -164,22 +141,11 @@ impl KeyedFold {
 
         SlotValue::keyed(KeyedValue {
             key_type: self.key_type,
-            by_string: self
-                .by_string
+            entries: self
+                .entries
                 .into_iter()
                 .map(|(key, fold)| (key, finish(fold)))
                 .collect(),
-            by_double: self
-                .by_double
-                .into_iter()
-                .map(|(key, fold)| (key, finish(fold)))
-                .collect(),
-            by_decimal: self
-                .by_decimal
-                .into_iter()
-                .map(|(key, fold)| (key, finish(fold)))
-                .collect(),
-            by_boolean: self.by_boolean.map(|fold| fold.map(finish)),
             nothing: Fold::new(&self.kind).finish(),
             errors: self.errors,
             candidates: self.candidates,
@@ -190,7 +156,12 @@ impl KeyedFold {
 
     fn add_strings(&mut self, texts: Vec<String>, outcome: Option<&Outcome>) {
         for text in texts {
-            fold_into(&mut self.by_string, text, &self.kind, outcome);
+            fold_into(
+                &mut self.entries,
+                EntryKey::String(text),
+                &self.kind,
+                outcome,
+            );
         }
     }
 
@@ -200,7 +171,12 @@ impl KeyedFold {
         for value in keys.iter().filter_map(KeyedValue::exact) {
             if !seen.contains(&value) {
                 seen.push(value);
-                fold_into(&mut self.by_decimal, value, &self.kind, outcome);
+                fold_into(
+                    &mut self.entries,
+                    EntryKey::Decimal(value),
+                    &self.kind,
+                    outcome,
+                );
             }
         }
     }
@@ -217,7 +193,12 @@ impl KeyedFold {
                     };
                     if !before.contains(&bits) {
                         before.push(bits);
-                        fold_into(&mut self.by_double, bits, &self.kind, outcome);
+                        fold_into(
+                            &mut self.entries,
+                            EntryKey::Double(bits),
+                            &self.kind,
+                            outcome,
+                        );
                     }
                 }
                 Ok(None) => {}
@@ -241,12 +222,12 @@ impl KeyedFold {
                     let key = KeyedValue::boolean_key(value);
                     if !before.contains(&key) {
                         before.push(key);
-                        if let (Some(slot), Some(outcome)) =
-                            (self.by_boolean.get_mut(usize::from(value)), outcome)
-                        {
-                            slot.get_or_insert_with(|| Fold::new(&self.kind))
-                                .add(outcome);
-                        }
+                        fold_into(
+                            &mut self.entries,
+                            EntryKey::Boolean(value),
+                            &self.kind,
+                            outcome,
+                        );
                     }
                 }
                 Ok(_) => {}
@@ -273,6 +254,17 @@ impl KeyedFold {
     }
 }
 
+/// What the conjuncts of a predicate behind the key comparison make of a candidate.
+#[derive(Debug, Clone)]
+pub(super) enum After {
+    /// They hold: the candidate is folded.
+    Holds,
+    /// One is false: the candidate is not folded.
+    Fails,
+    /// One fails with an error, which is raised for the lookups the keys of the candidate equal.
+    Raises(EvalError),
+}
+
 /// Whether an error that applies to `earlier` is also raised for every lookup `later` applies
 /// to.
 fn covers(earlier: &Applies, later: &Applies) -> bool {
@@ -287,10 +279,12 @@ fn covers(earlier: &Applies, later: &Applies) -> bool {
     }
 }
 
-fn fold_into<K>(folds: &mut HashMap<K, Fold>, key: K, kind: &FoldKind, outcome: Option<&Outcome>)
-where
-    K: Hash + Eq,
-{
+fn fold_into(
+    folds: &mut HashMap<EntryKey, Fold>,
+    key: EntryKey,
+    kind: &FoldKind,
+    outcome: Option<&Outcome>,
+) {
     if let Some(outcome) = outcome {
         folds
             .entry(key)
