@@ -80,6 +80,13 @@ impl<'a> Node<'a> {
         beg..end
     }
 
+    /// The position among the siblings with the same expanded name, counted from 1, siblings
+    /// the projected builder dropped included; `0` for every node that is not an element.
+    #[must_use]
+    pub fn position(self) -> u32 {
+        self.data().position
+    }
+
     fn data(self) -> &'a NodeData {
         // A `Node` is only created for slots of its own document.
         &self.doc.nodes[self.slot]

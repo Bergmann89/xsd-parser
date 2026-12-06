@@ -110,6 +110,8 @@ pub(super) struct NodeData {
     pub(super) namespaces: Vec<(Option<String>, String)>,
     /// Id one past the last descendant of this node, an id that no descendant has.
     pub(super) end: NodeId,
+    /// The position among the siblings with the same expanded name, `0` for non-elements.
+    pub(super) position: u32,
 }
 
 impl NodeData {
@@ -130,6 +132,7 @@ impl NodeData {
             attributes: Vec::new(),
             namespaces: Vec::new(),
             end: NodeId(0),
+            position: 0,
         }
     }
 }

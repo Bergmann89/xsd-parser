@@ -1,3 +1,6 @@
+#[cfg(feature = "quick-xml")]
+use std::error::Error;
+
 use xsd_parser_document::{BuildError, Document, DocumentBuilder, Node};
 #[cfg(feature = "quick-xml")]
 use xsd_parser_xpath::AtomicValue as V;
@@ -125,6 +128,25 @@ fn rejects_unbalanced_and_invalid_input() {
         b.end_element()
     })
     .is_ok());
+}
+
+#[test]
+#[cfg(feature = "quick-xml")]
+fn positions_count_per_parent_and_expanded_name() -> Result<(), Box<dyn Error>> {
+    // two prefixes for one namespace count together, one prefix for two namespaces does not
+    let xml = r#"<r xmlns:a="urn:x" xmlns:b="urn:x"><a:e/><b:e/><p:e xmlns:p="urn:1"/><p:e xmlns:p="urn:2"/><p:e xmlns:p="urn:1"/><e/></r>"#;
+    let doc = Document::from_reader(xml.as_bytes())?;
+    let positions: Vec<u32> = doc
+        .root_node()
+        .children()
+        .flat_map(XNode::children)
+        .map(Node::position)
+        .collect();
+
+    assert_eq!(positions, [1, 2, 1, 1, 2, 1]);
+    assert_eq!(doc.root_node().position(), 0);
+
+    Ok(())
 }
 
 #[cfg(feature = "quick-xml")]

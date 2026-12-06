@@ -1,5 +1,7 @@
 //! The core both builders fill the arena with.
 
+use std::collections::HashMap;
+
 use xsd_parser_xpath::{NodeKind, QName};
 
 use super::document::{lookup_namespace, NodeData, NodeRef};
@@ -22,6 +24,9 @@ pub(crate) struct ArenaBuilder {
     open: Vec<NodeRef>,
     /// Whether the root element has been started.
     root_seen: bool,
+    /// Per open element, the document level first: the children seen so far per expanded name.
+    /// A level is dropped when its element ends.
+    counters: Vec<HashMap<QName, u32>>,
 }
 
 impl ArenaBuilder {
@@ -36,6 +41,7 @@ impl ArenaBuilder {
             next: 1,
             open: Vec::new(),
             root_seen: false,
+            counters: vec![HashMap::new()],
         }
     }
 
@@ -106,6 +112,7 @@ impl ArenaBuilder {
         self.root_seen = true;
 
         let parent = self.open.last().copied().unwrap_or(NodeRef::DOCUMENT);
+        let position = self.count_sibling(&start.name);
         let mut element = NodeData::new(
             NodeKind::Element,
             Some(start.name),
@@ -113,6 +120,7 @@ impl ArenaBuilder {
             Some(parent),
         );
         element.namespaces = start.namespaces;
+        element.position = position;
         let element = self.push(element)?;
         self.data_mut(parent).children.push(element);
 
@@ -126,6 +134,7 @@ impl ArenaBuilder {
             }
         }
         self.open.push(element);
+        self.counters.push(HashMap::new());
 
         Ok(())
     }
@@ -162,6 +171,7 @@ impl ArenaBuilder {
     /// Closes the innermost open element.
     pub(crate) fn end_element(&mut self) -> Result<(), BuildError> {
         let element = self.open.pop().ok_or(BuildError::UnexpectedEnd)?;
+        self.counters.pop();
         let end = node_id(self.next)?;
         self.data_mut(element).end = end;
 
@@ -250,6 +260,18 @@ impl ArenaBuilder {
                 children.pop();
             }
         }
+    }
+
+    /// Counts an element named `name` among the children of the innermost open element and
+    /// returns its position.
+    fn count_sibling(&mut self, name: &QName) -> u32 {
+        let Some(level) = self.counters.last_mut() else {
+            return 0;
+        };
+        let count = level.entry(name.clone()).or_insert(0);
+        *count = count.saturating_add(1);
+
+        *count
     }
 
     fn push(&mut self, mut node: NodeData) -> Result<NodeRef, BuildError> {

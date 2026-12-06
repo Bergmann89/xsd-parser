@@ -32,6 +32,29 @@ fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), B
 }
 
 #[test]
+fn positions_count_compacted_same_name_siblings() -> Result<(), Box<dyn Error>> {
+    let (set, _) = rule("/r/x", "true()")?;
+    let mut builder = ProjectedBuilder::new(&set);
+    builder.start_element("r", &[])?;
+    for name in ["x", "y", "x"] {
+        builder.start_element(name, &[])?;
+        builder.end_element()?;
+    }
+    builder.start_element("x", &[])?;
+    let third = builder.current().ok_or("the third x is open")?;
+
+    // the earlier `x` and the `y` are gone, only the open third `x` is left
+    assert_eq!(names(builder.document()), ["r", "x"]);
+    let node = builder
+        .document()
+        .node(third)
+        .ok_or("open element not in the arena")?;
+    assert_eq!(node.position(), 3);
+
+    Ok(())
+}
+
+#[test]
 fn value_text_is_merged_like_the_full_tree() -> Result<(), Box<dyn Error>> {
     let xml =
         format!(r#"<r xmlns:ram="{RAM}"><ram:ID>12<!-- c -->3&amp;4<![CDATA[5]]></ram:ID></r>"#);
