@@ -1,7 +1,10 @@
-use std::borrow::Cow;
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::mem::replace;
 use std::ops::{Deref, DerefMut};
+
+#[cfg(feature = "quick-xml")]
+use std::borrow::Cow;
+#[cfg(feature = "quick-xml")]
+use std::mem::replace;
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::{

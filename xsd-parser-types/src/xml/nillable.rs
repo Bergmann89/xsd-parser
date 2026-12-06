@@ -1,12 +1,16 @@
-use std::fmt::{Debug, Formatter, Result as FmtResult};
+use std::fmt::Debug;
 use std::ops::{Deref, DerefMut};
+
+use crate::traits::WithNamespace;
+
+#[cfg(feature = "quick-xml")]
+use std::fmt::{Formatter, Result as FmtResult};
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::events::{BytesStart, Event};
 
+#[cfg(feature = "quick-xml")]
 use crate::misc::Namespace;
-use crate::traits::WithNamespace;
-
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     CollectNamespaces, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,

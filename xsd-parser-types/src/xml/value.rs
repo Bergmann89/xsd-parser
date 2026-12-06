@@ -12,7 +12,7 @@ use super::Element;
 pub struct BytesText<'a>(std::borrow::Cow<'a, str>);
 
 #[cfg(not(feature = "quick-xml"))]
-impl<'a> std::ops::Deref for BytesText<'a> {
+impl std::ops::Deref for BytesText<'_> {
     type Target = str;
 
     fn deref(&self) -> &str {
@@ -25,7 +25,7 @@ impl<'a> std::ops::Deref for BytesText<'a> {
 pub struct BytesCData<'a>(std::borrow::Cow<'a, str>);
 
 #[cfg(not(feature = "quick-xml"))]
-impl<'a> std::ops::Deref for BytesCData<'a> {
+impl std::ops::Deref for BytesCData<'_> {
     type Target = str;
 
     fn deref(&self) -> &str {

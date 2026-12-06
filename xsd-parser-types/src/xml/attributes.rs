@@ -3,8 +3,14 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::ops::{Deref, DerefMut};
 use std::str::{from_utf8, Utf8Error};
 
+use indexmap::IndexMap;
+
+use crate::misc::format_utf8_slice;
+
+#[cfg(feature = "quick-xml")]
 use encoding_rs::{Encoding, UTF_8};
-use indexmap::{map::Entry, IndexMap};
+#[cfg(feature = "quick-xml")]
+use indexmap::map::Entry;
 #[cfg(feature = "quick-xml")]
 use quick_xml::{
     encoding::decode,
@@ -13,8 +19,8 @@ use quick_xml::{
     name::QName,
 };
 
-use crate::misc::{format_utf8_slice, RawByteStr};
-
+#[cfg(feature = "quick-xml")]
+use crate::misc::RawByteStr;
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{Error, ErrorKind};
 

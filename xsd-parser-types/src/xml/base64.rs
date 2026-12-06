@@ -1,7 +1,9 @@
 use std::convert::Infallible;
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
-use std::{borrow::Cow, ops::DerefMut};
+
+#[cfg(feature = "quick-xml")]
+use std::borrow::Cow;
 
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{

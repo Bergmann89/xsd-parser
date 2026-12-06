@@ -1,5 +1,8 @@
-use std::fmt::{Debug, Formatter, Result as FmtResult};
+use std::fmt::Debug;
 use std::ops::{Deref, DerefMut};
+
+#[cfg(feature = "quick-xml")]
+use std::fmt::{Formatter, Result as FmtResult};
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::events::Event;

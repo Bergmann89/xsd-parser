@@ -3,8 +3,10 @@ use std::collections::HashMap;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
-use std::str::{from_utf8, Utf8Error};
 use std::sync::Arc;
+
+#[cfg(feature = "quick-xml")]
+use std::str::{from_utf8, Utf8Error};
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::name::{Namespace, PrefixDeclaration};

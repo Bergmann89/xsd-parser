@@ -2,12 +2,14 @@
 
 use std::borrow::Cow;
 use std::fmt::Display;
-use std::str::from_utf8;
 
 use crate::xml::NamespacesShared;
 
 #[cfg(feature = "num")]
 use num::{BigInt, BigRational, BigUint};
+
+#[cfg(feature = "quick-xml")]
+use std::str::from_utf8;
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::events::{BytesStart, Event};
@@ -650,6 +652,7 @@ fn format_vec<X: Display>(items: &[X]) -> String {
         .join(" ")
 }
 
+#[cfg(feature = "quick-xml")]
 fn parse_vec(content: &str) -> Vec<String> {
     content
         .split_whitespace()

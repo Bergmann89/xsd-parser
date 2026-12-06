@@ -1,7 +1,11 @@
 use std::borrow::Cow;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
+
+#[cfg(feature = "quick-xml")]
 use std::mem::replace;
+#[cfg(feature = "quick-xml")]
 use std::slice::Iter;
+#[cfg(feature = "quick-xml")]
 use std::str::{from_utf8, Utf8Error};
 
 #[cfg(feature = "quick-xml")]
@@ -10,7 +14,9 @@ use quick_xml::{
     name::QName,
 };
 
-use crate::misc::{format_utf8_slice, Namespace, NamespacePrefix};
+use crate::misc::format_utf8_slice;
+#[cfg(feature = "quick-xml")]
+use crate::misc::{Namespace, NamespacePrefix};
 
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{

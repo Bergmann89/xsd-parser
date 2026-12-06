@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
+
+#[cfg(feature = "quick-xml")]
 use std::str::from_utf8;
 
 #[cfg(feature = "quick-xml")]
