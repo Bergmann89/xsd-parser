@@ -1,0 +1,90 @@
+# xsd-parser-xpath
+
+`XPath` parser, compiler and reference evaluator for `xsd-parser`.
+
+An expression goes through three steps: `Expr::parse` builds a lossless syntax tree, `Program::compile` resolves names against a `StaticContext` and lowers the tree into an owned program, and `Program::evaluate` runs the program against any tree whose nodes implement `XNode` in a `DynamicContext`. The crate exists to run Schematron assertions as a reference, it is not a general purpose `XPath` engine.
+
+## Supported subset
+
+The evaluator implements `XPath` 2.0 semantics for `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double` and `xs:untypedAtomic` (the type of every node value), with path expressions, predicates, general and value comparisons, arithmetic, `for`, `some` and `every`, `if`, `to` ranges, set operators and a library of the common string, numeric, boolean, node and sequence functions. The processor is not schema-aware: nothing is typed by a schema, node values stay untyped and need an explicit `xs:decimal(..)` or similar.
+
+The parser accepts the `XPath` 3.1 grammar, the compiler rejects every construct it cannot evaluate (for example `let`, maps, arrays, arrow and simple map operators, `schema-element` tests, the namespace axis) with `CompileError::Unsupported`, and unknown functions with `CompileError::UnknownFunction`. Functions that are not built in, such as `document()`, are provided by the host through a `FunctionResolver`. The same resolver is handed to the `StaticContext` as `FunctionSignatures`, so the compiler knows which calls exist.
+
+## Streaming
+
+The `stream` module (feature `stream`) evaluates many queries in one pass over a node store, so a consumer of an event stream can keep only the nodes the queries need. A `Query` is an optional context `Pattern`, excluding patterns, `let` bindings and expressions. A `QueryPlan` bundles queries: `QueryPlan::new` keeps the nodes a query needs, `QueryPlan::with_accumulators` folds aggregates such as `count` and `sum` while the document streams by and drops the nodes they came from. An `Evaluator` runs a plan over any `NodeStore` in document order and reports to a `QuerySink`. With the `roxmltree` feature, `RoxStore` and `evaluate_rox` run a plan on a full `roxmltree` document, which is the easy way to compare a plan against the reference evaluator.
+
+```rust
+# #[cfg(all(feature = "stream", feature = "roxmltree"))]
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+use xsd_parser_xpath::stream::{
+    evaluate_rox, NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+};
+use xsd_parser_xpath::{AtomicValue, EvalError, Expr, Program, RoxNode, Sequence, StaticContext, XNode};
+
+/// Collects `(query, expression, values)` of every result.
+struct Collect(Vec<(usize, usize, Vec<AtomicValue>)>);
+
+impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Collect {
+    type Tag = ();
+
+    fn candidate(&mut self, _: QueryId, _: RoxNode<'d, 'i>, _: NodeType<'_, RoxStore<'d, 'i>>) {}
+
+    fn result<'n, N: XNode<'n>>(
+        &mut self,
+        query: QueryId,
+        expression: usize,
+        _: &(),
+        outcome: Result<Sequence<N>, EvalError>,
+    ) {
+        if let Ok(sequence) = outcome {
+            self.0.push((query.0, expression, sequence.atomize()));
+        }
+    }
+}
+
+let ctx = StaticContext::new();
+let invoice = Pattern::compile(&Expr::parse("//invoice")?, &ctx)?;
+let count = Program::compile(&Expr::parse("count(line)")?, &ctx)?;
+let plan = QueryPlan::with_accumulators(vec![
+    Query::new().with_context(invoice).with_expression(count),
+]);
+
+let document = roxmltree::Document::parse(r#"<doc><invoice><line/><line/></invoice></doc>"#)?;
+let mut store = RoxStore::new(&document);
+let mut sink = Collect(Vec::new());
+evaluate_rox(&plan, RoxNode::root(&document), &mut store, &mut sink, None);
+
+assert_eq!(sink.0, [(0, 0, vec![AtomicValue::Integer(2)])]);
+# Ok(())
+# }
+# #[cfg(not(all(feature = "stream", feature = "roxmltree")))]
+# fn main() {}
+```
+
+## Features
+
+- `roxmltree` implements the node trait for `roxmltree` documents (`RoxNode`). The arena document of `xsd-parser` lives in the crate `xsd-parser-document`.
+- `stream` enables the module `stream` described above.
+
+## Limits
+
+- `xs:decimal` is `rust_decimal::Decimal`: at most 28 fraction digits and 28-29 significant digits in total (its 96-bit mantissa). Results beyond the range fail with `FOAR0002`, casts and decimal literals with more digits fail with `FOCA0006` or are parse errors.
+- Expressions are limited by `MAX_NESTING_DEPTH` (16 levels of nesting) and `to` ranges by `MAX_RANGE_ITEMS` (10 million items, `XPDY0130`). Both are fixed constants that protect the stack and the memory against untrusted expressions. Operator and path chains are evaluated in loops, so only real nesting costs stack, not the length of a chain.
+- Nodes of several trees can share one sequence (for example code lists from `document()`). They are ordered by the `Ord` of the node type, which never interleaves two trees. Host functions such as `document()` own the trees they return nodes from.
+- `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.
+- Names in expressions are ASCII only.
+- There are no date and time types and no regex functions.
+
+## Example
+
+```rust
+use xsd_parser_xpath::{DynamicContext, Expr, Program, RoxNode, StaticContext};
+
+let doc = roxmltree::Document::parse(r#"<invoice total="10.50"/>"#)?;
+let expr = Expr::parse("xs:decimal(/invoice/@total) > 10")?;
+let program = Program::compile(&expr, &StaticContext::new())?;
+let result = program.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
+assert!(result.effective_boolean_value()?);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```

@@ -3,6 +3,7 @@ name = "xsd-parser-document"
 version = "0.1.0"
 description = "XML document trees for the XPath evaluator of xsd-parser"
 
+readme = "README.md"
 license.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -27,6 +28,10 @@ xsd-parser-xpath = { workspace = true, features = ["stream"] }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
 xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
+
+[[example]]
+name = "query_stream"
+required-features = ["quick-xml"]
 
 [[test]]
 name = "document"

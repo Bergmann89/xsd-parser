@@ -3,6 +3,7 @@ name = "xsd-parser-xpath"
 version = "0.1.0"
 description = "XPath parser and reference evaluator used by xsd-parser"
 
+readme = "README.md"
 license.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -33,3 +34,7 @@ xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
 
 [lints]
 workspace = true
+
+[[example]]
+name = "stream"
+required-features = ["stream", "roxmltree"]

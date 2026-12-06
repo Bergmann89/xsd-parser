@@ -137,14 +137,14 @@ Below you can find a list of some benchmarks for serializing and deserializing d
 | iDEAL 3.3.1 Merchant-Acquirer (boxed) | merchant-acquirer.xml          | quick_xml           | deserialize |  21.04 µs  |  23.71 µs  |  21.83 µs  |  30.16 µs  |  10.7 KiB |    4.5 KiB |      - |
 | iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (quick_xml)   | deserialize |  12.19 µs  |  13.96 µs  |  12.97 µs  |  17.87 µs  |   4.7 KiB |   11.3 KiB |      - |
 | iDEAL 3.3.1 Merchant-Acquirer         | merchant-acquirer.xml          | serde (xml_rs v0.7) | deserialize |  48.47 µs  |  50.19 µs  |  49.28 µs  |  53.91 µs  |   9.8 KiB |   17.6 KiB |      - |
-| Factur-X EN16931                      | en16931.xml (10 line items)    | projection          | validate    |   4.56 ms  |   4.65 ms  |   4.61 ms  |   4.85 ms  |  10.3 KiB |    1.2 MiB |    183 |
-| Factur-X EN16931                      | en16931.xml (10 line items)    | hybrid              | validate    |  18.10 ms  |  19.03 ms  |  18.55 ms  |  20.41 ms  |  10.3 KiB |    4.2 MiB |     38 |
-| Factur-X EN16931                      | en16931.xml (100 line items)   | projection          | validate    |  18.48 ms  |  18.69 ms  |  18.63 ms  |  19.01 ms  |  10.6 KiB |    1.9 MiB |   1083 |
-| Factur-X EN16931                      | en16931.xml (100 line items)   | hybrid              | validate    |  30.96 ms  |  31.45 ms  |  31.57 ms  |  31.77 ms  |  10.3 KiB |    4.2 MiB |     38 |
-| Factur-X EN16931                      | en16931.xml (1000 line items)  | projection          | validate    | 170.26 ms  | 173.97 ms  | 172.20 ms  | 180.68 ms  |  10.6 KiB |    8.2 MiB |  10083 |
-| Factur-X EN16931                      | en16931.xml (1000 line items)  | hybrid              | validate    | 161.13 ms  | 163.27 ms  | 163.37 ms  | 165.22 ms  |  10.3 KiB |    4.4 MiB |     38 |
-| Factur-X EN16931                      | en16931.xml (10000 line items) | projection          | validate    |   3.13 sec |   3.20 sec |   3.19 sec |   3.28 sec |  10.6 KiB |   66.5 MiB | 100083 |
-| Factur-X EN16931                      | en16931.xml (10000 line items) | hybrid              | validate    |   1.47 sec |   1.50 sec |   1.49 sec |   1.54 sec |  10.3 KiB |    6.2 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (10 line items)    | projection          | validate    |   5.10 ms  |   5.45 ms  |   5.28 ms  |   5.98 ms  |  12.3 KiB |    1.2 MiB |    183 |
+| Factur-X EN16931                      | en16931.xml (10 line items)    | accumulators        | validate    |  19.78 ms  |  20.31 ms  |  20.25 ms  |  21.08 ms  |  11.7 KiB |    4.2 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (100 line items)   | projection          | validate    |  17.43 ms  |  17.81 ms  |  17.75 ms  |  18.25 ms  |  12.4 KiB |    1.9 MiB |   1083 |
+| Factur-X EN16931                      | en16931.xml (100 line items)   | accumulators        | validate    |  30.75 ms  |  31.51 ms  |  31.37 ms  |  32.51 ms  |  11.7 KiB |    4.2 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (1000 line items)  | projection          | validate    | 158.56 ms  | 162.65 ms  | 163.75 ms  | 165.15 ms  |  12.4 KiB |    8.2 MiB |  10083 |
+| Factur-X EN16931                      | en16931.xml (1000 line items)  | accumulators        | validate    | 154.12 ms  | 158.49 ms  | 158.39 ms  | 162.51 ms  |  11.7 KiB |    4.4 MiB |     38 |
+| Factur-X EN16931                      | en16931.xml (10000 line items) | projection          | validate    |   3.13 sec |   3.18 sec |   3.17 sec |   3.22 sec |  12.4 KiB |   66.7 MiB | 100083 |
+| Factur-X EN16931                      | en16931.xml (10000 line items) | accumulators        | validate    |   1.37 sec |   1.37 sec |   1.37 sec |   1.38 sec |  11.7 KiB |    6.2 MiB |     38 |
 
 The benchmarks were created on the following system:
 - OS:                  Linux (Ubuntu 24.04)
