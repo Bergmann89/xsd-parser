@@ -24,9 +24,8 @@ use crate::node::QName;
 use crate::program::{CompareOp, Ir, Program};
 use crate::value::{AtomicValue, KeyType};
 
-use super::automaton::{NfaPath, ProjectionSet, ReportId};
 use super::pattern::Pattern;
-use super::projection::{Anchor, NeedStep, Projection, Start};
+use super::projection::{Anchor, NeedStep, NfaPath, Projection, ProjectionSet, ReportId, Start};
 use super::Hold;
 
 /// A streamable subexpression of a test with the state it needs, computed by

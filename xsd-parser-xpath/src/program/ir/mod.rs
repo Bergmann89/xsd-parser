@@ -11,7 +11,7 @@ use crate::node::{NameRef, QName};
 use crate::value::{AtomicType, AtomicValue};
 
 /// A compiled expression the evaluator walks.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Ir {
     /// A literal atomic value.
     Literal {
@@ -203,7 +203,7 @@ pub(crate) enum Ir {
 }
 
 /// An axis step: axis, node test and predicates.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Step {
     /// The axis to walk.
     pub(crate) axis: Axis,
@@ -243,7 +243,7 @@ pub(crate) enum Axis {
 }
 
 /// The test a node on an axis has to pass.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum NodeTest {
     /// Name test against the axis' principal node kind.
     Name(NameTest),
@@ -297,7 +297,7 @@ pub(crate) enum NamespaceTest {
 }
 
 /// An additive or multiplicative operator.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum ArithOp {
     /// `+`
     Add,
@@ -314,7 +314,7 @@ pub(crate) enum ArithOp {
 }
 
 /// A comparison operator shared by value and general comparisons.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum CompareOp {
     /// `eq` or `=`
     Eq,
@@ -331,7 +331,7 @@ pub(crate) enum CompareOp {
 }
 
 /// A node comparison operator.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum NodeCompareOp {
     /// `is`: both operands are the same node.
     Is,
@@ -342,7 +342,7 @@ pub(crate) enum NodeCompareOp {
 }
 
 /// A node set operator.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum SetOp {
     /// `union` or `|`
     Union,
@@ -353,7 +353,7 @@ pub(crate) enum SetOp {
 }
 
 /// The sequence type of `instance of` and `treat as`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum SequenceType {
     /// `empty-sequence()`
     Empty,
@@ -367,7 +367,7 @@ pub(crate) enum SequenceType {
 }
 
 /// The item type of a sequence type.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ItemTest {
     /// `item()`: any item.
     AnyItem,
@@ -380,7 +380,7 @@ pub(crate) enum ItemTest {
 }
 
 /// The occurrence indicator of a sequence type.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Occurrence {
     /// Exactly one item.
     One,
@@ -393,7 +393,7 @@ pub(crate) enum Occurrence {
 }
 
 /// The target of a function call.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum FunctionRef {
     /// A function of the built-in library.
     BuiltIn(BuiltIn),

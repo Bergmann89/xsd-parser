@@ -45,14 +45,25 @@
 //! ```
 
 mod accumulator;
-mod analyse;
-mod automaton;
+mod evaluator;
 mod pattern;
+mod plan;
 mod projection;
+mod query;
 
 pub use self::accumulator::{
     Accumulator, AccumulatorId, AccumulatorPlan, Accumulators, Finished, RuleSplit, Split,
 };
-pub use self::automaton::{Automaton, AutomatonState, Hold, ProjectionSet, ReportId, StateId};
+pub use self::evaluator::{
+    Evaluator, Need, NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver,
+};
 pub use self::pattern::Pattern;
-pub use self::projection::{Anchor, Projection, ProjectionClass};
+pub use self::plan::QueryPlan;
+pub use self::projection::{
+    Anchor, Automaton, AutomatonState, Hold, Projection, ProjectionClass, ProjectionSet, ReportId,
+    StateId,
+};
+pub use self::query::{Query, QueryId};
+
+#[cfg(feature = "roxmltree")]
+pub use self::evaluator::{evaluate_rox, RoxStore};

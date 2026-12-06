@@ -1,33 +1,13 @@
 //! The result of the projection analysis.
 
+mod analyse;
+mod automaton;
+
+pub use self::automaton::{Automaton, AutomatonState, Hold, ProjectionSet, ReportId, StateId};
+
+pub(super) use self::automaton::NfaPath;
+
 use crate::program::NameTest;
-
-/// When an expression can be evaluated, relative to its context element.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Anchor {
-    /// Everything the expression reaches lies in the subtree of the context element, so it can
-    /// be evaluated when the context element closes.
-    Context,
-    /// The expression reaches up to this many levels above the context element (`../..`), so it
-    /// can be evaluated when that ancestor closes.
-    Ancestor(usize),
-    /// The expression reaches from the document root (`/...`), so it can be evaluated when the
-    /// document ends.
-    DocumentEnd,
-}
-
-/// How precisely the needs of an expression are known, ordered from cheap to expensive.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ProjectionClass {
-    /// Every need is a path of named steps.
-    #[default]
-    Bounded,
-    /// Some need is the whole subtree below a path, for example `string(.)` or `node()`.
-    Subtree,
-    /// Some need cannot be bounded at all, for example `following::x` or `root()`: the whole
-    /// document is needed and the anchor is the end of the document.
-    Document,
-}
 
 /// The nodes an expression reaches, where they start and when they are complete.
 ///
@@ -128,6 +108,33 @@ impl Projection {
     pub(super) fn render(&self) -> Vec<String> {
         self.needs.iter().map(Need::render).collect()
     }
+}
+
+/// When an expression can be evaluated, relative to its context element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Anchor {
+    /// Everything the expression reaches lies in the subtree of the context element, so it can
+    /// be evaluated when the context element closes.
+    Context,
+    /// The expression reaches up to this many levels above the context element (`../..`), so it
+    /// can be evaluated when that ancestor closes.
+    Ancestor(usize),
+    /// The expression reaches from the document root (`/...`), so it can be evaluated when the
+    /// document ends.
+    DocumentEnd,
+}
+
+/// How precisely the needs of an expression are known, ordered from cheap to expensive.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ProjectionClass {
+    /// Every need is a path of named steps.
+    #[default]
+    Bounded,
+    /// Some need is the whole subtree below a path, for example `string(.)` or `node()`.
+    Subtree,
+    /// Some need cannot be bounded at all, for example `following::x` or `root()`: the whole
+    /// document is needed and the anchor is the end of the document.
+    Document,
 }
 
 /// A path of nodes an expression reaches.

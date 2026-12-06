@@ -9,7 +9,7 @@ use crate::program::{
     Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
 };
 
-use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
+use super::{Need, NeedStep, Projection, ProjectionClass, Start};
 
 impl Program {
     /// Analyses which nodes the program reaches, relative to its context element.

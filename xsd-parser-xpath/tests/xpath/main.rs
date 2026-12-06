@@ -10,4 +10,7 @@ mod utils;
 mod value;
 
 #[cfg(feature = "stream")]
+mod query;
+
+#[cfg(feature = "stream")]
 mod stream;

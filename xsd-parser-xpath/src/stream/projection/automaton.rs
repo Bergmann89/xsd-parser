@@ -4,52 +4,8 @@ use std::collections::HashMap;
 
 use crate::node::{NameRef, QName};
 
-use super::pattern::Pattern;
-use super::projection::{Anchor, Need, NeedStep, Projection, Start};
-
-/// The projections of all rules of one stream, compiled into a single set of paths from the
-/// document node.
-///
-/// Registering every pattern and every program of a rule here is what makes one shared tree
-/// possible: a node is kept if any registered path needs it, once.
-#[derive(Debug, Default)]
-pub struct ProjectionSet {
-    /// The needed paths from the document node.
-    paths: Vec<NfaPath>,
-}
-
-impl ProjectionSet {
-    /// Creates an empty set.
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Registers the element `pattern` matches and what its predicates reach.
-    pub fn add_pattern(&mut self, pattern: &Pattern) {
-        self.add(pattern, &pattern.projection());
-    }
-
-    /// Registers the needs of `projection`, an expression that runs with an element matched by
-    /// `pattern` as context. Pass the pattern the expression is evaluated for: a need starting at
-    /// an ancestor is resolved against its steps.
-    pub fn add(&mut self, pattern: &Pattern, projection: &Projection) {
-        for (rooted, steps) in pattern.paths() {
-            for need in projection.needs() {
-                if let Some(path) = NfaPath::new(rooted, &steps, need, projection.anchor()) {
-                    self.push(path);
-                }
-            }
-        }
-    }
-
-    /// Registers `path` unless it is known.
-    pub(super) fn push(&mut self, path: NfaPath) {
-        if !self.paths.contains(&path) {
-            self.paths.push(path);
-        }
-    }
-}
+use super::super::pattern::Pattern;
+use super::{Anchor, Need, NeedStep, Projection, Start};
 
 /// A lazily built DFA over the [`ProjectionSet`]: the state of an element says which paths are
 /// still running below it, and each transition is memoized, so a known element name costs one
@@ -198,6 +154,50 @@ impl<'s> Automaton<'s> {
     }
 }
 
+/// The projections of all rules of one stream, compiled into a single set of paths from the
+/// document node.
+///
+/// Registering every pattern and every program of a rule here is what makes one shared tree
+/// possible: a node is kept if any registered path needs it, once.
+#[derive(Debug, Default)]
+pub struct ProjectionSet {
+    /// The needed paths from the document node.
+    paths: Vec<NfaPath>,
+}
+
+impl ProjectionSet {
+    /// Creates an empty set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Registers the element `pattern` matches and what its predicates reach.
+    pub fn add_pattern(&mut self, pattern: &Pattern) {
+        self.add(pattern, &pattern.projection());
+    }
+
+    /// Registers the needs of `projection`, an expression that runs with an element matched by
+    /// `pattern` as context. Pass the pattern the expression is evaluated for: a need starting at
+    /// an ancestor is resolved against its steps.
+    pub fn add(&mut self, pattern: &Pattern, projection: &Projection) {
+        for (rooted, steps) in pattern.paths() {
+            for need in projection.needs() {
+                if let Some(path) = NfaPath::new(rooted, &steps, need, projection.anchor()) {
+                    self.push(path);
+                }
+            }
+        }
+    }
+
+    /// Registers `path` unless it is known.
+    pub(in crate::stream) fn push(&mut self, path: NfaPath) {
+        if !self.paths.contains(&path) {
+            self.paths.push(path);
+        }
+    }
+}
+
 /// Id of an [`Automaton`] state. Only the automaton hands them out. Part of the low-level API of
 /// the automaton.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -237,6 +237,12 @@ impl AutomatonState {
         self.subtree
     }
 
+    /// Whether any path still runs at the element, report paths included: its children may
+    /// matter even if nothing keeps it.
+    pub(crate) fn runs(&self) -> bool {
+        !self.threads.is_empty()
+    }
+
     /// The report paths that end at the element, each once however many paths lead to it. A
     /// report keeps nothing: it only tells the consumer that the element matches.
     #[must_use]
@@ -251,12 +257,12 @@ pub struct ReportId(usize);
 
 impl ReportId {
     /// The id for the position `index` of the registrant.
-    pub(super) fn new(index: usize) -> Self {
+    pub(in crate::stream) fn new(index: usize) -> Self {
         Self(index)
     }
 
     /// The position the id was created for.
-    pub(super) fn index(self) -> usize {
+    pub(in crate::stream) fn index(self) -> usize {
         self.0
     }
 }
@@ -283,7 +289,7 @@ impl Hold {
 /// A path from the document node and how long the node it ends at is needed, or the elements it
 /// only reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct NfaPath {
+pub(in crate::stream) struct NfaPath {
     /// The steps from the document node to the needed node.
     steps: Vec<NeedStep>,
     /// Whether the whole subtree of the node is needed.
@@ -297,7 +303,7 @@ pub(super) struct NfaPath {
 
 impl NfaPath {
     /// A path that reports the elements `steps` leads to as `id` and keeps nothing.
-    pub(super) fn report_path(steps: Vec<NeedStep>, id: ReportId) -> Self {
+    pub(in crate::stream) fn report_path(steps: Vec<NeedStep>, id: ReportId) -> Self {
         Self {
             steps,
             subtree: false,
@@ -308,7 +314,7 @@ impl NfaPath {
 
     /// A path that keeps the nodes `steps` leads to, with their subtree if `subtree`, as long
     /// as `hold` says.
-    pub(super) fn keep_path(steps: Vec<NeedStep>, subtree: bool, hold: Hold) -> Self {
+    pub(in crate::stream) fn keep_path(steps: Vec<NeedStep>, subtree: bool, hold: Hold) -> Self {
         Self {
             steps,
             subtree,

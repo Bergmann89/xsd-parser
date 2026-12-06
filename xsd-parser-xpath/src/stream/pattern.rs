@@ -24,7 +24,7 @@ use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
 /// ([`matches`](Self::matches)). Only a pattern with predicates needs the tree
 /// ([`evaluate`](Self::evaluate)); the nodes its predicates reach are described by its
 /// [`projection`](Self::projection).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Pattern {
     /// The alternatives joined by `|`.
     alternatives: Vec<Alternative>,
@@ -128,6 +128,17 @@ impl Pattern {
         projection
     }
 
+    /// The document node as a context: an alternative from the document node without steps,
+    /// so needs and accumulators of a query without context pattern register at the root.
+    pub(crate) fn document() -> Self {
+        Self {
+            alternatives: vec![Alternative {
+                rooted: true,
+                steps: Vec::new(),
+            }],
+        }
+    }
+
     /// The alternatives as `(rooted, steps)`, for the path automaton.
     pub(super) fn paths(&self) -> impl Iterator<Item = (bool, Vec<NeedStep>)> + '_ {
         self.alternatives.iter().map(|alternative| {
@@ -143,7 +154,7 @@ impl Pattern {
 }
 
 /// One alternative of a pattern: a chain of child steps.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 struct Alternative {
     /// Whether the chain starts at the document node (`/a/b`) and not anywhere (`//a/b`, `a/b`).
     rooted: bool,
@@ -241,7 +252,7 @@ impl Alternative {
 }
 
 /// A child step with a name test and its predicates.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 struct PatternStep {
     /// The name the element has to have.
     test: NameTest,

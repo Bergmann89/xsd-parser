@@ -1,0 +1,696 @@
+//! The query evaluator of the `stream` module on roxmltree, against a reference that evaluates
+//! every query with the plain evaluator on the full tree.
+
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::error::Error;
+
+use roxmltree::{Document, NodeId as RoxId};
+use xsd_parser_xpath::stream::{
+    evaluate_rox, Hold, Need, NodeOf, NodeStore, NodeType, Pattern, PinScope, Query, QueryId,
+    QueryPlan, QuerySink, RoxStore,
+};
+use xsd_parser_xpath::{
+    AtomicValue, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, NodeKind,
+    Program, QName, RoxNode, Sequence, StaticContext, XNode,
+};
+
+const NS: &str = "urn:test:h";
+
+const TICKING: &str = "//b[h:tick() = true()]";
+
+const XML: &str = r#"<r y="1"><a n="1"><b x="1" keep="yes">10</b><b x="2">20</b></a><a n="x"><b keep="yes">30</b><c/></a><e><b>40</b></e></r>"#;
+
+const SPECS: &[Spec] = &[
+    // a group of two rules: the second excludes the context of the first
+    spec(
+        Some("//b[@keep = 'yes']"),
+        &[],
+        &[],
+        &["string(.)", "count(../b)"],
+    ),
+    spec(
+        Some("//b"),
+        &["//b[@keep = 'yes']"],
+        &[],
+        &["xs:integer(.) * 2"],
+    ),
+    // a decision that waits for the parent
+    spec(Some("//b"), &["//b[../@n = '1']"], &[], &["name(..)"]),
+    // an excluding predicate that fails does not exclude
+    spec(
+        Some("//a"),
+        &["//a[xs:integer(@n) > 0]"],
+        &[],
+        &["string(@n)"],
+    ),
+    // a context predicate that fails does not match
+    spec(Some("//a[xs:integer(@n) > 0]"), &[], &[], &["count(b)"]),
+    // eager lets: the first let error is the outcome of every expression
+    spec(
+        Some("//a"),
+        &[],
+        &[("n", "xs:integer(@n)"), ("m", "$n + 1")],
+        &["$m", "1"],
+    ),
+    // document-wide expressions without context: one evaluation, reported per context
+    spec(Some("//b"), &[], &[], &["count(//b) > 3", "sum(//b)"]),
+    // the document node as context, with a relative path an accumulator reads from it
+    spec(None, &[], &[], &["string(/)", "count(//a)", "count(r/a)"]),
+];
+
+const DECIDED_AT_END_XML: &str = "<r><a/><b/><b/><a/></r>";
+
+// a candidate decided at the document end whose expression fans out
+const DECIDED_AT_END_SPECS: &[Spec] = &[
+    spec(Some("//a[count(//b) > 0]"), &[], &[], &["count(//b)"]),
+    spec(Some("//a"), &["//a[count(//b) > 5]"], &[], &["count(//b)"]),
+];
+
+type Outcome = Result<Vec<AtomicValue>, &'static str>;
+
+type Row = (usize, usize, RoxId, Outcome);
+
+#[test]
+fn queries_equal_the_reference_with_and_without_accumulators() -> Result<(), Box<dyn Error>> {
+    for (xml, specs) in [(XML, SPECS), (DECIDED_AT_END_XML, DECIDED_AT_END_SPECS)] {
+        let doc = Document::parse(xml)?;
+        let expected = reference(specs, &doc)?;
+
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let rows = run(&plan(specs, accumulators)?, &doc, &mut store, None);
+
+            assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn every_pin_is_released() -> Result<(), Box<dyn Error>> {
+    for (xml, specs) in [(XML, SPECS), (DECIDED_AT_END_XML, DECIDED_AT_END_SPECS)] {
+        let doc = Document::parse(xml)?;
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            run(&plan(specs, accumulators)?, &doc, &mut store, None);
+
+            assert!(store.pinned > 0, "nothing was pinned");
+            assert!(store.balanced(), "pins left: {:?}", store.pins);
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_dropped_subtree_is_not_walked() -> Result<(), Box<dyn Error>> {
+    // `z` is dropped; a walk that entered it would show its `a` to the evaluator as `/r/a`
+    let doc = Document::parse("<r><z><a><b/></a></z><a><b/><b/></a></r>")?;
+    let specs = &[spec(Some("/r/a"), &[], &[], &["count(b)"])];
+    let expected = reference(specs, &doc)?;
+
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let rows = run(&plan(specs, accumulators)?, &doc, &mut store, None);
+
+        assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
+        assert_eq!(rows.candidates.len(), 1, "accumulators: {accumulators}");
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_boolean_key_reads_the_entry_of_its_lookup_value() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(concat!(
+        "<r><w>true</w><w>false</w>",
+        "<l><f>true</f><v>1</v></l><l><f>false</f><v>10</v></l><l><f>true</f><v>100</v></l></r>",
+    ))?;
+    let specs = &[spec(
+        Some("/r"),
+        &[],
+        &[],
+        &[
+            "some $w in w[. = 'true'] satisfies sum(l[xs:boolean(f) = $w]/xs:integer(v)) = 101",
+            "some $w in w[. = 'false'] satisfies sum(l[xs:boolean(f) = $w]/xs:integer(v)) = 10",
+        ],
+    )];
+    let plan = plan(specs, true)?;
+    let mut store = TestStore::new(&doc);
+    let rows = run(&plan, &doc, &mut store, None);
+    let found: Vec<_> = rows.rows.iter().map(|row| row.3.clone()).collect();
+
+    assert_eq!(plan.is_streamed(QueryId(0), 0), Some(true));
+    assert_eq!(plan.is_streamed(QueryId(0), 1), Some(true));
+    assert_eq!(
+        found,
+        [
+            Ok(vec![AtomicValue::Boolean(true)]),
+            Ok(vec![AtomicValue::Boolean(true)])
+        ]
+    );
+    assert_eq!(rows.rows, reference(specs, &doc)?);
+
+    Ok(())
+}
+
+#[test]
+fn a_losing_candidate_releases_its_pin_at_its_own_decision() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(r#"<r y="1"><b x="1"/></r>"#)?;
+    let plan = plan(
+        &[
+            spec(Some("//b[@x = '1']"), &[], &[], &["string(@x)"]),
+            spec(Some("//b[../@y = '1']"), &["//b[@x = '1']"], &[], &["1"]),
+            spec(
+                Some("//b"),
+                &["//b[@x = '1']", "//b[../@y = '1']"],
+                &[],
+                &["2"],
+            ),
+        ],
+        false,
+    )?;
+    let root = RoxNode::root(&doc);
+    let r = root.children().next().ok_or("no r")?;
+    let b = r.children().next().ok_or("no b")?;
+    let mut store = TestStore::new(&doc);
+    let mut sink = Rows::default();
+    let mut evaluator = plan.evaluator();
+
+    assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
+    evaluator.start(r, &mut store, &mut sink, None);
+    assert_ne!(evaluator.open(&QName::local("b")), Need::Drop);
+    evaluator.start(b, &mut store, &mut sink, None);
+    assert!(store.pinned_now(b) > 0, "the pending decision pins b");
+    evaluator.end(b, &mut store, &mut sink, None);
+    // the first rule wins at b's end, the others lose there without waiting for r
+    assert_eq!(store.pinned_now(b), 0);
+    evaluator.end(r, &mut store, &mut sink, None);
+    evaluator.finish(root, &mut store, &mut sink, None);
+
+    assert_eq!(
+        sink.rows,
+        [(
+            0,
+            0,
+            b.node().id(),
+            Ok(vec![AtomicValue::String("1".into())])
+        )]
+    );
+    assert!(store.balanced());
+
+    Ok(())
+}
+
+#[test]
+fn a_store_that_loses_the_context_node_yields_xpdy0002() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r><lost a='1'/><kept a='2'/></r>")?;
+    let plan = plan(&[spec(Some("//*"), &[], &[], &["string(@a)"])], false)?;
+    let mut store = TestStore::losing(&doc, "lost");
+    let rows = run(&plan, &doc, &mut store, None);
+    let outcomes: Vec<_> = rows.rows.into_iter().map(|row| row.3).collect();
+
+    assert_eq!(
+        outcomes,
+        [
+            Ok(vec![AtomicValue::String(String::new())]),
+            Err("XPDY0002"),
+            Ok(vec![AtomicValue::String("2".into())]),
+        ]
+    );
+
+    Ok(())
+}
+
+#[test]
+fn candidates_follow_the_cost_guards() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r><b x='1'/><b/><c/></r>")?;
+    let plan = plan(
+        &[
+            spec(Some("//b"), &[], &[], &["1"]),
+            // excluded by a pattern without predicates: never a candidate
+            spec(Some("//b[@x]"), &["//b"], &[], &["2"]),
+            // one pattern, three users: evaluated once per element
+            spec(Some(TICKING), &[], &[], &["3"]),
+            spec(Some("//b"), &[TICKING], &[], &["4"]),
+            spec(Some("//b | //c"), &[TICKING], &[], &["5"]),
+            // the document node: one candidate, in `finish`
+            spec(None, &[], &[], &["6"]),
+        ],
+        false,
+    )?;
+    let ticks = Ticks::default();
+    let mut store = TestStore::new(&doc);
+    let rows = run(&plan, &doc, &mut store, Some(&ticks));
+    let per_query = |rows: &[(usize, RoxId)]| {
+        rows.iter().fold(BTreeMap::new(), |mut counts, (query, _)| {
+            *counts.entry(*query).or_insert(0) += 1;
+            counts
+        })
+    };
+    let results: Vec<(usize, RoxId)> = rows.rows.iter().map(|row| (row.0, row.2)).collect();
+
+    assert_eq!(ticks.0.get(), 2);
+    assert_eq!(
+        per_query(&rows.candidates),
+        BTreeMap::from([(0, 2), (2, 2), (3, 2), (4, 3), (5, 1)])
+    );
+    assert_eq!(
+        per_query(&results),
+        BTreeMap::from([(0, 2), (2, 2), (4, 1), (5, 1)])
+    );
+    assert!(rows.candidates.contains(&(5, doc.root().id())));
+
+    Ok(())
+}
+
+#[test]
+fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r><x><y/></x><skip/><l/></r>")?;
+    let root = RoxNode::root(&doc);
+    let r = root.children().next().ok_or("no r")?;
+    let x = r.children().next().ok_or("no x")?;
+    let skip = r.children().nth(1).ok_or("no skip")?;
+    let mut store = TestStore::new(&doc);
+    let mut sink = Rows::default();
+
+    // `string(/)` needs every text: the need of the document node is folded into the root
+    // element, and an element inside a subtree kept as a whole is kept as a whole
+    let whole = plan(&[spec(None, &[], &[], &["string(/)"])], false)?;
+    let mut evaluator = whole.evaluator();
+    let all = Need::Keep {
+        subtree: true,
+        hold: Some(Hold::DocumentEnd),
+    };
+    assert_eq!(evaluator.open(&QName::local("r")), all);
+    evaluator.start(r, &mut store, &mut sink, None);
+    assert_eq!(evaluator.open(&QName::local("x")), all);
+    evaluator.start(x, &mut store, &mut sink, None);
+    assert_eq!(evaluator.open(&QName::local("y")), all);
+
+    // nothing runs below `skip`: dropped; the context `l` is kept until its own end
+    let rooted = plan(&[spec(Some("/r/l"), &[], &[], &["1"])], false)?;
+    let mut evaluator = rooted.evaluator::<RoxNode<'_, '_>, RoxId>();
+    assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
+    evaluator.start(r, &mut store, &mut sink, None);
+    assert_eq!(evaluator.open(&QName::local("skip")), Need::Drop);
+    let own = Need::Keep {
+        subtree: false,
+        hold: Some(Hold::Up(0)),
+    };
+    assert_eq!(evaluator.open(&QName::local("l")), own);
+
+    // projection keeps `l` to the end; accumulators count it while it passes and keep nothing
+    // of it, but `skip` is not dropped: an `l` could be below it
+    for (accumulators, hold) in [(false, Some(Hold::DocumentEnd)), (true, None)] {
+        let count = plan(&[spec(None, &[], &[], &["count(//l)"])], accumulators)?;
+        let mut evaluator = count.evaluator::<RoxNode<'_, '_>, RoxId>();
+        assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
+        evaluator.start(r, &mut store, &mut sink, None);
+        assert_ne!(evaluator.open(&QName::local("skip")), Need::Drop);
+        evaluator.start(skip, &mut store, &mut sink, None);
+        evaluator.end(skip, &mut store, &mut sink, None);
+        assert_eq!(
+            evaluator.open(&QName::local("l")),
+            Need::Keep {
+                subtree: false,
+                hold
+            }
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn api_edge_cases() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r><a/><b/></r>")?;
+    let ctx = StaticContext::new();
+    let twice = Query::new()
+        .with_context(pattern("//a", &ctx)?)
+        .with_context(pattern("//b", &ctx)?)
+        .with_expression(program("name()", &ctx)?);
+    let unanchored = Query::new()
+        .excluding(pattern("//r", &ctx)?)
+        .with_expression(program("count(//*)", &ctx)?);
+    let empty = Query::new().with_context(pattern("//a", &ctx)?);
+    let plan = QueryPlan::new(vec![twice, unanchored, empty]);
+    let b = doc
+        .descendants()
+        .find(|node| node.has_tag_name("b"))
+        .ok_or("no b")?;
+    let mut store = TestStore::new(&doc);
+
+    assert_eq!(
+        run(&plan, &doc, &mut store, None).rows,
+        [
+            (0, 0, b.id(), Ok(vec![AtomicValue::String("b".into())])),
+            (1, 0, doc.root().id(), Ok(vec![AtomicValue::Integer(3)])),
+        ]
+    );
+    assert_eq!(plan.is_streamed(QueryId(0), 0), Some(false));
+    assert_eq!(plan.is_streamed(QueryId(0), 1), None);
+    assert_eq!(plan.is_streamed(QueryId(3), 0), None);
+    assert_eq!(plan.class(QueryId(3)), None);
+    let streamed = QueryPlan::with_accumulators(vec![Query::new()
+        .with_context(pattern("//a", &ctx)?)
+        .with_expression(program("count(//b) > 0", &ctx)?)
+        .with_expression(program("following::b", &ctx)?)]);
+    assert_eq!(streamed.is_streamed(QueryId(0), 0), Some(true));
+    assert_eq!(streamed.is_streamed(QueryId(0), 1), Some(false));
+    assert!(run(&QueryPlan::new(Vec::new()), &doc, &mut store, None)
+        .rows
+        .is_empty());
+
+    Ok(())
+}
+
+/// The source of one query: patterns, lets and expressions as `XPath` text.
+struct Spec {
+    context: Option<&'static str>,
+    excluding: &'static [&'static str],
+    lets: &'static [(&'static str, &'static str)],
+    expressions: &'static [&'static str],
+}
+
+const fn spec(
+    context: Option<&'static str>,
+    excluding: &'static [&'static str],
+    lets: &'static [(&'static str, &'static str)],
+    expressions: &'static [&'static str],
+) -> Spec {
+    Spec {
+        context,
+        excluding,
+        lets,
+        expressions,
+    }
+}
+
+/// A [`Spec`] compiled, the parts the reference evaluates.
+struct Compiled {
+    context: Option<Pattern>,
+    excluding: Vec<Pattern>,
+    lets: Vec<(QName, Program)>,
+    expressions: Vec<Program>,
+}
+
+impl Spec {
+    fn compile(&self) -> Result<Compiled, Box<dyn Error>> {
+        let ctx = self.lets.iter().fold(
+            StaticContext::new()
+                .namespace("h", NS)
+                .resolver(&TickSignature),
+            |ctx, (name, _)| ctx.variable(QName::local(*name)),
+        );
+
+        Ok(Compiled {
+            context: self
+                .context
+                .map(|source| pattern(source, &ctx))
+                .transpose()?,
+            excluding: self
+                .excluding
+                .iter()
+                .map(|source| pattern(source, &ctx))
+                .collect::<Result<_, _>>()?,
+            lets: self
+                .lets
+                .iter()
+                .map(|(name, source)| Ok((QName::local(*name), program(source, &ctx)?)))
+                .collect::<Result<_, Box<dyn Error>>>()?,
+            expressions: self
+                .expressions
+                .iter()
+                .map(|source| program(source, &ctx))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+impl Compiled {
+    fn query(&self) -> Query {
+        let query = Query::new();
+        let query = match &self.context {
+            Some(context) => query.with_context(context.clone()),
+            None => query,
+        };
+        let query = self
+            .excluding
+            .iter()
+            .fold(query, |query, pattern| query.excluding(pattern.clone()));
+        let query = self.lets.iter().fold(query, |query, (name, value)| {
+            query.with_let(name.clone(), value.clone())
+        });
+
+        self.expressions.iter().fold(query, |query, expression| {
+            query.with_expression(expression.clone())
+        })
+    }
+
+    /// The outcome of every expression with `node` as context, lets first.
+    fn outcomes(&self, node: RoxNode<'_, '_>) -> Vec<Outcome> {
+        let mut ctx = DynamicContext::new(node);
+        let mut failed = None;
+        for (name, value) in &self.lets {
+            match value.evaluate(&ctx) {
+                Ok(value) => ctx = ctx.variable(name.clone(), value),
+                Err(error) => {
+                    failed = Some(error);
+                    break;
+                }
+            }
+        }
+
+        self.expressions
+            .iter()
+            .map(|expression| match &failed {
+                Some(error) => Err(error.code),
+                None => expression
+                    .evaluate(&ctx)
+                    .map(|sequence| sequence.atomize())
+                    .map_err(|error| error.code),
+            })
+            .collect()
+    }
+}
+
+fn plan(specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>> {
+    let queries = specs
+        .iter()
+        .map(|spec| Ok(spec.compile()?.query()))
+        .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
+
+    Ok(if accumulators {
+        QueryPlan::with_accumulators(queries)
+    } else {
+        QueryPlan::new(queries)
+    })
+}
+
+fn pattern(source: &str, ctx: &StaticContext<'_>) -> Result<Pattern, Box<dyn Error>> {
+    Ok(Pattern::compile(&Expr::parse(source)?, ctx)?)
+}
+
+fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
+}
+
+/// What the evaluator reported, rows and candidates.
+#[derive(Default)]
+struct Rows {
+    rows: Vec<Row>,
+    candidates: Vec<(usize, RoxId)>,
+}
+
+impl<'d, 'i: 'd, S> QuerySink<S> for Rows
+where
+    S: NodeStore<Handle = RoxNode<'d, 'i>>,
+{
+    type Tag = RoxId;
+
+    fn candidate(&mut self, query: QueryId, handle: S::Handle, _: NodeType<'_, S>) -> RoxId {
+        let id = handle.node().id();
+        self.candidates.push((query.0, id));
+
+        id
+    }
+
+    fn result<'n, N: XNode<'n>>(
+        &mut self,
+        query: QueryId,
+        expression: usize,
+        tag: &RoxId,
+        outcome: Result<Sequence<N>, EvalError>,
+    ) {
+        let outcome = outcome
+            .map(|sequence| sequence.atomize())
+            .map_err(|error| error.code);
+        self.rows.push((query.0, expression, *tag, outcome));
+    }
+}
+
+fn run<'d, 'i>(
+    plan: &QueryPlan,
+    doc: &'d Document<'i>,
+    store: &mut TestStore<'d, 'i>,
+    ticks: Option<&Ticks>,
+) -> Rows {
+    let mut sink = Rows::default();
+    evaluate_rox(
+        plan,
+        RoxNode::root(doc),
+        store,
+        &mut sink,
+        ticks.map(|ticks| ticks as _),
+    );
+    sink.rows
+        .sort_by_key(|row| (row.0, row.1, row.2.get_usize()));
+
+    sink
+}
+
+fn reference(specs: &[Spec], doc: &Document<'_>) -> Result<Vec<Row>, Box<dyn Error>> {
+    let root = RoxNode::root(doc);
+    let mut rows = Vec::new();
+    for (query, spec) in specs.iter().enumerate() {
+        let compiled = spec.compile()?;
+        let contexts: Vec<RoxNode<'_, '_>> = match &compiled.context {
+            None => vec![root],
+            Some(context) => root
+                .descendants()
+                .filter(|node| node.kind() == NodeKind::Element)
+                .filter(|&node| {
+                    let ctx = DynamicContext::new(node);
+
+                    context.evaluate(&ctx) == Ok(true)
+                        && compiled
+                            .excluding
+                            .iter()
+                            .all(|excluding| excluding.evaluate(&ctx) != Ok(true))
+                })
+                .collect(),
+        };
+        for node in contexts {
+            for (expression, outcome) in compiled.outcomes(node).into_iter().enumerate() {
+                rows.push((query, expression, node.node().id(), outcome));
+            }
+        }
+    }
+    rows.sort_by_key(|row| (row.0, row.1, row.2.get_usize()));
+
+    Ok(rows)
+}
+
+/// A roxmltree store that counts pins and can lose a node after its first pin.
+struct TestStore<'d, 'i> {
+    inner: RoxStore<'d, 'i>,
+    lose: Option<&'static str>,
+    lost: BTreeSet<usize>,
+    pins: BTreeMap<(usize, bool), isize>,
+    pinned: usize,
+}
+
+impl<'d, 'i> TestStore<'d, 'i> {
+    fn new(doc: &'d Document<'i>) -> Self {
+        Self {
+            inner: RoxStore::new(doc),
+            lose: None,
+            lost: BTreeSet::new(),
+            pins: BTreeMap::new(),
+            pinned: 0,
+        }
+    }
+
+    fn losing(doc: &'d Document<'i>, name: &'static str) -> Self {
+        Self {
+            lose: Some(name),
+            ..Self::new(doc)
+        }
+    }
+
+    fn balanced(&self) -> bool {
+        self.pins.values().all(|&count| count == 0)
+    }
+
+    fn pinned_now(&self, handle: RoxNode<'_, '_>) -> isize {
+        let id = handle.node().id().get_usize();
+
+        [false, true]
+            .iter()
+            .filter_map(|&subtree| self.pins.get(&(id, subtree)))
+            .sum()
+    }
+}
+
+impl<'n, 'i> NodeOf<'n> for TestStore<'_, 'i> {
+    type Node = RoxNode<'n, 'i>;
+}
+
+impl<'d, 'i> NodeStore for TestStore<'d, 'i> {
+    type Handle = RoxNode<'d, 'i>;
+
+    fn node(&self, handle: Self::Handle) -> Option<RoxNode<'_, 'i>> {
+        if self.lost.contains(&handle.node().id().get_usize()) {
+            None
+        } else {
+            self.inner.node(handle)
+        }
+    }
+
+    fn pin(&mut self, handle: Self::Handle, scope: PinScope) {
+        let id = handle.node().id().get_usize();
+        *self
+            .pins
+            .entry((id, scope == PinScope::Subtree))
+            .or_default() += 1;
+        self.pinned += 1;
+        if self
+            .lose
+            .is_some_and(|name| handle.node().has_tag_name(name))
+        {
+            self.lost.insert(id);
+        }
+    }
+
+    fn unpin(&mut self, handle: Self::Handle, scope: PinScope) {
+        *self
+            .pins
+            .entry((handle.node().id().get_usize(), scope == PinScope::Subtree))
+            .or_default() -= 1;
+    }
+}
+
+/// Declares `h:tick#0`.
+struct TickSignature;
+
+impl FunctionSignatures for TickSignature {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        *name == QName::new(NS, "tick") && arity == 0
+    }
+}
+
+/// Counts how often `h:tick()` is called, it returns `true`.
+#[derive(Default)]
+struct Ticks(Cell<usize>);
+
+impl FunctionSignatures for Ticks {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        TickSignature.has_function(name, arity)
+    }
+}
+
+impl<'a, N> FunctionResolver<'a, N> for Ticks {
+    fn call(
+        &'a self,
+        _: &QName,
+        _: &[Sequence<N>],
+        _: &DynamicContext<'a, N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        self.0.set(self.0.get() + 1);
+
+        Ok(Sequence::from(true))
+    }
+}

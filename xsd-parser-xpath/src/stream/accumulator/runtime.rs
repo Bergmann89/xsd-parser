@@ -7,8 +7,7 @@ use crate::node::{NameRef, QName, XNode};
 use crate::program::{DynamicContext, Program};
 use crate::value::{AtomicValue, EvalError, Item, Sequence, SlotValue};
 
-use super::super::automaton::ReportId;
-use super::super::projection::NeedStep;
+use super::super::projection::{NeedStep, ReportId};
 use super::fold::{Failure, Fold, Items, Outcome, Stage};
 use super::keyed::{After, KeyedFold};
 use super::{Accumulator, AccumulatorId, AccumulatorPlan, PerItem, Role};

@@ -37,7 +37,7 @@ pub(crate) use self::ir::{
 };
 
 /// An expression compiled to an owned, shareable program.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Program {
     /// The lowered expression.
     ir: Ir,
