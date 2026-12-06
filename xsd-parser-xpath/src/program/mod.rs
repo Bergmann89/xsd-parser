@@ -11,6 +11,9 @@ mod context;
 mod eval;
 mod ir;
 
+#[cfg(feature = "stream")]
+mod stream;
+
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
 pub use self::eval::MAX_RANGE_ITEMS;
 
@@ -20,12 +23,17 @@ use crate::ast::Expr;
 use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
+pub(crate) use self::ir::Ir;
+
 use self::compile::Compiler;
-pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
 use self::eval::{Evaluator, Focus};
+
+#[cfg(feature = "stream")]
+pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
+
+#[cfg(feature = "stream")]
 pub(crate) use self::ir::{
-    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, SetOp,
-    Step,
+    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, NameTest, NamespaceTest, NodeTest, SetOp, Step,
 };
 
 /// An expression compiled to an owned, shareable program.
@@ -66,23 +74,6 @@ impl Program {
 
         Evaluator::new(ctx).eval(&self.ir, &focus)
     }
-
-    /// Whether the program calls a host function anywhere, predicates included. A host function
-    /// receives the context node, so such a program cannot run without its context.
-    #[must_use]
-    pub fn calls_host(&self) -> bool {
-        self.ir.calls_host()
-    }
-
-    /// Wraps an already lowered expression.
-    pub(crate) fn from_ir(ir: Ir) -> Program {
-        Program { ir }
-    }
-
-    /// The lowered expression.
-    pub(crate) fn ir(&self) -> &Ir {
-        &self.ir
-    }
 }
 
 /// Error returned by [`Program::compile`].
@@ -120,13 +111,6 @@ pub enum CompileError {
         /// Name of the unsupported construct.
         construct: &'static str,
     },
-}
-
-impl CompileError {
-    /// An [`Unsupported`](Self::Unsupported) error for `construct`.
-    pub(crate) fn unsupported(construct: &'static str) -> Self {
-        Self::Unsupported { construct }
-    }
 }
 
 /// Lowers `ast` without wrapping it in a [`Program`].

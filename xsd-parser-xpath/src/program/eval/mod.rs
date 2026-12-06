@@ -8,16 +8,20 @@ mod axis;
 mod functions;
 mod ops;
 
+#[cfg(feature = "stream")]
+mod stream;
+
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
 use crate::node::{NodeKind, QName, XNode};
 use crate::program::context::DynamicContext;
 use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step};
-use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, SlotValue};
+use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 use self::axis::NodeExt;
 
+#[cfg(feature = "stream")]
 pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
 
 /// Largest number of items a `to` range may produce. A larger range fails with `XPDY0130`
@@ -180,37 +184,10 @@ where
                 }
             }
             Ir::Call { function, args } => self.call(function, args, focus),
+            #[cfg(feature = "stream")]
             Ir::Slot { index } => Self::slot(self.ctx, *index),
+            #[cfg(feature = "stream")]
             Ir::SlotLookup { index, key } => self.slot_lookup(*index, key, focus),
-        }
-    }
-
-    /// The value of the keyed accumulator `index` for the atomized value of `key`.
-    fn slot_lookup(
-        &mut self,
-        index: usize,
-        key: &Ir,
-        focus: &Focus<N>,
-    ) -> Result<Sequence<N>, EvalError> {
-        let key = self.eval(key, focus).map(|key| key.atomize());
-        let slot = self
-            .ctx
-            .slot(index)
-            .ok_or_else(|| EvalError::new("XPDY0002", format!("no value for slot {index}")))?;
-
-        slot.lookup(key)
-            .map(|values| values.into_iter().map(Item::Atomic).collect())
-    }
-
-    /// The value of accumulator `index`, an error if the slot holds one or does not exist.
-    fn slot(ctx: &DynamicContext<'a, N>, index: usize) -> Result<Sequence<N>, EvalError> {
-        match ctx.slot(index).map(SlotValue::scalar_result) {
-            Some(Ok(values)) => Ok(values.iter().cloned().map(Item::Atomic).collect()),
-            Some(Err(error)) => Err(error),
-            None => Err(EvalError::new(
-                "XPDY0002",
-                format!("no value for slot {index}"),
-            )),
         }
     }
 
@@ -601,44 +578,5 @@ where
                 resolver.call(name, &values, self.ctx)
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::program::ir::{BuiltIn, FunctionRef, Ir};
-    use crate::value::SlotValue;
-    use crate::{AtomicValue, DynamicContext, EvalError, Program, RoxNode};
-
-    #[test]
-    fn slots_are_read_lazily() {
-        let doc = roxmltree::Document::parse("<r/>").unwrap();
-        let error = EvalError::new("FORG0001", "bad");
-        let slots = vec![
-            SlotValue::scalar(Ok(vec![AtomicValue::Integer(3)])),
-            SlotValue::scalar(Err(error.clone())),
-        ];
-        let ctx = DynamicContext::new(RoxNode::root(&doc)).slots(slots);
-        let program = |ir| Program::from_ir(ir);
-        let slot = |index| Ir::Slot { index };
-        let no = Ir::Call {
-            function: FunctionRef::BuiltIn(BuiltIn::False),
-            args: vec![],
-        };
-
-        let read = program(slot(0)).evaluate(&ctx).unwrap();
-        assert_eq!(read.atomize(), [AtomicValue::Integer(3)]);
-        let masked = program(Ir::And {
-            operands: vec![no, slot(1)],
-        });
-        assert_eq!(
-            masked.evaluate(&ctx).unwrap().effective_boolean_value(),
-            Ok(false)
-        );
-        assert_eq!(program(slot(1)).evaluate(&ctx).map(|_| ()), Err(error));
-        assert_eq!(
-            program(slot(7)).evaluate(&ctx).map_err(|e| e.code),
-            Err("XPDY0002")
-        );
     }
 }

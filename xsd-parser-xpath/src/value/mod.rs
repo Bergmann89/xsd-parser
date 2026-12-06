@@ -10,12 +10,18 @@ mod atomic;
 mod decimal;
 mod error;
 mod sequence;
+
+#[cfg(feature = "stream")]
 mod slot;
 
 pub use self::atomic::{AtomicType, AtomicValue};
 pub use self::error::EvalError;
 pub use self::sequence::{Item, Sequence};
+
+#[cfg(feature = "stream")]
 pub use self::slot::SlotValue;
 
 pub(crate) use self::decimal::{exact_decimal, DecimalError};
+
+#[cfg(feature = "stream")]
 pub(crate) use self::slot::{multiple_keys, Applies, KeyError, KeyType, KeyedValue, Scalar};

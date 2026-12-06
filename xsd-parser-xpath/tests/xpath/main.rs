@@ -6,6 +6,8 @@ mod factur_x;
 mod functions;
 mod parse;
 mod roxmltree;
-mod stream;
 mod utils;
 mod value;
+
+#[cfg(feature = "stream")]
+mod stream;

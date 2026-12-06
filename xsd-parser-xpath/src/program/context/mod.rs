@@ -1,10 +1,16 @@
 //! Static and dynamic contexts and the host function resolver.
 
+#[cfg(feature = "stream")]
+mod stream;
+
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
-use crate::value::{EvalError, Sequence, SlotValue};
+use crate::value::{EvalError, Sequence};
+
+#[cfg(feature = "stream")]
+use crate::value::SlotValue;
 
 /// The host functions a [`StaticContext`] lets an expression call, by name and arity.
 ///
@@ -139,6 +145,7 @@ pub struct DynamicContext<'a, N> {
     /// Host function resolver for calls that are not built in.
     resolver: Option<&'a dyn FunctionResolver<'a, N>>,
     /// The results of the accumulators a streamed program reads.
+    #[cfg(feature = "stream")]
     slots: Vec<SlotValue>,
 }
 
@@ -150,6 +157,7 @@ impl<'a, N> DynamicContext<'a, N> {
             node,
             variables: HashMap::new(),
             resolver: None,
+            #[cfg(feature = "stream")]
             slots: Vec::new(),
         }
     }
@@ -170,15 +178,6 @@ impl<'a, N> DynamicContext<'a, N> {
         self
     }
 
-    /// Sets the accumulator results the rest program of a streamed test reads: slot `n` is
-    /// `slots[n]`.
-    #[must_use]
-    pub fn slots(mut self, slots: Vec<SlotValue>) -> Self {
-        self.slots = slots;
-
-        self
-    }
-
     /// The context node.
     #[must_use]
     pub fn context_node(&self) -> N
@@ -192,25 +191,8 @@ impl<'a, N> DynamicContext<'a, N> {
         self.variables.get(name)
     }
 
-    pub(crate) fn slot(&self, index: usize) -> Option<&SlotValue> {
-        self.slots.get(index)
-    }
-
     pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {
         self.resolver
-    }
-
-    /// The same context with `node` as the context item.
-    pub(crate) fn with_node(&self, node: N) -> Self
-    where
-        N: Clone,
-    {
-        Self {
-            node,
-            variables: self.variables.clone(),
-            resolver: self.resolver,
-            slots: self.slots.clone(),
-        }
     }
 }
 
@@ -219,10 +201,14 @@ where
     N: Debug,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        f.debug_struct("DynamicContext")
+        let mut debug = f.debug_struct("DynamicContext");
+        debug
             .field("node", &self.node)
-            .field("variables", &self.variables)
-            .field("slots", &self.slots.len())
-            .finish_non_exhaustive()
+            .field("variables", &self.variables);
+
+        #[cfg(feature = "stream")]
+        debug.field("slots", &self.slots.len());
+
+        debug.finish_non_exhaustive()
     }
 }

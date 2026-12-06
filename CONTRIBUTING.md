@@ -54,10 +54,16 @@ The CI runs the following commands, please run them before opening a pull reques
 ```sh
 cargo fmt --all --check
 cargo clippy --all-targets --all-features -- --deny warnings
+cargo hack clippy -p xsd-parser-xpath --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
+cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
+cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default,update-expectations --optional-deps num,serde --no-dev-deps -- --deny warnings
+cargo clippy -p xsd-parser-xpath --all-targets -- --deny warnings
 cargo test
 cargo test -p xsd-parser-types --features async,base64,num,serde,validator
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 ```
+
+The `cargo hack` lines need [cargo-hack](https://github.com/taiki-e/cargo-hack) (`cargo install cargo-hack --locked`). They build every feature combination of the crates with the lints on, so a gated item that is only used with another feature shows up as dead code. They lint the libraries only (`--no-dev-deps`), so the extra `cargo clippy` line lints the test code of `xsd-parser-xpath` without the `stream` feature.
 
 If you touched code generation, also run the example crates (`cd examples/read_write && cargo run --release`, same for `bpmn` and `vsme`) and build the benchmark (`cargo build -p benchmark --release`). The `read_write` example rewrites its `output.xml`, do not commit that change.
 

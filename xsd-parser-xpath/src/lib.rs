@@ -24,8 +24,8 @@
 //!
 //! # Streaming
 //!
-//! The [`stream`] module analyses which nodes of a document a compiled program reaches
-//! ([`Program::projection`]), so a consumer of an event stream can keep only those nodes and run
+//! The `stream` module (feature `stream`) analyses which nodes of a document a compiled program
+//! reaches (`Program::projection`), so a consumer of an event stream can keep only those nodes and run
 //! the evaluator on the reduced tree.
 //!
 //! # Features
@@ -63,6 +63,8 @@
 //! ```
 
 pub mod ast;
+
+#[cfg(feature = "stream")]
 pub mod stream;
 
 mod node;
@@ -75,7 +77,10 @@ pub use self::program::{
     CompileError, DynamicContext, FunctionResolver, FunctionSignatures, Program, StaticContext,
     MAX_RANGE_ITEMS,
 };
-pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, SlotValue};
+pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+
+#[cfg(feature = "stream")]
+pub use self::value::SlotValue;
 
 #[cfg(feature = "roxmltree")]
 pub use self::node::RoxNode;
