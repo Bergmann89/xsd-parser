@@ -7,9 +7,10 @@
 //!
 //! # Streaming
 //!
-//! A [`ProjectedBuilder`] builds a tree of only the nodes a set of rules needs from an event
-//! stream and drops them again when nothing needs them anymore, see the [`ProjectedBuilder`]
-//! docs. Both builders take their input through `EventTarget` (feature `quick-xml`).
+//! A [`QueryStream`] evaluates the queries of a `QueryPlan` on an event stream: it builds a tree
+//! of only the nodes the queries need with a [`ProjectedBuilder`] and drops them again when
+//! nothing needs them anymore. Both builders and the stream take their input through
+//! `EventTarget` (feature `quick-xml`).
 //!
 //! # Example
 //!
@@ -30,11 +31,13 @@
 //! ```
 
 mod common;
+mod query;
 mod stream;
 mod tree;
 
 pub use self::common::{BuildError, Document, Node, NodeId};
-pub use self::stream::{PinScope, ProjectedBuilder};
+pub use self::query::{QueryResult, QueryStream};
+pub use self::stream::ProjectedBuilder;
 pub use self::tree::DocumentBuilder;
 
 #[cfg(feature = "quick-xml")]

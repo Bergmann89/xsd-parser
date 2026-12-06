@@ -3,9 +3,9 @@
 mod analyse;
 mod automaton;
 
-pub use self::automaton::{Automaton, AutomatonState, Hold, ProjectionSet, ReportId, StateId};
+pub use self::automaton::Hold;
 
-pub(super) use self::automaton::NfaPath;
+pub(super) use self::automaton::{Automaton, NfaPath, ProjectionSet, ReportId, StateId};
 
 use crate::program::NameTest;
 
@@ -13,7 +13,7 @@ use crate::program::NameTest;
 ///
 /// Built by [`Program::projection`](crate::Program::projection).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Projection {
+pub(crate) struct Projection {
     /// The needed paths in the order the analysis met them, without duplicates.
     needs: Vec<Need>,
     /// When everything the needs reach is complete.
@@ -25,14 +25,14 @@ pub struct Projection {
 impl Projection {
     /// When everything the expression reaches is complete.
     #[must_use]
-    pub fn anchor(&self) -> Anchor {
+    pub(crate) fn anchor(&self) -> Anchor {
         self.anchor
     }
 
     /// Makes the needs stay until `anchor` at least, for an expression that is not evaluated
     /// when its own reach is complete but later, together with others.
     #[must_use]
-    pub fn hold_until(mut self, anchor: Anchor) -> Self {
+    pub(crate) fn hold_until(mut self, anchor: Anchor) -> Self {
         self.anchor = self.anchor.max(anchor);
 
         self
@@ -40,13 +40,13 @@ impl Projection {
 
     /// Whether the expression needs nothing of the document, so it does not touch the stream.
     #[must_use]
-    pub fn needs_nothing(&self) -> bool {
+    pub(crate) fn needs_nothing(&self) -> bool {
         self.needs.is_empty()
     }
 
     /// How precisely the needs of the expression are known.
     #[must_use]
-    pub fn class(&self) -> ProjectionClass {
+    pub(crate) fn class(&self) -> ProjectionClass {
         self.class
     }
 
@@ -112,7 +112,7 @@ impl Projection {
 
 /// When an expression can be evaluated, relative to its context element.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Anchor {
+pub(crate) enum Anchor {
     /// Everything the expression reaches lies in the subtree of the context element, so it can
     /// be evaluated when the context element closes.
     Context,

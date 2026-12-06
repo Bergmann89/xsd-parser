@@ -1,5 +1,5 @@
 //! Hand-written expressions per streamable construct and per trap: every backend gives the
-//! expected outcome and `Hybrid` really streams the test (or really falls back).
+//! expected outcome and the accumulators really stream the test (or really falls back).
 
 use std::error::Error;
 
@@ -17,7 +17,7 @@ const D2: &str = "<r><i><a>1</a><i><a>2</a></i><a>3</a></i></r>";
 const D3: &str = "<r><a n=\"1\">1</a><a>2.5</a><a/><b>79228162514264337593543950335</b><b>79228162514264337593543950335</b><b>x</b><c>1<!-- c -->2</c><c><![CDATA[3]]></c></r>";
 
 /// A document, a context, the lets as `(name, value)`, a test, the expected outcomes as
-/// `(location, outcome)` and whether `Hybrid` streams the test.
+/// `(location, outcome)` and whether the accumulators stream the test.
 type Row = (
     &'static str,
     &'static str,
@@ -153,7 +153,7 @@ const COUNTS: &[Row] = &[
     ),
 ];
 
-/// Runs one row through `check` and asserts whether `Hybrid` streams it.
+/// Runs one row through `check` and asserts whether the accumulators stream it.
 fn check_row((xml, context, lets, test, expected, streamed): &Row) -> Result<(), Box<dyn Error>> {
     let schema = Schema::new(vec![vec![SchRule::new(context, lets, &[test])]]);
     let expected: Vec<Outcome> = expected
@@ -433,10 +433,10 @@ fn a_predicate_over_a_large_subtree_keeps_no_detail() -> Result<(), Box<dyn Erro
     )]]);
 
     check(&schema, &xml, &[ok(0, 0, 0, "/r[1]", true)])?;
-    let hybrid = Backend::Hybrid
+    let accumulators = Backend::Accumulators
         .peak_nodes(&schema, &xml)?
         .ok_or("no peak")?;
-    assert!(hybrid < 20, "hybrid peak {hybrid}");
+    assert!(accumulators < 20, "accumulators peak {accumulators}");
 
     Ok(())
 }

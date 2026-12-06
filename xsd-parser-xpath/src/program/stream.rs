@@ -6,7 +6,7 @@ impl Program {
     /// Whether the program calls a host function anywhere, predicates included. A host function
     /// receives the context node, so such a program cannot run without its context.
     #[must_use]
-    pub fn calls_host(&self) -> bool {
+    pub(crate) fn calls_host(&self) -> bool {
         self.ir.calls_host()
     }
 

@@ -1,8 +1,8 @@
-//! The rule stream with the streamable parts computed on the fly.
+//! The rule stream on the projected tree with accumulators.
 
 use std::error::Error;
 
-use xsd_parser_types::quick_xml::validator::{Hybrid, RuleResult};
+use xsd_parser_types::quick_xml::validator::RuleResult;
 
 use crate::schematron::Schema;
 use crate::utils::{self, TestResolver};
@@ -13,7 +13,7 @@ pub(crate) fn run(
     xml: &str,
     resolver: &TestResolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
-    utils::run_with(&schema.rule_set::<Hybrid>(resolver)?, Some(resolver), xml)
+    utils::run_with(&schema.rule_set(resolver, true)?, Some(resolver), xml)
 }
 
 /// The peak of the projected tree while `schema` runs on `xml`.
@@ -22,5 +22,5 @@ pub(crate) fn peak_nodes(
     xml: &str,
     resolver: &TestResolver,
 ) -> Result<usize, Box<dyn Error>> {
-    utils::peak_nodes(&schema.rule_set::<Hybrid>(resolver)?, Some(resolver), xml)
+    utils::peak_nodes(&schema.rule_set(resolver, true)?, Some(resolver), xml)
 }

@@ -1,74 +1,30 @@
-//! Projected documents: the tree of only the nodes a set of `XPath` rules needs, built from an
+//! Projected documents: the tree of only the nodes a set of `XPath` queries needs, built from an
 //! event stream.
 //!
-//! A [`ProjectionSet`](xsd_parser_xpath::stream::ProjectionSet) collects the patterns and
-//! projections of all rules of one stream into a path automaton. A [`ProjectedBuilder`] is fed
-//! the events of a document and builds the tree of only the nodes the set needs, in one shared
-//! arena. When an element closes it removes the nodes of its subtree nobody needs anymore,
-//! without renumbering the others; [`ProjectedBuilder::pin`] keeps a node of a pending
-//! evaluation alive, with or without its subtree (see [`PinScope`]), and
+//! A [`ProjectedBuilder`] is fed the events of a document and builds the tree of only the nodes
+//! an [`Evaluator`](xsd_parser_xpath::stream::Evaluator) asks for, in one shared arena: it hands
+//! the name of every element to the evaluator and keeps what the answer, a
+//! [`Need`](xsd_parser_xpath::stream::Need), says. When an element closes it removes the nodes of
+//! its subtree nobody needs anymore, without renumbering the others. It is the
+//! [`NodeStore`](xsd_parser_xpath::stream::NodeStore) of the evaluator: pinned nodes stay alive, and
 //! [`ProjectedBuilder::peak_nodes`] reports the memory use.
 //!
-//! # Example
-//!
-//! Test `price > 10` on every `item` of a document without keeping more than one item at a time:
-//!
-//! ```
-//! use xsd_parser_document::ProjectedBuilder;
-//! use xsd_parser_xpath::stream::{Pattern, ProjectionSet};
-//! use xsd_parser_xpath::{DynamicContext, Expr, Program, StaticContext};
-//!
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let ctx = StaticContext::new();
-//! let pattern = Pattern::compile(&Expr::parse("//item")?, &ctx)?;
-//! let test = Program::compile(&Expr::parse("price > 10")?, &ctx)?;
-//!
-//! let mut set = ProjectionSet::new();
-//! set.add_pattern(&pattern);
-//! set.add(&pattern, &test.projection());
-//!
-//! let mut builder = ProjectedBuilder::new(&set);
-//! let mut outcomes = Vec::new();
-//! builder.start_element("list", &[])?;
-//! for price in ["5", "20"] {
-//!     builder.start_element("item", &[])?;
-//!     assert!(pattern.matches(&builder.open_names()));
-//!     let item = builder.current().ok_or("the item is open")?;
-//!     builder.start_element("price", &[])?;
-//!     builder.text(price)?;
-//!     builder.end_element()?;
-//!
-//!     // Everything the test reads is complete when the item closes, before its data goes.
-//!     let node = builder.document().node(item).ok_or("the item is kept")?;
-//!     outcomes.push(test.evaluate(&DynamicContext::new(node))?.effective_boolean_value()?);
-//!     builder.end_element()?;
-//! }
-//! builder.end_element()?;
-//! builder.finish()?;
-//!
-//! assert_eq!(outcomes, [false, true]);
-//! # Ok(())
-//! # }
-//! ```
+//! [`QueryStream`](crate::QueryStream) wires builder and evaluator together; drive the two by hand
+//! only to inspect the arena while elements are open.
 
 use std::collections::BTreeMap;
-use std::iter::successors;
 
-use xsd_parser_xpath::stream::{Automaton, Hold, ProjectionSet, ReportId, StateId};
+use xsd_parser_xpath::stream::{Hold, Need, NodeOf, NodeStore, PinScope};
 use xsd_parser_xpath::{NodeKind, QName, XNode};
 
 use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
 
-#[cfg(feature = "quick-xml")]
-use crate::common::EventTarget;
-
 /// Builds the projected document of an event stream.
 ///
-/// Fed like a [`DocumentBuilder`](crate::DocumentBuilder), it keeps an element only if some
-/// registered projection needs it or reaches a needed node below it, and text only inside
-/// elements whose string value is needed. Everything else is skipped with its whole subtree, but
-/// still checked: an undeclared prefix is an error also in a skipped subtree, and so are
-/// unbalanced events.
+/// Fed like a [`DocumentBuilder`](crate::DocumentBuilder), it asks for every element what to keep
+/// and keeps text only inside elements whose string value is needed. A dropped element is not
+/// kept beyond its end, but still checked: an undeclared prefix is an error also in a dropped
+/// subtree, and so are unbalanced events.
 ///
 /// The kept nodes live in one arena in document order. When an element closes, everything in its
 /// subtree that no open element and no pin still needs is removed from the arena, so the arena
@@ -80,11 +36,9 @@ use crate::common::EventTarget;
 /// [`finish`](Self::finish)) arrives, so the caller can evaluate what is due at the close
 /// before the data goes.
 #[derive(Debug)]
-pub struct ProjectedBuilder<'s> {
+pub struct ProjectedBuilder {
     /// The tree of the kept nodes.
     inner: ArenaBuilder,
-    /// Tells for every open element which projection paths still run below it.
-    automaton: Automaton<'s>,
     /// All open elements, innermost last: what the arena does not know about them.
     open: Vec<Open>,
     /// The kept elements sorted by id, each with the depth whose close ends its own need, `0`
@@ -98,26 +52,15 @@ pub struct ProjectedBuilder<'s> {
     peak: usize,
 }
 
-/// What a [`pin`](ProjectedBuilder::pin) protects.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PinScope {
-    /// The node itself; the nodes below survive only by their own holds.
-    Node,
-    /// The node and its whole subtree, for evaluations that read string values of complex
-    /// elements (a `Subtree` projection).
-    Subtree,
-}
-
-impl<'s> ProjectedBuilder<'s> {
-    /// Creates a builder that keeps what `set` needs.
+impl ProjectedBuilder {
+    /// Creates a builder that holds only the document node.
     #[must_use]
-    pub fn new(set: &'s ProjectionSet) -> Self {
+    pub fn new() -> Self {
         let inner = ArenaBuilder::new();
         let peak = inner.len();
 
         Self {
             inner,
-            automaton: Automaton::new(set),
             open: Vec::new(),
             holds: Vec::new(),
             pins: BTreeMap::new(),
@@ -127,58 +70,53 @@ impl<'s> ProjectedBuilder<'s> {
     }
 
     /// Opens an element, like
-    /// [`DocumentBuilder::start_element`](crate::DocumentBuilder::start_element).
+    /// [`DocumentBuilder::start_element`](crate::DocumentBuilder::start_element), and asks `need`
+    /// what to keep of it. `need` is not called for an element inside a dropped one. Returns the
+    /// element, `None` if it is dropped; the caller makes no evaluator call for a dropped element.
     ///
     /// # Errors
     ///
     /// Fails if a second root element is started, a prefix is not declared or the document
     /// becomes too large.
-    pub fn start_element(
+    pub fn start_element<F>(
         &mut self,
         name: &str,
         attributes: &[(&str, &str)],
-    ) -> Result<(), BuildError> {
+        need: F,
+    ) -> Result<Option<NodeId>, BuildError>
+    where
+        F: FnOnce(&QName) -> Need,
+    {
         self.sweep();
         let start = self.inner.resolve_start(name, attributes)?;
-
         let depth = self.open.len() + 1;
-        let parent = self.open.last();
-        let hold_of = |hold| match hold {
-            Hold::Up(levels) => depth.saturating_sub(levels),
-            Hold::DocumentEnd => 0,
+        let need = match self.open.last() {
+            Some(parent) if parent.dropped => Need::Drop,
+            _ => need(&start.name),
         };
-        let root = self.automaton.state(Automaton::ROOT);
-        let inherited = match parent {
-            Some(parent) => parent.keep_all.then_some(parent.base),
-            None => root.needed().filter(|_| root.subtree()).map(hold_of),
-        };
-        let from = parent.map_or(Automaton::ROOT, |parent| parent.state);
-        // An element no path runs in has a state without paths, which steps to itself: its
-        // whole subtree is skipped without a flag.
-        let state = self.automaton.step(from, &start.name);
-        let info = self.automaton.state(state);
-        let needed = info.needed().map(hold_of);
-        let kept = parent.is_none() || inherited.is_some() || needed.is_some() || info.live();
-        let keep_all = inherited.is_some() || info.subtree();
-        let hold = match (inherited, needed) {
-            (Some(inherited), Some(needed)) => inherited.min(needed),
-            (Some(hold), None) | (None, Some(hold)) => hold,
-            (None, None) => depth,
+        let (kept, keep_all, hold) = match need {
+            Need::Drop => (false, false, depth),
+            Need::Keep { subtree, hold } => (
+                hold.is_some() || subtree,
+                subtree,
+                match hold {
+                    Some(Hold::Up(levels)) => depth.saturating_sub(levels),
+                    Some(Hold::DocumentEnd) => 0,
+                    None => depth,
+                },
+            ),
         };
 
         self.inner.open_element(start, kept)?;
         self.peak = self.peak.max(self.inner.len());
+        let node = self.inner.current();
         if kept {
-            self.holds
-                .extend(self.inner.current().map(|node| (node, hold)));
+            self.holds.extend(node.map(|node| (node, hold)));
         }
-        self.open.push(Open {
-            state,
-            keep_all,
-            base: hold,
-        });
+        let dropped = need == Need::Drop;
+        self.open.push(Open { keep_all, dropped });
 
-        Ok(())
+        Ok(node.filter(|_| !dropped))
     }
 
     /// Adds text to the open element, like
@@ -199,23 +137,22 @@ impl<'s> ProjectedBuilder<'s> {
         Ok(())
     }
 
-    /// Closes the innermost open element.
+    /// Closes the innermost open element and returns it, `None` if it was dropped.
     ///
     /// # Errors
     ///
     /// Fails if no element is open.
-    pub fn end_element(&mut self) -> Result<(), BuildError> {
+    pub fn end_element(&mut self) -> Result<Option<NodeId>, BuildError> {
         self.sweep();
         let depth = self.open.len();
-        self.open.pop().ok_or(BuildError::UnexpectedEnd)?;
+        let open = self.open.pop().ok_or(BuildError::UnexpectedEnd)?;
         let node = self.inner.current().ok_or(BuildError::UnexpectedEnd)?;
         self.inner.end_element()?;
-        // The element is compacted by the sweep at the start of the next event, not here: until
-        // then its subtree is complete, so the caller can evaluate it and pin what it still
-        // needs. A skipped element has no hold, so that sweep removes it with its subtree.
+        // The next event compacts the element, so until then the caller can still evaluate it and
+        // pin what it needs. A dropped or passed-through element has no hold and goes with it.
         self.closed = Some(Closed { node, depth });
 
-        Ok(())
+        Ok((!open.dropped).then_some(node))
     }
 
     /// The kept nodes built so far. Closed elements have their final extent, open ones do not.
@@ -224,56 +161,22 @@ impl<'s> ProjectedBuilder<'s> {
         self.inner.document()
     }
 
-    /// The innermost open element, `None` if none is open. Every open element is in the arena.
-    #[must_use]
-    pub fn current(&self) -> Option<NodeId> {
-        self.inner.current()
-    }
-
-    /// The expanded names of all open elements, outermost first, read from the arena.
-    #[must_use]
-    pub fn open_names(&self) -> Vec<&QName> {
-        let mut names: Vec<&QName> = successors(self.inner.open_node(), |node| node.parent())
-            .filter_map(Node::qname)
-            .collect();
-        names.reverse();
-
-        names
-    }
-
-    /// The reports of the automaton for the innermost open element, empty if none is open. They
-    /// tell the consumer which report paths of the projection set end at the element.
-    #[must_use]
-    pub fn reports(&self) -> &[ReportId] {
-        self.open
-            .last()
-            .map_or(&[], |open| self.automaton.state(open.state).reports())
-    }
-
-    /// The number of open elements.
-    #[must_use]
-    pub fn depth(&self) -> usize {
-        self.open.len()
-    }
-
-    /// Protects `node` from the compaction of an element around it until it is
-    /// [unpinned](Self::unpin) as often as it was pinned with the same `scope`. Pin before the
-    /// element of `node` ends.
-    pub fn pin(&mut self, node: NodeId, scope: PinScope) {
-        let pins = self.pins.entry(node).or_default();
-        let count = pins.count_mut(scope);
-        *count = count.saturating_add(1);
-    }
-
-    /// Releases one pin of `node` with `scope`.
-    pub fn unpin(&mut self, node: NodeId, scope: PinScope) {
-        if let Some(pins) = self.pins.get_mut(&node) {
-            let count = pins.count_mut(scope);
-            *count = count.saturating_sub(1);
-            if pins.node == 0 && pins.subtree == 0 {
-                self.pins.remove(&node);
-            }
+    /// Ends the document: checks that no element is open and the root element exists, and gives
+    /// the document node its final extent, so evaluations at the end see the whole tree.
+    /// Returns the document node for [`Evaluator::finish`](xsd_parser_xpath::stream::Evaluator::finish);
+    /// [`finish`](Self::finish) may follow.
+    ///
+    /// # Errors
+    ///
+    /// Fails if elements are still open or the document has no root element.
+    pub fn end_document(&mut self) -> Result<NodeId, BuildError> {
+        self.sweep();
+        if !self.open.is_empty() {
+            return Err(BuildError::UnclosedElements(self.open.len()));
         }
+        self.inner.end_document()?;
+
+        Ok(self.inner.document().root())
     }
 
     /// The largest number of nodes the document held at any time, the document node included.
@@ -376,18 +279,37 @@ impl<'s> ProjectedBuilder<'s> {
     }
 }
 
-#[cfg(feature = "quick-xml")]
-impl EventTarget for ProjectedBuilder<'_> {
-    fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
-        Self::start_element(self, name, attributes)
+impl Default for ProjectedBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<'n> NodeOf<'n> for ProjectedBuilder {
+    type Node = Node<'n>;
+}
+
+impl NodeStore for ProjectedBuilder {
+    type Handle = NodeId;
+
+    fn node(&self, handle: NodeId) -> Option<Node<'_>> {
+        self.document().node(handle)
     }
 
-    fn text(&mut self, text: &str) -> Result<(), BuildError> {
-        Self::text(self, text)
+    fn pin(&mut self, handle: NodeId, scope: PinScope) {
+        let pins = self.pins.entry(handle).or_default();
+        let count = pins.count_mut(scope);
+        *count = count.saturating_add(1);
     }
 
-    fn end_element(&mut self) -> Result<(), BuildError> {
-        Self::end_element(self)
+    fn unpin(&mut self, handle: NodeId, scope: PinScope) {
+        if let Some(pins) = self.pins.get_mut(&handle) {
+            let count = pins.count_mut(scope);
+            *count = count.saturating_sub(1);
+            if pins.node == 0 && pins.subtree == 0 {
+                self.pins.remove(&handle);
+            }
+        }
     }
 }
 
@@ -412,12 +334,10 @@ impl Pins {
 /// An open element: what the arena does not know about it.
 #[derive(Debug)]
 struct Open {
-    /// The state of the element in the automaton.
-    state: StateId,
     /// Whether the whole subtree is kept.
     keep_all: bool,
-    /// The hold that nodes kept only because of an enclosing subtree need get.
-    base: usize,
+    /// Whether the element was dropped: nothing inside it is asked for.
+    dropped: bool,
 }
 
 /// A closed element whose subtree may still be compacted.

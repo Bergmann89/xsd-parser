@@ -9,8 +9,8 @@ use std::path::Path;
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
-use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet, Strategy};
-use xsd_parser_xpath::stream::{Pattern, RuleSplit, Split};
+use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet};
+use xsd_parser_xpath::stream::{Pattern, Query, QueryId, QueryPlan};
 use xsd_parser_xpath::{Expr, FunctionSignatures, Program, QName, StaticContext};
 
 /// The `rsm` namespace of the Factur-X files.
@@ -108,11 +108,13 @@ impl Schema {
     }
 
     /// Compiles the rules, one rule group per `pattern`, declaring the host `functions` of the
-    /// tests.
-    pub(crate) fn rule_set<T: Strategy>(
+    /// tests. With `accumulators` the set computes the streamable parts of the tests while the
+    /// events pass by.
+    pub(crate) fn rule_set(
         &self,
         functions: &dyn FunctionSignatures,
-    ) -> Result<RuleSet<T>, Box<dyn Error>> {
+        accumulators: bool,
+    ) -> Result<RuleSet, Box<dyn Error>> {
         let base = self.context(functions);
         let mut groups = Vec::new();
         for group in &self.groups {
@@ -131,13 +133,15 @@ impl Schema {
             groups.push(RuleGroup::new(rules));
         }
 
-        Ok(RuleSet::with_strategy(groups))
+        Ok(if accumulators {
+            RuleSet::with_accumulators(groups)
+        } else {
+            RuleSet::new(groups)
+        })
     }
 
-    /// For every test of rule `rule` of group `group`, whether the [`Hybrid`] strategy computes
-    /// parts of it while the events pass by.
-    ///
-    /// [`Hybrid`]: xsd_parser_types::quick_xml::validator::Hybrid
+    /// For every test of rule `rule` of group `group`, whether the accumulators compute parts of
+    /// it while the events pass by.
     pub(crate) fn streamed(
         &self,
         functions: &dyn FunctionSignatures,
@@ -150,14 +154,22 @@ impl Schema {
             .and_then(|group| group.rules.get(rule))
             .ok_or("unknown rule")?;
         let ctx = rule.declare_lets(&self.context(functions));
-        let lets = rule.compile_lets(&ctx)?;
+        let query =
+            Query::new().with_context(Pattern::compile(&Expr::parse(&rule.context)?, &ctx)?);
+        let query = rule
+            .compile_lets(&ctx)?
+            .into_iter()
+            .fold(query, |query, (name, value)| query.with_let(name, value));
         let tests = rule.compile_tests(&ctx)?;
+        let query = tests.iter().cloned().fold(query, Query::with_expression);
+        let plan = QueryPlan::with_accumulators(vec![query]);
 
-        Ok(RuleSplit::new(&lets, &tests)
-            .tests()
-            .iter()
-            .map(Split::is_streamed)
-            .collect())
+        (0..tests.len())
+            .map(|test| {
+                plan.is_streamed(QueryId(0), test)
+                    .ok_or("unknown test".into())
+            })
+            .collect()
     }
 
     fn context<'a>(&self, functions: &'a dyn FunctionSignatures) -> StaticContext<'a> {

@@ -8,7 +8,7 @@ impl<N> DynamicContext<'_, N> {
     /// Sets the accumulator results the rest program of a streamed test reads: slot `n` is
     /// `slots[n]`.
     #[must_use]
-    pub fn slots(mut self, slots: Vec<SlotValue>) -> Self {
+    pub(crate) fn slots(mut self, slots: Vec<SlotValue>) -> Self {
         self.slots = slots;
 
         self

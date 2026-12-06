@@ -13,7 +13,7 @@ use super::{AtomicType, AtomicValue, EvalError};
 /// [`DynamicContext::slots`](crate::DynamicContext::slots). An error is a value too: it surfaces
 /// only when the rest program reads the slot.
 #[derive(Debug, Clone)]
-pub struct SlotValue(SlotInner);
+pub(crate) struct SlotValue(SlotInner);
 
 /// The kinds of slot values.
 #[derive(Debug, Clone)]

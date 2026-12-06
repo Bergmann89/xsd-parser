@@ -9,16 +9,15 @@
 //! instance, delivered as [`Finished`] when the instance ends. An accumulator never fails: its
 //! error is part of its value and surfaces only when the rest program reads it.
 //!
-//! This is the low-level API of the `Hybrid` strategy of `xsd-parser-types`, in the style of
-//! [`Automaton`](super::Automaton), not for typical `XPath` users.
+//! [`QueryPlan::with_accumulators`](super::QueryPlan::with_accumulators) uses them.
 
 mod fold;
 mod keyed;
 mod runtime;
 mod split;
 
-pub use self::runtime::{Accumulators, Finished};
-pub use self::split::{RuleSplit, Split};
+pub(crate) use self::runtime::{Accumulators, Finished};
+pub(crate) use self::split::{RuleSplit, Split};
 
 use crate::node::QName;
 use crate::program::{CompareOp, Ir, Program};
@@ -31,7 +30,7 @@ use super::Hold;
 /// A streamable subexpression of a test with the state it needs, computed by
 /// [`Accumulators`] while the events pass by.
 #[derive(Debug, Clone)]
-pub struct Accumulator {
+pub(crate) struct Accumulator {
     /// Where the instance lives.
     scope: Scope,
     /// The paths from the scope element to the candidate elements.
@@ -55,7 +54,7 @@ pub struct Accumulator {
 impl Accumulator {
     /// When the instance a rule match reads is final, relative to the rule context.
     #[must_use]
-    pub fn anchor(&self) -> Anchor {
+    pub(crate) fn anchor(&self) -> Anchor {
         match self.scope {
             Scope::Context { up: 0 } => Anchor::Context,
             Scope::Context { up } => Anchor::Ancestor(up),
@@ -134,11 +133,11 @@ struct Key {
 
 /// Identifies an accumulator registered in an [`AccumulatorPlan`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct AccumulatorId(usize);
+pub(crate) struct AccumulatorId(usize);
 
 /// The accumulators of all rules of one stream and the report ids they get in the automaton.
 #[derive(Debug, Default)]
-pub struct AccumulatorPlan {
+pub(crate) struct AccumulatorPlan {
     /// One node per registered accumulator, nested ones after the one they belong to.
     nodes: Vec<PlanNode>,
     /// What each report id stands for: the index of the node and the role of the element.
@@ -148,14 +147,14 @@ pub struct AccumulatorPlan {
 impl AccumulatorPlan {
     /// Creates an empty plan.
     #[must_use]
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::default()
     }
 
     /// Registers `accumulator` for the rule context `pattern` in `set`: report paths for its
     /// scope and candidate elements, and keep paths for what its programs read from a
     /// candidate. Accumulators nested in its filter are registered with it.
-    pub fn add(
+    pub(crate) fn add(
         &mut self,
         pattern: &Pattern,
         accumulator: &Accumulator,

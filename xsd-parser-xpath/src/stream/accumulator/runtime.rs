@@ -15,7 +15,7 @@ use super::{Accumulator, AccumulatorId, AccumulatorPlan, PerItem, Role};
 /// The live accumulator instances of one stream, fed with the automaton reports of every
 /// element.
 #[derive(Debug)]
-pub struct Accumulators {
+pub(crate) struct Accumulators {
     /// Per plan node the open instances, innermost last.
     open: Vec<Vec<Instance>>,
 }
@@ -24,7 +24,7 @@ impl Accumulators {
     /// Creates the state of a stream: the instances of the document node are open from the
     /// start.
     #[must_use]
-    pub fn new(plan: &AccumulatorPlan) -> Self {
+    pub(crate) fn new(plan: &AccumulatorPlan) -> Self {
         let open = plan
             .nodes
             .iter()
@@ -42,7 +42,7 @@ impl Accumulators {
 
     /// An element opened. `reports` are the reports of the automaton state of the element and
     /// `open` the names of the open elements, outermost first, the element itself last.
-    pub fn start<Q>(&mut self, plan: &AccumulatorPlan, reports: &[ReportId], open: &[Q])
+    pub(crate) fn start<Q>(&mut self, plan: &AccumulatorPlan, reports: &[ReportId], open: &[Q])
     where
         Q: Borrow<QName>,
     {
@@ -70,7 +70,7 @@ impl Accumulators {
 
     /// An element closed. `reports` and `open` are the ones of its start, `node` is the element
     /// as the evaluator sees it. Returns the instances that end with the element.
-    pub fn end<'a, N, Q>(
+    pub(crate) fn end<'a, N, Q>(
         &mut self,
         plan: &AccumulatorPlan,
         reports: &[ReportId],
@@ -122,7 +122,7 @@ impl Accumulators {
     }
 
     /// The document ended: returns the instances of the document node.
-    pub fn finish(&mut self, plan: &AccumulatorPlan) -> Vec<Finished> {
+    pub(crate) fn finish(&mut self, plan: &AccumulatorPlan) -> Vec<Finished> {
         let mut finished = Vec::new();
         for (index, instances) in self.open.iter_mut().enumerate() {
             if plan
@@ -143,7 +143,7 @@ impl Accumulators {
 
     /// The value of an instance of the accumulator `id` that saw nothing.
     #[must_use]
-    pub fn empty(plan: &AccumulatorPlan, id: AccumulatorId) -> SlotValue {
+    pub(crate) fn empty(plan: &AccumulatorPlan, id: AccumulatorId) -> SlotValue {
         match plan.nodes.get(id.0) {
             Some(node) => Instance::new(0, &node.accumulator).state.finish(),
             None => SlotValue::missing(),
@@ -211,7 +211,7 @@ impl Accumulators {
 
 /// The result of an accumulator instance that ended.
 #[derive(Debug, Clone)]
-pub struct Finished {
+pub(crate) struct Finished {
     /// The accumulator the instance belongs to.
     pub accumulator: AccumulatorId,
     /// The depth of the scope element, `0` for the document.
@@ -491,8 +491,11 @@ mod tests {
 
     use roxmltree::{Document, Node, NodeId};
 
-    use crate::stream::{Anchor, Automaton, Pattern, ProjectionSet, StateId};
-    use crate::{DynamicContext, Expr, Program, QName, RoxNode, SlotValue, StaticContext};
+    use crate::stream::Pattern;
+    use crate::value::SlotValue;
+    use crate::{DynamicContext, Expr, Program, QName, RoxNode, StaticContext};
+
+    use super::super::super::projection::{Anchor, Automaton, ProjectionSet, StateId};
 
     use super::super::{AccumulatorId, AccumulatorPlan, RuleSplit};
     use super::Accumulators;

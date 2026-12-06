@@ -3,7 +3,7 @@
 use std::error::Error;
 
 use roxmltree::Document;
-use xsd_parser_xpath::stream::{Anchor, Pattern, ProjectionClass};
+use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{CompileError, DynamicContext, Expr, QName, RoxNode, XNode};
 
 use crate::utils::{factur_x_context, RAM, RSM};
@@ -32,12 +32,6 @@ fn structural_match_runs_right_to_left_on_the_open_stack() -> Result<(), Box<dyn
 fn predicates_decide_at_their_anchor() -> Result<(), Box<dyn Error>> {
     let p = pattern("//ram:T[@c = ../../ram:C]")?;
     assert!(p.has_predicates());
-    assert_eq!(p.projection().anchor(), Anchor::Ancestor(2));
-    assert_eq!(
-        pattern("//ram:S[ram:K = 'x']/ram:T")?.projection().anchor(),
-        Anchor::Ancestor(1)
-    );
-    assert_eq!(p.projection().class(), ProjectionClass::Bounded);
 
     let xml = format!(
         r#"<r xmlns:ram="{RAM}"><ram:C>EUR</ram:C><ram:S><ram:T c="EUR"/><ram:T c="USD"/></ram:S></r>"#

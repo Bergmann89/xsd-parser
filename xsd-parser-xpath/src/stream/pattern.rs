@@ -22,8 +22,7 @@ use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
 ///
 /// The name steps are matched against the names of the open elements, without a tree
 /// ([`matches`](Self::matches)). Only a pattern with predicates needs the tree
-/// ([`evaluate`](Self::evaluate)); the nodes its predicates reach are described by its
-/// [`projection`](Self::projection).
+/// ([`evaluate`](Self::evaluate)).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pattern {
     /// The alternatives joined by `|`.
@@ -108,7 +107,7 @@ impl Pattern {
 
     /// The nodes the pattern needs: the matched element itself and what its predicates reach.
     #[must_use]
-    pub fn projection(&self) -> Projection {
+    pub(crate) fn projection(&self) -> Projection {
         let element = Need {
             start: Start::Context { up: 0 },
             steps: Vec::new(),
@@ -296,5 +295,35 @@ impl Step {
         self.axis == Axis::DescendantOrSelf
             && matches!(self.test, NodeTest::AnyKind)
             && self.predicates.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::error::Error;
+
+    use crate::{Expr, StaticContext};
+
+    use super::super::projection::{Anchor, ProjectionClass};
+    use super::Pattern;
+
+    #[test]
+    fn pattern_anchors_follow_their_predicates() -> Result<(), Box<dyn Error>> {
+        let p = pattern("//ram:T[@c = ../../ram:C]")?;
+
+        assert_eq!(p.projection().anchor(), Anchor::Ancestor(2));
+        assert_eq!(
+            pattern("//ram:S[ram:K = 'x']/ram:T")?.projection().anchor(),
+            Anchor::Ancestor(1)
+        );
+        assert_eq!(p.projection().class(), ProjectionClass::Bounded);
+
+        Ok(())
+    }
+
+    fn pattern(expr: &str) -> Result<Pattern, Box<dyn Error>> {
+        let ctx = StaticContext::new().namespace("ram", "urn:ram");
+
+        Ok(Pattern::compile(&Expr::parse(expr)?, &ctx)?)
     }
 }

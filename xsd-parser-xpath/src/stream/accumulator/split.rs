@@ -14,7 +14,7 @@ use super::{Accumulator, FoldKind, Key, PerItem, Scope};
 
 /// The programs of one rule decomposed into accumulators and rest programs.
 #[derive(Debug, Clone)]
-pub struct RuleSplit {
+pub(crate) struct RuleSplit {
     /// The split of every test, in order.
     tests: Vec<Split>,
     /// Whether the let of the same index is evaluated.
@@ -27,7 +27,7 @@ impl RuleSplit {
     /// evaluated, see [`evaluates_let`](Self::evaluates_let): the accumulators read what it
     /// stands for themselves.
     #[must_use]
-    pub fn new(lets: &[(QName, Program)], tests: &[Program]) -> Self {
+    pub(crate) fn new(lets: &[(QName, Program)], tests: &[Program]) -> Self {
         let inlinable: Vec<(QName, Ir)> = lets
             .iter()
             .enumerate()
@@ -76,7 +76,7 @@ impl RuleSplit {
     /// The split that streams nothing: every test is its own rest program and every let is
     /// evaluated.
     #[must_use]
-    pub fn unsplit(lets: &[(QName, Program)], tests: &[Program]) -> Self {
+    pub(crate) fn unsplit(lets: &[(QName, Program)], tests: &[Program]) -> Self {
         let tests = tests
             .iter()
             .map(|test| Split {
@@ -93,20 +93,20 @@ impl RuleSplit {
 
     /// The split of every test, in order.
     #[must_use]
-    pub fn tests(&self) -> &[Split] {
+    pub(crate) fn tests(&self) -> &[Split] {
         &self.tests
     }
 
     /// Whether the let `index` is evaluated by the rest programs.
     #[must_use]
-    pub fn evaluates_let(&self, index: usize) -> bool {
+    pub(crate) fn evaluates_let(&self, index: usize) -> bool {
         self.lets.get(index).copied().unwrap_or(false)
     }
 }
 
 /// One test split into its accumulators and the program that reads their results.
 #[derive(Debug, Clone)]
-pub struct Split {
+pub(crate) struct Split {
     /// The test with the streamed parts replaced by slots.
     rest: Program,
     /// The streamed parts, slot `n` of the rest program reads accumulator `n`.
@@ -116,19 +116,19 @@ pub struct Split {
 impl Split {
     /// The program that remains: slot `n` stands for `accumulators()[n]`.
     #[must_use]
-    pub fn rest(&self) -> &Program {
+    pub(crate) fn rest(&self) -> &Program {
         &self.rest
     }
 
     /// The streamed parts of the test.
     #[must_use]
-    pub fn accumulators(&self) -> &[Accumulator] {
+    pub(crate) fn accumulators(&self) -> &[Accumulator] {
         &self.accumulators
     }
 
     /// Whether any part of the test is streamed.
     #[must_use]
-    pub fn is_streamed(&self) -> bool {
+    pub(crate) fn is_streamed(&self) -> bool {
         !self.accumulators.is_empty()
     }
 }

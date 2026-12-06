@@ -249,8 +249,8 @@ fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> 
     };
 
     assert_eq!(
-        Backend::Hybrid.peak_nodes(&schema, &xml(100))?,
-        Backend::Hybrid.peak_nodes(&schema, &xml(10))?
+        Backend::Accumulators.peak_nodes(&schema, &xml(100))?,
+        Backend::Accumulators.peak_nodes(&schema, &xml(10))?
     );
     check(
         &schema,

@@ -15,11 +15,11 @@
 //! Rules whose paths cannot be bounded still give the same results, they only keep more of the
 //! document, see [`RuleSet::class`].
 //!
-//! The evaluation strategy is a type parameter of [`RuleSet`] and [`RuleStream`], [`Projection`]
-//! by default: it keeps every node a test reaches and evaluates the test on that tree. [`Hybrid`]
-//! computes the streamable parts of a test, such as counts and existence checks, while the events
-//! pass by and evaluates only the rest on the tree, which then keeps fewer nodes. Both give the
-//! same results. Create a set for another strategy with [`RuleSet::with_strategy`].
+//! A set is planned with projection ([`RuleSet::new`]): it keeps every node a test reaches and
+//! evaluates the test on that tree. [`RuleSet::with_accumulators`] computes the streamable parts
+//! of a test, such as counts and existence checks, while the events pass by and evaluates only
+//! the rest on the tree, which then keeps fewer nodes. Both give the same results. The rules of
+//! a group run as queries that exclude the contexts of the earlier rules.
 //!
 //! # Example
 //!
@@ -56,10 +56,8 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
-mod location;
 mod rule;
 mod sink;
-mod strategy;
 mod stream;
 
 use xsd_parser_document::Node;
@@ -67,7 +65,6 @@ use xsd_parser_xpath::FunctionResolver;
 
 pub use self::rule::{Rule, RuleGroup, RuleId, RuleSet};
 pub use self::sink::{RuleResult, RuleSink};
-pub use self::strategy::{Hybrid, Projection, Strategy};
 pub use self::stream::{RuleStream, StreamError};
 
 /// The host function resolver of a [`RuleStream`]. The stream evaluates on short borrows of its

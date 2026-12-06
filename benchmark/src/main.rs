@@ -3,7 +3,6 @@
 use anyhow::Error;
 use benchmark::{schemas::*, Args, CountingAlloc, Runner};
 use clap::Parser;
-use xsd_parser_types::quick_xml::validator::{Hybrid, Projection};
 
 #[global_allocator]
 static ALLOC: CountingAlloc = CountingAlloc;
@@ -121,18 +120,15 @@ fn main() -> Result<(), Error> {
     /* Factur-X EN16931 validator streams */
 
     for line_items in [10, 100, 1_000, 10_000] {
-        runner.add_test_validator_stream::<Projection, _, _>(
-            "Factur-X EN16931",
-            SCHEMATRON,
-            EXAMPLE,
-            line_items,
-        )?;
-        runner.add_test_validator_stream::<Hybrid, _, _>(
-            "Factur-X EN16931",
-            SCHEMATRON,
-            EXAMPLE,
-            line_items,
-        )?;
+        for accumulators in [false, true] {
+            runner.add_test_validator_stream(
+                "Factur-X EN16931",
+                SCHEMATRON,
+                EXAMPLE,
+                line_items,
+                accumulators,
+            )?;
+        }
     }
 
     /* Summary */

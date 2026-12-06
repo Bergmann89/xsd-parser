@@ -178,8 +178,9 @@ impl ArenaBuilder {
         Ok(())
     }
 
-    /// Finishes the document: no element may be open and there has to be a root element.
-    pub(crate) fn finish(mut self) -> Result<Document, BuildError> {
+    /// Ends the document: no element may be open and there has to be a root element. Gives the
+    /// document node its extent; calling it again changes nothing.
+    pub(crate) fn end_document(&mut self) -> Result<(), BuildError> {
         if !self.open.is_empty() {
             return Err(BuildError::UnclosedElements(self.open.len()));
         }
@@ -188,6 +189,13 @@ impl ArenaBuilder {
         }
         let end = node_id(self.next)?;
         self.data_mut(NodeRef::DOCUMENT).end = end;
+
+        Ok(())
+    }
+
+    /// Finishes the document, see [`end_document`](Self::end_document).
+    pub(crate) fn finish(mut self) -> Result<Document, BuildError> {
+        self.end_document()?;
 
         Ok(self.doc)
     }

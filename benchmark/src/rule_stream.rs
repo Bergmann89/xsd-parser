@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::{anyhow, Context, Error};
 use xsd_parser_document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{RuleId, RuleSet, RuleSink, Strategy};
+use xsd_parser_types::quick_xml::validator::{RuleId, RuleSet, RuleSink};
 use xsd_parser_xpath::{
     AtomicValue, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, Item, QName,
     Sequence, XNode, FN_NAMESPACE,
@@ -35,10 +35,11 @@ impl CodeLists {
         })
     }
 
-    /// Compiles the `.sch` file at `path` into a rule set that declares the functions of `self`.
-    pub fn rule_set<T: Strategy>(&self, path: &Path) -> Result<RuleSet<T>, Error> {
+    /// Compiles the `.sch` file at `path` into a rule set that declares the functions of `self`,
+    /// planned with accumulators if `accumulators`.
+    pub fn rule_set(&self, path: &Path, accumulators: bool) -> Result<RuleSet, Error> {
         Schema::read(path)
-            .and_then(|schema| schema.rule_set(self))
+            .and_then(|schema| schema.rule_set(self, accumulators))
             .map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))
     }
 }

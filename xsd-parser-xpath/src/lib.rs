@@ -24,9 +24,9 @@
 //!
 //! # Streaming
 //!
-//! The `stream` module (feature `stream`) analyses which nodes of a document a compiled program
-//! reaches (`Program::projection`), so a consumer of an event stream can keep only those nodes and run
-//! the evaluator on the reduced tree.
+//! The `stream` module (feature `stream`) evaluates many queries in one pass over a node store:
+//! a `QueryPlan` of `Query` values, run by an `Evaluator`, so a consumer of an event stream can
+//! keep only the nodes the queries need.
 //!
 //! # Features
 //!
@@ -78,9 +78,6 @@ pub use self::program::{
     MAX_RANGE_ITEMS,
 };
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
-
-#[cfg(feature = "stream")]
-pub use self::value::SlotValue;
 
 #[cfg(feature = "roxmltree")]
 pub use self::node::RoxNode;

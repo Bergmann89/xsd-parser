@@ -6,7 +6,7 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 use xsd_parser_document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{Projection, RuleId};
+use xsd_parser_types::quick_xml::validator::RuleId;
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{NodeKind, XNode};
 
@@ -219,7 +219,7 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
             ],
         )],
     ]);
-    let rules = schema.rule_set::<Projection>(&*RESOLVER)?;
+    let rules = schema.rule_set(&*RESOLVER, false)?;
     assert_eq!(
         rules.class(RuleId { group: 0, rule: 0 }),
         Some(ProjectionClass::Subtree)
@@ -311,10 +311,10 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 }
 
 #[test]
-fn hybrid_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
+fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
     let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let thousand = Backend::Hybrid.peak_nodes(&schema, &with_line_items(1_000)?)?;
-    let ten_thousand = Backend::Hybrid.peak_nodes(&schema, &with_line_items(10_000)?)?;
+    let thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(1_000)?)?;
+    let ten_thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(10_000)?)?;
 
     assert!(thousand.is_some());
     assert_eq!(ten_thousand, thousand);
@@ -327,7 +327,7 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name) in PROFILES {
         let schema = Schema::read(&schema_path(dir, name))?;
-        let rules = schema.rule_set::<Projection>(&*RESOLVER)?;
+        let rules = schema.rule_set(&*RESOLVER, false)?;
         for (group, sch_group) in schema.groups.iter().enumerate() {
             for (rule, sch_rule) in sch_group.rules.iter().enumerate() {
                 let class = rules.class(RuleId { group, rule });

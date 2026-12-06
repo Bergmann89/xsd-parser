@@ -1,4 +1,4 @@
-//! Streams a small invoice through `Hybrid` rules and prints the outcome of every test.
+//! Streams a small invoice through rules planned with accumulators and prints the outcome of every test.
 //!
 //! The rule applies to every `invoice` element: the sum of its line amounts must equal the
 //! stated total, and it must have at least one line.
@@ -7,9 +7,7 @@ use std::error::Error;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
-use xsd_parser_types::quick_xml::validator::{
-    Hybrid, Rule, RuleGroup, RuleResult, RuleSet, RuleStream,
-};
+use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream};
 use xsd_parser_types::xpath::stream::Pattern;
 use xsd_parser_types::xpath::{Expr, Program, StaticContext};
 
@@ -27,7 +25,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let rule = Rule::new(Pattern::compile(&Expr::parse("//invoice")?, &ctx)?)
         .with_test(compile("sum(line/@amount) = xs:decimal(@total)")?)
         .with_test(compile("count(line) > 0")?);
-    let rules = RuleSet::<Hybrid>::with_strategy(vec![RuleGroup::new(vec![rule])]);
+    let rules = RuleSet::with_accumulators(vec![RuleGroup::new(vec![rule])]);
 
     let mut reader = Reader::from_str(XML);
     let mut stream = RuleStream::new(&rules, None, Vec::<RuleResult>::new());

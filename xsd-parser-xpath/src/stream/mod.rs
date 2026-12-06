@@ -1,46 +1,63 @@
-//! `XPath`-level building blocks for evaluating expressions on an event stream.
+//! Evaluates many `XPath` queries in one pass over a document.
 //!
-//! A streaming consumer cannot keep the whole document, but the evaluator needs a tree. The
-//! module closes the gap: a [`Projection`] says which nodes of the tree an
-//! expression reaches and when everything it reaches is complete (its [`Anchor`]), so the
-//! consumer keeps only those nodes and evaluates at that point on the unchanged evaluator.
+//! A [`Query`] is a context [`Pattern`] with optional excluding patterns, variables and
+//! expressions. A [`QueryPlan`] analyses a list of queries once: which elements each of them
+//! needs, when everything it reaches is complete and which parts can be computed while the
+//! document passes by. [`QueryPlan::with_accumulators`] additionally computes streamable
+//! subexpressions such as `count(//line)` on the fly instead of keeping their nodes.
 //!
-//! [`Program::projection`](crate::Program::projection) analyses a compiled program. Expressions
-//! whose needs no path can bound are never rejected: they fall back to a whole subtree or the
-//! whole document, see [`ProjectionClass`]. A fallback costs memory, never correctness.
+//! The [`Evaluator`] runs a plan over a [`NodeStore`]. It is told about every element in document
+//! order: [`Evaluator::open`] answers with a [`Need`] whether the element has to be kept, the
+//! consumer keeps what it says, and the results arrive in a [`QuerySink`]. Expressions whose
+//! needs no path can bound fall back to a whole subtree or the whole document, see
+//! [`ProjectionClass`]; a fallback costs memory, never correctness.
 //!
-//! A [`Pattern`] is a rule context in the form of an XSLT match pattern. Its name steps are
-//! matched against the names of the open elements without a tree, its predicates are programs
-//! that run on the projected tree.
-//!
-//! Streamable subexpressions of a test, such as `count(//line)`, can be computed while the events
-//! pass by instead of being kept: [`RuleSplit`] splits the programs of a rule into
-//! [`Accumulator`]s and a rest program that reads their results, see [`Accumulators`].
-//!
-//! A [`ProjectionSet`] collects the patterns and projections of all rules of one stream into a
-//! path [`Automaton`] over the open element names; the projected builder of `xsd-parser-document`
-//! drives it to keep only the nodes the set needs. [`Automaton`], [`AutomatonState`], [`StateId`],
-//! [`ReportId`] and [`Hold`] are the low-level API for implementers of such builders, not for
-//! typical `XPath` users.
+//! `RoxStore` and `evaluate_rox` (feature `roxmltree`) run a plan on a full `roxmltree`
+//! document; the projected builder of `xsd-parser-document` is a store that keeps only the nodes
+//! the plan needs.
 //!
 //! # Example
 //!
 //! ```
-//! use xsd_parser_xpath::stream::{Pattern, ProjectionClass, ProjectionSet};
-//! use xsd_parser_xpath::{Expr, Program, QName, StaticContext};
+//! # #[cfg(feature = "roxmltree")]
+//! # {
+//! use xsd_parser_xpath::stream::{
+//!     evaluate_rox, NodeStore, NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+//! };
+//! use xsd_parser_xpath::{EvalError, Expr, Program, RoxNode, Sequence, StaticContext, XNode};
+//!
+//! struct Counts(Vec<String>);
+//!
+//! impl<S: NodeStore> QuerySink<S> for Counts {
+//!     type Tag = ();
+//!
+//!     fn candidate(&mut self, _: QueryId, _: S::Handle, _: NodeType<'_, S>) {}
+//!
+//!     fn result<'n, N: XNode<'n>>(
+//!         &mut self,
+//!         _: QueryId,
+//!         _: usize,
+//!         (): &(),
+//!         outcome: Result<Sequence<N>, EvalError>,
+//!     ) {
+//!         self.0.push(format!("{:?}", outcome.map(|sequence| sequence.atomize())));
+//!     }
+//! }
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let ctx = StaticContext::new();
-//! let pattern = Pattern::compile(&Expr::parse("//item")?, &ctx)?;
-//! let test = Program::compile(&Expr::parse("price > 10")?, &ctx)?;
+//! let query = Query::new()
+//!     .with_context(Pattern::compile(&Expr::parse("//list")?, &ctx)?)
+//!     .with_expression(Program::compile(&Expr::parse("count(item)")?, &ctx)?);
+//! let plan = QueryPlan::new(vec![query]);
 //!
-//! let mut set = ProjectionSet::new();
-//! set.add_pattern(&pattern);
-//! set.add(&pattern, &test.projection());
+//! let document = roxmltree::Document::parse("<list><item/><item/></list>")?;
+//! let mut sink = Counts(Vec::new());
+//! evaluate_rox(&plan, RoxNode::root(&document), &mut RoxStore::new(&document), &mut sink, None);
 //!
-//! assert!(pattern.matches(&[QName::local("list"), QName::local("item")]));
-//! assert_eq!(test.projection().class(), ProjectionClass::Bounded);
+//! assert_eq!(sink.0.len(), 1);
 //! # Ok(())
+//! # }
 //! # }
 //! ```
 
@@ -51,18 +68,12 @@ mod plan;
 mod projection;
 mod query;
 
-pub use self::accumulator::{
-    Accumulator, AccumulatorId, AccumulatorPlan, Accumulators, Finished, RuleSplit, Split,
-};
 pub use self::evaluator::{
     Evaluator, Need, NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver,
 };
 pub use self::pattern::Pattern;
 pub use self::plan::QueryPlan;
-pub use self::projection::{
-    Anchor, Automaton, AutomatonState, Hold, Projection, ProjectionClass, ProjectionSet, ReportId,
-    StateId,
-};
+pub use self::projection::{Hold, ProjectionClass};
 pub use self::query::{Query, QueryId};
 
 #[cfg(feature = "roxmltree")]

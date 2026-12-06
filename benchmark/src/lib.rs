@@ -2,7 +2,6 @@
 #![allow(missing_docs, clippy::missing_errors_doc)]
 
 use std::alloc::{GlobalAlloc, Layout, System as SystemAlloc};
-use std::any::type_name;
 use std::env::var;
 use std::error::Error as StdError;
 use std::fs::read;
@@ -21,7 +20,7 @@ use clap::Parser;
 use comfy_table::{presets::ASCII_MARKDOWN, Cell, CellAlignment, Table};
 use serde::{Deserialize, Serialize};
 use sysinfo::{CpuRefreshKind, RefreshKind, System};
-use xsd_parser_types::quick_xml::validator::{RuleSet, RuleStream, Strategy};
+use xsd_parser_types::quick_xml::validator::RuleStream;
 use xsd_parser_types::quick_xml::{
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };
@@ -587,23 +586,23 @@ impl Runner {
             })
     }
 
-    /// Validates the example at `xml` with the Schematron rules at `schematron` using the
-    /// strategy `T`, once its line items are repeated to `line_items`.
-    pub fn add_test_validator_stream<T, P1, P2>(
+    /// Validates the example at `xml` with the Schematron rules at `schematron`, once its line
+    /// items are repeated to `line_items`. The rules are planned with accumulators if
+    /// `accumulators`.
+    pub fn add_test_validator_stream<P1, P2>(
         &mut self,
         name: &str,
         schematron: P1,
         xml: P2,
         line_items: usize,
+        accumulators: bool,
     ) -> Result<(), Error>
     where
-        T: Strategy,
-        RuleSet<T>: Sync,
         P1: AsRef<Path>,
         P2: AsRef<Path>,
     {
         let code_lists = CodeLists::new()?;
-        let rules = code_lists.rule_set::<T>(&self.resolve_path(schematron))?;
+        let rules = code_lists.rule_set(&self.resolve_path(schematron), accumulators)?;
         let xml = String::from_utf8(self.load_bytes(xml)?)?;
         let xml = with_line_items(&xml, line_items)?;
         let run = || -> Result<usize, Error> {
@@ -622,9 +621,12 @@ impl Runner {
         };
         let nodes = run()?;
         let document = format!("en16931.xml ({line_items} line items)");
-        let engine = type_name::<T>().rsplit("::").next().unwrap_or_default();
-        let engine = engine.to_lowercase();
-        let mut executor = self.executor(name, &document, &engine, "validate");
+        let engine = if accumulators {
+            "accumulators"
+        } else {
+            "projection"
+        };
+        let mut executor = self.executor(name, &document, engine, "validate");
         executor.nodes = Some(nodes);
 
         executor.run(move || run().map(drop))

@@ -10,12 +10,8 @@ use super::{Anchor, Need, NeedStep, Projection, Start};
 /// A lazily built DFA over the [`ProjectionSet`]: the state of an element says which paths are
 /// still running below it, and each transition is memoized, so a known element name costs one
 /// lookup however many rules are registered.
-///
-/// This is a low-level API for implementers of projected tree builders, which step it with the
-/// names of the open elements and keep what the states say. Users of a builder such as the
-/// `ProjectedBuilder` of `xsd-parser-document` only need the [`ProjectionSet`].
 #[derive(Debug)]
-pub struct Automaton<'s> {
+pub(crate) struct Automaton<'s> {
     /// The paths the automaton runs.
     set: &'s ProjectionSet,
     /// The states created so far with their memoized transitions, by id.
@@ -26,7 +22,7 @@ pub struct Automaton<'s> {
 
 impl<'s> Automaton<'s> {
     /// The state of the document node.
-    pub const ROOT: StateId = StateId(0);
+    pub(crate) const ROOT: StateId = StateId(0);
 
     /// The most transitions memoized per state, so that documents with endless distinct names
     /// cannot grow the automaton without bound.
@@ -34,7 +30,7 @@ impl<'s> Automaton<'s> {
 
     /// Creates the automaton with its start state, the document node.
     #[must_use]
-    pub fn new(set: &'s ProjectionSet) -> Self {
+    pub(crate) fn new(set: &'s ProjectionSet) -> Self {
         let mut automaton = Self {
             set,
             states: Vec::new(),
@@ -48,7 +44,7 @@ impl<'s> Automaton<'s> {
 
     /// The state of a child element called `name` of an element in `state`. A state without
     /// running paths steps to itself.
-    pub fn step(&mut self, state: StateId, name: &QName) -> StateId {
+    pub(crate) fn step(&mut self, state: StateId, name: &QName) -> StateId {
         let Some(entry) = self
             .states
             .get(state.0)
@@ -85,7 +81,7 @@ impl<'s> Automaton<'s> {
 
     /// The state `id`; an id of another automaton yields a state without paths.
     #[must_use]
-    pub fn state(&self, id: StateId) -> &AutomatonState {
+    pub(crate) fn state(&self, id: StateId) -> &AutomatonState {
         self.states
             .get(id.0)
             .map_or(&DEAD_STATE, |entry| &entry.state)
@@ -160,7 +156,7 @@ impl<'s> Automaton<'s> {
 /// Registering every pattern and every program of a rule here is what makes one shared tree
 /// possible: a node is kept if any registered path needs it, once.
 #[derive(Debug, Default)]
-pub struct ProjectionSet {
+pub(crate) struct ProjectionSet {
     /// The needed paths from the document node.
     paths: Vec<NfaPath>,
 }
@@ -168,19 +164,19 @@ pub struct ProjectionSet {
 impl ProjectionSet {
     /// Creates an empty set.
     #[must_use]
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::default()
     }
 
     /// Registers the element `pattern` matches and what its predicates reach.
-    pub fn add_pattern(&mut self, pattern: &Pattern) {
+    pub(crate) fn add_pattern(&mut self, pattern: &Pattern) {
         self.add(pattern, &pattern.projection());
     }
 
     /// Registers the needs of `projection`, an expression that runs with an element matched by
     /// `pattern` as context. Pass the pattern the expression is evaluated for: a need starting at
     /// an ancestor is resolved against its steps.
-    pub fn add(&mut self, pattern: &Pattern, projection: &Projection) {
+    pub(crate) fn add(&mut self, pattern: &Pattern, projection: &Projection) {
         for (rooted, steps) in pattern.paths() {
             for need in projection.needs() {
                 if let Some(path) = NfaPath::new(rooted, &steps, need, projection.anchor()) {
@@ -198,14 +194,13 @@ impl ProjectionSet {
     }
 }
 
-/// Id of an [`Automaton`] state. Only the automaton hands them out. Part of the low-level API of
-/// the automaton.
+/// Id of an [`Automaton`] state. Only the automaton hands them out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct StateId(usize);
+pub(crate) struct StateId(usize);
 
-/// A state of the [`Automaton`], part of its low-level API.
+/// A state of the [`Automaton`].
 #[derive(Debug)]
-pub struct AutomatonState {
+pub(crate) struct AutomatonState {
     /// The running paths, epsilon-closed, sorted.
     threads: Vec<Thread>,
     /// Whether a path can still match below, so the element has to be kept.
@@ -221,19 +216,19 @@ pub struct AutomatonState {
 impl AutomatonState {
     /// Whether a path can still match below, so the element has to be kept.
     #[must_use]
-    pub fn live(&self) -> bool {
+    pub(crate) fn live(&self) -> bool {
         self.live
     }
 
     /// How long the element itself is needed, `None` if it is not.
     #[must_use]
-    pub fn needed(&self) -> Option<Hold> {
+    pub(crate) fn needed(&self) -> Option<Hold> {
         self.needed
     }
 
     /// Whether the whole subtree of the element is needed.
     #[must_use]
-    pub fn subtree(&self) -> bool {
+    pub(crate) fn subtree(&self) -> bool {
         self.subtree
     }
 
@@ -246,14 +241,14 @@ impl AutomatonState {
     /// The report paths that end at the element, each once however many paths lead to it. A
     /// report keeps nothing: it only tells the consumer that the element matches.
     #[must_use]
-    pub fn reports(&self) -> &[ReportId] {
+    pub(crate) fn reports(&self) -> &[ReportId] {
         &self.reports
     }
 }
 
-/// Names a report path of a [`ProjectionSet`]. Part of the low-level API of the [`Automaton`].
+/// Names a report path of a [`ProjectionSet`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ReportId(usize);
+pub(crate) struct ReportId(usize);
 
 impl ReportId {
     /// The id for the position `index` of the registrant.
@@ -267,7 +262,7 @@ impl ReportId {
     }
 }
 
-/// How long a needed node has to stay. Part of the low-level API of the [`Automaton`].
+/// How long a needed node has to stay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hold {
     /// Until the close of the element this many levels above the node.

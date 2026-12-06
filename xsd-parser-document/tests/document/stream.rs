@@ -6,8 +6,12 @@ use std::mem::discriminant;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
-use xsd_parser_document::{BuildError, Document, EventTarget, Node, PinScope, ProjectedBuilder};
-use xsd_parser_xpath::stream::{Pattern, ProjectionSet};
+use xsd_parser_document::{
+    BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult,
+};
+use xsd_parser_xpath::stream::{
+    Evaluator, Hold, Need, NodeStore, Pattern, PinScope, Query, QueryPlan,
+};
 use xsd_parser_xpath::{DynamicContext, Expr, NodeKind, Program, QName, StaticContext, XNode};
 
 const RAM: &str = "urn:test:ram";
@@ -17,8 +21,9 @@ fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), B
     let xml = format!(
         r#"<r xmlns:ram="{RAM}"><ram:A><ram:B>1</ram:B><ram:N>x<ram:Z/></ram:N></ram:A><ram:Q>skip</ram:Q></r>"#
     );
-    let (set, test) = rule("/r", "ram:A/ram:B = 1 and ram:A/ram:N")?;
-    let doc = projected(&set, &xml)?;
+    let plan = plan(&[("/r", "ram:A/ram:B = 1 and ram:A/ram:N")])?;
+    let test = program("ram:A/ram:B = 1 and ram:A/ram:N")?;
+    let doc = projected(&plan, &xml)?;
 
     assert_eq!(names(&doc), ["r", "A", "B", "N"]);
     assert_eq!(text_of(&doc, "B"), "1");
@@ -33,19 +38,19 @@ fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), B
 
 #[test]
 fn positions_count_compacted_same_name_siblings() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r/x", "true()")?;
-    let mut builder = ProjectedBuilder::new(&set);
-    builder.start_element("r", &[])?;
+    let plan = plan(&[("/r/x", "true()")])?;
+    let mut driven = Driven::new(&plan);
+    driven.start("r", &[])?;
     for name in ["x", "y", "x"] {
-        builder.start_element(name, &[])?;
-        builder.end_element()?;
+        driven.start(name, &[])?;
+        driven.end_element()?;
     }
-    builder.start_element("x", &[])?;
-    let third = builder.current().ok_or("the third x is open")?;
+    let third = driven.start("x", &[])?.ok_or("the third x is kept")?;
 
     // the earlier `x` and the `y` are gone, only the open third `x` is left
-    assert_eq!(names(builder.document()), ["r", "x"]);
-    let node = builder
+    assert_eq!(names(driven.builder.document()), ["r", "x"]);
+    let node = driven
+        .builder
         .document()
         .node(third)
         .ok_or("open element not in the arena")?;
@@ -58,8 +63,8 @@ fn positions_count_compacted_same_name_siblings() -> Result<(), Box<dyn Error>> 
 fn value_text_is_merged_like_the_full_tree() -> Result<(), Box<dyn Error>> {
     let xml =
         format!(r#"<r xmlns:ram="{RAM}"><ram:ID>12<!-- c -->3&amp;4<![CDATA[5]]></ram:ID></r>"#);
-    let (set, _) = rule("/r", "ram:ID = '123&4' or true()")?;
-    let doc = projected(&set, &xml)?;
+    let plan = plan(&[("/r", "ram:ID = '123&4' or true()")])?;
+    let doc = projected(&plan, &xml)?;
 
     assert_eq!(text_of(&doc, "ID"), "123&45");
 
@@ -77,16 +82,16 @@ fn closed_subtrees_are_compacted_unless_held() -> Result<(), Box<dyn Error>> {
 
     // Every amount is needed until `t` closes: document, r, t, s and l, a, text per item, plus
     // the open skipped `junk` and `j` of the last item before `s` arrives.
-    let (set, _) = rule("/r/t/s", "sum(../l/a) > 0")?;
-    let mut builder = ProjectedBuilder::new(&set);
-    read_all(&mut builder, &xml)?;
-    assert_eq!(builder.peak_nodes(), 3 + 100 * 3 + 2);
+    let summing = plan(&[("/r/t/s", "sum(../l/a) > 0")])?;
+    let mut driven = Driven::new(&summing);
+    read_all(&mut driven, &xml)?;
+    assert_eq!(driven.builder.peak_nodes(), 3 + 100 * 3 + 2);
 
     // Each item is dropped when it closes: document, r, t, l, a, text, and the open `junk`, `j`.
-    let (set, _) = rule("/r/t/l", "a > 0")?;
-    let mut builder = ProjectedBuilder::new(&set);
-    read_all(&mut builder, &xml)?;
-    assert_eq!(builder.peak_nodes(), 8);
+    let per_item = plan(&[("/r/t/l", "a > 0")])?;
+    let mut driven = Driven::new(&per_item);
+    read_all(&mut driven, &xml)?;
+    assert_eq!(driven.builder.peak_nodes(), 8);
 
     Ok(())
 }
@@ -146,44 +151,41 @@ fn ids_stay_stable_and_found_after_a_tail_is_compacted() -> Result<(), Box<dyn E
 
 #[test]
 fn a_document_need_keeps_what_follows_the_pinned_context() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("//l", "following::g")?;
-    let mut builder = ProjectedBuilder::new(&set);
-    builder.start_element("r", &[])?;
-    builder.start_element("s", &[])?;
-    builder.start_element("l", &[])?;
-    let l = builder.current().ok_or("l not kept")?;
-    builder.pin(l, PinScope::Subtree);
-    builder.end_element()?;
-    builder.start_element("g", &[])?;
-    builder.end_element()?;
-    builder.end_element()?;
-    builder.start_element("z", &[])?;
+    let plan = plan(&[("//l", "following::g")])?;
+    let mut driven = Driven::new(&plan);
+    driven.start("r", &[])?;
+    driven.start("s", &[])?;
+    let l = driven.start("l", &[])?.ok_or("l not kept")?;
+    NodeStore::pin(&mut driven.builder, l, PinScope::Subtree);
+    driven.end_element()?;
+    driven.start("g", &[])?;
+    driven.end_element()?;
+    driven.end_element()?;
+    driven.start("z", &[])?;
 
-    assert_eq!(names(builder.document()), ["r", "s", "l", "g", "z"]);
+    assert_eq!(names(driven.builder.document()), ["r", "s", "l", "g", "z"]);
 
     Ok(())
 }
 
 #[test]
 fn a_node_pin_keeps_the_node_but_not_its_subtree() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("//item", "price > 0")?;
+    let plan = plan(&[("//item", "price > 0")])?;
     for (scope, price_survives) in [(PinScope::Node, false), (PinScope::Subtree, true)] {
-        let mut builder = ProjectedBuilder::new(&set);
-        builder.start_element("list", &[])?;
-        builder.start_element("item", &[])?;
-        let item = builder.current().ok_or("the item is open")?;
-        builder.pin(item, scope);
-        builder.start_element("price", &[])?;
-        let price = builder.current().ok_or("the price is open")?;
-        builder.text("5")?;
-        builder.end_element()?;
-        builder.end_element()?;
+        let mut driven = Driven::new(&plan);
+        driven.start("list", &[])?;
+        let item = driven.start("item", &[])?.ok_or("the item is kept")?;
+        NodeStore::pin(&mut driven.builder, item, scope);
+        let price = driven.start("price", &[])?.ok_or("the price is kept")?;
+        driven.text("5")?;
+        driven.end_element()?;
+        driven.end_element()?;
         // The next event compacts the closed item.
-        builder.start_element("other", &[])?;
+        driven.start("other", &[])?;
 
-        assert!(builder.document().node(item).is_some(), "{scope:?}");
+        assert!(driven.builder.document().node(item).is_some(), "{scope:?}");
         assert_eq!(
-            builder.document().node(price).is_some(),
+            driven.builder.document().node(price).is_some(),
             price_survives,
             "{scope:?}"
         );
@@ -194,25 +196,24 @@ fn a_node_pin_keeps_the_node_but_not_its_subtree() -> Result<(), Box<dyn Error>>
 
 #[test]
 fn a_pin_keeps_the_tail_of_every_ancestor() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r/a/b", "c")?;
+    let plan = plan(&[("/r/a/b", "c")])?;
     let mut kept = Vec::new();
     for pin in [false, true] {
-        let mut builder = ProjectedBuilder::new(&set);
-        builder.start_element("r", &[])?;
-        builder.start_element("a", &[])?;
-        builder.start_element("b", &[])?;
-        let b = builder.current().ok_or("b not kept")?;
+        let mut driven = Driven::new(&plan);
+        driven.start("r", &[])?;
+        driven.start("a", &[])?;
+        let b = driven.start("b", &[])?.ok_or("b not kept")?;
         if pin {
-            builder.pin(b, PinScope::Subtree);
+            NodeStore::pin(&mut driven.builder, b, PinScope::Subtree);
         }
-        builder.start_element("c", &[])?;
-        builder.end_element()?;
-        builder.end_element()?;
-        builder.end_element()?;
-        builder.start_element("x", &[])?;
-        builder.end_element()?;
-        builder.end_element()?;
-        kept.push(names(&builder.finish()?));
+        driven.start("c", &[])?;
+        driven.end_element()?;
+        driven.end_element()?;
+        driven.end_element()?;
+        driven.start("x", &[])?;
+        driven.end_element()?;
+        driven.end_element()?;
+        kept.push(names(&driven.builder.finish()?));
     }
 
     assert_eq!(kept, [vec!["r"], vec!["r", "a", "b", "c"]]);
@@ -222,60 +223,54 @@ fn a_pin_keeps_the_tail_of_every_ancestor() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn names_are_matched_expanded_and_not_by_prefix() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r", "ram:A")?;
+    let plan = plan(&[("/r", "ram:A")])?;
     let rebound = r#"<r xmlns:ram="urn:other"><ram:A/><x:A xmlns:x="urn:other"><ram:A/></x:A></r>"#;
     let default = format!(r#"<r><A xmlns="{RAM}"/><B xmlns="{RAM}"/></r>"#);
     let nested = format!(r#"<r xmlns:ram="urn:other"><ram:A xmlns:ram="{RAM}"/></r>"#);
 
-    assert_eq!(names(&projected(&set, rebound)?), ["r"]);
-    assert_eq!(names(&projected(&set, &default)?), ["r", "A"]);
-    assert_eq!(names(&projected(&set, &nested)?), ["r", "A"]);
+    assert_eq!(names(&projected(&plan, rebound)?), ["r"]);
+    assert_eq!(names(&projected(&plan, &default)?), ["r", "A"]);
+    assert_eq!(names(&projected(&plan, &nested)?), ["r", "A"]);
 
     Ok(())
 }
 
 #[test]
 fn open_elements_live_in_the_arena_and_skipped_ones_go_on_close() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r", "a")?;
-    let mut builder = ProjectedBuilder::new(&set);
-    builder.start_element("r", &[])?;
-    builder.start_element("skip", &[("xmlns:x", "urn:x"), ("n", "1")])?;
-    builder.start_element("x:inner", &[])?;
+    let plan = plan(&[("/r", "a")])?;
+    let mut driven = Driven::new(&plan);
+    driven.start("r", &[])?;
+    let skip = driven.start("skip", &[("xmlns:x", "urn:x"), ("n", "1")])?;
+    let inner = driven.start("x:inner", &[])?;
 
-    let open: Vec<_> = builder
-        .open_names()
-        .into_iter()
-        .map(|name| name.local.clone())
-        .collect();
-    assert_eq!(open, ["r", "skip", "inner"]);
-    let inner = builder.current().ok_or("no open element")?;
-    let node = builder
-        .document()
-        .node(inner)
-        .ok_or("open element not in the arena")?;
-    assert_eq!(node.qname(), Some(&QName::new("urn:x", "inner")));
-    let skip = node.parent().ok_or("no parent")?;
+    assert_eq!((skip, inner), (None, None));
+    assert_eq!(names(driven.builder.document()), ["r", "skip", "inner"]);
+    let inner = first(driven.builder.document(), "inner").ok_or("open element not in the arena")?;
+    assert_eq!(inner.qname(), Some(&QName::new("urn:x", "inner")));
+    let skip = inner.parent().ok_or("no parent")?;
     assert_eq!(skip.attributes().count(), 0);
+    // `inner` is not asked: nothing inside a dropped element reaches the evaluator
+    assert_eq!(driven.asked, 2);
 
-    builder.end_element()?;
-    builder.end_element()?;
-    builder.start_element("a", &[])?;
-    assert_eq!(names(builder.document()), ["r", "a"]);
-    builder.end_element()?;
-    builder.end_element()?;
-    assert_eq!(names(&builder.finish()?), ["r", "a"]);
+    driven.end_element()?;
+    driven.end_element()?;
+    driven.start("a", &[])?;
+    assert_eq!(names(driven.builder.document()), ["r", "a"]);
+    driven.end_element()?;
+    driven.end_element()?;
+    assert_eq!(names(&driven.builder.finish()?), ["r", "a"]);
 
     Ok(())
 }
 
 #[test]
 fn skipped_elements_resolve_their_own_prefixes() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r", "a")?;
+    let plan = plan(&[("/r", "a")])?;
     for xml in [
         r#"<r><x:s xmlns:x="urn:x"><x:t/></x:s><a/></r>"#,
         "<r><skip/><a/><skip></skip></r>",
     ] {
-        assert_eq!(names(&projected(&set, xml)?), ["r", "a"], "{xml}");
+        assert_eq!(names(&projected(&plan, xml)?), ["r", "a"], "{xml}");
     }
 
     Ok(())
@@ -283,7 +278,7 @@ fn skipped_elements_resolve_their_own_prefixes() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn errors_match_the_full_builder_also_in_skipped_subtrees() -> Result<(), Box<dyn Error>> {
-    let (set, _) = rule("/r/a", "true()")?;
+    let plan = plan(&[("/r/a", "true()")])?;
     for xml in [
         "<r><skip><p:x/></skip></r>",
         "<r><skip x:y='1'/></r>",
@@ -291,9 +286,9 @@ fn errors_match_the_full_builder_also_in_skipped_subtrees() -> Result<(), Box<dy
         "<r>",
         "<r></r></r>",
     ] {
-        let mut builder = ProjectedBuilder::new(&set);
-        let streamed = read_all(&mut builder, xml)
-            .and_then(|()| builder.finish().map(drop))
+        let mut driven = Driven::new(&plan);
+        let streamed = read_all(&mut driven, xml)
+            .and_then(|()| driven.builder.finish().map(drop))
             .err();
         let full = Document::from_reader(xml.as_bytes()).err();
 
@@ -308,33 +303,99 @@ fn errors_match_the_full_builder_also_in_skipped_subtrees() -> Result<(), Box<dy
     Ok(())
 }
 
-fn rule(context: &str, test: &str) -> Result<(ProjectionSet, Program), Box<dyn Error>> {
+/// One query per `(context, test)`.
+fn plan(rules: &[(&str, &str)]) -> Result<QueryPlan, Box<dyn Error>> {
     let ctx = static_context();
-    let context = Pattern::compile(&Expr::parse(context)?, &ctx)?;
-    let test = Program::compile(&Expr::parse(test)?, &ctx)?;
-    let mut set = ProjectionSet::new();
-    set.add_pattern(&context);
-    set.add(&context, &test.projection());
+    let queries = rules
+        .iter()
+        .map(|(context, test)| {
+            Ok(Query::new()
+                .with_context(Pattern::compile(&Expr::parse(context)?, &ctx)?)
+                .with_expression(Program::compile(&Expr::parse(test)?, &ctx)?))
+        })
+        .collect::<Result<_, Box<dyn Error>>>()?;
 
-    Ok((set, test))
+    Ok(QueryPlan::new(queries))
+}
+
+fn program(source: &str) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, &static_context())?)
 }
 
 /// Reads the events of `xml` without checking the end of the document, so fragments work.
-fn read_all(builder: &mut ProjectedBuilder<'_>, xml: &str) -> Result<(), BuildError> {
+fn read_all(target: &mut impl EventTarget, xml: &str) -> Result<(), BuildError> {
     let mut reader = Reader::from_str(xml);
     loop {
         match reader.read_event()? {
             Event::Eof => return Ok(()),
-            event => builder.event(&event)?,
+            event => target.event(&event)?,
         }
     }
 }
 
-fn projected(set: &ProjectionSet, xml: &str) -> Result<Document, Box<dyn Error>> {
-    let mut builder = ProjectedBuilder::new(set);
-    read_all(&mut builder, xml)?;
+fn projected(plan: &QueryPlan, xml: &str) -> Result<Document, Box<dyn Error>> {
+    let mut driven = Driven::new(plan);
+    read_all(&mut driven, xml)?;
 
-    Ok(builder.finish()?)
+    Ok(driven.builder.finish()?)
+}
+
+/// The builder driven by an evaluator, the way a user of the building block wires them.
+struct Driven<'p> {
+    builder: ProjectedBuilder,
+    evaluator: Evaluator<'p, NodeId, NodeId>,
+    sink: Vec<QueryResult>,
+    asked: usize,
+}
+
+impl<'p> Driven<'p> {
+    fn new(plan: &'p QueryPlan) -> Self {
+        Self {
+            builder: ProjectedBuilder::new(),
+            evaluator: plan.evaluator(),
+            sink: Vec::new(),
+            asked: 0,
+        }
+    }
+
+    fn start(
+        &mut self,
+        name: &str,
+        attributes: &[(&str, &str)],
+    ) -> Result<Option<NodeId>, BuildError> {
+        let (evaluator, asked) = (&mut self.evaluator, &mut self.asked);
+        let element = self.builder.start_element(name, attributes, |qname| {
+            *asked += 1;
+
+            evaluator.open(qname)
+        })?;
+        if let Some(element) = element {
+            self.evaluator
+                .start(element, &mut self.builder, &mut self.sink, None);
+        }
+
+        Ok(element)
+    }
+}
+
+impl EventTarget for Driven<'_> {
+    fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
+        self.start(name, attributes).map(drop)
+    }
+
+    fn text(&mut self, text: &str) -> Result<(), BuildError> {
+        self.builder.text(text)
+    }
+
+    fn end_element(&mut self) -> Result<(), BuildError> {
+        let element = self.builder.end_element()?;
+        if let Some(element) = element {
+            self.evaluator
+                .end(element, &mut self.builder, &mut self.sink, None);
+        }
+
+        Ok(())
+    }
 }
 
 /// The local names of all elements in document order.
@@ -397,24 +458,45 @@ fn items_xml() -> String {
     format!("<r><t>{items}<s/><z/>")
 }
 
-/// Projects `xml` for two rules: the item context needs its `a` until it closes, and `s` needs
-/// all amounts until `t` closes. Returns the arena while `t` is still open.
+/// Projects `xml` with the needs of two rules, given by hand: the item context needs its `a`
+/// until it closes, and `s` needs all amounts until `t` closes. Returns the arena while `t` is
+/// still open.
 fn held_item_children(xml: &str) -> Result<Document, Box<dyn Error>> {
-    let ctx = static_context();
-    let mut set = ProjectionSet::new();
-    for (context, test) in [("/r/t/i", "a > 0"), ("/r/t/s", "sum(../i/k) > 0")] {
-        let context = Pattern::compile(&Expr::parse(context)?, &ctx)?;
-        let test = Program::compile(&Expr::parse(test)?, &ctx)?;
-        set.add_pattern(&context);
-        set.add(&context, &test.projection());
+    let mut needs = Needs(ProjectedBuilder::new());
+    read_all(&mut needs, xml)?;
+    // The closed skipped `z` is dropped with the next event, an empty text is one.
+    needs.text("")?;
+
+    Ok(needs.0.document().clone())
+}
+
+/// A builder that keeps what the rules of [`held_item_children`] need, without an evaluator.
+struct Needs(ProjectedBuilder);
+
+impl EventTarget for Needs {
+    fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
+        let keep = |subtree, hold| Need::Keep { subtree, hold };
+        self.0
+            .start_element(name, attributes, |qname| match &*qname.local {
+                "r" | "t" | "i" => keep(false, Some(Hold::Up(0))),
+                "a" => keep(true, Some(Hold::Up(1))),
+                "k" => keep(true, Some(Hold::Up(2))),
+                "s" => keep(false, None),
+                _ => Need::Drop,
+            })?;
+
+        Ok(())
     }
 
-    let mut builder = ProjectedBuilder::new(&set);
-    read_all(&mut builder, xml)?;
-    // The closed skipped `z` is dropped with the next event, an empty text is one.
-    builder.text("")?;
+    fn text(&mut self, text: &str) -> Result<(), BuildError> {
+        self.0.text(text)
+    }
 
-    Ok(builder.document().clone())
+    fn end_element(&mut self) -> Result<(), BuildError> {
+        self.0.end_element()?;
+
+        Ok(())
+    }
 }
 
 fn static_context() -> StaticContext<'static> {

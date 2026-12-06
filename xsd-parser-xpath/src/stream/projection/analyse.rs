@@ -14,7 +14,7 @@ use super::{Need, NeedStep, Projection, ProjectionClass, Start};
 impl Program {
     /// Analyses which nodes the program reaches, relative to its context element.
     #[must_use]
-    pub fn projection(&self) -> Projection {
+    pub(crate) fn projection(&self) -> Projection {
         self.projection_with(&[])
     }
 
@@ -22,7 +22,7 @@ impl Program {
     /// `lets` bound to the values of the given programs. The lets are analysed in order, each
     /// sees the ones before it; a node-valued let feeds the needs of the program that uses it.
     #[must_use]
-    pub fn projection_with(&self, lets: &[(QName, Program)]) -> Projection {
+    pub(crate) fn projection_with(&self, lets: &[(QName, Program)]) -> Projection {
         let mut analyser = Analyser::default();
         let context = Value::from_path(Path::new(Start::Context { up: 0 }));
         for (name, value) in lets {
