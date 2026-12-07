@@ -54,6 +54,16 @@ pub enum Error<E> {
     /// Is raised if the file path could not be converted to an [`Url`](url::Url).
     #[error("Invalid file path: {0}!")]
     InvalidFilePath(PathBuf),
+
+    /// The Schematron schema uses a construct the loader does not support.
+    #[error("Unsupported Schematron construct `{construct}` (location={location:?})")]
+    UnsupportedSchematron {
+        /// Location of the Schematron schema that was processed.
+        location: Option<Url>,
+
+        /// The construct that is not supported.
+        construct: &'static str,
+    },
 }
 
 impl<E> Error<E> {

@@ -28,21 +28,26 @@ use std::io::BufRead;
 use std::mem::take;
 use std::path::Path;
 
-use quick_xml::events::Event;
+use quick_xml::events::{BytesStart, Event};
 use resolver::{FileResolver, NoOpResolver, ResolveRequest};
 use tracing::instrument;
 use url::Url;
 
 use xsd_parser_types::misc::{Namespace, NamespacePrefix};
 use xsd_parser_types::quick_xml::{
-    DeserializeSync, Error as QuickXmlError, IoReader, SliceReader, XmlReader, XmlReaderSync,
+    DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, RawByteStr, SliceReader,
+    XmlReader, XmlReaderSync,
 };
 
 use crate::models::schema::{
+    sch::{
+        DiagnosticsContent, PatternContent, PhaseContent, RuleContent, Schema as SchematronSchema,
+        SchemaContent as SchematronContent, NS_SCH,
+    },
     xs::{Import, Schema, SchemaContent},
     NamespaceId, NamespaceInfo, Schemas,
 };
-use crate::models::schema::{Dependency, SchemaId, SchemaInfo};
+use crate::models::schema::{Dependency, SchemaId, SchemaInfo, SchematronId, SchematronInfo};
 use crate::pipeline::parser::resolver::ResolveRequestType;
 
 pub use self::error::{Error, XmlErrorWithLocation};
@@ -65,9 +70,9 @@ pub use self::resolver::Resolver;
 #[must_use]
 #[derive(Default, Debug)]
 pub struct Parser<TResolver = NoOpResolver> {
-    cache: HashMap<Url, CacheEntry>,
+    cache: HashMap<(SchemaKind, Url), CacheEntry>,
     entries: Vec<ParserEntry>,
-    pending: VecDeque<(TempSchemaId, ResolveRequest)>,
+    pending: VecDeque<(TempSchemaId, SchemaKind, ResolveRequest)>,
     next_temp_id: TempSchemaId,
 
     resolver: TResolver,
@@ -96,6 +101,11 @@ enum ParserEntry {
         namespaces: Namespaces,
         dependencies: BTreeMap<String, Dependency<TempSchemaId>>,
     },
+    Schematron {
+        name: Option<String>,
+        location: Option<Url>,
+        schema: SchematronSchema,
+    },
 }
 
 #[derive(Debug)]
@@ -105,10 +115,17 @@ struct SchemasBuilder {
 
     id_cache: HashMap<TempSchemaId, SchemaId>,
     prefix_cache: HashMap<Option<Namespace>, PrefixEntry>,
-    location_cache: HashMap<Url, CacheEntry>,
+    location_cache: HashMap<(SchemaKind, Url), CacheEntry>,
 
     generate_prefixes: bool,
     alternative_prefixes: bool,
+}
+
+/// The kind of document a location is loaded as.
+#[derive(Debug, Clone, Copy, Hash, Eq, PartialEq)]
+enum SchemaKind {
+    Xsd,
+    Schematron,
 }
 
 /// Parsed instances of one schema location, keyed by effective target namespace.
@@ -379,11 +396,7 @@ where
         self,
         path: P,
     ) -> Result<Self, Error<TResolver::Error>> {
-        let path = path
-            .as_ref()
-            .canonicalize()
-            .map_err(|_| Error::InvalidFilePath(path.as_ref().to_path_buf()))?;
-        let url = Url::from_file_path(&path).map_err(|()| Error::InvalidFilePath(path))?;
+        let url = Self::file_url(path.as_ref())?;
 
         self.add_schema_from_url(url)
     }
@@ -422,10 +435,191 @@ where
         let req = ResolveRequest::new(url, ResolveRequestType::UserDefined);
         let id = self.temp_schema_id();
 
-        self.resolve_location(id, req)?;
+        self.resolve_location(id, SchemaKind::Xsd, req)?;
         self.resolve_pending()?;
 
         Ok(self)
+    }
+
+    /// Add a new Schematron schema from the passed string.
+    ///
+    /// The Schematron schema is stored in [`Schemas::schematrons`] without a name
+    /// or location.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the string could not be parsed or the
+    /// schema uses a construct that is not supported.
+    #[instrument(err, level = "trace", skip(self, schematron))]
+    pub fn add_schematron_from_str(
+        self,
+        schematron: &str,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        self.add_named_schematron_from_str_impl(None, schematron)
+    }
+
+    /// Add a new Schematron schema from the passed string.
+    ///
+    /// The Schematron schema is stored in [`Schemas::schematrons`] using the
+    /// passed `name` for the schema.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the string could not be parsed or the
+    /// schema uses a construct that is not supported.
+    #[instrument(err, level = "trace", skip(self, schematron))]
+    pub fn add_named_schematron_from_str(
+        self,
+        name: String,
+        schematron: &str,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        self.add_named_schematron_from_str_impl(Some(name), schematron)
+    }
+
+    #[instrument(err, level = "trace", skip(self, schematron))]
+    fn add_named_schematron_from_str_impl(
+        mut self,
+        name: Option<String>,
+        schematron: &str,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        let schema = SchemaReader::read_schematron(SliceReader::new(schematron))
+            .map_err(XmlErrorWithLocation::from)?;
+
+        self.add_schematron(name, None, schema)?;
+
+        Ok(self)
+    }
+
+    /// Add a new Schematron schema from the passed `reader`.
+    ///
+    /// The Schematron schema is stored in [`Schemas::schematrons`] without a name
+    /// or location.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the reader could not be read, the data
+    /// could not be parsed or the schema uses a construct that is not supported.
+    pub fn add_schematron_from_reader<R: BufRead>(
+        self,
+        reader: R,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        self.add_named_schematron_from_reader_impl(None, reader)
+    }
+
+    /// Add a new Schematron schema from the passed `reader`.
+    ///
+    /// The Schematron schema is stored in [`Schemas::schematrons`] using the
+    /// passed `name` for the schema.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the reader could not be read, the data
+    /// could not be parsed or the schema uses a construct that is not supported.
+    pub fn add_named_schematron_from_reader<R: BufRead>(
+        self,
+        name: String,
+        reader: R,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        self.add_named_schematron_from_reader_impl(Some(name), reader)
+    }
+
+    #[instrument(err, level = "trace", skip(self, reader))]
+    fn add_named_schematron_from_reader_impl<R: BufRead>(
+        mut self,
+        name: Option<String>,
+        reader: R,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        let schema = SchemaReader::read_schematron(IoReader::new(reader))
+            .map_err(XmlErrorWithLocation::from)?;
+
+        self.add_schematron(name, None, schema)?;
+
+        Ok(self)
+    }
+
+    /// Add a new Schematron schema from the passed file `path`.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the file could not be read, the data
+    /// could not be parsed or the schema uses a construct that is not supported.
+    #[instrument(err, level = "trace", skip(self))]
+    pub fn add_schematron_from_file<P: AsRef<Path> + Debug>(
+        self,
+        path: P,
+    ) -> Result<Self, Error<TResolver::Error>> {
+        let url = Self::file_url(path.as_ref())?;
+
+        self.add_schematron_from_url(url)
+    }
+
+    /// Add multiple Schematron schemas from the passed paths iterator.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if any file could not be read, parsed or
+    /// uses a construct that is not supported.
+    #[instrument(err, level = "trace", skip(self))]
+    pub fn add_schematron_from_files<I>(mut self, paths: I) -> Result<Self, Error<TResolver::Error>>
+    where
+        I: IntoIterator + Debug,
+        I::Item: AsRef<Path> + Debug,
+    {
+        for path in paths {
+            self = self.add_schematron_from_file(path)?;
+        }
+
+        Ok(self)
+    }
+
+    /// Add a new Schematron schema from the passed `url`.
+    ///
+    /// A location that was already loaded as Schematron is not added a second
+    /// time. The same location can still be loaded once as XML schema too.
+    ///
+    /// # Errors
+    ///
+    /// Will return an suitable error if the URL could not be resolved, the data
+    /// could not be parsed or the schema uses a construct that is not supported.
+    #[instrument(err, level = "trace", skip(self))]
+    pub fn add_schematron_from_url(mut self, url: Url) -> Result<Self, Error<TResolver::Error>> {
+        let req = ResolveRequest::new(url, ResolveRequestType::UserDefined);
+        let id = self.temp_schema_id();
+
+        self.resolve_location(id, SchemaKind::Schematron, req)?;
+        self.resolve_pending()?;
+
+        Ok(self)
+    }
+
+    fn file_url(path: &Path) -> Result<Url, Error<TResolver::Error>> {
+        let path = path
+            .canonicalize()
+            .map_err(|_| Error::InvalidFilePath(path.to_path_buf()))?;
+
+        Url::from_file_path(&path).map_err(|()| Error::InvalidFilePath(path))
+    }
+
+    fn add_schematron(
+        &mut self,
+        name: Option<String>,
+        location: Option<Url>,
+        schema: SchematronSchema,
+    ) -> Result<(), Error<TResolver::Error>> {
+        if let Some(construct) = unsupported_schematron(&schema) {
+            return Err(Error::UnsupportedSchematron {
+                location,
+                construct,
+            });
+        }
+
+        self.entries.push(ParserEntry::Schematron {
+            name,
+            location,
+            schema,
+        });
+
+        Ok(())
     }
 
     fn temp_schema_id(&mut self) -> TempSchemaId {
@@ -436,19 +630,19 @@ where
         id
     }
 
-    fn add_pending(&mut self, req: ResolveRequest) -> TempSchemaId {
+    fn add_pending(&mut self, kind: SchemaKind, req: ResolveRequest) -> TempSchemaId {
         tracing::debug!("Add pending resolve request: {req:#?}");
 
         let id = self.temp_schema_id();
 
-        self.pending.push_back((id, req));
+        self.pending.push_back((id, kind, req));
 
         id
     }
 
     fn resolve_pending(&mut self) -> Result<(), Error<TResolver::Error>> {
-        while let Some((id, req)) = self.pending.pop_front() {
-            self.resolve_location(id, req)?;
+        while let Some((id, kind, req)) = self.pending.pop_front() {
+            self.resolve_location(id, kind, req)?;
         }
 
         Ok(())
@@ -458,6 +652,7 @@ where
     fn resolve_location(
         &mut self,
         id: TempSchemaId,
+        kind: SchemaKind,
         req: ResolveRequest,
     ) -> Result<(), Error<TResolver::Error>> {
         tracing::debug!("Process resolve request: {req:#?}");
@@ -468,8 +663,12 @@ where
             return Err(Error::UnableToResolve(Box::new(req)));
         };
 
-        if let Some(entry) = self.cache.get_mut(&location) {
-            let target_ns = Self::effective_ns(&location, &req, entry.declared_ns.as_ref())?;
+        let key = (kind, location);
+        if let Some(entry) = self.cache.get_mut(&key) {
+            let target_ns = match kind {
+                SchemaKind::Xsd => Self::effective_ns(&key.1, &req, entry.declared_ns.as_ref())?,
+                SchemaKind::Schematron => None,
+            };
 
             if let Some(ids) = entry.ids.get_mut(&target_ns) {
                 ids.insert(id);
@@ -478,6 +677,56 @@ where
             }
         }
 
+        let (declared_ns, target_ns) = match kind {
+            SchemaKind::Xsd => self.load_xsd(id, name, &key.1, &req, buffer)?,
+            SchemaKind::Schematron => {
+                self.load_schematron(name, &key.1, buffer)?;
+
+                (None, None)
+            }
+        };
+
+        self.cache
+            .entry(key)
+            .or_insert_with(|| CacheEntry {
+                declared_ns,
+                ids: HashMap::new(),
+            })
+            .ids
+            .entry(target_ns)
+            .or_default()
+            .insert(id);
+
+        Ok(())
+    }
+
+    /// Parses the Schematron schema from `buffer` and adds it.
+    fn load_schematron(
+        &mut self,
+        name: Option<String>,
+        location: &Url,
+        buffer: TResolver::Buffer,
+    ) -> Result<(), Error<TResolver::Error>> {
+        let schema = SchemaReader::read_schematron(IoReader::new(buffer)).map_err(|error| {
+            XmlErrorWithLocation {
+                error,
+                location: Some(location.clone()),
+            }
+        })?;
+
+        self.add_schematron(name, Some(location.clone()), schema)
+    }
+
+    /// Parses the XML schema from `buffer`, adds it and returns its declared and
+    /// effective target namespace.
+    fn load_xsd(
+        &mut self,
+        id: TempSchemaId,
+        name: Option<String>,
+        location: &Url,
+        req: &ResolveRequest,
+        buffer: TResolver::Buffer,
+    ) -> Result<DeclaredAndTargetNs, Error<TResolver::Error>> {
         let reader = IoReader::new(buffer);
         let reader = SchemaReader::new(reader);
         let mut reader = reader.with_error_info();
@@ -492,7 +741,7 @@ where
             .target_namespace
             .as_deref()
             .map(|ns| Namespace::from(ns.as_bytes().to_owned()));
-        let target_ns = Self::effective_ns(&location, &req, declared_ns.as_ref())?;
+        let target_ns = Self::effective_ns(location, req, declared_ns.as_ref())?;
 
         if declared_ns.is_none() {
             schema.target_namespace = target_ns.as_ref().map(ToString::to_string);
@@ -501,18 +750,8 @@ where
         let reader = reader.into_inner();
 
         self.add_schema(id, name, schema, Some(location.clone()), reader.namespaces);
-        self.cache
-            .entry(location)
-            .or_insert_with(|| CacheEntry {
-                declared_ns,
-                ids: HashMap::new(),
-            })
-            .ids
-            .entry(target_ns)
-            .or_default()
-            .insert(id);
 
-        Ok(())
+        Ok((declared_ns, target_ns))
     }
 
     /// Returns the namespace a schema of `location` gets for `req`: its declared
@@ -565,7 +804,7 @@ where
                     SchemaContent::Import(x) => {
                         if let Some(req) = import_req(x, target_ns.clone(), location.as_ref()) {
                             let location = req.requested_location.clone();
-                            let id = self.add_pending(req);
+                            let id = self.add_pending(SchemaKind::Xsd, req);
                             dependencies.insert(location, Dependency::Import(id));
                         }
                     }
@@ -573,21 +812,21 @@ where
                         let req =
                             include_req(&x.schema_location, target_ns.clone(), location.as_ref());
                         let location = req.requested_location.clone();
-                        let id = self.add_pending(req);
+                        let id = self.add_pending(SchemaKind::Xsd, req);
                         dependencies.insert(location, Dependency::Include(id));
                     }
                     SchemaContent::Redefine(x) => {
                         let req =
                             include_req(&x.schema_location, target_ns.clone(), location.as_ref());
                         let location = req.requested_location.clone();
-                        let id = self.add_pending(req);
+                        let id = self.add_pending(SchemaKind::Xsd, req);
                         dependencies.insert(location, Dependency::Redefine(id));
                     }
                     SchemaContent::Override(x) => {
                         let req =
                             include_req(&x.schema_location, target_ns.clone(), location.as_ref());
                         let location = req.requested_location.clone();
-                        let id = self.add_pending(req);
+                        let id = self.add_pending(SchemaKind::Xsd, req);
                         dependencies.insert(location, Dependency::Override(id));
                     }
                     _ => (),
@@ -607,9 +846,13 @@ where
     }
 }
 
+/// The declared and the effective target namespace of a loaded schema.
+type DeclaredAndTargetNs = (Option<Namespace>, Option<Namespace>);
+
 struct SchemaReader<R> {
     inner: R,
     namespaces: Namespaces,
+    root_name: Option<(Namespace, String)>,
 }
 
 type Namespaces = BTreeMap<Option<Namespace>, Vec<NamespacePrefix>>;
@@ -619,7 +862,31 @@ impl<R> SchemaReader<R> {
         Self {
             inner,
             namespaces: BTreeMap::new(),
+            root_name: None,
         }
+    }
+
+    /// Reads a Schematron schema; the root element must be the Schematron `schema` element.
+    fn read_schematron<'a>(reader: R) -> Result<SchematronSchema, QuickXmlError>
+    where
+        R: XmlReaderSync<'a>,
+    {
+        let mut reader = Self::new(reader).with_error_info();
+        let schema = SchematronSchema::deserialize(&mut reader)?;
+        reader.into_inner().check_schematron_root()?;
+
+        Ok(schema)
+    }
+
+    /// Fails if the root element read so far is not the Schematron `schema` element.
+    fn check_schematron_root(&self) -> Result<(), QuickXmlError> {
+        if matches!(&self.root_name, Some((ns, local)) if *ns == NS_SCH && local == "schema") {
+            return Ok(());
+        }
+
+        let name = format!("{{{NS_SCH}}}schema");
+
+        Err(ErrorKind::MissingElement(RawByteStr::from_slice(name.as_bytes())).into())
     }
 }
 
@@ -640,6 +907,10 @@ where
         let event = self.inner.read_event()?;
 
         if let Event::Start(x) | Event::Empty(x) = &event {
+            if self.root_name.is_none() {
+                self.root_name = Some(root_name(x)?);
+            }
+
             for a in x.attributes() {
                 let a = a?;
                 if matches!(a.key.prefix(), Some(x) if x.as_ref() == "xmlns") {
@@ -657,6 +928,70 @@ where
 
         Ok(event)
     }
+}
+
+/// Returns the namespace and the local name of the root element `x`.
+fn root_name(x: &BytesStart<'_>) -> Result<(Namespace, String), QuickXmlError> {
+    let name = x.name();
+    let local = name.local_name().as_ref().to_owned();
+    let prefix = name.prefix().map(|prefix| prefix.as_ref().to_owned());
+
+    for a in x.attributes() {
+        let a = a?;
+        let declared = match &prefix {
+            Some(prefix) => {
+                matches!(a.key.prefix(), Some(x) if x.as_ref() == "xmlns")
+                    && a.key.local_name().as_ref() == prefix
+            }
+            None => a.key.as_ref() == "xmlns",
+        };
+
+        if declared {
+            return Ok((Namespace::new(a.value.into_owned().into_bytes()), local));
+        }
+    }
+
+    Ok((Namespace::EMPTY, local))
+}
+
+fn unsupported_schematron(schema: &SchematronSchema) -> Option<&'static str> {
+    let has_include = schema.content.iter().any(|item| match item {
+        SchematronContent::Include(_) => true,
+        SchematronContent::Phase(x) => x
+            .content
+            .iter()
+            .any(|x| matches!(x, PhaseContent::Include(_))),
+        SchematronContent::Diagnostics(x) => x
+            .content
+            .iter()
+            .any(|x| matches!(x, DiagnosticsContent::Include(_))),
+        SchematronContent::Pattern(x) => x.content.iter().any(|x| match x {
+            PatternContent::Include(_) => true,
+            PatternContent::Rule(x) => x
+                .content
+                .iter()
+                .any(|x| matches!(x, RuleContent::Include(_))),
+            _ => false,
+        }),
+        _ => false,
+    });
+
+    if has_include {
+        return Some("include");
+    }
+
+    let has_extends_href = schema.content.iter().any(|item| match item {
+        SchematronContent::Pattern(x) => x.content.iter().any(|x| match x {
+            PatternContent::Rule(x) => x
+                .content
+                .iter()
+                .any(|x| matches!(x, RuleContent::Extends(x) if x.href.is_some())),
+            _ => false,
+        }),
+        _ => false,
+    });
+
+    has_extends_href.then_some("extends href")
 }
 
 impl SchemasBuilder {
@@ -683,6 +1018,22 @@ impl SchemasBuilder {
                 } => {
                     self.add_schema(id, target_ns, name, location, schema, dependencies);
                 }
+                ParserEntry::Schematron {
+                    name,
+                    location,
+                    schema,
+                } => {
+                    let id = SchematronId(self.schemas.schematrons.len());
+
+                    self.schemas.schematrons.insert(
+                        id,
+                        SchematronInfo {
+                            name,
+                            location,
+                            schema,
+                        },
+                    );
+                }
             }
         }
 
@@ -705,7 +1056,7 @@ impl SchemasBuilder {
 
                 if let Some(alternative_ids) = location
                     .as_ref()
-                    .and_then(|x| self.location_cache.get(x))
+                    .and_then(|x| self.location_cache.get(&(SchemaKind::Xsd, x.clone())))
                     .and_then(|x| x.ids.get(target_ns))
                 {
                     for temp_id in alternative_ids {
@@ -728,6 +1079,7 @@ impl SchemasBuilder {
                         .or_default()
                         .prefix = Some(prefix.clone());
                 }
+                ParserEntry::Schematron { .. } => (),
                 ParserEntry::Schema {
                     target_ns,
                     namespaces,

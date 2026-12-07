@@ -145,6 +145,8 @@ fn strip_name_ext(s: &str) -> &str {
         s
     } else if let Some(s) = s.strip_suffix(".xsd") {
         s
+    } else if let Some(s) = s.strip_suffix(".sch") {
+        s
     } else {
         s
     }

@@ -18,6 +18,7 @@ use url::Url;
 
 use xsd_parser_types::misc::{Namespace, NamespacePrefix};
 
+use self::sch::Schema as SchematronSchema;
 use self::xs::Schema;
 
 pub use xsd_parser_types::xml::QName;
@@ -39,6 +40,7 @@ pub use self::occurs::{MaxOccurs, MinOccurs};
 #[derive(Debug)]
 pub struct Schemas {
     pub(crate) schemas: SchemaFiles,
+    pub(crate) schematrons: SchematronFiles,
     pub(crate) namespace_infos: NamespaceInfos,
 
     pub(crate) known_prefixes: NamespacePrefixes,
@@ -83,6 +85,19 @@ pub struct SchemaInfo {
     pub(crate) dependencies: BTreeMap<String, Dependency<SchemaId>>,
 }
 
+/// Contains information for a specific Schematron schema.
+#[derive(Debug)]
+pub struct SchematronInfo {
+    /// Name of the Schematron schema or `None` if it was not loaded by name.
+    pub name: Option<String>,
+
+    /// Location the Schematron schema was load from.
+    pub location: Option<Url>,
+
+    /// The actual Schematron schema data.
+    pub schema: SchematronSchema,
+}
+
 /// Represents the different types of dependencies a schema can have on another schema.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum Dependency<T> {
@@ -103,12 +118,19 @@ pub enum Dependency<T> {
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct SchemaId(pub usize);
 
+/// Represents an unique id for a loaded Schematron schema.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct SchematronId(pub usize);
+
 /// Represents a unique id for a XML namespace.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct NamespaceId(pub usize);
 
 /// Map of [`SchemaId`] to [`Schema`]
 pub type SchemaFiles = BTreeMap<SchemaId, SchemaInfo>;
+
+/// Map of [`SchematronId`] to [`SchematronInfo`]
+pub type SchematronFiles = BTreeMap<SchematronId, SchematronInfo>;
 
 /// Map of [`NamespaceId`] to [`NamespaceInfo`]
 pub type NamespaceInfos = BTreeMap<NamespaceId, NamespaceInfo>;
@@ -130,6 +152,30 @@ impl Schemas {
     /// Returns a mutable iterator over all schemas stored in this structure.
     pub fn schemas_mut(&mut self) -> IterMut<'_, SchemaId, SchemaInfo> {
         self.schemas.iter_mut()
+    }
+
+    /// Returns an iterator over all Schematron schemas stored in this structure.
+    pub fn schematrons(&self) -> Iter<'_, SchematronId, SchematronInfo> {
+        self.schematrons.iter()
+    }
+
+    /// Returns a mutable iterator over all Schematron schemas stored in this structure.
+    pub fn schematrons_mut(&mut self) -> IterMut<'_, SchematronId, SchematronInfo> {
+        self.schematrons.iter_mut()
+    }
+
+    /// Returns a reference to a specific Schematron schema by using the id,
+    /// or `None` if the Schematron schema is not known.
+    #[must_use]
+    pub fn get_schematron(&self, id: &SchematronId) -> Option<&SchematronInfo> {
+        self.schematrons.get(id)
+    }
+
+    /// Returns a mutable reference to a specific Schematron schema by using the id,
+    /// or `None` if the Schematron schema is not known.
+    #[must_use]
+    pub fn get_schematron_mut(&mut self, id: &SchematronId) -> Option<&mut SchematronInfo> {
+        self.schematrons.get_mut(id)
     }
 
     /// Returns an iterator over all namespace information instances stored
@@ -206,6 +252,7 @@ impl Default for Schemas {
     fn default() -> Self {
         Self {
             schemas: SchemaFiles::default(),
+            schematrons: SchematronFiles::default(),
             namespace_infos: NamespaceInfos::default(),
 
             known_prefixes: NamespacePrefixes::default(),
