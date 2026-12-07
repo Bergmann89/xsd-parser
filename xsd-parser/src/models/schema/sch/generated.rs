@@ -1,0 +1,19 @@
+#![allow(
+    missing_docs,
+    unused_mut,
+    unused_variables,
+    clippy::large_enum_variant,
+    clippy::len_zero,
+    clippy::missing_errors_doc,
+    clippy::needless_pass_by_value,
+    clippy::ptr_arg,
+    clippy::redundant_else,
+    clippy::redundant_field_names,
+    clippy::semicolon_if_nothing_returned,
+    clippy::single_match,
+    clippy::too_many_lines,
+    clippy::unnecessary_wraps,
+    clippy::unused_self
+)]
+
+include!("../sch_generated.rs");

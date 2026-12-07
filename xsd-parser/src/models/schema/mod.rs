@@ -6,6 +6,7 @@
 //!
 //! It manages the resolution of namespaces and tracks schema documents across multiple sources.
 
+pub mod sch;
 pub mod xs;
 
 mod occurs;
