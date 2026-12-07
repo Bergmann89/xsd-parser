@@ -854,3 +854,81 @@ const ATOMIC_TAILS: &[Row] = &[
 fn atomic_path_tails_in_boolean_positions() -> Result<(), Box<dyn Error>> {
     ATOMIC_TAILS.iter().try_for_each(check_row)
 }
+
+const REGEX: &[Row] = &[
+    (
+        D1,
+        "/r",
+        &[],
+        "matches(l[1]/c, '^B$')",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "matches(l[1]/@t, 'b')",
+        &[("/r[1]", Ok(false))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "replace(l[2]/c, 'S', 'X') = 'X'",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "count(tokenize(l[1]/c, 'B')) = 2",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "matches(l[1]/c, l[2]/c)",
+        &[("/r[1]", Ok(false))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "matches(l[1]/c, concat('(', 'x'))",
+        &[("/r[1]", Err("FORX0002"))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[],
+        "matches(l/v, 'x')",
+        &[("/r[1]", Err("XPTY0004"))],
+        false,
+    ),
+    // a streamed count next to a regex call on the same line
+    (
+        D1,
+        "//l",
+        &[],
+        "count(v) = 2 and matches(@t, 'a')",
+        &[
+            ("/r[1]/l[1]", Ok(true)),
+            ("/r[1]/l[2]", Ok(false)),
+            ("/r[1]/l[3]", Ok(false)),
+            ("/r[1]/s[1]/l[1]", Ok(false)),
+        ],
+        true,
+    ),
+];
+
+#[test]
+fn regex_calls_match_the_oracle() -> Result<(), Box<dyn Error>> {
+    REGEX.iter().try_for_each(check_row)
+}

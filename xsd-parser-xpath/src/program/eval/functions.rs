@@ -29,7 +29,7 @@ impl BuiltIn {
 
 /// The implementations of the built-in functions that work on sequences of `N`. A type of its
 /// own, so the node bound is written once.
-struct Functions<N>(PhantomData<N>);
+pub(super) struct Functions<N>(PhantomData<N>);
 
 impl<'a, N> Functions<N>
 where
@@ -296,7 +296,7 @@ where
     }
 
     /// The string value of a single optional item, the empty string for the empty sequence.
-    fn text(value: &Sequence<N>) -> Result<String, EvalError> {
+    pub(super) fn text(value: &Sequence<N>) -> Result<String, EvalError> {
         Ok(value
             .single_atomic()?
             .map(|value| value.to_string())

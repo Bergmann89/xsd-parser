@@ -7,6 +7,7 @@
 mod axis;
 mod functions;
 mod ops;
+mod regex;
 
 #[cfg(feature = "stream")]
 mod stream;
@@ -577,6 +578,7 @@ where
 
                 resolver.call(name, &values, self.ctx)
             }
+            FunctionRef::Regex(call) => call.call(&values),
         }
     }
 }

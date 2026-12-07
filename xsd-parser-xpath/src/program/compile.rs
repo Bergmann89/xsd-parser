@@ -8,6 +8,7 @@ use super::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest,
     NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step,
 };
+use super::regex::{RegexCall, RegexFunction};
 use super::{CompileError, StaticContext};
 use crate::ast::{
     AdditiveExpr, AdditiveExprOp, AndExpr, Argument, ArrowExpr, AttribNameOrWildcard, AxisStep,
@@ -581,6 +582,12 @@ impl<'c> Compiler<'c> {
         if let Some(built_in) = BuiltIn::lookup(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::BuiltIn(built_in),
+                args,
+            });
+        }
+        if let Some(function) = RegexFunction::lookup(&name, arity) {
+            return Ok(Ir::Call {
+                function: FunctionRef::Regex(RegexCall::new(function, &args)?),
                 args,
             });
         }

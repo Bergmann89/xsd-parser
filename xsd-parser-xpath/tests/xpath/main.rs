@@ -5,6 +5,7 @@ mod eval;
 mod factur_x;
 mod functions;
 mod parse;
+mod regex;
 mod roxmltree;
 mod utils;
 mod value;

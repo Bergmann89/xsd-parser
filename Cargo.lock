@@ -3267,6 +3267,7 @@ name = "xsd-parser-xpath"
 version = "0.1.0"
 dependencies = [
  "nom",
+ "regex",
  "roxmltree",
  "rust_decimal",
  "thiserror 2.0.21",

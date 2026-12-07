@@ -8,6 +8,7 @@ mod stream;
 pub(crate) use self::builtin::BuiltIn;
 
 use crate::node::{NameRef, QName};
+use crate::program::regex::RegexCall;
 use crate::value::{AtomicType, AtomicValue};
 
 /// A compiled expression the evaluator walks.
@@ -397,6 +398,8 @@ pub(crate) enum Occurrence {
 pub(crate) enum FunctionRef {
     /// A function of the built-in library.
     BuiltIn(BuiltIn),
+    /// One of the regular expression functions.
+    Regex(RegexCall),
     /// A function the host resolves at evaluation time.
     Host(QName),
 }

@@ -23,6 +23,7 @@ stream = []
 
 [dependencies]
 nom = { workspace = true }
+regex = { workspace = true }
 roxmltree = { workspace = true, optional = true }
 rust_decimal = { workspace = true }
 thiserror = { workspace = true }

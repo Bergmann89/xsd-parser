@@ -7,8 +7,7 @@ use anyhow::{anyhow, Context, Error};
 use xsd_parser_document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleSet, RuleSink};
 use xsd_parser_xpath::{
-    AtomicValue, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, Item, QName,
-    Sequence, XNode, FN_NAMESPACE,
+    DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence, FN_NAMESPACE,
 };
 
 use crate::schematron::Schema;
@@ -21,7 +20,7 @@ const CODE_LISTS: &str = r#"<codedb>
   <cl id="8"><enumeration value="EUR"/><enumeration value="USD"/></cl>
 </codedb>"#;
 
-/// Factur-X `document()` over [`CODE_LISTS`], and `tokenize` with the pattern `\s` only.
+/// Factur-X `document()` over [`CODE_LISTS`].
 #[derive(Debug)]
 pub struct CodeLists {
     codedb: Document,
@@ -47,47 +46,17 @@ impl CodeLists {
 impl FunctionSignatures for CodeLists {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
         *name == QName::new(FN_NAMESPACE, "document") && arity == 1
-            || *name == QName::new(FN_NAMESPACE, "tokenize") && arity == 2
     }
 }
 
 impl<'a> FunctionResolver<'a, Node<'a>> for CodeLists {
     fn call(
         &'a self,
-        name: &QName,
-        args: &[Sequence<Node<'a>>],
+        _name: &QName,
+        _args: &[Sequence<Node<'a>>],
         _ctx: &DynamicContext<'a, Node<'a>>,
     ) -> Result<Sequence<Node<'a>>, EvalError> {
-        if name.local == "document" {
-            return Ok(Sequence::from(self.codedb.root_node()));
-        }
-
-        tokenize(args)
-    }
-}
-
-/// `tokenize` with the pattern `\s` only.
-fn tokenize<'a, N>(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError>
-where
-    N: XNode<'a>,
-{
-    let text = |arg: Option<&Sequence<N>>| {
-        arg.map(Sequence::atomize)
-            .and_then(|values| match values.as_slice() {
-                [AtomicValue::String(s) | AtomicValue::UntypedAtomic(s)] => Some(s.clone()),
-                _ => None,
-            })
-    };
-    match (text(args.first()), text(args.get(1))) {
-        (Some(input), Some(pattern)) if pattern == "\\s" && input.is_empty() => Ok(Sequence::new()),
-        (Some(input), Some(pattern)) if pattern == "\\s" => Ok(input
-            .split([' ', '\t', '\n', '\r'])
-            .map(|token| Item::Atomic(AtomicValue::String(token.to_owned())))
-            .collect()),
-        _ => Err(EvalError::new(
-            "FORX0002",
-            "the benchmark resolver tokenizes with the pattern \\s only",
-        )),
+        Ok(Sequence::from(self.codedb.root_node()))
     }
 }
 

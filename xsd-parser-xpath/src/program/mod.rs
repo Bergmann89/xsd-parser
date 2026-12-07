@@ -10,6 +10,7 @@ mod compile;
 mod context;
 mod eval;
 mod ir;
+mod regex;
 
 #[cfg(feature = "stream")]
 mod stream;
@@ -110,6 +111,16 @@ pub enum CompileError {
     Unsupported {
         /// Name of the unsupported construct.
         construct: &'static str,
+    },
+
+    /// A regular expression in a literal pattern or flags argument is invalid.
+    #[error("invalid regular expression ({code}): {message}")]
+    InvalidRegex {
+        /// The W3C error code: `FORX0001` for the flags, `FORX0002` for the pattern, `FORX0003`
+        /// for a pattern that matches the empty string where the function forbids it.
+        code: &'static str,
+        /// What is wrong.
+        message: String,
     },
 }
 

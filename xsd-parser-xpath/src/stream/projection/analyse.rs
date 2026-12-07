@@ -477,6 +477,11 @@ impl Analyser {
 
                 Value::default()
             }
+            FunctionRef::Regex(_) => {
+                self.arguments(args, focus, true);
+
+                Value::default()
+            }
         }
     }
 
