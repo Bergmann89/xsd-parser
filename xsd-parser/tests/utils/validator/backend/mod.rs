@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 use xsd_parser_types::quick_xml::validator::RuleId;
 
-use crate::schematron::Schema;
-use crate::utils::{sort, RESOLVER};
+use super::schematron::Schema;
+use super::{sort, RESOLVER};
 
 pub(crate) mod accumulators;
 pub(crate) mod oracle;

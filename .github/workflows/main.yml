@@ -48,7 +48,7 @@ jobs:
       run: |
         cargo hack clippy -p xsd-parser-xpath --feature-powerset --exclude-features default --no-dev-deps -- --deny "warnings"
         cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny "warnings"
-        cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default,update-expectations --optional-deps num,serde --no-dev-deps -- --deny "warnings"
+        cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default --optional-deps num,serde --no-dev-deps -- --deny "warnings"
         cargo clippy -p xsd-parser-xpath --all-targets -- --deny "warnings"
 
     - name: cargo fmt

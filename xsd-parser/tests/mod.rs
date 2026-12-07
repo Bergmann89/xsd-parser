@@ -10,3 +10,4 @@ mod optimizer;
 mod renderer;
 mod schema;
 mod utils;
+mod validator;

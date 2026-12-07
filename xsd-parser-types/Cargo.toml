@@ -37,9 +37,6 @@ quick-xml = [
 # Enable the streaming rule validator based on `xsd-parser-xpath` and `xsd-parser-document`
 validator = ["quick-xml", "dep:xsd-parser-xpath", "dep:xsd-parser-document"]
 
-# Rewrite the expected rule results of the validator tests instead of comparing them (development only)
-update-expectations = []
-
 [dependencies]
 base64 = { workspace = true, optional = true }
 const-hex = { workspace = true, optional = true }
@@ -55,17 +52,8 @@ tokio = { workspace = true, optional = true }
 xsd-parser-document = { workspace = true, optional = true }
 xsd-parser-xpath = { workspace = true, optional = true }
 
-[dev-dependencies]
-roxmltree = { workspace = true }
-xsd-parser-xpath = { workspace = true, features = ["roxmltree"] }
-
 [[example]]
 name = "rule_stream"
-required-features = ["validator"]
-
-[[test]]
-name = "validator"
-path = "tests/validator/main.rs"
 required-features = ["validator"]
 
 [lints]

@@ -1,10 +1,13 @@
+pub mod backend;
+pub mod schematron;
+
 use std::error::Error;
 use std::sync::LazyLock;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use roxmltree::Document as RoxDocument;
-use xsd_parser_document::{Document, Node};
+use xsd_parser_types::document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{Resolver, Rule, RuleResult, RuleSet, RuleStream};
 use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{
@@ -12,7 +15,7 @@ use xsd_parser_xpath::{
     Sequence, StaticContext, FN_NAMESPACE,
 };
 
-use super::schematron::{RAM, RSM};
+use self::schematron::{RAM, RSM};
 
 pub(crate) fn context() -> StaticContext<'static> {
     StaticContext::new()

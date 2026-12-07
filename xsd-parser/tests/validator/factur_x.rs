@@ -5,20 +5,17 @@ use std::error::Error;
 use std::fs::read_to_string;
 use std::path::PathBuf;
 
-use xsd_parser_document::{Document, Node};
+use xsd_parser_types::document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::RuleId;
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{NodeKind, XNode};
 
-use super::backend::projection;
-use super::backend::{check_snapshot, Backend, BACKENDS};
-use super::schematron::{SchRule, Schema};
-use super::utils::{sort, RESOLVER};
+use crate::utils::validator::backend::projection;
+use crate::utils::validator::backend::{check_snapshot, Backend, BACKENDS};
+use crate::utils::validator::schematron::{SchRule, Schema};
+use crate::utils::validator::{sort, RESOLVER};
 
-const FACTUR_X: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../xsd-parser/tests/schema/factur_x"
-);
+const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
 
 /// The profile directories with the profile names of the `.sch` files in them.
 const PROFILES: [(&str, &str); 5] = [

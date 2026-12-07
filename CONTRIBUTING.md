@@ -43,9 +43,9 @@ cargo test -p xsd-parser --features update-expectations
 cargo test -p xsd-parser --features update-expectations,base64
 ```
 
-Then run the tests without the feature, they compile the updated expectations and run the read/write tests against them. Do not use `cargo test --all-features`, it enables `update-expectations` and rewrites the expected files instead of checking them.
+The commands also rewrite the validator snapshots under `xsd-parser/tests/validator/expected/`. Then run the tests without the feature, they compile the updated expectations and run the read/write tests against them. Do not use `cargo test --all-features`, it enables `update-expectations` and rewrites the expected files instead of checking them.
 
-A bug fix should come with a test that fails without the fix. The rule results of the validator tests are snapshots too, see `AGENTS.md` for the command that rewrites them.
+A bug fix should come with a test that fails without the fix. The rule results of the validator tests are snapshots too, they live in `xsd-parser/tests/validator/expected/` and are rewritten by the commands above.
 
 ## Checks
 
@@ -56,7 +56,7 @@ cargo fmt --all --check
 cargo clippy --all-targets --all-features -- --deny warnings
 cargo hack clippy -p xsd-parser-xpath --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
-cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default,update-expectations --optional-deps num,serde --no-dev-deps -- --deny warnings
+cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default --optional-deps num,serde --no-dev-deps -- --deny warnings
 cargo clippy -p xsd-parser-xpath --all-targets -- --deny warnings
 cargo test
 cargo test -p xsd-parser-types --features async,base64,num,serde,validator

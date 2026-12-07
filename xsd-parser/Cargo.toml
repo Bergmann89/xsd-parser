@@ -56,6 +56,7 @@ const-hex = { workspace = true }
 num = { workspace = true, features = [ "serde" ] }
 quick-xml = { workspace = true, features = [ "serialize" ]}
 regex = { workspace = true }
+roxmltree = { workspace = true }
 rust_decimal = { workspace = true }
 serde = { workspace = true, features = [ "derive" ] }
 serde-xml-rs = { workspace = true }
@@ -66,7 +67,8 @@ text-diff = { workspace = true }
 tokio = { workspace = true, features = [ "fs", "io-util", "macros", "rt-multi-thread" ] }
 tracing-subscriber = { workspace = true, features = [ "std", "env-filter", "json", "tracing-log" ] }
 
-xsd-parser-types = { workspace = true, features = [ "async", "num", "quick-xml", "serde", "xml" ] }
+xsd-parser-types = { workspace = true, features = [ "async", "num", "quick-xml", "serde", "validator", "xml" ] }
+xsd-parser-xpath = { workspace = true, features = [ "roxmltree" ] }
 
 [build-dependencies]
 base64 = { workspace = true }

@@ -30,7 +30,7 @@ use crate::rule_stream::{with_line_items, CodeLists, CountingSink};
 pub mod rule_stream;
 pub mod schemas;
 
-#[path = "../../xsd-parser-types/tests/validator/schematron.rs"]
+#[path = "../../xsd-parser/tests/utils/validator/schematron.rs"]
 #[allow(dead_code)]
 mod schematron;
 

@@ -1,6 +1,8 @@
 #![allow(dead_code, missing_docs, unreachable_pub)]
 #![cfg_attr(feature = "update-expectations", allow(unused_imports))]
 
+pub mod validator;
+
 mod generator;
 mod optimizer;
 mod quick_xml;

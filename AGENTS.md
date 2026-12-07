@@ -6,10 +6,10 @@ If you only use `xsd-parser` in another project, the "Getting Started" and "Comm
 
 ## Tests and Snapshots
 
-- Never run `cargo test --all-features` on the workspace, and never `cargo test -p xsd-parser-types --all-features`. Both enable an `update-expectations` feature (of `xsd-parser` and of `xsd-parser-types`), which overwrites the expected files instead of checking them. The validator snapshots under `xsd-parser-types/tests/validator/expected/` are regenerated with `cargo test -p xsd-parser-types --features validator,update-expectations --test validator`.
+- Never run `cargo test --all-features` on the workspace. It enables the `update-expectations` feature of `xsd-parser`, which overwrites the expected files instead of checking them. The validator snapshots under `xsd-parser/tests/validator/expected/` are regenerated like every other snapshot (`cargo test -p xsd-parser --features update-expectations validator::`), and the unfiltered command rewrites them too.
 - Never edit files in `tests/**/expected/` by hand. Regenerate them with `cargo test -p xsd-parser --features update-expectations <filter>` (add `,base64` for the tests that need it), then run the tests again without the feature and review the snapshot diff. Every changed snapshot must be explained by the change.
 - A bug fix needs a test that fails without the fix with a failing assertion, not with a compile error. New tests go into `xsd-parser/tests/feature/<name>/` and are registered in `xsd-parser/tests/feature/mod.rs`.
-- Feature tests that read XML must be guarded with `#[cfg(not(feature = "update-expectations"))]`, see the existing tests.
+- Feature tests that read XML must be guarded with `#[cfg(not(feature = "update-expectations"))]`, see the existing tests. This does not apply to `xsd-parser/tests/validator`: those tests compile no expected code and must run under the feature to rewrite their snapshots.
 - The test files must have LF line endings. A schema that intentionally uses CRLF needs a `-text` entry in `.gitattributes`.
 
 ## Checks

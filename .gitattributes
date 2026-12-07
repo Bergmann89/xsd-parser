@@ -4,3 +4,4 @@ xsd-parser/tests/**/*.xml text eol=lf
 xsd-parser/tests/feature/documentation/schema_crlf.xsd -text
 xsd-parser-xpath/tests/** text eol=lf
 xsd-parser/tests/**/*.sch text eol=lf
+xsd-parser/tests/**/*.txt text eol=lf

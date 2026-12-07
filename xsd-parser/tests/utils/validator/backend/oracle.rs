@@ -14,8 +14,8 @@ use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
 };
 
-use crate::schematron::{SchRule, Schema};
-use crate::utils::TestResolver;
+use super::super::schematron::{SchRule, Schema};
+use super::super::TestResolver;
 
 /// Runs every group of `schema` on `xml`; the first rule of a group whose context selects an
 /// element is the one that applies. A dynamic error in a context fails the run.

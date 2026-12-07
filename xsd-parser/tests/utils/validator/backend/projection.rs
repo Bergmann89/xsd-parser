@@ -4,8 +4,8 @@ use std::error::Error;
 
 use xsd_parser_types::quick_xml::validator::RuleResult;
 
-use crate::schematron::Schema;
-use crate::utils::{self, TestResolver};
+use super::super::schematron::Schema;
+use super::super::{self as utils, TestResolver};
 
 /// Runs `schema` on `xml`, the results are not sorted.
 pub(crate) fn run(

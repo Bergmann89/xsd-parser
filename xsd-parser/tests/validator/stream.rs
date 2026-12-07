@@ -3,10 +3,11 @@ use std::error::Error;
 use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
-use super::backend::{check, err, ok, Backend};
+use crate::utils::validator::backend::{check, err, ok, Backend};
+use crate::utils::validator::schematron::{SchRule, Schema, RAM, RSM};
+use crate::utils::validator::{rule, run};
+
 use super::differential::D1;
-use super::schematron::{SchRule, Schema, RAM, RSM};
-use super::utils::{rule, run};
 
 #[test]
 fn rule_classes_are_the_worst_class_of_their_parts() {
