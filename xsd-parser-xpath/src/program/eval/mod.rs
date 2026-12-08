@@ -21,6 +21,7 @@ use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareO
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 use self::axis::NodeExt;
+use self::ops::text;
 
 #[cfg(feature = "stream")]
 pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
@@ -113,8 +114,8 @@ where
             Ir::Arithmetic { head, tail } => self.arithmetic(head, tail, focus),
             Ir::Unary { negate, expr } => self.unary(*negate, expr, focus),
             Ir::GeneralCompare { op, left, right } => {
-                let left = self.eval(left, focus)?.atomize();
-                let right = self.eval(right, focus)?.atomize();
+                let left = self.eval(left, focus)?.into_atomized();
+                let right = self.eval(right, focus)?.into_atomized();
 
                 op.general(&left, &right).map(Sequence::from)
             }
@@ -442,7 +443,7 @@ where
             position: 1,
             size: items.len(),
         };
-        let values = self.eval(right, &focus)?.atomize();
+        let values = self.eval(right, &focus)?.into_atomized();
         if !values.iter().all(|value| text(value).is_some()) {
             return Ok(None);
         }
@@ -652,14 +653,6 @@ where
             .filter(test)
             .map(Item::Node)
             .collect(),
-    }
-}
-
-/// The string of a value that compares as a string against untyped values.
-fn text(value: &AtomicValue) -> Option<&str> {
-    match value {
-        AtomicValue::String(text) | AtomicValue::UntypedAtomic(text) => Some(text),
-        _ => None,
     }
 }
 

@@ -114,6 +114,18 @@ fn general_comparisons() {
     assert_eq!(err!("'1' = 1"), "XPTY0004");
     assert!(b!("1 = 1.0"));
     assert!(b!("1 < 1.5e0"));
+    assert!(b!("/r/a/@id = /r/a/@id"));
+    assert!(b!("/r/d[1] > /r/p:c/@n")); // untyped against untyped is a string comparison
+    assert!(b!("/r/d[1] < '9'"));
+    assert!(!b!("/r/d[3] != 'abc'"));
+    assert!(b!("/r/d != 'abc'"));
+    assert!(b!("/r/d = ('x', 'abc')"));
+    assert!(b!("('x', 10) = /r/d[1]"));
+    assert_eq!(err!("/r/d[1] = true()"), "FORG0001");
+    assert!(b!("/r/d[1] = 10.0")); // untyped against a number is numeric
+    assert!(!b!("/r/d[1] < 9"));
+    assert_eq!(err!("/r/d[3] = 1"), "FORG0001");
+    assert_eq!(err!("'a' = 1"), "XPTY0004");
 }
 
 #[test]
@@ -124,6 +136,10 @@ fn value_comparisons() {
     assert!(value!("() eq 1").is_empty());
     assert_eq!(err!("(1, 2) eq 1"), "XPTY0004");
     assert!(b!("'b' gt 'a'"));
+    assert!(b!("/r/d[1] eq /r/d[1]"));
+    assert!(b!("/r/d[1] lt /r/d[3]"));
+    assert!(b!("/r/d[2] gt /r/d[1]"));
+    assert!(b!("/r/a[1] ne 'y'"));
     assert!(b!("0e0 div 0 ne 0e0 div 0")); // NaN ne NaN
 }
 

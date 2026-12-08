@@ -20,8 +20,14 @@ impl CompareOp {
     ) -> Result<bool, EvalError> {
         for l in left {
             for r in right {
-                let (lhs, rhs) = (general_operand(l, r)?, general_operand(r, l)?);
-                if self.atomic(&lhs, &rhs)? {
+                let matched = match (text(l), text(r)) {
+                    (Some(l), Some(r)) => self.holds(Some(l.cmp(r))),
+                    _ => {
+                        let (lhs, rhs) = (general_operand(l, r)?, general_operand(r, l)?);
+                        self.atomic(&lhs, &rhs)?
+                    }
+                };
+                if matched {
                     return Ok(true);
                 }
             }
@@ -32,7 +38,10 @@ impl CompareOp {
 
     /// Value comparison of two single atomic values. Untyped values are compared as strings.
     pub(crate) fn value(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
-        self.atomic(&untyped_as_string(left), &untyped_as_string(right))
+        match (text(left), text(right)) {
+            (Some(l), Some(r)) => Ok(self.holds(Some(l.cmp(r)))),
+            _ => self.atomic(&untyped_as_string(left), &untyped_as_string(right)),
+        }
     }
 
     /// Compares two atomic values of comparable types.
@@ -53,14 +62,19 @@ impl CompareOp {
             }
         };
 
-        Ok(match self {
+        Ok(self.holds(ordering))
+    }
+
+    /// Whether `ordering` satisfies the operator; `None` (NaN) satisfies only `Ne`.
+    fn holds(self, ordering: Option<Ordering>) -> bool {
+        match self {
             CompareOp::Eq => ordering == Some(Ordering::Equal),
             CompareOp::Ne => ordering != Some(Ordering::Equal),
             CompareOp::Lt => ordering == Some(Ordering::Less),
             CompareOp::Le => matches!(ordering, Some(Ordering::Less | Ordering::Equal)),
             CompareOp::Gt => ordering == Some(Ordering::Greater),
             CompareOp::Ge => matches!(ordering, Some(Ordering::Greater | Ordering::Equal)),
-        })
+        }
     }
 }
 
@@ -163,6 +177,14 @@ fn general_operand<'v>(
         other if other.is_numeric() => value.cast(AtomicType::Double)?,
         other => value.cast(other.atomic_type())?,
     }))
+}
+
+/// The string of a value that compares as a string against untyped values.
+pub(crate) fn text(value: &AtomicValue) -> Option<&str> {
+    match value {
+        AtomicValue::String(text) | AtomicValue::UntypedAtomic(text) => Some(text),
+        _ => None,
+    }
 }
 
 fn untyped_as_string(value: &AtomicValue) -> Cow<'_, AtomicValue> {

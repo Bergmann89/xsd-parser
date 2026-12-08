@@ -97,6 +97,20 @@ impl<N> Sequence<N> {
             .collect()
     }
 
+    /// Atomizes the sequence by moving its atomic items instead of cloning them.
+    pub(crate) fn into_atomized<'a>(self) -> Vec<AtomicValue>
+    where
+        N: XNode<'a>,
+    {
+        self.0
+            .into_iter()
+            .map(|item| match item {
+                Item::Node(node) => AtomicValue::UntypedAtomic(node.string_value()),
+                Item::Atomic(value) => value,
+            })
+            .collect()
+    }
+
     /// The atomized single value of the sequence, `None` if it is empty.
     pub(crate) fn single_atomic<'a>(&self) -> Result<Option<AtomicValue>, EvalError>
     where
