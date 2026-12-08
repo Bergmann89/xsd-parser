@@ -1,9 +1,11 @@
 use xsd_parser_xpath::{
-    AtomicValue as V, DynamicContext, Expr, NodeKind, Program, QName, RoxNode, Sequence, XNode,
-    MAX_RANGE_ITEMS,
+    AtomicValue as V, DynamicContext, EvalError, Expr, Item, NodeKind, Program, QName, RoxNode,
+    Sequence, XNode, MAX_RANGE_ITEMS,
 };
 
 use crate::utils::{b, dec, err, eval, eval_with, factur_x_context, one, value};
+
+const ATTRIBUTES: &str = r#"<r xmlns:p="urn:p"><e v="x" id="1"/><e v="y" id="2"/><e id="3"/><e p:v="x" id="4"/><e v="x" id="5"/><e v="12.5" id="6"/></r>"#;
 
 const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d></r>"#;
 
@@ -235,6 +237,45 @@ fn variables() {
 }
 
 #[test]
+fn attribute_predicates() {
+    let text = |value: &str| V::String(value.into());
+    let xy = [text("x"), text("y")];
+    let first = |expr: &str, values: Option<&[V]>| attributes(expr, values).unwrap().remove(0);
+    let code = |expr: &str, values: Option<&[V]>| attributes(expr, values).unwrap_err().code;
+
+    assert_eq!(first("count(/r/e[@v = 'x'])", None), int(2));
+    assert_eq!(first("count(/r/e[@p:v = 'x'])", None), int(1));
+    assert_eq!(first("count(/r/e[@*:v = 'x'])", None), int(3));
+    assert_eq!(first("count(/r/e[@* = 'x'])", None), int(3));
+    assert_eq!(first("count(/r/e[attribute(v) = 'x'])", None), int(2));
+    assert_eq!(first("count(/r/e[@* = '1'])", None), int(1));
+    assert_eq!(first("count(/r/e[@v = $v])", Some(&xy)), int(3));
+    assert_eq!(first("count(/r/e[@v = $v])", Some(&[])), int(0));
+    let untyped = "count(for $w in /r/e[1]/@v return /r/e[@v = $w])";
+    assert_eq!(first(untyped, None), int(2));
+    assert_eq!(code("count(/r/e[@v = 12.5])", None), "FORG0001");
+    assert_eq!(first("count(/r/e[@id = 3])", None), int(1));
+    assert_eq!(
+        code("count(/r/e[@v = $v])", Some(&[text("x"), int(1)])),
+        "FORG0001"
+    );
+    assert_eq!(first("count(/r/e[@v = '12.50'])", None), int(0));
+    assert_eq!(first("count(/r/e[@v = '12.5'])", None), int(1));
+    assert_eq!(first("count(/r/e[@v = ('x', 'y')])", None), int(3));
+    assert_eq!(first("count(/r/e[@v != $v])", Some(&xy)), int(4));
+    assert_eq!(first("count(/r/e[@v != 'x'])", None), int(2));
+    assert_eq!(first("string(/r/e[@v = $v][2]/@id)", Some(&xy)), text("2"));
+    assert_eq!(first("string(/r/e[@v = 'x'][last()]/@id)", None), text("5"));
+    let ids = "string-join(/r/e[@v = $v]/@id, ',')";
+    assert_eq!(first(ids, Some(&xy)), text("1,2,5"));
+    assert_eq!(first("count((/r/e)[@v = 'x'])", None), int(2));
+    assert_eq!(code("count(/r/e[@v = $v])", None), "XPDY0002");
+    assert_eq!(first("count(/r/none[@v = $v])", None), int(0));
+    assert_eq!(code("count((1, 2)[@v = $v])", None), "XPTY0020");
+    assert_eq!(code("count((/r/e[1], 1)[@v = 'x'])", None), "XPTY0020");
+}
+
+#[test]
 fn maximal_nesting_compiles_and_evaluates() {
     let depth = xsd_parser_xpath::MAX_NESTING_DEPTH - 1;
     let expr = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
@@ -425,4 +466,15 @@ fn names(expr: &str) -> Vec<String> {
 
 fn int(i: i64) -> V {
     V::Integer(i)
+}
+
+/// `expr` against [`ATTRIBUTES`] with `$v` bound to `values`, or left unbound.
+fn attributes(expr: &str, values: Option<&[V]>) -> Result<Vec<V>, EvalError> {
+    eval_with!(ATTRIBUTES, expr, ctx => match values {
+        Some(values) => ctx.variable(
+            QName::local("v"),
+            values.iter().cloned().map(Item::Atomic).collect(),
+        ),
+        None => ctx,
+    })
 }

@@ -774,6 +774,47 @@ const COMPARISONS: &[Row] = &[
         &[("/r[1]", Ok(false))],
         true,
     ),
+    // attribute predicates against a variable: string, untyped, empty, mixed and `!=`
+    (
+        D1,
+        "/r",
+        &[("v", "'a'")],
+        "count(l[@t = $v]) = 2",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[("v", "s/l/@t")],
+        "count(l[@t = $v]) = 2",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[("v", "()")],
+        "count(l[@t = $v]) = 0",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[("v", "('a', 1)")],
+        "count(l[@t = $v]) = 2",
+        &[("/r[1]", Err("FORG0001"))],
+        false,
+    ),
+    (
+        D1,
+        "/r",
+        &[("v", "('a', 'b')")],
+        "count(l[@t != $v]) = 3",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
     // fallbacks
     (D1, "/r", &[], "l/v = //k", &[("/r[1]", Ok(false))], false),
     (

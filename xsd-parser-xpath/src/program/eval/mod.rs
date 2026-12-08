@@ -385,6 +385,9 @@ where
         items: Vec<Item<N>>,
         predicate: &Ir,
     ) -> Result<Vec<Item<N>>, EvalError> {
+        if let Some(kept) = self.attribute_equals(&items, predicate)? {
+            return Ok(kept);
+        }
         let size = items.len();
         let mut kept = Vec::new();
         for (index, item) in items.into_iter().enumerate() {
@@ -409,6 +412,62 @@ where
         }
 
         Ok(kept)
+    }
+
+    /// Filters `items` by `@name = X` without building a sequence per item, or returns `None`
+    /// when the predicate has another shape or the generic loop has to run to give the same
+    /// errors. For strings and untyped values the general comparison is byte equality of the
+    /// strings, which is what the filter checks.
+    fn attribute_equals(
+        &mut self,
+        items: &[Item<N>],
+        predicate: &Ir,
+    ) -> Result<Option<Vec<Item<N>>>, EvalError> {
+        let Ir::GeneralCompare {
+            op: CompareOp::Eq,
+            left,
+            right,
+        } = predicate
+        else {
+            return Ok(None);
+        };
+        let (Ir::Step { step }, Ir::Var { .. } | Ir::Literal { .. }) = (&**left, &**right) else {
+            return Ok(None);
+        };
+        if step.axis != Axis::Attribute || !step.predicates.is_empty() {
+            return Ok(None);
+        }
+        let Some(first) = items.first() else {
+            return Ok(None);
+        };
+        if items.iter().any(|item| matches!(item, Item::Atomic(_))) {
+            return Ok(None);
+        }
+        let focus = Focus {
+            item: first.clone(),
+            position: 1,
+            size: items.len(),
+        };
+        let values = self.eval(right, &focus)?.atomize();
+        if !values.iter().all(|value| text(value).is_some()) {
+            return Ok(None);
+        }
+        let kept = items
+            .iter()
+            .filter(|item| match item {
+                Item::Node(node) => node.attributes().any(|attribute| {
+                    step.test.matches(NodeKind::Attribute, attribute)
+                        && values
+                            .iter()
+                            .filter_map(text)
+                            .any(|value| value == attribute.value())
+                }),
+                Item::Atomic(_) => false,
+            })
+            .cloned()
+            .collect();
+
+        Ok(Some(kept))
     }
 
     fn range(&mut self, from: &Ir, to: &Ir, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
@@ -580,5 +639,99 @@ where
             }
             FunctionRef::Regex(call) => call.call(&values),
         }
+    }
+}
+
+/// The string of a value that compares as a string against untyped values.
+fn text(value: &AtomicValue) -> Option<&str> {
+    match value {
+        AtomicValue::String(text) | AtomicValue::UntypedAtomic(text) => Some(text),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::node::{QName, XNode};
+    use crate::program::ir::{Axis, CompareOp, Ir, NameTest, NamespaceTest, NodeTest, Step};
+    use crate::value::{AtomicValue, Item, Sequence};
+    use crate::{DynamicContext, RoxNode};
+
+    use super::Evaluator;
+
+    #[test]
+    fn attribute_equals_takes_the_fast_path_for_its_shape_only() {
+        let doc = roxmltree::Document::parse(r#"<r><e v="x"/><e v="y"/></r>"#).unwrap();
+        let root = RoxNode::root(&doc);
+        let ctx = DynamicContext::new(root).variable(
+            QName::local("v"),
+            Sequence::from(AtomicValue::String("x".into())),
+        );
+        let items: Vec<_> = root
+            .children()
+            .flat_map(XNode::children)
+            .map(Item::Node)
+            .collect();
+        let var = Ir::Var {
+            name: QName::local("v"),
+        };
+        let string = || literal(AtomicValue::String("x".into()));
+        let path = Ir::Path {
+            steps: vec![Ir::ContextItem, attribute()],
+        };
+        let atomic = [Item::Atomic(AtomicValue::Integer(1))];
+        let eq = |right| compare(CompareOp::Eq, attribute(), right);
+
+        assert_eq!(taken(&ctx, &items, &eq(string())), Some(1));
+        assert_eq!(taken(&ctx, &items, &eq(var)), Some(1));
+        assert_eq!(
+            taken(&ctx, &items, &eq(literal(AtomicValue::Integer(1)))),
+            None
+        );
+        let ne = compare(CompareOp::Ne, attribute(), string());
+        assert_eq!(taken(&ctx, &items, &ne), None);
+        assert_eq!(
+            taken(&ctx, &items, &compare(CompareOp::Eq, path, string())),
+            None
+        );
+        assert_eq!(taken(&ctx, &atomic, &eq(string())), None);
+    }
+
+    fn attribute() -> Ir {
+        Ir::Step {
+            step: Step {
+                axis: Axis::Attribute,
+                test: NodeTest::Name(NameTest {
+                    namespace: NamespaceTest::NoNamespace,
+                    local: Some("v".into()),
+                }),
+                predicates: vec![],
+            },
+        }
+    }
+
+    fn literal(value: AtomicValue) -> Ir {
+        Ir::Literal { value }
+    }
+
+    fn compare(op: CompareOp, left: Ir, right: Ir) -> Ir {
+        Ir::GeneralCompare {
+            op,
+            left: Box::new(left),
+            right: Box::new(right),
+        }
+    }
+
+    /// The number of items `attribute_equals` keeps, `None` when it declines.
+    fn taken<'a, 'i: 'a>(
+        ctx: &DynamicContext<'a, RoxNode<'a, 'i>>,
+        items: &[Item<RoxNode<'a, 'i>>],
+        predicate: &Ir,
+    ) -> Option<usize> {
+        let kept = Evaluator::new(ctx)
+            .attribute_equals(items, predicate)
+            .unwrap();
+
+        kept.map(|kept| kept.len())
     }
 }
