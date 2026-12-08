@@ -18,13 +18,13 @@ use crate::utils::validator::{sort, RESOLVER};
 
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
 
-/// The profile directories with the profile names of the `.sch` files in them.
-const PROFILES: [(&str, &str); 5] = [
-    ("0 1.07.2 MINIMUM", "MINIMUM"),
-    ("1 1.07.2 BASICWL", "BASICWL"),
-    ("2 1.07.2 BASIC", "BASIC"),
-    ("3 1.07.2 EN16931", "EN16931"),
-    ("4 1.07.2 EXTENDED", "EXTENDED"),
+/// The profile directories, the snapshot names and the spelling of the `.sch` files in them.
+const PROFILES: [(&str, &str, &str); 5] = [
+    ("0 1.09.2 MINIMUM", "MINIMUM", "MINIMUM"),
+    ("1 1.09.2 BASICWL", "BASICWL", "BASIC-WL"),
+    ("2 1.09.2 BASIC", "BASIC", "BASIC"),
+    ("3 1.09.2 EN16931", "EN16931", "EN16931"),
+    ("4 1.09.2 EXTENDED", "EXTENDED", "EXTENDED"),
 ];
 
 const EXAMPLES: [&str; 6] = [
@@ -64,11 +64,11 @@ const MANIPULATIONS: [(&str, &str, &str); 4] = [
     ),
 ];
 
-fn schema_path(dir: &str, name: &str) -> PathBuf {
+fn schema_path(dir: &str, file: &str) -> PathBuf {
     PathBuf::from(FACTUR_X)
         .join("schema")
         .join(dir)
-        .join(format!("Factur-X_1.07.3_{name}.sch"))
+        .join(format!("FACTUR-X_{file}.sch"))
 }
 
 fn load(example: &str) -> Result<String, Box<dyn Error>> {
@@ -79,8 +79,8 @@ fn load(example: &str) -> Result<String, Box<dyn Error>> {
 
 #[test]
 fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
-    for (dir, name) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, name))?;
+    for (dir, name, file) in PROFILES {
+        let schema = load_schematron(&schema_path(dir, file))?;
         for example in EXAMPLES {
             let snapshot = format!("{name}_{}", example.trim_end_matches(".xml"));
             check_snapshot(&schema, &load(example)?, &snapshot)?;
@@ -97,8 +97,8 @@ fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
         let xml = load(example)?;
         assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
         let xml = xml.replace(from, to);
-        for (dir, name) in PROFILES {
-            let schema = load_schematron(&schema_path(dir, name))?;
+        for (dir, name, file) in PROFILES {
+            let schema = load_schematron(&schema_path(dir, file))?;
             check_snapshot(&schema, &xml, &format!("{name}_manipulated_{index}"))?;
             let actual = Backend::Projection.run(&schema, &xml)?;
             falses += actual.iter().filter(|r| r.3 == Ok(false)).count();
@@ -115,7 +115,7 @@ fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Each manipulation alone must show up as its own kind of outcome, so none is dead weight.
 #[test]
 fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
     let outcomes = |xml: &str| -> Result<Vec<_>, Box<dyn Error>> {
         let mut results = projection::run(&schema, xml, &RESOLVER)?;
         sort(&mut results);
@@ -151,7 +151,7 @@ fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
 #[test]
 fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error>> {
     let (_, from, to) = MANIPULATIONS[3];
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
     let winners = |xml: &str| -> Result<BTreeSet<(RuleId, String)>, Box<dyn Error>> {
         Ok(projection::run(&schema, xml, &RESOLVER)?
             .into_iter()
@@ -245,10 +245,10 @@ fn count_nodes(node: Node<'_>) -> usize {
         .sum::<usize>()
 }
 
-/// The en16931 example with its line items repeated until it has about `total` of them.
-fn with_line_items(total: usize) -> Result<String, Box<dyn Error>> {
+/// The example with its line items repeated until it has about `total` of them.
+fn with_line_items(example: &str, total: usize) -> Result<String, Box<dyn Error>> {
     const ITEM: &str = "ram:IncludedSupplyChainTradeLineItem>";
-    let xml = load("en16931.xml")?;
+    let xml = load(example)?;
     let start = xml.find(&format!("<{ITEM}")).ok_or("no line item")?;
     let end = xml.rfind(&format!("</{ITEM}")).ok_or("no line item")? + ITEM.len() + 2;
     let items = &xml[start..end];
@@ -264,11 +264,11 @@ fn with_line_items(total: usize) -> Result<String, Box<dyn Error>> {
 
 #[test]
 fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
     for total in [3, 30] {
         check_snapshot(
             &schema,
-            &with_line_items(total)?,
+            &with_line_items("en16931.xml", total)?,
             &format!("EN16931_lines_{total}"),
         )?;
     }
@@ -279,8 +279,8 @@ fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Too big for a snapshot file: the backends are compared with the oracle directly.
 #[test]
 fn many_line_items_match_the_oracle() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let xml = with_line_items(300)?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let xml = with_line_items("en16931.xml", 300)?;
     let expected = Backend::Oracle.run(&schema, &xml)?;
 
     assert!(!expected.is_empty());
@@ -293,11 +293,11 @@ fn many_line_items_match_the_oracle() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<(), Box<dyn Error>> {
-    let big = with_line_items(10_000)?;
+    let big = with_line_items("en16931.xml", 10_000)?;
 
     let full = Document::from_reader(big.as_bytes())?;
     let full_nodes = count_nodes(full.root_node());
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
     let peak = Backend::Projection
         .peak_nodes(&schema, &big)?
         .ok_or("the projection has a peak")?;
@@ -310,9 +310,11 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 
 #[test]
 fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
-    let thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(1_000)?)?;
-    let ten_thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(10_000)?)?;
+    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let thousand =
+        Backend::Accumulators.peak_nodes(&schema, &with_line_items("en16931.xml", 1_000)?)?;
+    let ten_thousand =
+        Backend::Accumulators.peak_nodes(&schema, &with_line_items("en16931.xml", 10_000)?)?;
 
     assert!(thousand.is_some());
     assert_eq!(ten_thousand, thousand);
@@ -320,10 +322,41 @@ fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn E
     Ok(())
 }
 
+/// EXTENDED is not flat: line-level references to the header and joins between line items keep
+/// a few nodes per line item to the end of the document (streaming limits in the xpath README).
+const EXTENDED_NODES_PER_100_LINE_ITEMS: usize = 1300;
+
+#[test]
+fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Error>> {
+    let schema = load_schematron(&schema_path("4 1.09.2 EXTENDED", "EXTENDED"))?;
+    let peak = |items: usize| -> Result<usize, Box<dyn Error>> {
+        let xml = with_line_items("extended.xml", items)?;
+
+        Ok(Backend::Accumulators
+            .peak_nodes(&schema, &xml)?
+            .ok_or("no peak")?)
+    };
+    let (one, two, three) = (peak(100)?, peak(200)?, peak(300)?);
+    let first = two
+        .checked_sub(one)
+        .ok_or("the peak shrinks from 100 to 200")?;
+    let second = three
+        .checked_sub(two)
+        .ok_or("the peak shrinks from 200 to 300")?;
+
+    assert_eq!(second, first, "growth is not linear: {one} {two} {three}");
+    assert_eq!(
+        first, EXTENDED_NODES_PER_100_LINE_ITEMS,
+        "nodes per 100 line items"
+    );
+
+    Ok(())
+}
+
 #[test]
 fn every_factur_x_schematron_converts() -> Result<(), Box<dyn Error>> {
-    for (dir, name) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, name))?;
+    for (dir, name, file) in PROFILES {
+        let schema = load_schematron(&schema_path(dir, file))?;
         for accumulators in [false, true] {
             schema
                 .rule_set(&*RESOLVER, accumulators)
@@ -337,8 +370,8 @@ fn every_factur_x_schematron_converts() -> Result<(), Box<dyn Error>> {
 #[test]
 fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
-    for (dir, name) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, name))?;
+    for (dir, name, file) in PROFILES {
+        let schema = load_schematron(&schema_path(dir, file))?;
         let rules = schema.rule_set(&*RESOLVER, false)?;
         let patterns = schema.content.iter().filter_map(|content| match content {
             SchemaContent::Pattern(pattern) => Some(pattern),

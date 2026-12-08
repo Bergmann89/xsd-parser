@@ -8,7 +8,7 @@ use clap::Parser;
 static ALLOC: CountingAlloc = CountingAlloc;
 
 const SCHEMATRON: &str =
-    "../xsd-parser/tests/schema/factur_x/schema/3 1.07.2 EN16931/Factur-X_1.07.3_EN16931.sch";
+    "../xsd-parser/tests/schema/factur_x/schema/3 1.09.2 EN16931/FACTUR-X_EN16931.sch";
 const EXAMPLE: &str = "../xsd-parser/tests/schema/factur_x/examples/en16931.xml";
 
 #[allow(clippy::too_many_lines)]

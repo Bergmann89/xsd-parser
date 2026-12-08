@@ -43,7 +43,7 @@ The reported heap size is the peak of live bytes during one extra run, tracked b
 
 ## Rule streams
 
-The `Factur-X EN16931` cases (`Runner::add_test_validator_stream`) run the EN16931 Schematron rules over the example invoice repeated to 10, 100, 1,000 and 10,000 line items, once with `RuleSet::new` (engine `projection`) and once with `RuleSet::with_accumulators` (engine `accumulators`). The `Nodes` column is `peak_nodes` of the stream. The `.sch` file is read with `Parser::add_schematron_from_file` and converted with `sch::Schema::rule_set`, the code lists are hand-written (`benchmark/src/rule_stream.rs`).
+The `Factur-X EN16931` cases (Factur-X 1.09.2, `Runner::add_test_validator_stream`) run the EN16931 Schematron rules over the example invoice repeated to 10, 100, 1,000 and 10,000 line items, once with `RuleSet::new` (engine `projection`) and once with `RuleSet::with_accumulators` (engine `accumulators`). The `Nodes` column is `peak_nodes` of the stream. The `.sch` file is read with `Parser::add_schematron_from_file` and converted with `sch::Schema::rule_set`, the code lists are hand-written (`benchmark/src/rule_stream.rs`).
 
 Numbers come from `cargo run -p benchmark --release -- --warmup 1 --runs 5`.
 

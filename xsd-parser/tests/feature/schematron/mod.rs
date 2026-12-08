@@ -13,11 +13,11 @@ use xsd_parser::pipeline::parser::Error;
 use xsd_parser::{Parser, Schemas};
 
 const FACTUR_X_SCHEMAS: [&str; 5] = [
-    "tests/schema/factur_x/schema/0 1.07.2 MINIMUM/Factur-X_1.07.3_MINIMUM.sch",
-    "tests/schema/factur_x/schema/1 1.07.2 BASICWL/Factur-X_1.07.3_BASICWL.sch",
-    "tests/schema/factur_x/schema/2 1.07.2 BASIC/Factur-X_1.07.3_BASIC.sch",
-    "tests/schema/factur_x/schema/3 1.07.2 EN16931/Factur-X_1.07.3_EN16931.sch",
-    "tests/schema/factur_x/schema/4 1.07.2 EXTENDED/Factur-X_1.07.3_EXTENDED.sch",
+    "tests/schema/factur_x/schema/0 1.09.2 MINIMUM/FACTUR-X_MINIMUM.sch",
+    "tests/schema/factur_x/schema/1 1.09.2 BASICWL/FACTUR-X_BASIC-WL.sch",
+    "tests/schema/factur_x/schema/2 1.09.2 BASIC/FACTUR-X_BASIC.sch",
+    "tests/schema/factur_x/schema/3 1.09.2 EN16931/FACTUR-X_EN16931.sch",
+    "tests/schema/factur_x/schema/4 1.09.2 EXTENDED/FACTUR-X_EXTENDED.sch",
 ];
 
 #[test]
@@ -69,7 +69,7 @@ fn factur_x_schematron_deserializes() -> Result<(), Box<dyn StdError>> {
 
     assert_eq!(
         (patterns, rules, lets, asserts, reports, namespaces, xslt2),
-        (243, 1743, 344, 1998, 837, 20, 5)
+        (263, 1821, 366, 2094, 872, 20, 5)
     );
 
     Ok(())

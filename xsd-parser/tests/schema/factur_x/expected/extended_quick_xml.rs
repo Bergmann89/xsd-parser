@@ -493,8 +493,8 @@ impl WithDeserializer for SpecifiedPeriodType {
 pub struct SupplyChainTradeLineItemType {
     pub associated_document_line_document: DocumentLineDocumentType,
     pub specified_trade_product: TradeProductType,
-    pub specified_line_trade_agreement: LineTradeAgreementType,
-    pub specified_line_trade_delivery: LineTradeDeliveryType,
+    pub specified_line_trade_agreement: Option<LineTradeAgreementType>,
+    pub specified_line_trade_delivery: Option<LineTradeDeliveryType>,
     pub specified_line_trade_settlement: LineTradeSettlementType,
 }
 impl WithSerializer for SupplyChainTradeLineItemType {
@@ -632,6 +632,7 @@ pub struct HeaderTradeSettlementType {
     pub specified_trade_payment_terms: Vec<TradePaymentTermsType>,
     pub specified_trade_settlement_header_monetary_summation:
         TradeSettlementHeaderMonetarySummationType,
+    pub specified_financial_adjustment: Vec<FinancialAdjustmentType>,
     pub invoice_referenced_document: Vec<ReferencedDocumentType>,
     pub receivable_specified_trade_accounting_account: Vec<TradeAccountingAccountType>,
     pub specified_advance_payment: Vec<AdvancePaymentType>,
@@ -784,6 +785,7 @@ pub struct TradeProductType {
     pub designated_product_classification: Vec<ProductClassificationType>,
     pub individual_trade_product_instance: Vec<TradeProductInstanceType>,
     pub origin_trade_country: Option<TradeCountryType>,
+    pub manufacturer_trade_party: Option<TradePartyType>,
     pub included_referenced_product: Vec<ReferencedProductType>,
 }
 impl WithSerializer for TradeProductType {
@@ -815,13 +817,15 @@ impl WithDeserializer for TradeProductType {
 }
 #[derive(Debug)]
 pub struct LineTradeAgreementType {
+    pub applicable_trade_delivery_terms: Option<TradeDeliveryTermsType>,
     pub seller_order_referenced_document: Option<ReferencedDocumentType>,
     pub buyer_order_referenced_document: Option<ReferencedDocumentType>,
     pub quotation_referenced_document: Option<ReferencedDocumentType>,
     pub contract_referenced_document: Option<ReferencedDocumentType>,
     pub additional_referenced_document: Vec<ReferencedDocumentType>,
     pub gross_price_product_trade_price: Option<TradePriceType>,
-    pub net_price_product_trade_price: TradePriceType,
+    pub net_price_product_trade_price: Option<TradePriceType>,
+    pub item_seller_trade_party: Option<TradePartyType>,
     pub ultimate_customer_order_referenced_document: Vec<ReferencedDocumentType>,
 }
 impl WithSerializer for LineTradeAgreementType {
@@ -853,9 +857,10 @@ impl WithDeserializer for LineTradeAgreementType {
 }
 #[derive(Debug)]
 pub struct LineTradeDeliveryType {
-    pub billed_quantity: QuantityType,
+    pub billed_quantity: Option<QuantityType>,
     pub charge_free_quantity: Option<QuantityType>,
     pub package_quantity: Option<QuantityType>,
+    pub per_package_unit_quantity: Option<QuantityType>,
     pub ship_to_trade_party: Option<TradePartyType>,
     pub ultimate_ship_to_trade_party: Option<TradePartyType>,
     pub actual_delivery_supply_chain_event: Option<SupplyChainEventType>,
@@ -896,10 +901,10 @@ pub struct LineTradeSettlementType {
     pub billing_specified_period: Option<SpecifiedPeriodType>,
     pub specified_trade_allowance_charge: Vec<TradeAllowanceChargeType>,
     pub specified_trade_settlement_line_monetary_summation:
-        TradeSettlementLineMonetarySummationType,
+        Option<TradeSettlementLineMonetarySummationType>,
     pub invoice_referenced_document: Option<ReferencedDocumentType>,
     pub additional_referenced_document: Vec<ReferencedDocumentType>,
-    pub receivable_specified_trade_accounting_account: Option<TradeAccountingAccountType>,
+    pub receivable_specified_trade_accounting_account: Vec<TradeAccountingAccountType>,
 }
 impl WithSerializer for LineTradeSettlementType {
     type Serializer<'x> = quick_xml_serialize::LineTradeSettlementTypeSerializer<'x>;
@@ -971,6 +976,7 @@ impl WithDeserializer for TradePartyType {
 #[derive(Debug)]
 pub struct TradeDeliveryTermsType {
     pub delivery_type_code: DeliveryTermsCodeType,
+    pub relevant_trade_location: Option<TradeLocationType>,
 }
 impl WithSerializer for TradeDeliveryTermsType {
     type Serializer<'x> = quick_xml_serialize::TradeDeliveryTermsTypeSerializer<'x>;
@@ -1203,6 +1209,7 @@ pub struct TradeSettlementPaymentMeansType {
     pub applicable_trade_settlement_financial_card: Option<TradeSettlementFinancialCardType>,
     pub payer_party_debtor_financial_account: Option<DebtorFinancialAccountType>,
     pub payee_party_creditor_financial_account: Option<CreditorFinancialAccountType>,
+    pub payer_specified_debtor_financial_institution: Option<DebtorFinancialInstitutionType>,
     pub payee_specified_creditor_financial_institution: Option<CreditorFinancialInstitutionType>,
 }
 impl WithSerializer for TradeSettlementPaymentMeansType {
@@ -1239,12 +1246,12 @@ impl WithDeserializer for TradeSettlementPaymentMeansType {
 #[derive(Debug)]
 pub struct TradeTaxType {
     pub calculated_amount: Option<AmountType>,
-    pub type_code: TaxTypeCodeType,
+    pub type_code: Option<TaxTypeCodeType>,
     pub exemption_reason: Option<TextType>,
     pub basis_amount: Option<AmountType>,
     pub line_total_basis_amount: Option<AmountType>,
     pub allowance_charge_basis_amount: Option<AmountType>,
-    pub category_code: TaxCategoryCodeType,
+    pub category_code: Option<TaxCategoryCodeType>,
     pub exemption_reason_code: Option<CodeType>,
     pub tax_point_date: Option<DateType>,
     pub due_date_type_code: Option<TimeReferenceCodeType>,
@@ -1422,6 +1429,38 @@ impl WithDeserializer for TradeSettlementHeaderMonetarySummationType {
         quick_xml_deserialize::TradeSettlementHeaderMonetarySummationTypeDeserializer;
 }
 #[derive(Debug)]
+pub struct FinancialAdjustmentType {
+    pub reason: TextType,
+    pub actual_amount: AmountType,
+}
+impl WithSerializer for FinancialAdjustmentType {
+    type Serializer<'x> = quick_xml_serialize::FinancialAdjustmentTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::FinancialAdjustmentTypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::FinancialAdjustmentTypeSerializerState::Init__),
+            name: name.unwrap_or("ram:FinancialAdjustmentType"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for FinancialAdjustmentType {
+    type Deserializer = quick_xml_deserialize::FinancialAdjustmentTypeDeserializer;
+}
+#[derive(Debug)]
 pub struct TradeAccountingAccountType {
     pub id: IdType,
     pub type_code: Option<AccountingAccountTypeCodeType>,
@@ -1521,9 +1560,9 @@ impl WithDeserializer for LineStatusCodeType {
 #[derive(Debug)]
 pub struct ProductCharacteristicType {
     pub type_code: Option<CodeType>,
-    pub description: TextType,
+    pub description: Option<TextType>,
     pub value_measure: Option<MeasureType>,
-    pub value: TextType,
+    pub value: Option<TextType>,
 }
 impl WithSerializer for ProductCharacteristicType {
     type Serializer<'x> = quick_xml_serialize::ProductCharacteristicTypeSerializer<'x>;
@@ -1753,10 +1792,10 @@ impl WithDeserializer for QuantityType {
 }
 #[derive(Debug)]
 pub struct TradeSettlementLineMonetarySummationType {
-    pub line_total_amount: AmountType,
+    pub line_total_amount: Option<AmountType>,
     pub charge_total_amount: Option<AmountType>,
     pub allowance_total_amount: Option<AmountType>,
-    pub tax_total_amount: Option<AmountType>,
+    pub tax_total_amount: Vec<AmountType>,
     pub grand_total_amount: Option<AmountType>,
     pub total_allowance_charge_amount: Option<AmountType>,
 }
@@ -2014,6 +2053,38 @@ impl WithDeserializer for DeliveryTermsCodeType {
     type Deserializer = quick_xml_deserialize::DeliveryTermsCodeTypeDeserializer;
 }
 #[derive(Debug)]
+pub struct TradeLocationType {
+    pub country_id: Option<CountryIdType>,
+    pub name: Option<TextType>,
+}
+impl WithSerializer for TradeLocationType {
+    type Serializer<'x> = quick_xml_serialize::TradeLocationTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::TradeLocationTypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::TradeLocationTypeSerializerState::Init__),
+            name: name.unwrap_or("ram:TradeLocationType"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for TradeLocationType {
+    type Deserializer = quick_xml_deserialize::TradeLocationTypeDeserializer;
+}
+#[derive(Debug)]
 pub struct BinaryObjectType {
     pub mime_code: String,
     pub filename: String,
@@ -2244,6 +2315,7 @@ impl WithDeserializer for TradeSettlementFinancialCardType {
 #[derive(Debug)]
 pub struct DebtorFinancialAccountType {
     pub ibanid: IdType,
+    pub account_name: Option<TextType>,
 }
 impl WithSerializer for DebtorFinancialAccountType {
     type Serializer<'x> = quick_xml_serialize::DebtorFinancialAccountTypeSerializer<'x>;
@@ -2308,6 +2380,41 @@ impl WithSerializer for CreditorFinancialAccountType {
 }
 impl WithDeserializer for CreditorFinancialAccountType {
     type Deserializer = quick_xml_deserialize::CreditorFinancialAccountTypeDeserializer;
+}
+#[derive(Debug)]
+pub struct DebtorFinancialInstitutionType {
+    pub bicid: Option<IdType>,
+}
+impl WithSerializer for DebtorFinancialInstitutionType {
+    type Serializer<'x> = quick_xml_serialize::DebtorFinancialInstitutionTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(
+            quick_xml_serialize::DebtorFinancialInstitutionTypeSerializer {
+                value: self,
+                state: Box::new(
+                    quick_xml_serialize::DebtorFinancialInstitutionTypeSerializerState::Init__,
+                ),
+                name: name.unwrap_or("ram:DebtorFinancialInstitutionType"),
+                namespace,
+                is_root,
+            },
+        )
+    }
+}
+impl WithDeserializer for DebtorFinancialInstitutionType {
+    type Deserializer = quick_xml_deserialize::DebtorFinancialInstitutionTypeDeserializer;
 }
 #[derive(Debug)]
 pub struct CreditorFinancialInstitutionType {
@@ -2595,7 +2702,14 @@ impl WithDeserializer for NumericType {
 }
 #[derive(Debug)]
 pub struct AllowanceChargeReasonCodeType {
+    pub list_id: String,
     pub content: String,
+}
+impl AllowanceChargeReasonCodeType {
+    #[must_use]
+    pub fn default_list_id() -> String {
+        String::from("4465_AllowanceChargeReasonCode")
+    }
 }
 impl WithSerializer for AllowanceChargeReasonCodeType {
     type Serializer<'x> = quick_xml_serialize::AllowanceChargeReasonCodeTypeSerializer<'x>;
@@ -7185,12 +7299,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::SpecifiedLineTradeAgreement(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::SpecifiedLineTradeDelivery(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -7222,12 +7332,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::SpecifiedLineTradeDelivery(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::SpecifiedLineTradeSettlement(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -7549,14 +7655,8 @@ pub mod quick_xml_deserialize {
                 )?,
                 specified_trade_product: helper
                     .finish_element("SpecifiedTradeProduct", self.specified_trade_product)?,
-                specified_line_trade_agreement: helper.finish_element(
-                    "SpecifiedLineTradeAgreement",
-                    self.specified_line_trade_agreement,
-                )?,
-                specified_line_trade_delivery: helper.finish_element(
-                    "SpecifiedLineTradeDelivery",
-                    self.specified_line_trade_delivery,
-                )?,
+                specified_line_trade_agreement: self.specified_line_trade_agreement,
+                specified_line_trade_delivery: self.specified_line_trade_delivery,
                 specified_line_trade_settlement: helper.finish_element(
                     "SpecifiedLineTradeSettlement",
                     self.specified_line_trade_settlement,
@@ -9955,6 +10055,7 @@ pub mod quick_xml_deserialize {
         specified_trade_payment_terms: Vec<super::TradePaymentTermsType>,
         specified_trade_settlement_header_monetary_summation:
             Option<super::TradeSettlementHeaderMonetarySummationType>,
+        specified_financial_adjustment: Vec<super::FinancialAdjustmentType>,
         invoice_referenced_document: Vec<super::ReferencedDocumentType>,
         receivable_specified_trade_accounting_account: Vec<super::TradeAccountingAccountType>,
         specified_advance_payment: Vec<super::AdvancePaymentType>,
@@ -9962,7 +10063,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     enum HeaderTradeSettlementTypeDeserializerState {
-        Init__ , CreditorReferenceId (Option << super :: IdType as WithDeserializer > :: Deserializer >) , PaymentReference (Option << super :: TextType as WithDeserializer > :: Deserializer >) , TaxCurrencyCode (Option << super :: CurrencyCodeType as WithDeserializer > :: Deserializer >) , InvoiceCurrencyCode (Option << super :: CurrencyCodeType as WithDeserializer > :: Deserializer >) , InvoiceIssuerReference (Option << super :: TextType as WithDeserializer > :: Deserializer >) , InvoicerTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , InvoiceeTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , PayeeTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , PayerTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , TaxApplicableTradeCurrencyExchange (Option << super :: TradeCurrencyExchangeType as WithDeserializer > :: Deserializer >) , SpecifiedTradeSettlementPaymentMeans (Option << super :: TradeSettlementPaymentMeansType as WithDeserializer > :: Deserializer >) , ApplicableTradeTax (Option << super :: TradeTaxType as WithDeserializer > :: Deserializer >) , BillingSpecifiedPeriod (Option << super :: SpecifiedPeriodType as WithDeserializer > :: Deserializer >) , SpecifiedTradeAllowanceCharge (Option << super :: TradeAllowanceChargeType as WithDeserializer > :: Deserializer >) , SpecifiedLogisticsServiceCharge (Option << super :: LogisticsServiceChargeType as WithDeserializer > :: Deserializer >) , SpecifiedTradePaymentTerms (Option << super :: TradePaymentTermsType as WithDeserializer > :: Deserializer >) , SpecifiedTradeSettlementHeaderMonetarySummation (Option << super :: TradeSettlementHeaderMonetarySummationType as WithDeserializer > :: Deserializer >) , InvoiceReferencedDocument (Option << super :: ReferencedDocumentType as WithDeserializer > :: Deserializer >) , ReceivableSpecifiedTradeAccountingAccount (Option << super :: TradeAccountingAccountType as WithDeserializer > :: Deserializer >) , SpecifiedAdvancePayment (Option << super :: AdvancePaymentType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
+        Init__ , CreditorReferenceId (Option << super :: IdType as WithDeserializer > :: Deserializer >) , PaymentReference (Option << super :: TextType as WithDeserializer > :: Deserializer >) , TaxCurrencyCode (Option << super :: CurrencyCodeType as WithDeserializer > :: Deserializer >) , InvoiceCurrencyCode (Option << super :: CurrencyCodeType as WithDeserializer > :: Deserializer >) , InvoiceIssuerReference (Option << super :: TextType as WithDeserializer > :: Deserializer >) , InvoicerTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , InvoiceeTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , PayeeTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , PayerTradeParty (Option << super :: TradePartyType as WithDeserializer > :: Deserializer >) , TaxApplicableTradeCurrencyExchange (Option << super :: TradeCurrencyExchangeType as WithDeserializer > :: Deserializer >) , SpecifiedTradeSettlementPaymentMeans (Option << super :: TradeSettlementPaymentMeansType as WithDeserializer > :: Deserializer >) , ApplicableTradeTax (Option << super :: TradeTaxType as WithDeserializer > :: Deserializer >) , BillingSpecifiedPeriod (Option << super :: SpecifiedPeriodType as WithDeserializer > :: Deserializer >) , SpecifiedTradeAllowanceCharge (Option << super :: TradeAllowanceChargeType as WithDeserializer > :: Deserializer >) , SpecifiedLogisticsServiceCharge (Option << super :: LogisticsServiceChargeType as WithDeserializer > :: Deserializer >) , SpecifiedTradePaymentTerms (Option << super :: TradePaymentTermsType as WithDeserializer > :: Deserializer >) , SpecifiedTradeSettlementHeaderMonetarySummation (Option << super :: TradeSettlementHeaderMonetarySummationType as WithDeserializer > :: Deserializer >) , SpecifiedFinancialAdjustment (Option << super :: FinancialAdjustmentType as WithDeserializer > :: Deserializer >) , InvoiceReferencedDocument (Option << super :: ReferencedDocumentType as WithDeserializer > :: Deserializer >) , ReceivableSpecifiedTradeAccountingAccount (Option << super :: TradeAccountingAccountType as WithDeserializer > :: Deserializer >) , SpecifiedAdvancePayment (Option << super :: AdvancePaymentType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
     impl HeaderTradeSettlementTypeDeserializer {
         fn from_bytes_start(
             helper: &mut DeserializeHelper,
@@ -9990,6 +10091,7 @@ pub mod quick_xml_deserialize {
                 specified_logistics_service_charge: Vec::new(),
                 specified_trade_payment_terms: Vec::new(),
                 specified_trade_settlement_header_monetary_summation: None,
+                specified_financial_adjustment: Vec::new(),
                 invoice_referenced_document: Vec::new(),
                 receivable_specified_trade_accounting_account: Vec::new(),
                 specified_advance_payment: Vec::new(),
@@ -10054,6 +10156,9 @@ pub mod quick_xml_deserialize {
                     .store_specified_trade_settlement_header_monetary_summation(
                         deserializer.finish(helper)?,
                     )?,
+                S::SpecifiedFinancialAdjustment(Some(deserializer)) => {
+                    self.store_specified_financial_adjustment(deserializer.finish(helper)?)?
+                }
                 S::InvoiceReferencedDocument(Some(deserializer)) => {
                     self.store_invoice_referenced_document(deserializer.finish(helper)?)?
                 }
@@ -10227,6 +10332,13 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.specified_trade_settlement_header_monetary_summation = Some(value);
+            Ok(())
+        }
+        fn store_specified_financial_adjustment(
+            &mut self,
+            value: super::FinancialAdjustmentType,
+        ) -> Result<(), Error> {
+            self.specified_financial_adjustment.push(value);
             Ok(())
         }
         fn store_invoice_referenced_document(
@@ -10823,14 +10935,47 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_specified_trade_settlement_header_monetary_summation(data)?;
-                    *self.state__ = S::InvoiceReferencedDocument(None);
+                    *self.state__ = S::SpecifiedFinancialAdjustment(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::SpecifiedTradeSettlementHeaderMonetarySummation(
                         Some(deserializer),
                     ));
-                    *self.state__ = S::InvoiceReferencedDocument(None);
+                    *self.state__ = S::SpecifiedFinancialAdjustment(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_specified_financial_adjustment<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FinancialAdjustmentType>,
+            fallback: &mut Option<HeaderTradeSettlementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use HeaderTradeSettlementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::InvoiceReferencedDocument(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_specified_financial_adjustment(data)?;
+                    *self.state__ = S::SpecifiedFinancialAdjustment(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::SpecifiedFinancialAdjustment(Some(deserializer)));
+                    *self.state__ = S::SpecifiedFinancialAdjustment(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -11177,6 +11322,22 @@ pub mod quick_xml_deserialize {
                     ) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_specified_trade_settlement_header_monetary_summation(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::SpecifiedFinancialAdjustment(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_specified_financial_adjustment(
                             helper,
                             output,
                             &mut fallback,
@@ -11591,6 +11752,30 @@ pub mod quick_xml_deserialize {
                         }
                     }
                     (
+                        S::SpecifiedFinancialAdjustment(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"SpecifiedFinancialAdjustment",
+                            false,
+                        )?;
+                        match self.handle_specified_financial_adjustment(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (
                         S::InvoiceReferencedDocument(None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
@@ -11714,6 +11899,7 @@ pub mod quick_xml_deserialize {
                     "SpecifiedTradeSettlementHeaderMonetarySummation",
                     self.specified_trade_settlement_header_monetary_summation,
                 )?,
+                specified_financial_adjustment: self.specified_financial_adjustment,
                 invoice_referenced_document: self.invoice_referenced_document,
                 receivable_specified_trade_accounting_account: self
                     .receivable_specified_trade_accounting_account,
@@ -12516,6 +12702,7 @@ pub mod quick_xml_deserialize {
         designated_product_classification: Vec<super::ProductClassificationType>,
         individual_trade_product_instance: Vec<super::TradeProductInstanceType>,
         origin_trade_country: Option<super::TradeCountryType>,
+        manufacturer_trade_party: Option<super::TradePartyType>,
         included_referenced_product: Vec<super::ReferencedProductType>,
         state__: Box<TradeProductTypeDeserializerState>,
     }
@@ -12543,6 +12730,7 @@ pub mod quick_xml_deserialize {
             Option<<super::TradeProductInstanceType as WithDeserializer>::Deserializer>,
         ),
         OriginTradeCountry(Option<<super::TradeCountryType as WithDeserializer>::Deserializer>),
+        ManufacturerTradeParty(Option<<super::TradePartyType as WithDeserializer>::Deserializer>),
         IncludedReferencedProduct(
             Option<<super::ReferencedProductType as WithDeserializer>::Deserializer>,
         ),
@@ -12574,6 +12762,7 @@ pub mod quick_xml_deserialize {
                 designated_product_classification: Vec::new(),
                 individual_trade_product_instance: Vec::new(),
                 origin_trade_country: None,
+                manufacturer_trade_party: None,
                 included_referenced_product: Vec::new(),
                 state__: Box::new(TradeProductTypeDeserializerState::Init__),
             })
@@ -12625,6 +12814,9 @@ pub mod quick_xml_deserialize {
                 }
                 S::OriginTradeCountry(Some(deserializer)) => {
                     self.store_origin_trade_country(deserializer.finish(helper)?)?
+                }
+                S::ManufacturerTradeParty(Some(deserializer)) => {
+                    self.store_manufacturer_trade_party(deserializer.finish(helper)?)?
                 }
                 S::IncludedReferencedProduct(Some(deserializer)) => {
                     self.store_included_referenced_product(deserializer.finish(helper)?)?
@@ -12754,6 +12946,18 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.origin_trade_country = Some(value);
+            Ok(())
+        }
+        fn store_manufacturer_trade_party(
+            &mut self,
+            value: super::TradePartyType,
+        ) -> Result<(), Error> {
+            if self.manufacturer_trade_party.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"ManufacturerTradeParty",
+                )))?;
+            }
+            self.manufacturer_trade_party = Some(value);
             Ok(())
         }
         fn store_included_referenced_product(
@@ -13242,7 +13446,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = S::IncludedReferencedProduct(None);
+                *self.state__ = S::ManufacturerTradeParty(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
@@ -13252,11 +13456,44 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_origin_trade_country(data)?;
-                    *self.state__ = S::IncludedReferencedProduct(None);
+                    *self.state__ = S::ManufacturerTradeParty(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::OriginTradeCountry(Some(deserializer)));
+                    *self.state__ = S::ManufacturerTradeParty(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_manufacturer_trade_party<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TradePartyType>,
+            fallback: &mut Option<TradeProductTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TradeProductTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::IncludedReferencedProduct(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_manufacturer_trade_party(data)?;
+                    *self.state__ = S::IncludedReferencedProduct(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::ManufacturerTradeParty(Some(deserializer)));
                     *self.state__ = S::IncludedReferencedProduct(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -13499,6 +13736,18 @@ pub mod quick_xml_deserialize {
                     (S::OriginTradeCountry(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_origin_trade_country(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::ManufacturerTradeParty(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_manufacturer_trade_party(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
@@ -13816,6 +14065,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                     (
+                        S::ManufacturerTradeParty(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"ManufacturerTradeParty",
+                            false,
+                        )?;
+                        match self.handle_manufacturer_trade_party(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (
                         S::IncludedReferencedProduct(None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
@@ -13884,12 +14153,14 @@ pub mod quick_xml_deserialize {
                 designated_product_classification: self.designated_product_classification,
                 individual_trade_product_instance: self.individual_trade_product_instance,
                 origin_trade_country: self.origin_trade_country,
+                manufacturer_trade_party: self.manufacturer_trade_party,
                 included_referenced_product: self.included_referenced_product,
             })
         }
     }
     #[derive(Debug)]
     pub struct LineTradeAgreementTypeDeserializer {
+        applicable_trade_delivery_terms: Option<super::TradeDeliveryTermsType>,
         seller_order_referenced_document: Option<super::ReferencedDocumentType>,
         buyer_order_referenced_document: Option<super::ReferencedDocumentType>,
         quotation_referenced_document: Option<super::ReferencedDocumentType>,
@@ -13897,12 +14168,16 @@ pub mod quick_xml_deserialize {
         additional_referenced_document: Vec<super::ReferencedDocumentType>,
         gross_price_product_trade_price: Option<super::TradePriceType>,
         net_price_product_trade_price: Option<super::TradePriceType>,
+        item_seller_trade_party: Option<super::TradePartyType>,
         ultimate_customer_order_referenced_document: Vec<super::ReferencedDocumentType>,
         state__: Box<LineTradeAgreementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum LineTradeAgreementTypeDeserializerState {
         Init__,
+        ApplicableTradeDeliveryTerms(
+            Option<<super::TradeDeliveryTermsType as WithDeserializer>::Deserializer>,
+        ),
         SellerOrderReferencedDocument(
             Option<<super::ReferencedDocumentType as WithDeserializer>::Deserializer>,
         ),
@@ -13924,6 +14199,7 @@ pub mod quick_xml_deserialize {
         NetPriceProductTradePrice(
             Option<<super::TradePriceType as WithDeserializer>::Deserializer>,
         ),
+        ItemSellerTradeParty(Option<<super::TradePartyType as WithDeserializer>::Deserializer>),
         UltimateCustomerOrderReferencedDocument(
             Option<<super::ReferencedDocumentType as WithDeserializer>::Deserializer>,
         ),
@@ -13940,6 +14216,7 @@ pub mod quick_xml_deserialize {
                 helper.raise_unexpected_attrib_checked(&attrib)?;
             }
             Ok(Self {
+                applicable_trade_delivery_terms: None,
                 seller_order_referenced_document: None,
                 buyer_order_referenced_document: None,
                 quotation_referenced_document: None,
@@ -13947,6 +14224,7 @@ pub mod quick_xml_deserialize {
                 additional_referenced_document: Vec::new(),
                 gross_price_product_trade_price: None,
                 net_price_product_trade_price: None,
+                item_seller_trade_party: None,
                 ultimate_customer_order_referenced_document: Vec::new(),
                 state__: Box::new(LineTradeAgreementTypeDeserializerState::Init__),
             })
@@ -13958,6 +14236,9 @@ pub mod quick_xml_deserialize {
         ) -> Result<(), Error> {
             use LineTradeAgreementTypeDeserializerState as S;
             match state {
+                S::ApplicableTradeDeliveryTerms(Some(deserializer)) => {
+                    self.store_applicable_trade_delivery_terms(deserializer.finish(helper)?)?
+                }
                 S::SellerOrderReferencedDocument(Some(deserializer)) => {
                     self.store_seller_order_referenced_document(deserializer.finish(helper)?)?
                 }
@@ -13979,12 +14260,27 @@ pub mod quick_xml_deserialize {
                 S::NetPriceProductTradePrice(Some(deserializer)) => {
                     self.store_net_price_product_trade_price(deserializer.finish(helper)?)?
                 }
+                S::ItemSellerTradeParty(Some(deserializer)) => {
+                    self.store_item_seller_trade_party(deserializer.finish(helper)?)?
+                }
                 S::UltimateCustomerOrderReferencedDocument(Some(deserializer)) => self
                     .store_ultimate_customer_order_referenced_document(
                         deserializer.finish(helper)?,
                     )?,
                 _ => (),
             }
+            Ok(())
+        }
+        fn store_applicable_trade_delivery_terms(
+            &mut self,
+            value: super::TradeDeliveryTermsType,
+        ) -> Result<(), Error> {
+            if self.applicable_trade_delivery_terms.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"ApplicableTradeDeliveryTerms",
+                )))?;
+            }
+            self.applicable_trade_delivery_terms = Some(value);
             Ok(())
         }
         fn store_seller_order_referenced_document(
@@ -14066,12 +14362,57 @@ pub mod quick_xml_deserialize {
             self.net_price_product_trade_price = Some(value);
             Ok(())
         }
+        fn store_item_seller_trade_party(
+            &mut self,
+            value: super::TradePartyType,
+        ) -> Result<(), Error> {
+            if self.item_seller_trade_party.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"ItemSellerTradeParty",
+                )))?;
+            }
+            self.item_seller_trade_party = Some(value);
+            Ok(())
+        }
         fn store_ultimate_customer_order_referenced_document(
             &mut self,
             value: super::ReferencedDocumentType,
         ) -> Result<(), Error> {
             self.ultimate_customer_order_referenced_document.push(value);
             Ok(())
+        }
+        fn handle_applicable_trade_delivery_terms<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TradeDeliveryTermsType>,
+            fallback: &mut Option<LineTradeAgreementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LineTradeAgreementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::SellerOrderReferencedDocument(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_applicable_trade_delivery_terms(data)?;
+                    *self.state__ = S::SellerOrderReferencedDocument(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::ApplicableTradeDeliveryTerms(Some(deserializer)));
+                    *self.state__ = S::SellerOrderReferencedDocument(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_seller_order_referenced_document<'de>(
             &mut self,
@@ -14284,12 +14625,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::NetPriceProductTradePrice(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ItemSellerTradeParty(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -14298,11 +14635,44 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_net_price_product_trade_price(data)?;
-                    *self.state__ = S::UltimateCustomerOrderReferencedDocument(None);
+                    *self.state__ = S::ItemSellerTradeParty(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::NetPriceProductTradePrice(Some(deserializer)));
+                    *self.state__ = S::ItemSellerTradeParty(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_item_seller_trade_party<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TradePartyType>,
+            fallback: &mut Option<LineTradeAgreementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LineTradeAgreementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::UltimateCustomerOrderReferencedDocument(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_item_seller_trade_party(data)?;
+                    *self.state__ = S::UltimateCustomerOrderReferencedDocument(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::ItemSellerTradeParty(Some(deserializer)));
                     *self.state__ = S::UltimateCustomerOrderReferencedDocument(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -14364,6 +14734,22 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::ApplicableTradeDeliveryTerms(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_applicable_trade_delivery_terms(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::SellerOrderReferencedDocument(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_seller_order_referenced_document(
@@ -14476,6 +14862,18 @@ pub mod quick_xml_deserialize {
                             }
                         }
                     }
+                    (S::ItemSellerTradeParty(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_item_seller_trade_party(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::UltimateCustomerOrderReferencedDocument(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_ultimate_customer_order_referenced_document(
@@ -14504,8 +14902,32 @@ pub mod quick_xml_deserialize {
                     }
                     (S::Init__, event) => {
                         fallback.get_or_insert(S::Init__);
-                        *self.state__ = S::SellerOrderReferencedDocument(None);
+                        *self.state__ = S::ApplicableTradeDeliveryTerms(None);
                         event
+                    }
+                    (
+                        S::ApplicableTradeDeliveryTerms(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"ApplicableTradeDeliveryTerms",
+                            false,
+                        )?;
+                        match self.handle_applicable_trade_delivery_terms(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
                     }
                     (
                         S::SellerOrderReferencedDocument(None),
@@ -14676,6 +15098,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                     (
+                        S::ItemSellerTradeParty(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"ItemSellerTradeParty",
+                            false,
+                        )?;
+                        match self.handle_item_seller_trade_party(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (
                         S::UltimateCustomerOrderReferencedDocument(None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
@@ -14729,16 +15171,15 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::LineTradeAgreementType {
+                applicable_trade_delivery_terms: self.applicable_trade_delivery_terms,
                 seller_order_referenced_document: self.seller_order_referenced_document,
                 buyer_order_referenced_document: self.buyer_order_referenced_document,
                 quotation_referenced_document: self.quotation_referenced_document,
                 contract_referenced_document: self.contract_referenced_document,
                 additional_referenced_document: self.additional_referenced_document,
                 gross_price_product_trade_price: self.gross_price_product_trade_price,
-                net_price_product_trade_price: helper.finish_element(
-                    "NetPriceProductTradePrice",
-                    self.net_price_product_trade_price,
-                )?,
+                net_price_product_trade_price: self.net_price_product_trade_price,
+                item_seller_trade_party: self.item_seller_trade_party,
                 ultimate_customer_order_referenced_document: self
                     .ultimate_customer_order_referenced_document,
             })
@@ -14749,6 +15190,7 @@ pub mod quick_xml_deserialize {
         billed_quantity: Option<super::QuantityType>,
         charge_free_quantity: Option<super::QuantityType>,
         package_quantity: Option<super::QuantityType>,
+        per_package_unit_quantity: Option<super::QuantityType>,
         ship_to_trade_party: Option<super::TradePartyType>,
         ultimate_ship_to_trade_party: Option<super::TradePartyType>,
         actual_delivery_supply_chain_event: Option<super::SupplyChainEventType>,
@@ -14763,6 +15205,7 @@ pub mod quick_xml_deserialize {
         BilledQuantity(Option<<super::QuantityType as WithDeserializer>::Deserializer>),
         ChargeFreeQuantity(Option<<super::QuantityType as WithDeserializer>::Deserializer>),
         PackageQuantity(Option<<super::QuantityType as WithDeserializer>::Deserializer>),
+        PerPackageUnitQuantity(Option<<super::QuantityType as WithDeserializer>::Deserializer>),
         ShipToTradeParty(Option<<super::TradePartyType as WithDeserializer>::Deserializer>),
         UltimateShipToTradeParty(Option<<super::TradePartyType as WithDeserializer>::Deserializer>),
         ActualDeliverySupplyChainEvent(
@@ -14793,6 +15236,7 @@ pub mod quick_xml_deserialize {
                 billed_quantity: None,
                 charge_free_quantity: None,
                 package_quantity: None,
+                per_package_unit_quantity: None,
                 ship_to_trade_party: None,
                 ultimate_ship_to_trade_party: None,
                 actual_delivery_supply_chain_event: None,
@@ -14817,6 +15261,9 @@ pub mod quick_xml_deserialize {
                 }
                 S::PackageQuantity(Some(deserializer)) => {
                     self.store_package_quantity(deserializer.finish(helper)?)?
+                }
+                S::PerPackageUnitQuantity(Some(deserializer)) => {
+                    self.store_per_package_unit_quantity(deserializer.finish(helper)?)?
                 }
                 S::ShipToTradeParty(Some(deserializer)) => {
                     self.store_ship_to_trade_party(deserializer.finish(helper)?)?
@@ -14865,6 +15312,18 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.package_quantity = Some(value);
+            Ok(())
+        }
+        fn store_per_package_unit_quantity(
+            &mut self,
+            value: super::QuantityType,
+        ) -> Result<(), Error> {
+            if self.per_package_unit_quantity.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"PerPackageUnitQuantity",
+                )))?;
+            }
+            self.per_package_unit_quantity = Some(value);
             Ok(())
         }
         fn store_ship_to_trade_party(&mut self, value: super::TradePartyType) -> Result<(), Error> {
@@ -14949,12 +15408,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::BilledQuantity(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ChargeFreeQuantity(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -15019,7 +15474,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = S::ShipToTradeParty(None);
+                *self.state__ = S::PerPackageUnitQuantity(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
@@ -15029,11 +15484,44 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_package_quantity(data)?;
-                    *self.state__ = S::ShipToTradeParty(None);
+                    *self.state__ = S::PerPackageUnitQuantity(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::PackageQuantity(Some(deserializer)));
+                    *self.state__ = S::PerPackageUnitQuantity(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_per_package_unit_quantity<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::QuantityType>,
+            fallback: &mut Option<LineTradeDeliveryTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LineTradeDeliveryTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::ShipToTradeParty(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_per_package_unit_quantity(data)?;
+                    *self.state__ = S::ShipToTradeParty(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::PerPackageUnitQuantity(Some(deserializer)));
                     *self.state__ = S::ShipToTradeParty(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -15295,6 +15783,22 @@ pub mod quick_xml_deserialize {
                             }
                         }
                     }
+                    (S::PerPackageUnitQuantity(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_per_package_unit_quantity(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::ShipToTradeParty(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_ship_to_trade_party(helper, output, &mut fallback)? {
@@ -15444,6 +15948,30 @@ pub mod quick_xml_deserialize {
                             false,
                         )?;
                         match self.handle_package_quantity(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (
+                        S::PerPackageUnitQuantity(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"PerPackageUnitQuantity",
+                            false,
+                        )?;
+                        match self.handle_per_package_unit_quantity(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
@@ -15620,9 +16148,10 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::LineTradeDeliveryType {
-                billed_quantity: helper.finish_element("BilledQuantity", self.billed_quantity)?,
+                billed_quantity: self.billed_quantity,
                 charge_free_quantity: self.charge_free_quantity,
                 package_quantity: self.package_quantity,
+                per_package_unit_quantity: self.per_package_unit_quantity,
                 ship_to_trade_party: self.ship_to_trade_party,
                 ultimate_ship_to_trade_party: self.ultimate_ship_to_trade_party,
                 actual_delivery_supply_chain_event: self.actual_delivery_supply_chain_event,
@@ -15641,7 +16170,7 @@ pub mod quick_xml_deserialize {
             Option<super::TradeSettlementLineMonetarySummationType>,
         invoice_referenced_document: Option<super::ReferencedDocumentType>,
         additional_referenced_document: Vec<super::ReferencedDocumentType>,
-        receivable_specified_trade_accounting_account: Option<super::TradeAccountingAccountType>,
+        receivable_specified_trade_accounting_account: Vec<super::TradeAccountingAccountType>,
         state__: Box<LineTradeSettlementTypeDeserializerState>,
     }
     #[derive(Debug)]
@@ -15687,7 +16216,7 @@ pub mod quick_xml_deserialize {
                 specified_trade_settlement_line_monetary_summation: None,
                 invoice_referenced_document: None,
                 additional_referenced_document: Vec::new(),
-                receivable_specified_trade_accounting_account: None,
+                receivable_specified_trade_accounting_account: Vec::new(),
                 state__: Box::new(LineTradeSettlementTypeDeserializerState::Init__),
             })
         }
@@ -15786,12 +16315,8 @@ pub mod quick_xml_deserialize {
             &mut self,
             value: super::TradeAccountingAccountType,
         ) -> Result<(), Error> {
-            if self.receivable_specified_trade_accounting_account.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"ReceivableSpecifiedTradeAccountingAccount",
-                )))?;
-            }
-            self.receivable_specified_trade_accounting_account = Some(value);
+            self.receivable_specified_trade_accounting_account
+                .push(value);
             Ok(())
         }
         fn handle_applicable_trade_tax<'de>(
@@ -15807,19 +16332,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                }
-                if let Some(fallback) = fallback.take() {
-                    self.finish_state(helper, fallback)?;
-                }
-                if self.applicable_trade_tax.len() < 1usize {
-                    fallback.get_or_insert(S::ApplicableTradeTax(None));
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                } else {
-                    *self.state__ = S::BillingSpecifiedPeriod(None);
-                    return Ok(ElementHandlerOutput::from_event(event, allow_any));
-                }
+                *self.state__ = S::BillingSpecifiedPeriod(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -15917,12 +16431,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::SpecifiedTradeSettlementLineMonetarySummation(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::InvoiceReferencedDocument(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -16032,14 +16542,14 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_receivable_specified_trade_accounting_account(data)?;
-                    *self.state__ = S::Done__;
+                    *self.state__ = S::ReceivableSpecifiedTradeAccountingAccount(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::ReceivableSpecifiedTradeAccountingAccount(Some(
                         deserializer,
                     )));
-                    *self.state__ = S::Done__;
+                    *self.state__ = S::ReceivableSpecifiedTradeAccountingAccount(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -16376,13 +16886,11 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::LineTradeSettlementType {
-                applicable_trade_tax: helper.finish_vec(1usize, None, self.applicable_trade_tax)?,
+                applicable_trade_tax: self.applicable_trade_tax,
                 billing_specified_period: self.billing_specified_period,
                 specified_trade_allowance_charge: self.specified_trade_allowance_charge,
-                specified_trade_settlement_line_monetary_summation: helper.finish_element(
-                    "SpecifiedTradeSettlementLineMonetarySummation",
-                    self.specified_trade_settlement_line_monetary_summation,
-                )?,
+                specified_trade_settlement_line_monetary_summation: self
+                    .specified_trade_settlement_line_monetary_summation,
                 invoice_referenced_document: self.invoice_referenced_document,
                 additional_referenced_document: self.additional_referenced_document,
                 receivable_specified_trade_accounting_account: self
@@ -17312,12 +17820,14 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct TradeDeliveryTermsTypeDeserializer {
         delivery_type_code: Option<super::DeliveryTermsCodeType>,
+        relevant_trade_location: Option<super::TradeLocationType>,
         state__: Box<TradeDeliveryTermsTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum TradeDeliveryTermsTypeDeserializerState {
         Init__,
         DeliveryTypeCode(Option<<super::DeliveryTermsCodeType as WithDeserializer>::Deserializer>),
+        RelevantTradeLocation(Option<<super::TradeLocationType as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -17332,6 +17842,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(Self {
                 delivery_type_code: None,
+                relevant_trade_location: None,
                 state__: Box::new(TradeDeliveryTermsTypeDeserializerState::Init__),
             })
         }
@@ -17344,6 +17855,9 @@ pub mod quick_xml_deserialize {
             match state {
                 S::DeliveryTypeCode(Some(deserializer)) => {
                     self.store_delivery_type_code(deserializer.finish(helper)?)?
+                }
+                S::RelevantTradeLocation(Some(deserializer)) => {
+                    self.store_relevant_trade_location(deserializer.finish(helper)?)?
                 }
                 _ => (),
             }
@@ -17359,6 +17873,18 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.delivery_type_code = Some(value);
+            Ok(())
+        }
+        fn store_relevant_trade_location(
+            &mut self,
+            value: super::TradeLocationType,
+        ) -> Result<(), Error> {
+            if self.relevant_trade_location.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"RelevantTradeLocation",
+                )))?;
+            }
+            self.relevant_trade_location = Some(value);
             Ok(())
         }
         fn handle_delivery_type_code<'de>(
@@ -17388,11 +17914,44 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_delivery_type_code(data)?;
-                    *self.state__ = S::Done__;
+                    *self.state__ = S::RelevantTradeLocation(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::DeliveryTypeCode(Some(deserializer)));
+                    *self.state__ = S::RelevantTradeLocation(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_relevant_trade_location<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TradeLocationType>,
+            fallback: &mut Option<TradeDeliveryTermsTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TradeDeliveryTermsTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_relevant_trade_location(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::RelevantTradeLocation(Some(deserializer)));
                     *self.state__ = S::Done__;
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -17422,6 +17981,18 @@ pub mod quick_xml_deserialize {
                     (S::DeliveryTypeCode(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_delivery_type_code(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::RelevantTradeLocation(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_relevant_trade_location(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
@@ -17463,6 +18034,26 @@ pub mod quick_xml_deserialize {
                             }
                         }
                     }
+                    (
+                        S::RelevantTradeLocation(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"RelevantTradeLocation",
+                            false,
+                        )?;
+                        match self.handle_relevant_trade_location(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
                         break (DeserializerEvent::Continue(event), allow_any_element);
@@ -17495,6 +18086,7 @@ pub mod quick_xml_deserialize {
             Ok(super::TradeDeliveryTermsType {
                 delivery_type_code: helper
                     .finish_element("DeliveryTypeCode", self.delivery_type_code)?,
+                relevant_trade_location: self.relevant_trade_location,
             })
         }
     }
@@ -19467,6 +20059,7 @@ pub mod quick_xml_deserialize {
         applicable_trade_settlement_financial_card: Option<super::TradeSettlementFinancialCardType>,
         payer_party_debtor_financial_account: Option<super::DebtorFinancialAccountType>,
         payee_party_creditor_financial_account: Option<super::CreditorFinancialAccountType>,
+        payer_specified_debtor_financial_institution: Option<super::DebtorFinancialInstitutionType>,
         payee_specified_creditor_financial_institution:
             Option<super::CreditorFinancialInstitutionType>,
         state__: Box<TradeSettlementPaymentMeansTypeDeserializerState>,
@@ -19484,6 +20077,9 @@ pub mod quick_xml_deserialize {
         ),
         PayeePartyCreditorFinancialAccount(
             Option<<super::CreditorFinancialAccountType as WithDeserializer>::Deserializer>,
+        ),
+        PayerSpecifiedDebtorFinancialInstitution(
+            Option<<super::DebtorFinancialInstitutionType as WithDeserializer>::Deserializer>,
         ),
         PayeeSpecifiedCreditorFinancialInstitution(
             Option<<super::CreditorFinancialInstitutionType as WithDeserializer>::Deserializer>,
@@ -19506,6 +20102,7 @@ pub mod quick_xml_deserialize {
                 applicable_trade_settlement_financial_card: None,
                 payer_party_debtor_financial_account: None,
                 payee_party_creditor_financial_account: None,
+                payer_specified_debtor_financial_institution: None,
                 payee_specified_creditor_financial_institution: None,
                 state__: Box::new(TradeSettlementPaymentMeansTypeDeserializerState::Init__),
             })
@@ -19533,6 +20130,10 @@ pub mod quick_xml_deserialize {
                 S::PayeePartyCreditorFinancialAccount(Some(deserializer)) => {
                     self.store_payee_party_creditor_financial_account(deserializer.finish(helper)?)?
                 }
+                S::PayerSpecifiedDebtorFinancialInstitution(Some(deserializer)) => self
+                    .store_payer_specified_debtor_financial_institution(
+                        deserializer.finish(helper)?,
+                    )?,
                 S::PayeeSpecifiedCreditorFinancialInstitution(Some(deserializer)) => self
                     .store_payee_specified_creditor_financial_institution(
                         deserializer.finish(helper)?,
@@ -19593,6 +20194,18 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.payee_party_creditor_financial_account = Some(value);
+            Ok(())
+        }
+        fn store_payer_specified_debtor_financial_institution(
+            &mut self,
+            value: super::DebtorFinancialInstitutionType,
+        ) -> Result<(), Error> {
+            if self.payer_specified_debtor_financial_institution.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"PayerSpecifiedDebtorFinancialInstitution",
+                )))?;
+            }
+            self.payer_specified_debtor_financial_institution = Some(value);
             Ok(())
         }
         fn store_payee_specified_creditor_financial_institution(
@@ -19761,7 +20374,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = S::PayeeSpecifiedCreditorFinancialInstitution(None);
+                *self.state__ = S::PayerSpecifiedDebtorFinancialInstitution(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
@@ -19771,12 +20384,47 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_payee_party_creditor_financial_account(data)?;
-                    *self.state__ = S::PayeeSpecifiedCreditorFinancialInstitution(None);
+                    *self.state__ = S::PayerSpecifiedDebtorFinancialInstitution(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback
                         .get_or_insert(S::PayeePartyCreditorFinancialAccount(Some(deserializer)));
+                    *self.state__ = S::PayerSpecifiedDebtorFinancialInstitution(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_payer_specified_debtor_financial_institution<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::DebtorFinancialInstitutionType>,
+            fallback: &mut Option<TradeSettlementPaymentMeansTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TradeSettlementPaymentMeansTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::PayeeSpecifiedCreditorFinancialInstitution(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_payer_specified_debtor_financial_institution(data)?;
+                    *self.state__ = S::PayeeSpecifiedCreditorFinancialInstitution(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::PayerSpecifiedDebtorFinancialInstitution(Some(
+                        deserializer,
+                    )));
                     *self.state__ = S::PayeeSpecifiedCreditorFinancialInstitution(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -19899,6 +20547,22 @@ pub mod quick_xml_deserialize {
                     (S::PayeePartyCreditorFinancialAccount(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_payee_party_creditor_financial_account(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::PayerSpecifiedDebtorFinancialInstitution(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_payer_specified_debtor_financial_institution(
                             helper,
                             output,
                             &mut fallback,
@@ -20050,6 +20714,30 @@ pub mod quick_xml_deserialize {
                         }
                     }
                     (
+                        S::PayerSpecifiedDebtorFinancialInstitution(None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"PayerSpecifiedDebtorFinancialInstitution",
+                            false,
+                        )?;
+                        match self.handle_payer_specified_debtor_financial_institution(
+                            helper,
+                            output,
+                            &mut fallback,
+                        )? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (
                         S::PayeeSpecifiedCreditorFinancialInstitution(None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
@@ -20109,6 +20797,8 @@ pub mod quick_xml_deserialize {
                     .applicable_trade_settlement_financial_card,
                 payer_party_debtor_financial_account: self.payer_party_debtor_financial_account,
                 payee_party_creditor_financial_account: self.payee_party_creditor_financial_account,
+                payer_specified_debtor_financial_institution: self
+                    .payer_specified_debtor_financial_institution,
                 payee_specified_creditor_financial_institution: self
                     .payee_specified_creditor_financial_institution,
             })
@@ -20368,12 +21058,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::TypeCode(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ExemptionReason(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -20537,12 +21223,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::CategoryCode(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ExemptionReasonCode(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -21090,12 +21772,12 @@ pub mod quick_xml_deserialize {
             self.finish_state(helper, state)?;
             Ok(super::TradeTaxType {
                 calculated_amount: self.calculated_amount,
-                type_code: helper.finish_element("TypeCode", self.type_code)?,
+                type_code: self.type_code,
                 exemption_reason: self.exemption_reason,
                 basis_amount: self.basis_amount,
                 line_total_basis_amount: self.line_total_basis_amount,
                 allowance_charge_basis_amount: self.allowance_charge_basis_amount,
-                category_code: helper.finish_element("CategoryCode", self.category_code)?,
+                category_code: self.category_code,
                 exemption_reason_code: self.exemption_reason_code,
                 tax_point_date: self.tax_point_date,
                 due_date_type_code: self.due_date_type_code,
@@ -23800,6 +24482,273 @@ pub mod quick_xml_deserialize {
         }
     }
     #[derive(Debug)]
+    pub struct FinancialAdjustmentTypeDeserializer {
+        reason: Option<super::TextType>,
+        actual_amount: Option<super::AmountType>,
+        state__: Box<FinancialAdjustmentTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum FinancialAdjustmentTypeDeserializerState {
+        Init__,
+        Reason(Option<<super::TextType as WithDeserializer>::Deserializer>),
+        ActualAmount(Option<<super::AmountType as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl FinancialAdjustmentTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                reason: None,
+                actual_amount: None,
+                state__: Box::new(FinancialAdjustmentTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: FinancialAdjustmentTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use FinancialAdjustmentTypeDeserializerState as S;
+            match state {
+                S::Reason(Some(deserializer)) => self.store_reason(deserializer.finish(helper)?)?,
+                S::ActualAmount(Some(deserializer)) => {
+                    self.store_actual_amount(deserializer.finish(helper)?)?
+                }
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_reason(&mut self, value: super::TextType) -> Result<(), Error> {
+            if self.reason.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"Reason",
+                )))?;
+            }
+            self.reason = Some(value);
+            Ok(())
+        }
+        fn store_actual_amount(&mut self, value: super::AmountType) -> Result<(), Error> {
+            if self.actual_amount.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"ActualAmount",
+                )))?;
+            }
+            self.actual_amount = Some(value);
+            Ok(())
+        }
+        fn handle_reason<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TextType>,
+            fallback: &mut Option<FinancialAdjustmentTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use FinancialAdjustmentTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::Reason(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_reason(data)?;
+                    *self.state__ = S::ActualAmount(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Reason(Some(deserializer)));
+                    *self.state__ = S::ActualAmount(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_actual_amount<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::AmountType>,
+            fallback: &mut Option<FinancialAdjustmentTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use FinancialAdjustmentTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::ActualAmount(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_actual_amount(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::ActualAmount(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::FinancialAdjustmentType>
+        for FinancialAdjustmentTypeDeserializer
+    {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::FinancialAdjustmentType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::FinancialAdjustmentType> {
+            use FinancialAdjustmentTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Reason(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_reason(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::ActualAmount(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_actual_amount(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Reason(None);
+                        event
+                    }
+                    (S::Reason(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"Reason",
+                            false,
+                        )?;
+                        match self.handle_reason(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::ActualAmount(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"ActualAmount",
+                            false,
+                        )?;
+                        match self.handle_actual_amount(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::FinancialAdjustmentType, Error> {
+            let state = replace(
+                &mut *self.state__,
+                FinancialAdjustmentTypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::FinancialAdjustmentType {
+                reason: helper.finish_element("Reason", self.reason)?,
+                actual_amount: helper.finish_element("ActualAmount", self.actual_amount)?,
+            })
+        }
+    }
+    #[derive(Debug)]
     pub struct TradeAccountingAccountTypeDeserializer {
         id: Option<super::IdType>,
         type_code: Option<super::AccountingAccountTypeCodeType>,
@@ -24784,12 +25733,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::Description(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ValueMeasure(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -24854,12 +25799,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::Value(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -25063,9 +26004,9 @@ pub mod quick_xml_deserialize {
             self.finish_state(helper, state)?;
             Ok(super::ProductCharacteristicType {
                 type_code: self.type_code,
-                description: helper.finish_element("Description", self.description)?,
+                description: self.description,
                 value_measure: self.value_measure,
-                value: helper.finish_element("Value", self.value)?,
+                value: self.value,
             })
         }
     }
@@ -27066,7 +28007,7 @@ pub mod quick_xml_deserialize {
         line_total_amount: Option<super::AmountType>,
         charge_total_amount: Option<super::AmountType>,
         allowance_total_amount: Option<super::AmountType>,
-        tax_total_amount: Option<super::AmountType>,
+        tax_total_amount: Vec<super::AmountType>,
         grand_total_amount: Option<super::AmountType>,
         total_allowance_charge_amount: Option<super::AmountType>,
         state__: Box<TradeSettlementLineMonetarySummationTypeDeserializerState>,
@@ -27096,7 +28037,7 @@ pub mod quick_xml_deserialize {
                 line_total_amount: None,
                 charge_total_amount: None,
                 allowance_total_amount: None,
-                tax_total_amount: None,
+                tax_total_amount: Vec::new(),
                 grand_total_amount: None,
                 total_allowance_charge_amount: None,
                 state__: Box::new(
@@ -27161,12 +28102,7 @@ pub mod quick_xml_deserialize {
             Ok(())
         }
         fn store_tax_total_amount(&mut self, value: super::AmountType) -> Result<(), Error> {
-            if self.tax_total_amount.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"TaxTotalAmount",
-                )))?;
-            }
-            self.tax_total_amount = Some(value);
+            self.tax_total_amount.push(value);
             Ok(())
         }
         fn store_grand_total_amount(&mut self, value: super::AmountType) -> Result<(), Error> {
@@ -27203,12 +28139,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                fallback.get_or_insert(S::LineTotalAmount(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
+                *self.state__ = S::ChargeTotalAmount(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -27316,12 +28248,20 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_tax_total_amount(data)?;
-                    *self.state__ = S::GrandTotalAmount(None);
+                    if self.tax_total_amount.len() < 2usize {
+                        *self.state__ = S::TaxTotalAmount(None);
+                    } else {
+                        *self.state__ = S::GrandTotalAmount(None);
+                    }
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::TaxTotalAmount(Some(deserializer)));
-                    *self.state__ = S::GrandTotalAmount(None);
+                    if self.tax_total_amount.len() < 1usize {
+                        *self.state__ = S::TaxTotalAmount(None);
+                    } else {
+                        *self.state__ = S::GrandTotalAmount(None);
+                    }
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -27648,8 +28588,7 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::TradeSettlementLineMonetarySummationType {
-                line_total_amount: helper
-                    .finish_element("LineTotalAmount", self.line_total_amount)?,
+                line_total_amount: self.line_total_amount,
                 charge_total_amount: self.charge_total_amount,
                 allowance_total_amount: self.allowance_total_amount,
                 tax_total_amount: self.tax_total_amount,
@@ -29968,6 +30907,261 @@ pub mod quick_xml_deserialize {
         }
     }
     #[derive(Debug)]
+    pub struct TradeLocationTypeDeserializer {
+        country_id: Option<super::CountryIdType>,
+        name: Option<super::TextType>,
+        state__: Box<TradeLocationTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum TradeLocationTypeDeserializerState {
+        Init__,
+        CountryId(Option<<super::CountryIdType as WithDeserializer>::Deserializer>),
+        Name(Option<<super::TextType as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl TradeLocationTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                country_id: None,
+                name: None,
+                state__: Box::new(TradeLocationTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: TradeLocationTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use TradeLocationTypeDeserializerState as S;
+            match state {
+                S::CountryId(Some(deserializer)) => {
+                    self.store_country_id(deserializer.finish(helper)?)?
+                }
+                S::Name(Some(deserializer)) => self.store_name(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_country_id(&mut self, value: super::CountryIdType) -> Result<(), Error> {
+            if self.country_id.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"CountryID",
+                )))?;
+            }
+            self.country_id = Some(value);
+            Ok(())
+        }
+        fn store_name(&mut self, value: super::TextType) -> Result<(), Error> {
+            if self.name.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"Name")))?;
+            }
+            self.name = Some(value);
+            Ok(())
+        }
+        fn handle_country_id<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::CountryIdType>,
+            fallback: &mut Option<TradeLocationTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TradeLocationTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Name(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_country_id(data)?;
+                    *self.state__ = S::Name(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::CountryId(Some(deserializer)));
+                    *self.state__ = S::Name(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_name<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TextType>,
+            fallback: &mut Option<TradeLocationTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TradeLocationTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_name(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Name(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::TradeLocationType> for TradeLocationTypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::TradeLocationType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::TradeLocationType> {
+            use TradeLocationTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::CountryId(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_country_id(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Name(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_name(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::CountryId(None);
+                        event
+                    }
+                    (S::CountryId(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"CountryID",
+                            false,
+                        )?;
+                        match self.handle_country_id(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Name(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"Name",
+                            false,
+                        )?;
+                        match self.handle_name(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::TradeLocationType, Error> {
+            let state = replace(
+                &mut *self.state__,
+                TradeLocationTypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::TradeLocationType {
+                country_id: self.country_id,
+                name: self.name,
+            })
+        }
+    }
+    #[derive(Debug)]
     pub struct BinaryObjectTypeDeserializer {
         mime_code: String,
         filename: String,
@@ -31125,12 +32319,14 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct DebtorFinancialAccountTypeDeserializer {
         ibanid: Option<super::IdType>,
+        account_name: Option<super::TextType>,
         state__: Box<DebtorFinancialAccountTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum DebtorFinancialAccountTypeDeserializerState {
         Init__,
         Ibanid(Option<<super::IdType as WithDeserializer>::Deserializer>),
+        AccountName(Option<<super::TextType as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -31145,6 +32341,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(Self {
                 ibanid: None,
+                account_name: None,
                 state__: Box::new(DebtorFinancialAccountTypeDeserializerState::Init__),
             })
         }
@@ -31156,6 +32353,9 @@ pub mod quick_xml_deserialize {
             use DebtorFinancialAccountTypeDeserializerState as S;
             match state {
                 S::Ibanid(Some(deserializer)) => self.store_ibanid(deserializer.finish(helper)?)?,
+                S::AccountName(Some(deserializer)) => {
+                    self.store_account_name(deserializer.finish(helper)?)?
+                }
                 _ => (),
             }
             Ok(())
@@ -31167,6 +32367,15 @@ pub mod quick_xml_deserialize {
                 )))?;
             }
             self.ibanid = Some(value);
+            Ok(())
+        }
+        fn store_account_name(&mut self, value: super::TextType) -> Result<(), Error> {
+            if self.account_name.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"AccountName",
+                )))?;
+            }
+            self.account_name = Some(value);
             Ok(())
         }
         fn handle_ibanid<'de>(
@@ -31196,11 +32405,44 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_ibanid(data)?;
-                    *self.state__ = S::Done__;
+                    *self.state__ = S::AccountName(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
                     fallback.get_or_insert(S::Ibanid(Some(deserializer)));
+                    *self.state__ = S::AccountName(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_account_name<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::TextType>,
+            fallback: &mut Option<DebtorFinancialAccountTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DebtorFinancialAccountTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_account_name(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::AccountName(Some(deserializer)));
                     *self.state__ = S::Done__;
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
@@ -31232,6 +32474,18 @@ pub mod quick_xml_deserialize {
                     (S::Ibanid(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_ibanid(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::AccountName(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_account_name(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
@@ -31273,6 +32527,23 @@ pub mod quick_xml_deserialize {
                             }
                         }
                     }
+                    (S::AccountName(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"AccountName",
+                            false,
+                        )?;
+                        match self.handle_account_name(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
                         break (DeserializerEvent::Continue(event), allow_any_element);
@@ -31304,6 +32575,7 @@ pub mod quick_xml_deserialize {
             self.finish_state(helper, state)?;
             Ok(super::DebtorFinancialAccountType {
                 ibanid: helper.finish_element("IBANID", self.ibanid)?,
+                account_name: self.account_name,
             })
         }
     }
@@ -31642,6 +32914,185 @@ pub mod quick_xml_deserialize {
                 account_name: self.account_name,
                 proprietary_id: self.proprietary_id,
             })
+        }
+    }
+    #[derive(Debug)]
+    pub struct DebtorFinancialInstitutionTypeDeserializer {
+        bicid: Option<super::IdType>,
+        state__: Box<DebtorFinancialInstitutionTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum DebtorFinancialInstitutionTypeDeserializerState {
+        Init__,
+        Bicid(Option<<super::IdType as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl DebtorFinancialInstitutionTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                bicid: None,
+                state__: Box::new(DebtorFinancialInstitutionTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: DebtorFinancialInstitutionTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use DebtorFinancialInstitutionTypeDeserializerState as S;
+            match state {
+                S::Bicid(Some(deserializer)) => self.store_bicid(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_bicid(&mut self, value: super::IdType) -> Result<(), Error> {
+            if self.bicid.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"BICID",
+                )))?;
+            }
+            self.bicid = Some(value);
+            Ok(())
+        }
+        fn handle_bicid<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::IdType>,
+            fallback: &mut Option<DebtorFinancialInstitutionTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DebtorFinancialInstitutionTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_bicid(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Bicid(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::DebtorFinancialInstitutionType>
+        for DebtorFinancialInstitutionTypeDeserializer
+    {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::DebtorFinancialInstitutionType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::DebtorFinancialInstitutionType> {
+            use DebtorFinancialInstitutionTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Bicid(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_bicid(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Bicid(None);
+                        event
+                    }
+                    (S::Bicid(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_RAM),
+                            b"BICID",
+                            false,
+                        )?;
+                        match self.handle_bicid(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::DebtorFinancialInstitutionType, Error> {
+            let state = replace(
+                &mut *self.state__,
+                DebtorFinancialInstitutionTypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::DebtorFinancialInstitutionType { bicid: self.bicid })
         }
     }
     #[derive(Debug)]
@@ -32914,6 +34365,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct AllowanceChargeReasonCodeTypeDeserializer {
+        list_id: String,
         content: Option<String>,
         state__: Box<AllowanceChargeReasonCodeTypeDeserializerState>,
     }
@@ -32928,11 +34380,21 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
+            let mut list_id: Option<String> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
-                helper.raise_unexpected_attrib_checked(&attrib)?;
+                if matches!(
+                    helper.resolve_attrib_local_name(attrib.key, &super::NS_QDT),
+                    Some(b"listID")
+                ) {
+                    helper.read_attrib(&mut list_id, b"listID", &attrib.value)?;
+                } else {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                }
             }
             Ok(Self {
+                list_id: list_id
+                    .unwrap_or_else(super::AllowanceChargeReasonCodeType::default_list_id),
                 content: None,
                 state__: Box::new(AllowanceChargeReasonCodeTypeDeserializerState::Init__),
             })
@@ -33035,6 +34497,7 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::AllowanceChargeReasonCodeType {
+                list_id: self.list_id,
                 content: helper.finish_content(self.content)?,
             })
         }
@@ -36248,10 +37711,18 @@ pub mod quick_xml_serialize {
         ),
         SpecifiedTradeProduct(<super::TradeProductType as WithSerializer>::Serializer<'ser>),
         SpecifiedLineTradeAgreement(
-            <super::LineTradeAgreementType as WithSerializer>::Serializer<'ser>,
+            IterSerializer<
+                'ser,
+                Option<&'ser super::LineTradeAgreementType>,
+                super::LineTradeAgreementType,
+            >,
         ),
         SpecifiedLineTradeDelivery(
-            <super::LineTradeDeliveryType as WithSerializer>::Serializer<'ser>,
+            IterSerializer<
+                'ser,
+                Option<&'ser super::LineTradeDeliveryType>,
+                super::LineTradeDeliveryType,
+            >,
         ),
         SpecifiedLineTradeSettlement(
             <super::LineTradeSettlementType as WithSerializer>::Serializer<'ser>,
@@ -36266,7 +37737,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { SupplyChainTradeLineItemTypeSerializerState :: Init__ => { * self . state = SupplyChainTradeLineItemTypeSerializerState :: AssociatedDocumentLineDocument (WithSerializer :: serializer_with_namespace (& self . value . associated_document_line_document , Some ("ram:AssociatedDocumentLineDocument") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } SupplyChainTradeLineItemTypeSerializerState :: AssociatedDocumentLineDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedTradeProduct (WithSerializer :: serializer_with_namespace (& self . value . specified_trade_product , Some ("ram:SpecifiedTradeProduct") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedTradeProduct (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeAgreement (WithSerializer :: serializer_with_namespace (& self . value . specified_line_trade_agreement , Some ("ram:SpecifiedLineTradeAgreement") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeAgreement (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeDelivery (WithSerializer :: serializer_with_namespace (& self . value . specified_line_trade_delivery , Some ("ram:SpecifiedLineTradeDelivery") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeDelivery (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeSettlement (WithSerializer :: serializer_with_namespace (& self . value . specified_line_trade_settlement , Some ("ram:SpecifiedLineTradeSettlement") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeSettlement (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: End__ , } SupplyChainTradeLineItemTypeSerializerState :: End__ => { * self . state = SupplyChainTradeLineItemTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } SupplyChainTradeLineItemTypeSerializerState :: Done__ => return Ok (None) , SupplyChainTradeLineItemTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { SupplyChainTradeLineItemTypeSerializerState :: Init__ => { * self . state = SupplyChainTradeLineItemTypeSerializerState :: AssociatedDocumentLineDocument (WithSerializer :: serializer_with_namespace (& self . value . associated_document_line_document , Some ("ram:AssociatedDocumentLineDocument") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } SupplyChainTradeLineItemTypeSerializerState :: AssociatedDocumentLineDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedTradeProduct (WithSerializer :: serializer_with_namespace (& self . value . specified_trade_product , Some ("ram:SpecifiedTradeProduct") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedTradeProduct (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeAgreement (IterSerializer :: new (self . value . specified_line_trade_agreement . as_ref () , Some ("ram:SpecifiedLineTradeAgreement") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeAgreement (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeDelivery (IterSerializer :: new (self . value . specified_line_trade_delivery . as_ref () , Some ("ram:SpecifiedLineTradeDelivery") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeDelivery (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeSettlement (WithSerializer :: serializer_with_namespace (& self . value . specified_line_trade_settlement , Some ("ram:SpecifiedLineTradeSettlement") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } SupplyChainTradeLineItemTypeSerializerState :: SpecifiedLineTradeSettlement (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = SupplyChainTradeLineItemTypeSerializerState :: End__ , } SupplyChainTradeLineItemTypeSerializerState :: End__ => { * self . state = SupplyChainTradeLineItemTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } SupplyChainTradeLineItemTypeSerializerState :: Done__ => return Ok (None) , SupplyChainTradeLineItemTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -36552,6 +38023,13 @@ pub mod quick_xml_serialize {
         SpecifiedTradeSettlementHeaderMonetarySummation(
             <super::TradeSettlementHeaderMonetarySummationType as WithSerializer>::Serializer<'ser>,
         ),
+        SpecifiedFinancialAdjustment(
+            IterSerializer<
+                'ser,
+                &'ser [super::FinancialAdjustmentType],
+                super::FinancialAdjustmentType,
+            >,
+        ),
         InvoiceReferencedDocument(
             IterSerializer<
                 'ser,
@@ -36579,7 +38057,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { HeaderTradeSettlementTypeSerializerState :: Init__ => { * self . state = HeaderTradeSettlementTypeSerializerState :: CreditorReferenceId (IterSerializer :: new (self . value . creditor_reference_id . as_ref () , Some ("ram:CreditorReferenceID") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } HeaderTradeSettlementTypeSerializerState :: CreditorReferenceId (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PaymentReference (IterSerializer :: new (self . value . payment_reference . as_ref () , Some ("ram:PaymentReference") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PaymentReference (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: TaxCurrencyCode (IterSerializer :: new (self . value . tax_currency_code . as_ref () , Some ("ram:TaxCurrencyCode") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: TaxCurrencyCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceCurrencyCode (WithSerializer :: serializer_with_namespace (& self . value . invoice_currency_code , Some ("ram:InvoiceCurrencyCode") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } HeaderTradeSettlementTypeSerializerState :: InvoiceCurrencyCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceIssuerReference (IterSerializer :: new (self . value . invoice_issuer_reference . as_ref () , Some ("ram:InvoiceIssuerReference") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceIssuerReference (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoicerTradeParty (IterSerializer :: new (self . value . invoicer_trade_party . as_ref () , Some ("ram:InvoicerTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoicerTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceeTradeParty (IterSerializer :: new (self . value . invoicee_trade_party . as_ref () , Some ("ram:InvoiceeTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceeTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PayeeTradeParty (IterSerializer :: new (self . value . payee_trade_party . as_ref () , Some ("ram:PayeeTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PayeeTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PayerTradeParty (IterSerializer :: new (self . value . payer_trade_party . as_ref () , Some ("ram:PayerTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PayerTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: TaxApplicableTradeCurrencyExchange (IterSerializer :: new (self . value . tax_applicable_trade_currency_exchange . as_ref () , Some ("ram:TaxApplicableTradeCurrencyExchange") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: TaxApplicableTradeCurrencyExchange (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementPaymentMeans (IterSerializer :: new (& self . value . specified_trade_settlement_payment_means [..] , Some ("ram:SpecifiedTradeSettlementPaymentMeans") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementPaymentMeans (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: ApplicableTradeTax (IterSerializer :: new (& self . value . applicable_trade_tax [..] , Some ("ram:ApplicableTradeTax") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: ApplicableTradeTax (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (IterSerializer :: new (self . value . billing_specified_period . as_ref () , Some ("ram:BillingSpecifiedPeriod") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (IterSerializer :: new (& self . value . specified_trade_allowance_charge [..] , Some ("ram:SpecifiedTradeAllowanceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedLogisticsServiceCharge (IterSerializer :: new (& self . value . specified_logistics_service_charge [..] , Some ("ram:SpecifiedLogisticsServiceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedLogisticsServiceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradePaymentTerms (IterSerializer :: new (& self . value . specified_trade_payment_terms [..] , Some ("ram:SpecifiedTradePaymentTerms") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradePaymentTerms (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementHeaderMonetarySummation (WithSerializer :: serializer_with_namespace (& self . value . specified_trade_settlement_header_monetary_summation , Some ("ram:SpecifiedTradeSettlementHeaderMonetarySummation") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementHeaderMonetarySummation (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (IterSerializer :: new (& self . value . invoice_referenced_document [..] , Some ("ram:InvoiceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (IterSerializer :: new (& self . value . receivable_specified_trade_accounting_account [..] , Some ("ram:ReceivableSpecifiedTradeAccountingAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedAdvancePayment (IterSerializer :: new (& self . value . specified_advance_payment [..] , Some ("ram:SpecifiedAdvancePayment") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedAdvancePayment (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: End__ , } HeaderTradeSettlementTypeSerializerState :: End__ => { * self . state = HeaderTradeSettlementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } HeaderTradeSettlementTypeSerializerState :: Done__ => return Ok (None) , HeaderTradeSettlementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { HeaderTradeSettlementTypeSerializerState :: Init__ => { * self . state = HeaderTradeSettlementTypeSerializerState :: CreditorReferenceId (IterSerializer :: new (self . value . creditor_reference_id . as_ref () , Some ("ram:CreditorReferenceID") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } HeaderTradeSettlementTypeSerializerState :: CreditorReferenceId (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PaymentReference (IterSerializer :: new (self . value . payment_reference . as_ref () , Some ("ram:PaymentReference") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PaymentReference (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: TaxCurrencyCode (IterSerializer :: new (self . value . tax_currency_code . as_ref () , Some ("ram:TaxCurrencyCode") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: TaxCurrencyCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceCurrencyCode (WithSerializer :: serializer_with_namespace (& self . value . invoice_currency_code , Some ("ram:InvoiceCurrencyCode") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } HeaderTradeSettlementTypeSerializerState :: InvoiceCurrencyCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceIssuerReference (IterSerializer :: new (self . value . invoice_issuer_reference . as_ref () , Some ("ram:InvoiceIssuerReference") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceIssuerReference (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoicerTradeParty (IterSerializer :: new (self . value . invoicer_trade_party . as_ref () , Some ("ram:InvoicerTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoicerTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceeTradeParty (IterSerializer :: new (self . value . invoicee_trade_party . as_ref () , Some ("ram:InvoiceeTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceeTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PayeeTradeParty (IterSerializer :: new (self . value . payee_trade_party . as_ref () , Some ("ram:PayeeTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PayeeTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: PayerTradeParty (IterSerializer :: new (self . value . payer_trade_party . as_ref () , Some ("ram:PayerTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: PayerTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: TaxApplicableTradeCurrencyExchange (IterSerializer :: new (self . value . tax_applicable_trade_currency_exchange . as_ref () , Some ("ram:TaxApplicableTradeCurrencyExchange") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: TaxApplicableTradeCurrencyExchange (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementPaymentMeans (IterSerializer :: new (& self . value . specified_trade_settlement_payment_means [..] , Some ("ram:SpecifiedTradeSettlementPaymentMeans") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementPaymentMeans (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: ApplicableTradeTax (IterSerializer :: new (& self . value . applicable_trade_tax [..] , Some ("ram:ApplicableTradeTax") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: ApplicableTradeTax (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (IterSerializer :: new (self . value . billing_specified_period . as_ref () , Some ("ram:BillingSpecifiedPeriod") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (IterSerializer :: new (& self . value . specified_trade_allowance_charge [..] , Some ("ram:SpecifiedTradeAllowanceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedLogisticsServiceCharge (IterSerializer :: new (& self . value . specified_logistics_service_charge [..] , Some ("ram:SpecifiedLogisticsServiceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedLogisticsServiceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradePaymentTerms (IterSerializer :: new (& self . value . specified_trade_payment_terms [..] , Some ("ram:SpecifiedTradePaymentTerms") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradePaymentTerms (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementHeaderMonetarySummation (WithSerializer :: serializer_with_namespace (& self . value . specified_trade_settlement_header_monetary_summation , Some ("ram:SpecifiedTradeSettlementHeaderMonetarySummation") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementHeaderMonetarySummation (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedFinancialAdjustment (IterSerializer :: new (& self . value . specified_financial_adjustment [..] , Some ("ram:SpecifiedFinancialAdjustment") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedFinancialAdjustment (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (IterSerializer :: new (& self . value . invoice_referenced_document [..] , Some ("ram:InvoiceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (IterSerializer :: new (& self . value . receivable_specified_trade_accounting_account [..] , Some ("ram:ReceivableSpecifiedTradeAccountingAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: SpecifiedAdvancePayment (IterSerializer :: new (& self . value . specified_advance_payment [..] , Some ("ram:SpecifiedAdvancePayment") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } HeaderTradeSettlementTypeSerializerState :: SpecifiedAdvancePayment (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = HeaderTradeSettlementTypeSerializerState :: End__ , } HeaderTradeSettlementTypeSerializerState :: End__ => { * self . state = HeaderTradeSettlementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } HeaderTradeSettlementTypeSerializerState :: Done__ => return Ok (None) , HeaderTradeSettlementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -36965,6 +38443,9 @@ pub mod quick_xml_serialize {
         OriginTradeCountry(
             IterSerializer<'ser, Option<&'ser super::TradeCountryType>, super::TradeCountryType>,
         ),
+        ManufacturerTradeParty(
+            IterSerializer<'ser, Option<&'ser super::TradePartyType>, super::TradePartyType>,
+        ),
         IncludedReferencedProduct(
             IterSerializer<
                 'ser,
@@ -37233,6 +38714,22 @@ pub mod quick_xml_serialize {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state =
+                                    TradeProductTypeSerializerState::ManufacturerTradeParty(
+                                        IterSerializer::new(
+                                            self.value.manufacturer_trade_party.as_ref(),
+                                            Some("ram:ManufacturerTradeParty"),
+                                            false,
+                                        )
+                                        .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                                    )
+                            }
+                        }
+                    }
+                    TradeProductTypeSerializerState::ManufacturerTradeParty(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state =
                                     TradeProductTypeSerializerState::IncludedReferencedProduct(
                                         IterSerializer::new(
                                             &self.value.included_referenced_product[..],
@@ -37284,6 +38781,13 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum LineTradeAgreementTypeSerializerState<'ser> {
         Init__,
+        ApplicableTradeDeliveryTerms(
+            IterSerializer<
+                'ser,
+                Option<&'ser super::TradeDeliveryTermsType>,
+                super::TradeDeliveryTermsType,
+            >,
+        ),
         SellerOrderReferencedDocument(
             IterSerializer<
                 'ser,
@@ -37322,7 +38826,12 @@ pub mod quick_xml_serialize {
         GrossPriceProductTradePrice(
             IterSerializer<'ser, Option<&'ser super::TradePriceType>, super::TradePriceType>,
         ),
-        NetPriceProductTradePrice(<super::TradePriceType as WithSerializer>::Serializer<'ser>),
+        NetPriceProductTradePrice(
+            IterSerializer<'ser, Option<&'ser super::TradePriceType>, super::TradePriceType>,
+        ),
+        ItemSellerTradeParty(
+            IterSerializer<'ser, Option<&'ser super::TradePartyType>, super::TradePartyType>,
+        ),
         UltimateCustomerOrderReferencedDocument(
             IterSerializer<
                 'ser,
@@ -37340,7 +38849,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { LineTradeAgreementTypeSerializerState :: Init__ => { * self . state = LineTradeAgreementTypeSerializerState :: SellerOrderReferencedDocument (IterSerializer :: new (self . value . seller_order_referenced_document . as_ref () , Some ("ram:SellerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeAgreementTypeSerializerState :: SellerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: BuyerOrderReferencedDocument (IterSerializer :: new (self . value . buyer_order_referenced_document . as_ref () , Some ("ram:BuyerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: BuyerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: QuotationReferencedDocument (IterSerializer :: new (self . value . quotation_referenced_document . as_ref () , Some ("ram:QuotationReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: QuotationReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: ContractReferencedDocument (IterSerializer :: new (self . value . contract_referenced_document . as_ref () , Some ("ram:ContractReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: ContractReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: AdditionalReferencedDocument (IterSerializer :: new (& self . value . additional_referenced_document [..] , Some ("ram:AdditionalReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: AdditionalReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: GrossPriceProductTradePrice (IterSerializer :: new (self . value . gross_price_product_trade_price . as_ref () , Some ("ram:GrossPriceProductTradePrice") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: GrossPriceProductTradePrice (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: NetPriceProductTradePrice (WithSerializer :: serializer_with_namespace (& self . value . net_price_product_trade_price , Some ("ram:NetPriceProductTradePrice") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } LineTradeAgreementTypeSerializerState :: NetPriceProductTradePrice (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: UltimateCustomerOrderReferencedDocument (IterSerializer :: new (& self . value . ultimate_customer_order_referenced_document [..] , Some ("ram:UltimateCustomerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: UltimateCustomerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: End__ , } LineTradeAgreementTypeSerializerState :: End__ => { * self . state = LineTradeAgreementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeAgreementTypeSerializerState :: Done__ => return Ok (None) , LineTradeAgreementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { LineTradeAgreementTypeSerializerState :: Init__ => { * self . state = LineTradeAgreementTypeSerializerState :: ApplicableTradeDeliveryTerms (IterSerializer :: new (self . value . applicable_trade_delivery_terms . as_ref () , Some ("ram:ApplicableTradeDeliveryTerms") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeAgreementTypeSerializerState :: ApplicableTradeDeliveryTerms (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: SellerOrderReferencedDocument (IterSerializer :: new (self . value . seller_order_referenced_document . as_ref () , Some ("ram:SellerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: SellerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: BuyerOrderReferencedDocument (IterSerializer :: new (self . value . buyer_order_referenced_document . as_ref () , Some ("ram:BuyerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: BuyerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: QuotationReferencedDocument (IterSerializer :: new (self . value . quotation_referenced_document . as_ref () , Some ("ram:QuotationReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: QuotationReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: ContractReferencedDocument (IterSerializer :: new (self . value . contract_referenced_document . as_ref () , Some ("ram:ContractReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: ContractReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: AdditionalReferencedDocument (IterSerializer :: new (& self . value . additional_referenced_document [..] , Some ("ram:AdditionalReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: AdditionalReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: GrossPriceProductTradePrice (IterSerializer :: new (self . value . gross_price_product_trade_price . as_ref () , Some ("ram:GrossPriceProductTradePrice") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: GrossPriceProductTradePrice (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: NetPriceProductTradePrice (IterSerializer :: new (self . value . net_price_product_trade_price . as_ref () , Some ("ram:NetPriceProductTradePrice") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: NetPriceProductTradePrice (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: ItemSellerTradeParty (IterSerializer :: new (self . value . item_seller_trade_party . as_ref () , Some ("ram:ItemSellerTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: ItemSellerTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: UltimateCustomerOrderReferencedDocument (IterSerializer :: new (& self . value . ultimate_customer_order_referenced_document [..] , Some ("ram:UltimateCustomerOrderReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeAgreementTypeSerializerState :: UltimateCustomerOrderReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeAgreementTypeSerializerState :: End__ , } LineTradeAgreementTypeSerializerState :: End__ => { * self . state = LineTradeAgreementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeAgreementTypeSerializerState :: Done__ => return Ok (None) , LineTradeAgreementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -37367,11 +38876,16 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum LineTradeDeliveryTypeSerializerState<'ser> {
         Init__,
-        BilledQuantity(<super::QuantityType as WithSerializer>::Serializer<'ser>),
+        BilledQuantity(
+            IterSerializer<'ser, Option<&'ser super::QuantityType>, super::QuantityType>,
+        ),
         ChargeFreeQuantity(
             IterSerializer<'ser, Option<&'ser super::QuantityType>, super::QuantityType>,
         ),
         PackageQuantity(
+            IterSerializer<'ser, Option<&'ser super::QuantityType>, super::QuantityType>,
+        ),
+        PerPackageUnitQuantity(
             IterSerializer<'ser, Option<&'ser super::QuantityType>, super::QuantityType>,
         ),
         ShipToTradeParty(
@@ -37418,7 +38932,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { LineTradeDeliveryTypeSerializerState :: Init__ => { * self . state = LineTradeDeliveryTypeSerializerState :: BilledQuantity (WithSerializer :: serializer_with_namespace (& self . value . billed_quantity , Some ("ram:BilledQuantity") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeDeliveryTypeSerializerState :: BilledQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ChargeFreeQuantity (IterSerializer :: new (self . value . charge_free_quantity . as_ref () , Some ("ram:ChargeFreeQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ChargeFreeQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: PackageQuantity (IterSerializer :: new (self . value . package_quantity . as_ref () , Some ("ram:PackageQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: PackageQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ShipToTradeParty (IterSerializer :: new (self . value . ship_to_trade_party . as_ref () , Some ("ram:ShipToTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ShipToTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: UltimateShipToTradeParty (IterSerializer :: new (self . value . ultimate_ship_to_trade_party . as_ref () , Some ("ram:UltimateShipToTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: UltimateShipToTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ActualDeliverySupplyChainEvent (IterSerializer :: new (self . value . actual_delivery_supply_chain_event . as_ref () , Some ("ram:ActualDeliverySupplyChainEvent") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ActualDeliverySupplyChainEvent (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: DespatchAdviceReferencedDocument (IterSerializer :: new (self . value . despatch_advice_referenced_document . as_ref () , Some ("ram:DespatchAdviceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: DespatchAdviceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ReceivingAdviceReferencedDocument (IterSerializer :: new (self . value . receiving_advice_referenced_document . as_ref () , Some ("ram:ReceivingAdviceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ReceivingAdviceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: DeliveryNoteReferencedDocument (IterSerializer :: new (self . value . delivery_note_referenced_document . as_ref () , Some ("ram:DeliveryNoteReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: DeliveryNoteReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: End__ , } LineTradeDeliveryTypeSerializerState :: End__ => { * self . state = LineTradeDeliveryTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeDeliveryTypeSerializerState :: Done__ => return Ok (None) , LineTradeDeliveryTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { LineTradeDeliveryTypeSerializerState :: Init__ => { * self . state = LineTradeDeliveryTypeSerializerState :: BilledQuantity (IterSerializer :: new (self . value . billed_quantity . as_ref () , Some ("ram:BilledQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeDeliveryTypeSerializerState :: BilledQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ChargeFreeQuantity (IterSerializer :: new (self . value . charge_free_quantity . as_ref () , Some ("ram:ChargeFreeQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ChargeFreeQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: PackageQuantity (IterSerializer :: new (self . value . package_quantity . as_ref () , Some ("ram:PackageQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: PackageQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: PerPackageUnitQuantity (IterSerializer :: new (self . value . per_package_unit_quantity . as_ref () , Some ("ram:PerPackageUnitQuantity") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: PerPackageUnitQuantity (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ShipToTradeParty (IterSerializer :: new (self . value . ship_to_trade_party . as_ref () , Some ("ram:ShipToTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ShipToTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: UltimateShipToTradeParty (IterSerializer :: new (self . value . ultimate_ship_to_trade_party . as_ref () , Some ("ram:UltimateShipToTradeParty") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: UltimateShipToTradeParty (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ActualDeliverySupplyChainEvent (IterSerializer :: new (self . value . actual_delivery_supply_chain_event . as_ref () , Some ("ram:ActualDeliverySupplyChainEvent") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ActualDeliverySupplyChainEvent (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: DespatchAdviceReferencedDocument (IterSerializer :: new (self . value . despatch_advice_referenced_document . as_ref () , Some ("ram:DespatchAdviceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: DespatchAdviceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: ReceivingAdviceReferencedDocument (IterSerializer :: new (self . value . receiving_advice_referenced_document . as_ref () , Some ("ram:ReceivingAdviceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: ReceivingAdviceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: DeliveryNoteReferencedDocument (IterSerializer :: new (self . value . delivery_note_referenced_document . as_ref () , Some ("ram:DeliveryNoteReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeDeliveryTypeSerializerState :: DeliveryNoteReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeDeliveryTypeSerializerState :: End__ , } LineTradeDeliveryTypeSerializerState :: End__ => { * self . state = LineTradeDeliveryTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeDeliveryTypeSerializerState :: Done__ => return Ok (None) , LineTradeDeliveryTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -37461,7 +38975,11 @@ pub mod quick_xml_serialize {
             >,
         ),
         SpecifiedTradeSettlementLineMonetarySummation(
-            <super::TradeSettlementLineMonetarySummationType as WithSerializer>::Serializer<'ser>,
+            IterSerializer<
+                'ser,
+                Option<&'ser super::TradeSettlementLineMonetarySummationType>,
+                super::TradeSettlementLineMonetarySummationType,
+            >,
         ),
         InvoiceReferencedDocument(
             IterSerializer<
@@ -37480,7 +38998,7 @@ pub mod quick_xml_serialize {
         ReceivableSpecifiedTradeAccountingAccount(
             IterSerializer<
                 'ser,
-                Option<&'ser super::TradeAccountingAccountType>,
+                &'ser [super::TradeAccountingAccountType],
                 super::TradeAccountingAccountType,
             >,
         ),
@@ -37494,7 +39012,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { LineTradeSettlementTypeSerializerState :: Init__ => { * self . state = LineTradeSettlementTypeSerializerState :: ApplicableTradeTax (IterSerializer :: new (& self . value . applicable_trade_tax [..] , Some ("ram:ApplicableTradeTax") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeSettlementTypeSerializerState :: ApplicableTradeTax (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (IterSerializer :: new (self . value . billing_specified_period . as_ref () , Some ("ram:BillingSpecifiedPeriod") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (IterSerializer :: new (& self . value . specified_trade_allowance_charge [..] , Some ("ram:SpecifiedTradeAllowanceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementLineMonetarySummation (WithSerializer :: serializer_with_namespace (& self . value . specified_trade_settlement_line_monetary_summation , Some ("ram:SpecifiedTradeSettlementLineMonetarySummation") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) , } LineTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementLineMonetarySummation (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (IterSerializer :: new (self . value . invoice_referenced_document . as_ref () , Some ("ram:InvoiceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: AdditionalReferencedDocument (IterSerializer :: new (& self . value . additional_referenced_document [..] , Some ("ram:AdditionalReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: AdditionalReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (IterSerializer :: new (self . value . receivable_specified_trade_accounting_account . as_ref () , Some ("ram:ReceivableSpecifiedTradeAccountingAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: End__ , } LineTradeSettlementTypeSerializerState :: End__ => { * self . state = LineTradeSettlementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeSettlementTypeSerializerState :: Done__ => return Ok (None) , LineTradeSettlementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { LineTradeSettlementTypeSerializerState :: Init__ => { * self . state = LineTradeSettlementTypeSerializerState :: ApplicableTradeTax (IterSerializer :: new (& self . value . applicable_trade_tax [..] , Some ("ram:ApplicableTradeTax") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } LineTradeSettlementTypeSerializerState :: ApplicableTradeTax (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (IterSerializer :: new (self . value . billing_specified_period . as_ref () , Some ("ram:BillingSpecifiedPeriod") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: BillingSpecifiedPeriod (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (IterSerializer :: new (& self . value . specified_trade_allowance_charge [..] , Some ("ram:SpecifiedTradeAllowanceCharge") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: SpecifiedTradeAllowanceCharge (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementLineMonetarySummation (IterSerializer :: new (self . value . specified_trade_settlement_line_monetary_summation . as_ref () , Some ("ram:SpecifiedTradeSettlementLineMonetarySummation") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: SpecifiedTradeSettlementLineMonetarySummation (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (IterSerializer :: new (self . value . invoice_referenced_document . as_ref () , Some ("ram:InvoiceReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: InvoiceReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: AdditionalReferencedDocument (IterSerializer :: new (& self . value . additional_referenced_document [..] , Some ("ram:AdditionalReferencedDocument") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: AdditionalReferencedDocument (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (IterSerializer :: new (& self . value . receivable_specified_trade_accounting_account [..] , Some ("ram:ReceivableSpecifiedTradeAccountingAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } LineTradeSettlementTypeSerializerState :: ReceivableSpecifiedTradeAccountingAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = LineTradeSettlementTypeSerializerState :: End__ , } LineTradeSettlementTypeSerializerState :: End__ => { * self . state = LineTradeSettlementTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } LineTradeSettlementTypeSerializerState :: Done__ => return Ok (None) , LineTradeSettlementTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -37773,6 +39291,9 @@ pub mod quick_xml_serialize {
     pub(super) enum TradeDeliveryTermsTypeSerializerState<'ser> {
         Init__,
         DeliveryTypeCode(<super::DeliveryTermsCodeType as WithSerializer>::Serializer<'ser>),
+        RelevantTradeLocation(
+            IterSerializer<'ser, Option<&'ser super::TradeLocationType>, super::TradeLocationType>,
+        ),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -37816,10 +39337,31 @@ pub mod quick_xml_serialize {
                                 Some(&super::PREFIX_RAM),
                                 &super::NS_RAM,
                             );
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_UDT),
+                                &super::NS_UDT,
+                            );
                         }
                         return Ok(Some(Event::Start(bytes)));
                     }
                     TradeDeliveryTermsTypeSerializerState::DeliveryTypeCode(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state =
+                                    TradeDeliveryTermsTypeSerializerState::RelevantTradeLocation(
+                                        IterSerializer::new(
+                                            self.value.relevant_trade_location.as_ref(),
+                                            Some("ram:RelevantTradeLocation"),
+                                            false,
+                                        )
+                                        .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                                    )
+                            }
+                        }
+                    }
+                    TradeDeliveryTermsTypeSerializerState::RelevantTradeLocation(x) => {
                         match x.next(helper).transpose()? {
                             Some(event) => return Ok(Some(event)),
                             None => *self.state = TradeDeliveryTermsTypeSerializerState::End__,
@@ -38557,6 +40099,13 @@ pub mod quick_xml_serialize {
                 super::CreditorFinancialAccountType,
             >,
         ),
+        PayerSpecifiedDebtorFinancialInstitution(
+            IterSerializer<
+                'ser,
+                Option<&'ser super::DebtorFinancialInstitutionType>,
+                super::DebtorFinancialInstitutionType,
+            >,
+        ),
         PayeeSpecifiedCreditorFinancialInstitution(
             IterSerializer<
                 'ser,
@@ -38574,7 +40123,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { TradeSettlementPaymentMeansTypeSerializerState :: Init__ => { * self . state = TradeSettlementPaymentMeansTypeSerializerState :: TypeCode (WithSerializer :: serializer_with_namespace (& self . value . type_code , Some ("ram:TypeCode") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } TradeSettlementPaymentMeansTypeSerializerState :: TypeCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: Information (IterSerializer :: new (self . value . information . as_ref () , Some ("ram:Information") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: Information (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: ApplicableTradeSettlementFinancialCard (IterSerializer :: new (self . value . applicable_trade_settlement_financial_card . as_ref () , Some ("ram:ApplicableTradeSettlementFinancialCard") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: ApplicableTradeSettlementFinancialCard (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayerPartyDebtorFinancialAccount (IterSerializer :: new (self . value . payer_party_debtor_financial_account . as_ref () , Some ("ram:PayerPartyDebtorFinancialAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayerPartyDebtorFinancialAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayeePartyCreditorFinancialAccount (IterSerializer :: new (self . value . payee_party_creditor_financial_account . as_ref () , Some ("ram:PayeePartyCreditorFinancialAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayeePartyCreditorFinancialAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayeeSpecifiedCreditorFinancialInstitution (IterSerializer :: new (self . value . payee_specified_creditor_financial_institution . as_ref () , Some ("ram:PayeeSpecifiedCreditorFinancialInstitution") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayeeSpecifiedCreditorFinancialInstitution (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: End__ , } TradeSettlementPaymentMeansTypeSerializerState :: End__ => { * self . state = TradeSettlementPaymentMeansTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } TradeSettlementPaymentMeansTypeSerializerState :: Done__ => return Ok (None) , TradeSettlementPaymentMeansTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { TradeSettlementPaymentMeansTypeSerializerState :: Init__ => { * self . state = TradeSettlementPaymentMeansTypeSerializerState :: TypeCode (WithSerializer :: serializer_with_namespace (& self . value . type_code , Some ("ram:TypeCode") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_QDT) , & super :: NS_QDT) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } TradeSettlementPaymentMeansTypeSerializerState :: TypeCode (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: Information (IterSerializer :: new (self . value . information . as_ref () , Some ("ram:Information") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: Information (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: ApplicableTradeSettlementFinancialCard (IterSerializer :: new (self . value . applicable_trade_settlement_financial_card . as_ref () , Some ("ram:ApplicableTradeSettlementFinancialCard") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: ApplicableTradeSettlementFinancialCard (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayerPartyDebtorFinancialAccount (IterSerializer :: new (self . value . payer_party_debtor_financial_account . as_ref () , Some ("ram:PayerPartyDebtorFinancialAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayerPartyDebtorFinancialAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayeePartyCreditorFinancialAccount (IterSerializer :: new (self . value . payee_party_creditor_financial_account . as_ref () , Some ("ram:PayeePartyCreditorFinancialAccount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayeePartyCreditorFinancialAccount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayerSpecifiedDebtorFinancialInstitution (IterSerializer :: new (self . value . payer_specified_debtor_financial_institution . as_ref () , Some ("ram:PayerSpecifiedDebtorFinancialInstitution") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayerSpecifiedDebtorFinancialInstitution (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: PayeeSpecifiedCreditorFinancialInstitution (IterSerializer :: new (self . value . payee_specified_creditor_financial_institution . as_ref () , Some ("ram:PayeeSpecifiedCreditorFinancialInstitution") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementPaymentMeansTypeSerializerState :: PayeeSpecifiedCreditorFinancialInstitution (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementPaymentMeansTypeSerializerState :: End__ , } TradeSettlementPaymentMeansTypeSerializerState :: End__ => { * self . state = TradeSettlementPaymentMeansTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } TradeSettlementPaymentMeansTypeSerializerState :: Done__ => return Ok (None) , TradeSettlementPaymentMeansTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -38602,7 +40151,9 @@ pub mod quick_xml_serialize {
     pub(super) enum TradeTaxTypeSerializerState<'ser> {
         Init__,
         CalculatedAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
-        TypeCode(<super::TaxTypeCodeType as WithSerializer>::Serializer<'ser>),
+        TypeCode(
+            IterSerializer<'ser, Option<&'ser super::TaxTypeCodeType>, super::TaxTypeCodeType>,
+        ),
         ExemptionReason(IterSerializer<'ser, Option<&'ser super::TextType>, super::TextType>),
         BasisAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
         LineTotalBasisAmount(
@@ -38611,7 +40162,13 @@ pub mod quick_xml_serialize {
         AllowanceChargeBasisAmount(
             IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>,
         ),
-        CategoryCode(<super::TaxCategoryCodeType as WithSerializer>::Serializer<'ser>),
+        CategoryCode(
+            IterSerializer<
+                'ser,
+                Option<&'ser super::TaxCategoryCodeType>,
+                super::TaxCategoryCodeType,
+            >,
+        ),
         ExemptionReasonCode(IterSerializer<'ser, Option<&'ser super::CodeType>, super::CodeType>),
         TaxPointDate(IterSerializer<'ser, Option<&'ser super::DateType>, super::DateType>),
         DueDateTypeCode(
@@ -38680,12 +40237,12 @@ pub mod quick_xml_serialize {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state = TradeTaxTypeSerializerState::TypeCode(
-                                    WithSerializer::serializer_with_namespace(
-                                        &self.value.type_code,
+                                    IterSerializer::new(
+                                        self.value.type_code.as_ref(),
                                         Some("ram:TypeCode"),
-                                        ElementNamespace::Namespace(super::NS_RAM),
                                         false,
-                                    )?,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
                                 )
                             }
                         }
@@ -38754,12 +40311,12 @@ pub mod quick_xml_serialize {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state = TradeTaxTypeSerializerState::CategoryCode(
-                                    WithSerializer::serializer_with_namespace(
-                                        &self.value.category_code,
+                                    IterSerializer::new(
+                                        self.value.category_code.as_ref(),
                                         Some("ram:CategoryCode"),
-                                        ElementNamespace::Namespace(super::NS_RAM),
                                         false,
-                                    )?,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
                                 )
                             }
                         }
@@ -39325,6 +40882,109 @@ pub mod quick_xml_serialize {
         }
     }
     #[derive(Debug)]
+    pub struct FinancialAdjustmentTypeSerializer<'ser> {
+        pub(super) value: &'ser super::FinancialAdjustmentType,
+        pub(super) state: Box<FinancialAdjustmentTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum FinancialAdjustmentTypeSerializerState<'ser> {
+        Init__,
+        Reason(<super::TextType as WithSerializer>::Serializer<'ser>),
+        ActualAmount(<super::AmountType as WithSerializer>::Serializer<'ser>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> FinancialAdjustmentTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    FinancialAdjustmentTypeSerializerState::Init__ => {
+                        *self.state = FinancialAdjustmentTypeSerializerState::Reason(
+                            WithSerializer::serializer_with_namespace(
+                                &self.value.reason,
+                                Some("ram:Reason"),
+                                ElementNamespace::Namespace(super::NS_RAM),
+                                false,
+                            )?,
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_RAM)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_RAM),
+                                &super::NS_RAM,
+                            );
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_UDT),
+                                &super::NS_UDT,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    FinancialAdjustmentTypeSerializerState::Reason(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state = FinancialAdjustmentTypeSerializerState::ActualAmount(
+                                    WithSerializer::serializer_with_namespace(
+                                        &self.value.actual_amount,
+                                        Some("ram:ActualAmount"),
+                                        ElementNamespace::Namespace(super::NS_RAM),
+                                        false,
+                                    )?,
+                                )
+                            }
+                        }
+                    }
+                    FinancialAdjustmentTypeSerializerState::ActualAmount(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => *self.state = FinancialAdjustmentTypeSerializerState::End__,
+                        }
+                    }
+                    FinancialAdjustmentTypeSerializerState::End__ => {
+                        *self.state = FinancialAdjustmentTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    FinancialAdjustmentTypeSerializerState::Done__ => return Ok(None),
+                    FinancialAdjustmentTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for FinancialAdjustmentTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = FinancialAdjustmentTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
     pub struct TradeAccountingAccountTypeSerializer<'ser> {
         pub(super) value: &'ser super::TradeAccountingAccountType,
         pub(super) state: Box<TradeAccountingAccountTypeSerializerState<'ser>>,
@@ -39680,9 +41340,9 @@ pub mod quick_xml_serialize {
     pub(super) enum ProductCharacteristicTypeSerializerState<'ser> {
         Init__,
         TypeCode(IterSerializer<'ser, Option<&'ser super::CodeType>, super::CodeType>),
-        Description(<super::TextType as WithSerializer>::Serializer<'ser>),
+        Description(IterSerializer<'ser, Option<&'ser super::TextType>, super::TextType>),
         ValueMeasure(IterSerializer<'ser, Option<&'ser super::MeasureType>, super::MeasureType>),
-        Value(<super::TextType as WithSerializer>::Serializer<'ser>),
+        Value(IterSerializer<'ser, Option<&'ser super::TextType>, super::TextType>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -39734,12 +41394,12 @@ pub mod quick_xml_serialize {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state = ProductCharacteristicTypeSerializerState::Description(
-                                    WithSerializer::serializer_with_namespace(
-                                        &self.value.description,
+                                    IterSerializer::new(
+                                        self.value.description.as_ref(),
                                         Some("ram:Description"),
-                                        ElementNamespace::Namespace(super::NS_RAM),
                                         false,
-                                    )?,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
                                 )
                             }
                         }
@@ -39764,12 +41424,12 @@ pub mod quick_xml_serialize {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state = ProductCharacteristicTypeSerializerState::Value(
-                                    WithSerializer::serializer_with_namespace(
-                                        &self.value.value,
+                                    IterSerializer::new(
+                                        self.value.value.as_ref(),
                                         Some("ram:Value"),
-                                        ElementNamespace::Namespace(super::NS_RAM),
                                         false,
-                                    )?,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
                                 )
                             }
                         }
@@ -40527,12 +42187,12 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TradeSettlementLineMonetarySummationTypeSerializerState<'ser> {
         Init__,
-        LineTotalAmount(<super::AmountType as WithSerializer>::Serializer<'ser>),
+        LineTotalAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
         ChargeTotalAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
         AllowanceTotalAmount(
             IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>,
         ),
-        TaxTotalAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
+        TaxTotalAmount(IterSerializer<'ser, &'ser [super::AmountType], super::AmountType>),
         GrandTotalAmount(IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>),
         TotalAllowanceChargeAmount(
             IterSerializer<'ser, Option<&'ser super::AmountType>, super::AmountType>,
@@ -40547,7 +42207,7 @@ pub mod quick_xml_serialize {
             helper: &mut SerializeHelper,
         ) -> Result<Option<Event<'ser>>, Error> {
             loop {
-                match & mut * self . state { TradeSettlementLineMonetarySummationTypeSerializerState :: Init__ => { * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: LineTotalAmount (WithSerializer :: serializer_with_namespace (& self . value . line_total_amount , Some ("ram:LineTotalAmount") , ElementNamespace :: Namespace (super :: NS_RAM) , false) ?) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } TradeSettlementLineMonetarySummationTypeSerializerState :: LineTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: ChargeTotalAmount (IterSerializer :: new (self . value . charge_total_amount . as_ref () , Some ("ram:ChargeTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: ChargeTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: AllowanceTotalAmount (IterSerializer :: new (self . value . allowance_total_amount . as_ref () , Some ("ram:AllowanceTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: AllowanceTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: TaxTotalAmount (IterSerializer :: new (self . value . tax_total_amount . as_ref () , Some ("ram:TaxTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: TaxTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: GrandTotalAmount (IterSerializer :: new (self . value . grand_total_amount . as_ref () , Some ("ram:GrandTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: GrandTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: TotalAllowanceChargeAmount (IterSerializer :: new (self . value . total_allowance_charge_amount . as_ref () , Some ("ram:TotalAllowanceChargeAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: TotalAllowanceChargeAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: End__ , } TradeSettlementLineMonetarySummationTypeSerializerState :: End__ => { * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } TradeSettlementLineMonetarySummationTypeSerializerState :: Done__ => return Ok (None) , TradeSettlementLineMonetarySummationTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
+                match & mut * self . state { TradeSettlementLineMonetarySummationTypeSerializerState :: Init__ => { * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: LineTotalAmount (IterSerializer :: new (self . value . line_total_amount . as_ref () , Some ("ram:LineTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) ; let namespace = if self . is_root { ElementNamespace :: Namespace (super :: NS_RAM) } else { self . namespace . clone () } ; self . name = helper . element_name (self . name , & namespace) ; let mut bytes = BytesStart :: new (self . name) ; helper . begin_ns_scope () ; helper . write_xmlns_for_element (& mut bytes , self . name , & namespace) ; if self . is_root { helper . write_default_namespace (& mut bytes , self . name , & namespace) ; } if self . is_root { helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_RAM) , & super :: NS_RAM) ; helper . write_xmlns_unless_default (& mut bytes , Some (& super :: PREFIX_UDT) , & super :: NS_UDT) ; } return Ok (Some (Event :: Start (bytes))) } TradeSettlementLineMonetarySummationTypeSerializerState :: LineTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: ChargeTotalAmount (IterSerializer :: new (self . value . charge_total_amount . as_ref () , Some ("ram:ChargeTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: ChargeTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: AllowanceTotalAmount (IterSerializer :: new (self . value . allowance_total_amount . as_ref () , Some ("ram:AllowanceTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: AllowanceTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: TaxTotalAmount (IterSerializer :: new (& self . value . tax_total_amount [..] , Some ("ram:TaxTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: TaxTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: GrandTotalAmount (IterSerializer :: new (self . value . grand_total_amount . as_ref () , Some ("ram:GrandTotalAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: GrandTotalAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: TotalAllowanceChargeAmount (IterSerializer :: new (self . value . total_allowance_charge_amount . as_ref () , Some ("ram:TotalAllowanceChargeAmount") , false) . with_namespace (ElementNamespace :: Namespace (super :: NS_RAM))) , } TradeSettlementLineMonetarySummationTypeSerializerState :: TotalAllowanceChargeAmount (x) => match x . next (helper) . transpose () ? { Some (event) => return Ok (Some (event)) , None => * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: End__ , } TradeSettlementLineMonetarySummationTypeSerializerState :: End__ => { * self . state = TradeSettlementLineMonetarySummationTypeSerializerState :: Done__ ; helper . end_ns_scope () ; return Ok (Some (Event :: End (BytesEnd :: new (self . name)))) ; } TradeSettlementLineMonetarySummationTypeSerializerState :: Done__ => return Ok (None) , TradeSettlementLineMonetarySummationTypeSerializerState :: Phantom__ (_) => unreachable ! () , }
             }
         }
     }
@@ -41423,6 +43083,114 @@ pub mod quick_xml_serialize {
         }
     }
     #[derive(Debug)]
+    pub struct TradeLocationTypeSerializer<'ser> {
+        pub(super) value: &'ser super::TradeLocationType,
+        pub(super) state: Box<TradeLocationTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum TradeLocationTypeSerializerState<'ser> {
+        Init__,
+        CountryId(IterSerializer<'ser, Option<&'ser super::CountryIdType>, super::CountryIdType>),
+        Name(IterSerializer<'ser, Option<&'ser super::TextType>, super::TextType>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> TradeLocationTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    TradeLocationTypeSerializerState::Init__ => {
+                        *self.state = TradeLocationTypeSerializerState::CountryId(
+                            IterSerializer::new(
+                                self.value.country_id.as_ref(),
+                                Some("ram:CountryID"),
+                                false,
+                            )
+                            .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_RAM)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_QDT),
+                                &super::NS_QDT,
+                            );
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_RAM),
+                                &super::NS_RAM,
+                            );
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_UDT),
+                                &super::NS_UDT,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    TradeLocationTypeSerializerState::CountryId(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state = TradeLocationTypeSerializerState::Name(
+                                    IterSerializer::new(
+                                        self.value.name.as_ref(),
+                                        Some("ram:Name"),
+                                        false,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                                )
+                            }
+                        }
+                    }
+                    TradeLocationTypeSerializerState::Name(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => *self.state = TradeLocationTypeSerializerState::End__,
+                        }
+                    }
+                    TradeLocationTypeSerializerState::End__ => {
+                        *self.state = TradeLocationTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    TradeLocationTypeSerializerState::Done__ => return Ok(None),
+                    TradeLocationTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for TradeLocationTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = TradeLocationTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
     pub struct BinaryObjectTypeSerializer<'ser> {
         pub(super) value: &'ser super::BinaryObjectType,
         pub(super) state: Box<BinaryObjectTypeSerializerState<'ser>>,
@@ -42020,6 +43788,7 @@ pub mod quick_xml_serialize {
     pub(super) enum DebtorFinancialAccountTypeSerializerState<'ser> {
         Init__,
         Ibanid(<super::IdType as WithSerializer>::Serializer<'ser>),
+        AccountName(IterSerializer<'ser, Option<&'ser super::TextType>, super::TextType>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -42067,6 +43836,21 @@ pub mod quick_xml_serialize {
                         return Ok(Some(Event::Start(bytes)));
                     }
                     DebtorFinancialAccountTypeSerializerState::Ibanid(x) => {
+                        match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state = DebtorFinancialAccountTypeSerializerState::AccountName(
+                                    IterSerializer::new(
+                                        self.value.account_name.as_ref(),
+                                        Some("ram:AccountName"),
+                                        false,
+                                    )
+                                    .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                                )
+                            }
+                        }
+                    }
+                    DebtorFinancialAccountTypeSerializerState::AccountName(x) => {
                         match x.next(helper).transpose()? {
                             Some(event) => return Ok(Some(event)),
                             None => *self.state = DebtorFinancialAccountTypeSerializerState::End__,
@@ -42212,6 +43996,94 @@ pub mod quick_xml_serialize {
                 Ok(None) => None,
                 Err(error) => {
                     *self.state = CreditorFinancialAccountTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct DebtorFinancialInstitutionTypeSerializer<'ser> {
+        pub(super) value: &'ser super::DebtorFinancialInstitutionType,
+        pub(super) state: Box<DebtorFinancialInstitutionTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum DebtorFinancialInstitutionTypeSerializerState<'ser> {
+        Init__,
+        Bicid(IterSerializer<'ser, Option<&'ser super::IdType>, super::IdType>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> DebtorFinancialInstitutionTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    DebtorFinancialInstitutionTypeSerializerState::Init__ => {
+                        *self.state = DebtorFinancialInstitutionTypeSerializerState::Bicid(
+                            IterSerializer::new(
+                                self.value.bicid.as_ref(),
+                                Some("ram:BICID"),
+                                false,
+                            )
+                            .with_namespace(ElementNamespace::Namespace(super::NS_RAM)),
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_RAM)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_RAM),
+                                &super::NS_RAM,
+                            );
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_UDT),
+                                &super::NS_UDT,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    DebtorFinancialInstitutionTypeSerializerState::Bicid(x) => match x
+                        .next(helper)
+                        .transpose()?
+                    {
+                        Some(event) => return Ok(Some(event)),
+                        None => *self.state = DebtorFinancialInstitutionTypeSerializerState::End__,
+                    },
+                    DebtorFinancialInstitutionTypeSerializerState::End__ => {
+                        *self.state = DebtorFinancialInstitutionTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    DebtorFinancialInstitutionTypeSerializerState::Done__ => return Ok(None),
+                    DebtorFinancialInstitutionTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for DebtorFinancialInstitutionTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = DebtorFinancialInstitutionTypeSerializerState::Done__;
                     Some(Err(error))
                 }
             }
@@ -42943,6 +44815,7 @@ pub mod quick_xml_serialize {
                                 &super::NS_QDT,
                             );
                         }
+                        helper.write_attrib(&mut bytes, "listID", &self.value.list_id)?;
                         return Ok(Some(Event::Start(bytes)));
                     }
                     AllowanceChargeReasonCodeTypeSerializerState::Content__(x) => match x

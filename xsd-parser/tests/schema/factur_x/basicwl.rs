@@ -3,7 +3,7 @@ use crate::utils::generate_test;
 #[test]
 fn generate_default_basicwl() {
     generate_test(
-        "tests/schema/factur_x/schema/1 1.07.2 BASICWL/Factur-X_1.07.2_BASICWL.xsd",
+        "tests/schema/factur_x/schema/1 1.09.2 BASICWL/Factur-X_1.09.2_BASICWL.xsd",
         "tests/schema/factur_x/expected/basicwl_default.rs",
         super::config(),
     );
@@ -12,7 +12,7 @@ fn generate_default_basicwl() {
 #[test]
 fn generate_quick_xml_basicwl() {
     generate_test(
-        "tests/schema/factur_x/schema/1 1.07.2 BASICWL/Factur-X_1.07.2_BASICWL.xsd",
+        "tests/schema/factur_x/schema/1 1.09.2 BASICWL/Factur-X_1.09.2_BASICWL.xsd",
         "tests/schema/factur_x/expected/basicwl_quick_xml.rs",
         super::config().with_quick_xml(),
     );

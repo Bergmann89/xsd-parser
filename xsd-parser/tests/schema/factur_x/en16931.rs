@@ -3,7 +3,7 @@ use crate::utils::generate_test;
 #[test]
 fn generate_default_en16931() {
     generate_test(
-        "tests/schema/factur_x/schema/3 1.07.2 EN16931/Factur-X_1.07.2_EN16931.xsd",
+        "tests/schema/factur_x/schema/3 1.09.2 EN16931/Factur-X_1.09.2_EN16931.xsd",
         "tests/schema/factur_x/expected/en16931_default.rs",
         super::config(),
     );
@@ -12,7 +12,7 @@ fn generate_default_en16931() {
 #[test]
 fn generate_quick_xml_en16931() {
     generate_test(
-        "tests/schema/factur_x/schema/3 1.07.2 EN16931/Factur-X_1.07.2_EN16931.xsd",
+        "tests/schema/factur_x/schema/3 1.09.2 EN16931/Factur-X_1.09.2_EN16931.xsd",
         "tests/schema/factur_x/expected/en16931_quick_xml.rs",
         super::config().with_quick_xml(),
     );

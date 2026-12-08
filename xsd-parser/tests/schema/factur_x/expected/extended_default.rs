@@ -80,8 +80,8 @@ pub struct SpecifiedPeriodType {
 pub struct SupplyChainTradeLineItemType {
     pub associated_document_line_document: DocumentLineDocumentType,
     pub specified_trade_product: TradeProductType,
-    pub specified_line_trade_agreement: LineTradeAgreementType,
-    pub specified_line_trade_delivery: LineTradeDeliveryType,
+    pub specified_line_trade_agreement: Option<LineTradeAgreementType>,
+    pub specified_line_trade_delivery: Option<LineTradeDeliveryType>,
     pub specified_line_trade_settlement: LineTradeSettlementType,
 }
 #[derive(Debug)]
@@ -134,6 +134,7 @@ pub struct HeaderTradeSettlementType {
     pub specified_trade_payment_terms: Vec<TradePaymentTermsType>,
     pub specified_trade_settlement_header_monetary_summation:
         TradeSettlementHeaderMonetarySummationType,
+    pub specified_financial_adjustment: Vec<FinancialAdjustmentType>,
     pub invoice_referenced_document: Vec<ReferencedDocumentType>,
     pub receivable_specified_trade_accounting_account: Vec<TradeAccountingAccountType>,
     pub specified_advance_payment: Vec<AdvancePaymentType>,
@@ -174,24 +175,28 @@ pub struct TradeProductType {
     pub designated_product_classification: Vec<ProductClassificationType>,
     pub individual_trade_product_instance: Vec<TradeProductInstanceType>,
     pub origin_trade_country: Option<TradeCountryType>,
+    pub manufacturer_trade_party: Option<TradePartyType>,
     pub included_referenced_product: Vec<ReferencedProductType>,
 }
 #[derive(Debug)]
 pub struct LineTradeAgreementType {
+    pub applicable_trade_delivery_terms: Option<TradeDeliveryTermsType>,
     pub seller_order_referenced_document: Option<ReferencedDocumentType>,
     pub buyer_order_referenced_document: Option<ReferencedDocumentType>,
     pub quotation_referenced_document: Option<ReferencedDocumentType>,
     pub contract_referenced_document: Option<ReferencedDocumentType>,
     pub additional_referenced_document: Vec<ReferencedDocumentType>,
     pub gross_price_product_trade_price: Option<TradePriceType>,
-    pub net_price_product_trade_price: TradePriceType,
+    pub net_price_product_trade_price: Option<TradePriceType>,
+    pub item_seller_trade_party: Option<TradePartyType>,
     pub ultimate_customer_order_referenced_document: Vec<ReferencedDocumentType>,
 }
 #[derive(Debug)]
 pub struct LineTradeDeliveryType {
-    pub billed_quantity: QuantityType,
+    pub billed_quantity: Option<QuantityType>,
     pub charge_free_quantity: Option<QuantityType>,
     pub package_quantity: Option<QuantityType>,
+    pub per_package_unit_quantity: Option<QuantityType>,
     pub ship_to_trade_party: Option<TradePartyType>,
     pub ultimate_ship_to_trade_party: Option<TradePartyType>,
     pub actual_delivery_supply_chain_event: Option<SupplyChainEventType>,
@@ -205,10 +210,10 @@ pub struct LineTradeSettlementType {
     pub billing_specified_period: Option<SpecifiedPeriodType>,
     pub specified_trade_allowance_charge: Vec<TradeAllowanceChargeType>,
     pub specified_trade_settlement_line_monetary_summation:
-        TradeSettlementLineMonetarySummationType,
+        Option<TradeSettlementLineMonetarySummationType>,
     pub invoice_referenced_document: Option<ReferencedDocumentType>,
     pub additional_referenced_document: Vec<ReferencedDocumentType>,
-    pub receivable_specified_trade_accounting_account: Option<TradeAccountingAccountType>,
+    pub receivable_specified_trade_accounting_account: Vec<TradeAccountingAccountType>,
 }
 #[derive(Debug)]
 pub struct TradePartyType {
@@ -226,6 +231,7 @@ pub struct TradePartyType {
 #[derive(Debug)]
 pub struct TradeDeliveryTermsType {
     pub delivery_type_code: DeliveryTermsCodeType,
+    pub relevant_trade_location: Option<TradeLocationType>,
 }
 #[derive(Debug)]
 pub struct ReferencedDocumentType {
@@ -269,17 +275,18 @@ pub struct TradeSettlementPaymentMeansType {
     pub applicable_trade_settlement_financial_card: Option<TradeSettlementFinancialCardType>,
     pub payer_party_debtor_financial_account: Option<DebtorFinancialAccountType>,
     pub payee_party_creditor_financial_account: Option<CreditorFinancialAccountType>,
+    pub payer_specified_debtor_financial_institution: Option<DebtorFinancialInstitutionType>,
     pub payee_specified_creditor_financial_institution: Option<CreditorFinancialInstitutionType>,
 }
 #[derive(Debug)]
 pub struct TradeTaxType {
     pub calculated_amount: Option<AmountType>,
-    pub type_code: TaxTypeCodeType,
+    pub type_code: Option<TaxTypeCodeType>,
     pub exemption_reason: Option<TextType>,
     pub basis_amount: Option<AmountType>,
     pub line_total_basis_amount: Option<AmountType>,
     pub allowance_charge_basis_amount: Option<AmountType>,
-    pub category_code: TaxCategoryCodeType,
+    pub category_code: Option<TaxCategoryCodeType>,
     pub exemption_reason_code: Option<CodeType>,
     pub tax_point_date: Option<DateType>,
     pub due_date_type_code: Option<TimeReferenceCodeType>,
@@ -326,6 +333,11 @@ pub struct TradeSettlementHeaderMonetarySummationType {
     pub due_payable_amount: AmountType,
 }
 #[derive(Debug)]
+pub struct FinancialAdjustmentType {
+    pub reason: TextType,
+    pub actual_amount: AmountType,
+}
+#[derive(Debug)]
 pub struct TradeAccountingAccountType {
     pub id: IdType,
     pub type_code: Option<AccountingAccountTypeCodeType>,
@@ -344,9 +356,9 @@ pub struct LineStatusCodeType {
 #[derive(Debug)]
 pub struct ProductCharacteristicType {
     pub type_code: Option<CodeType>,
-    pub description: TextType,
+    pub description: Option<TextType>,
     pub value_measure: Option<MeasureType>,
-    pub value: TextType,
+    pub value: Option<TextType>,
 }
 #[derive(Debug)]
 pub struct ProductClassificationType {
@@ -387,10 +399,10 @@ pub struct QuantityType {
 }
 #[derive(Debug)]
 pub struct TradeSettlementLineMonetarySummationType {
-    pub line_total_amount: AmountType,
+    pub line_total_amount: Option<AmountType>,
     pub charge_total_amount: Option<AmountType>,
     pub allowance_total_amount: Option<AmountType>,
-    pub tax_total_amount: Option<AmountType>,
+    pub tax_total_amount: Vec<AmountType>,
     pub grand_total_amount: Option<AmountType>,
     pub total_allowance_charge_amount: Option<AmountType>,
 }
@@ -437,6 +449,11 @@ pub struct DeliveryTermsCodeType {
     pub content: String,
 }
 #[derive(Debug)]
+pub struct TradeLocationType {
+    pub country_id: Option<CountryIdType>,
+    pub name: Option<TextType>,
+}
+#[derive(Debug)]
 pub struct BinaryObjectType {
     pub mime_code: String,
     pub filename: String,
@@ -470,12 +487,17 @@ pub struct TradeSettlementFinancialCardType {
 #[derive(Debug)]
 pub struct DebtorFinancialAccountType {
     pub ibanid: IdType,
+    pub account_name: Option<TextType>,
 }
 #[derive(Debug)]
 pub struct CreditorFinancialAccountType {
     pub ibanid: Option<IdType>,
     pub account_name: Option<TextType>,
     pub proprietary_id: Option<IdType>,
+}
+#[derive(Debug)]
+pub struct DebtorFinancialInstitutionType {
+    pub bicid: Option<IdType>,
 }
 #[derive(Debug)]
 pub struct CreditorFinancialInstitutionType {
@@ -516,6 +538,7 @@ pub struct NumericType {
 }
 #[derive(Debug)]
 pub struct AllowanceChargeReasonCodeType {
+    pub list_id: String,
     pub content: String,
 }
 #[derive(Debug)]
