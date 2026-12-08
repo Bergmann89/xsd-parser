@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 
-use xsd_parser_xpath::stream::{Hold, Need, NodeOf, NodeStore, PinScope};
+use xsd_parser_xpath::stream::{Content, Hold, Need, NodeOf, NodeStore, PinScope};
 use xsd_parser_xpath::{NodeKind, QName, XNode};
 
 use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
@@ -22,7 +22,8 @@ use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
 /// Builds the projected document of an event stream.
 ///
 /// Fed like a [`DocumentBuilder`](crate::DocumentBuilder), it asks for every element what to keep
-/// and keeps text only inside elements whose string value is needed. A dropped element is not
+/// and keeps text only inside elements whose string value is needed, or, for
+/// [`Content::OwnText`], until the element's first child element starts. A dropped element is not
 /// kept beyond its end, but still checked: an undeclared prefix is an error also in a dropped
 /// subtree, and so are unbalanced events.
 ///
@@ -94,11 +95,11 @@ impl ProjectedBuilder {
             Some(parent) if parent.dropped => Need::Drop,
             _ => need(&start.name),
         };
-        let (kept, keep_all, hold) = match need {
-            Need::Drop => (false, false, depth),
-            Need::Keep { subtree, hold } => (
-                hold.is_some() || subtree,
-                subtree,
+        let (kept, content, hold) = match need {
+            Need::Drop => (false, Content::Element, depth),
+            Need::Keep { content, hold } => (
+                hold.is_some() || content == Content::Subtree,
+                content,
                 match hold {
                     Some(Hold::Up(levels)) => depth.saturating_sub(levels),
                     Some(Hold::DocumentEnd) => 0,
@@ -107,6 +108,14 @@ impl ProjectedBuilder {
             ),
         };
 
+        if let Some(parent) = self
+            .open
+            .last_mut()
+            .filter(|parent| parent.content == Content::OwnText)
+        {
+            parent.content = Content::Element;
+            self.remove_text();
+        }
         self.inner.open_element(start, kept)?;
         self.peak = self.peak.max(self.inner.len());
         let node = self.inner.current();
@@ -114,22 +123,27 @@ impl ProjectedBuilder {
             self.holds.extend(node.map(|node| (node, hold)));
         }
         let dropped = need == Need::Drop;
-        self.open.push(Open { keep_all, dropped });
+        self.open.push(Open { content, dropped });
 
         Ok(node.filter(|_| !dropped))
     }
 
     /// Adds text to the open element, like
     /// [`DocumentBuilder::text`](crate::DocumentBuilder::text). The text is kept only at the top
-    /// level, where the root checks of the document builder run, and inside elements whose string
-    /// value is needed.
+    /// level, where the root checks of the document builder run, inside elements whose string
+    /// value is needed and inside elements that keep their own text and have no child element
+    /// yet.
     ///
     /// # Errors
     ///
     /// Fails if there is no open element and the text is not whitespace only.
     pub fn text(&mut self, text: &str) -> Result<(), BuildError> {
         self.sweep();
-        if self.open.last().is_none_or(|open| open.keep_all) {
+        if self
+            .open
+            .last()
+            .is_none_or(|open| open.content != Content::Element)
+        {
             self.inner.text(text)?;
             self.peak = self.peak.max(self.inner.len());
         }
@@ -197,6 +211,20 @@ impl ProjectedBuilder {
         }
 
         self.inner.finish()
+    }
+
+    /// Deletes the text of the innermost open element: while it has no child element, its text is
+    /// the last node of the arena.
+    fn remove_text(&mut self) {
+        let text = self
+            .inner
+            .open_node()
+            .and_then(|open| open.children().last())
+            .filter(|last| last.kind() == NodeKind::Text)
+            .map(Node::id);
+        if let Some(text) = text {
+            self.inner.compact(text, &[]);
+        }
     }
 
     /// Compacts the subtree of the element closed by the previous event: everything in it that
@@ -334,8 +362,8 @@ impl Pins {
 /// An open element: what the arena does not know about it.
 #[derive(Debug)]
 struct Open {
-    /// Whether the whole subtree is kept.
-    keep_all: bool,
+    /// What is kept of the element besides itself and its attributes.
+    content: Content,
     /// Whether the element was dropped: nothing inside it is asked for.
     dropped: bool,
 }

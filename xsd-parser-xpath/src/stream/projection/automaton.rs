@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use crate::node::{NameRef, QName};
 
 use super::super::pattern::Pattern;
-use super::{Anchor, Need, NeedStep, Projection, Start};
+use super::{Anchor, Content, Need, NeedStep, Projection, Start};
 
 /// A lazily built DFA over the [`ProjectionSet`]: the state of an element says which paths are
 /// still running below it, and each transition is memoized, so a known element name costs one
@@ -121,7 +121,8 @@ impl<'s> Automaton<'s> {
             threads: threads.to_vec(),
             live: false,
             needed: None,
-            subtree: false,
+            content: Content::Element,
+            own_text_hold: None,
             reports: Vec::new(),
         };
         for &(path, position) in threads {
@@ -133,8 +134,15 @@ impl<'s> Automaton<'s> {
                 Some(id) if complete => state.reports.push(id),
                 Some(_) => {}
                 None if complete => {
-                    state.subtree |= nfa.subtree;
+                    state.content = state.content.max(nfa.content);
                     state.needed = Some(state.needed.map_or(nfa.hold, |hold| hold.max(nfa.hold)));
+                    if nfa.content == Content::OwnText {
+                        state.own_text_hold = Some(
+                            state
+                                .own_text_hold
+                                .map_or(nfa.hold, |hold| hold.max(nfa.hold)),
+                        );
+                    }
                 }
                 None => state.live = true,
             }
@@ -207,8 +215,10 @@ pub(crate) struct AutomatonState {
     live: bool,
     /// How long the element itself is needed, if it is.
     needed: Option<Hold>,
-    /// Whether the whole subtree of the element is needed.
-    subtree: bool,
+    /// What the element keeps besides itself, the maximum over its complete keep paths.
+    content: Content,
+    /// The maximum hold over the complete paths that keep [`Content::OwnText`].
+    own_text_hold: Option<Hold>,
     /// The report paths that end at the element, sorted, without duplicates.
     reports: Vec<ReportId>,
 }
@@ -226,10 +236,15 @@ impl AutomatonState {
         self.needed
     }
 
-    /// Whether the whole subtree of the element is needed.
+    /// What the element keeps besides itself and its attributes.
     #[must_use]
-    pub(crate) fn subtree(&self) -> bool {
-        self.subtree
+    pub(crate) fn content(&self) -> Content {
+        self.content
+    }
+
+    /// The maximum hold over the complete paths that keep only the own text of the element.
+    pub(crate) fn own_text_hold(&self) -> Option<Hold> {
+        self.own_text_hold
     }
 
     /// Whether any path still runs at the element, report paths included: its children may
@@ -287,8 +302,8 @@ impl Hold {
 pub(in crate::stream) struct NfaPath {
     /// The steps from the document node to the needed node.
     steps: Vec<NeedStep>,
-    /// Whether the whole subtree of the node is needed.
-    subtree: bool,
+    /// What is kept of the node besides itself and its attributes.
+    content: Content,
     /// How long the node has to stay.
     hold: Hold,
     /// The id the path reports for the elements it ends at, if it is a report path. Such a path
@@ -301,18 +316,17 @@ impl NfaPath {
     pub(in crate::stream) fn report_path(steps: Vec<NeedStep>, id: ReportId) -> Self {
         Self {
             steps,
-            subtree: false,
+            content: Content::Element,
             hold: Hold::Up(0),
             report: Some(id),
         }
     }
 
-    /// A path that keeps the nodes `steps` leads to, with their subtree if `subtree`, as long
-    /// as `hold` says.
-    pub(in crate::stream) fn keep_path(steps: Vec<NeedStep>, subtree: bool, hold: Hold) -> Self {
+    /// A path that keeps the nodes `steps` leads to, with `content`, as long as `hold` says.
+    pub(in crate::stream) fn keep_path(steps: Vec<NeedStep>, content: Content, hold: Hold) -> Self {
         Self {
             steps,
-            subtree,
+            content,
             hold,
             report: None,
         }
@@ -353,7 +367,7 @@ impl NfaPath {
 
         Some(Self {
             steps: path,
-            subtree: need.subtree,
+            content: need.content,
             hold,
             report: None,
         })
@@ -377,7 +391,8 @@ static DEAD_STATE: AutomatonState = AutomatonState {
     threads: Vec::new(),
     live: false,
     needed: None,
-    subtree: false,
+    content: Content::Element,
+    own_text_hold: None,
     reports: Vec::new(),
 };
 
@@ -388,7 +403,7 @@ mod tests {
     use crate::stream::Pattern;
     use crate::{Expr, Program, QName, StaticContext};
 
-    use super::{Automaton, Hold, NfaPath, ProjectionSet, ReportId};
+    use super::{Automaton, Content, Hold, NfaPath, ProjectionSet, ReportId};
 
     #[test]
     fn needs_relative_to_a_pattern_become_document_paths() {
@@ -408,12 +423,12 @@ mod tests {
         assert!(auto.state(section).live() && auto.state(section).needed().is_none());
         assert_eq!(auto.state(target).needed(), Some(Hold::Up(0)));
         assert_eq!(
-            (auto.state(value).needed(), auto.state(value).subtree()),
-            (Some(Hold::Up(2)), true)
+            (auto.state(value).needed(), auto.state(value).content()),
+            (Some(Hold::Up(2)), Content::Subtree)
         );
         assert_eq!(
-            (auto.state(word).needed(), auto.state(word).subtree()),
-            (Some(Hold::Up(2)), false)
+            (auto.state(word).needed(), auto.state(word).content()),
+            (Some(Hold::Up(2)), Content::Element)
         );
         assert!(!auto.state(unknown).live() && auto.state(unknown).needed().is_none());
     }
@@ -473,6 +488,26 @@ mod tests {
         assert!(auto.state(b).reports().is_empty() && auto.state(other).reports().is_empty());
         assert!(!auto.state(b).live() && auto.state(b).needed().is_none());
         assert!(!auto.state(c).live() && auto.state(c).needed().is_none());
+    }
+
+    #[test]
+    fn a_subtree_path_wins_over_own_text_at_the_same_element() {
+        let cases = [
+            (vec![Content::OwnText], Content::OwnText),
+            (vec![Content::OwnText, Content::Subtree], Content::Subtree),
+            (vec![Content::Subtree, Content::OwnText], Content::Subtree),
+        ];
+
+        for (paths, expected) in cases {
+            let mut set = ProjectionSet::new();
+            for content in paths {
+                set.push(NfaPath::keep_path(vec![step("a")], content, Hold::Up(0)));
+            }
+            let mut auto = Automaton::new(&set);
+            let a = auto.step(Automaton::ROOT, &name("a"));
+
+            assert_eq!(auto.state(a).content(), expected);
+        }
     }
 
     fn step(local: &str) -> NeedStep {

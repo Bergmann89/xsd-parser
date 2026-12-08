@@ -21,7 +21,7 @@ use crate::node::QName;
 use super::accumulator::{Accumulators, Finished};
 use super::pattern::Pattern;
 use super::plan::{PatternId, QueryPlan};
-use super::projection::{Automaton, Hold, StateId};
+use super::projection::{Automaton, Content, Hold, StateId};
 use super::query::QueryId;
 
 use self::run::Run;
@@ -38,6 +38,8 @@ use self::schedule::{Candidate, Decision, Schedule, Work};
 /// 3. [`start`](Self::start) follows after a kept element was built and [`end`](Self::end) at
 ///    its end, while the element and what its [`Need`] asked for still exist.
 /// 4. Every node stays pinned through the [`NodeStore`] until it is unpinned.
+/// 5. For [`Content::OwnText`] the source deletes the text when the first child element opens;
+///    the answer for that child keeps it as a shell.
 ///
 /// The evaluator stores handles and tags only, never nodes. A source that breaks the contract
 /// gets wrong results without an error; only a missing context node is reported (`XPDY0002`).
@@ -64,38 +66,57 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
             Hold::Up(levels) => depth.saturating_sub(levels),
             Hold::DocumentEnd => 0,
         };
+        let shell_hold = self
+            .open
+            .last_mut()
+            .and_then(|parent| parent.shell_hold.take());
         let parent = self.open.last();
         let root = self.automaton.state(Automaton::ROOT);
         let inherited = match parent {
             Some(parent) => parent.keep_all.then_some(parent.base),
-            None => root.needed().filter(|_| root.subtree()).map(hold_of),
+            None => root
+                .needed()
+                .filter(|_| root.content() == Content::Subtree)
+                .map(hold_of),
         };
         let from = parent.map_or(Automaton::ROOT, |parent| parent.state);
         let state = self.automaton.step(from, name);
         let info = self.automaton.state(state);
         let needed = info.needed().map(hold_of);
-        let kept = parent.is_none() || inherited.is_some() || needed.is_some() || info.live();
+        let kept = parent.is_none()
+            || inherited.is_some()
+            || needed.is_some()
+            || info.live()
+            || shell_hold.is_some();
         if !kept && !info.runs() {
             return Need::Drop;
         }
-        let keep_all = inherited.is_some() || info.subtree();
-        let hold = match (inherited, needed) {
-            (Some(inherited), Some(needed)) => inherited.min(needed),
-            (Some(hold), None) | (None, Some(hold)) => hold,
-            (None, None) => depth,
-        };
+        let keep_all = inherited.is_some() || info.content() == Content::Subtree;
+        let own_text = !keep_all && info.content() == Content::OwnText;
+        let hold = [inherited, needed, shell_hold]
+            .into_iter()
+            .flatten()
+            .min()
+            .unwrap_or(depth);
         let serial = self.serial;
         self.serial = self.serial.wrapping_add(1);
         self.open.push(Open {
             name: name.clone(),
             state,
             keep_all,
+            shell_hold: own_text.then(|| info.own_text_hold().map_or(hold, hold_of)),
             base: hold,
             serial,
         });
 
         Need::Keep {
-            subtree: keep_all,
+            content: if keep_all {
+                Content::Subtree
+            } else if own_text {
+                Content::OwnText
+            } else {
+                Content::Element
+            },
             hold: kept.then(|| match hold {
                 0 => Hold::DocumentEnd,
                 hold => Hold::Up(depth.saturating_sub(hold)),
@@ -364,8 +385,8 @@ pub enum Need {
     Drop,
     /// Call `start` and `end` for the element and `open` for its children.
     Keep {
-        /// Whether the text and all descendants are kept too.
-        subtree: bool,
+        /// What is kept of the element besides itself and its attributes, see [`Content`].
+        content: Content,
         /// How long the element with its attributes is kept: `Some(Hold::Up(n))` until the
         /// `n`-th ancestor ends (`Up(0)`: the element itself), `Some(Hold::DocumentEnd)` until
         /// `finish`. `None`: the element is only passed through, it needs no attributes and
@@ -384,6 +405,8 @@ struct Open {
     state: StateId,
     /// Whether the whole subtree is kept.
     keep_all: bool,
+    /// The hold depth of the shell child of a [`Content::OwnText`] element.
+    shell_hold: Option<usize>,
     /// The depth whose end ends the need of nodes kept only for an enclosing subtree, 0 for the
     /// document end.
     base: usize,

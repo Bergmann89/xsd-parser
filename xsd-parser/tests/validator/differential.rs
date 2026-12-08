@@ -933,3 +933,279 @@ const REGEX: &[Row] = &[
 fn regex_calls_match_the_oracle() -> Result<(), Box<dyn Error>> {
     REGEX.iter().try_for_each(check_row)
 }
+
+/// Leaves with text, empty ones, an attribute only, whitespace, CDATA and a comment only, mixed
+/// content, text around a comment and nested empty elements.
+const D9: &str = r#"<r><e>t</e><e/><e a="1"/><e> </e><e><![CDATA[x]]></e><e><!-- c --></e><m>x<b/>y</m><e>a<!--c-->b</e><n><o/><p><q/></p></n></r>"#;
+
+/// The leaves of [`D9`] whose string value is empty.
+const EMPTY_LEAVES: &[(&str, Result<bool, &str>)] = &[
+    ("/r[1]/e[2]", Ok(true)),
+    ("/r[1]/e[3]", Ok(true)),
+    ("/r[1]/e[4]", Ok(true)),
+    ("/r[1]/e[6]", Ok(true)),
+    ("/r[1]/m[1]/b[1]", Ok(true)),
+    ("/r[1]/n[1]/o[1]", Ok(true)),
+    ("/r[1]/n[1]/p[1]/q[1]", Ok(true)),
+];
+
+/// The leaves `e` of [`D9`].
+const E_LEAVES: &[(&str, Result<bool, &str>)] = &[
+    ("/r[1]/e[1]", Ok(true)),
+    ("/r[1]/e[2]", Ok(true)),
+    ("/r[1]/e[3]", Ok(true)),
+    ("/r[1]/e[4]", Ok(true)),
+    ("/r[1]/e[5]", Ok(true)),
+    ("/r[1]/e[6]", Ok(true)),
+    ("/r[1]/e[7]", Ok(true)),
+];
+
+/// Every form of the leaf guard, the reduced and the not-reduced predicates around it: the
+/// outcomes equal the oracle's, which sees whole trees.
+const LEAF_GUARDED: &[Row] = &[
+    (
+        D9,
+        "//*[not(*) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(normalize-space()) and not(*)]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*)][not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(child::*) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(./*) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(element()) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[empty(*) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(exists(*)) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[count(*) = 0 and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[0 eq count(*) and not(normalize-space())]",
+        &[],
+        "true()",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and not(normalize-space())]",
+        &[],
+        "name() != ''",
+        EMPTY_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and not(normalize-space())]",
+        &[],
+        "string(.) = ''",
+        &[
+            ("/r[1]/e[2]", Ok(true)),
+            ("/r[1]/e[3]", Ok(true)),
+            ("/r[1]/e[4]", Ok(false)),
+            ("/r[1]/e[6]", Ok(true)),
+            ("/r[1]/m[1]/b[1]", Ok(true)),
+            ("/r[1]/n[1]/o[1]", Ok(true)),
+            ("/r[1]/n[1]/p[1]/q[1]", Ok(true)),
+        ],
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and @a]",
+        &[],
+        "true()",
+        &[("/r[1]/e[3]", Ok(true))],
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and not(normalize-space())] | //m",
+        &[],
+        "true()",
+        &[
+            ("/r[1]/e[2]", Ok(true)),
+            ("/r[1]/e[3]", Ok(true)),
+            ("/r[1]/e[4]", Ok(true)),
+            ("/r[1]/e[6]", Ok(true)),
+            ("/r[1]/m[1]", Ok(true)),
+            ("/r[1]/m[1]/b[1]", Ok(true)),
+            ("/r[1]/n[1]/o[1]", Ok(true)),
+            ("/r[1]/n[1]/p[1]/q[1]", Ok(true)),
+        ],
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and ../e = 't']",
+        &[],
+        "true()",
+        E_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and name() = 'e']",
+        &[],
+        "true()",
+        E_LEAVES,
+        false,
+    ),
+    (
+        D9,
+        "//n/*[not(*)]",
+        &[],
+        "true()",
+        &[("/r[1]/n[1]/o[1]", Ok(true))],
+        false,
+    ),
+    (D9, "//*[not(*) and .//b]", &[], "true()", &[], false),
+    (
+        D9,
+        "//*[not(*) and node()]",
+        &[],
+        "true()",
+        &[
+            ("/r[1]/e[1]", Ok(true)),
+            ("/r[1]/e[4]", Ok(true)),
+            ("/r[1]/e[5]", Ok(true)),
+            ("/r[1]/e[7]", Ok(true)),
+        ],
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and following-sibling::m]",
+        &[],
+        "true()",
+        &[
+            ("/r[1]/e[1]", Ok(true)),
+            ("/r[1]/e[2]", Ok(true)),
+            ("/r[1]/e[3]", Ok(true)),
+            ("/r[1]/e[4]", Ok(true)),
+            ("/r[1]/e[5]", Ok(true)),
+            ("/r[1]/e[6]", Ok(true)),
+        ],
+        false,
+    ),
+    (
+        D9,
+        "//*[not(*) and preceding::b]",
+        &[],
+        "true()",
+        &[
+            ("/r[1]/e[7]", Ok(true)),
+            ("/r[1]/n[1]/o[1]", Ok(true)),
+            ("/r[1]/n[1]/p[1]/q[1]", Ok(true)),
+        ],
+        false,
+    ),
+];
+
+#[test]
+fn leaf_guarded_contexts() -> Result<(), Box<dyn Error>> {
+    LEAF_GUARDED.iter().try_for_each(check_row)
+}
+
+#[test]
+fn an_earlier_rule_of_the_group_excludes_the_guarded_rule() -> Result<(), Box<dyn Error>> {
+    let schema = schema(vec![vec![
+        SchRule::new("//e[@a]", &[], &["true()"]),
+        SchRule::new("//*[not(*) and not(normalize-space())]", &[], &["true()"]),
+    ]]);
+
+    check(
+        &schema,
+        D9,
+        &[
+            ok(0, 0, 0, "/r[1]/e[3]", true),
+            ok(0, 1, 0, "/r[1]/e[2]", true),
+            ok(0, 1, 0, "/r[1]/e[4]", true),
+            ok(0, 1, 0, "/r[1]/e[6]", true),
+            ok(0, 1, 0, "/r[1]/m[1]/b[1]", true),
+            ok(0, 1, 0, "/r[1]/n[1]/o[1]", true),
+            ok(0, 1, 0, "/r[1]/n[1]/p[1]/q[1]", true),
+        ],
+    )
+}
+
+#[test]
+fn the_guarded_rule_does_not_exclude_a_later_rule_for_other_elements() -> Result<(), Box<dyn Error>>
+{
+    let schema = schema(vec![vec![
+        SchRule::new("//*[not(*) and not(normalize-space())]", &[], &["true()"]),
+        SchRule::new("//m", &[], &["true()"]),
+    ]]);
+
+    check(
+        &schema,
+        D9,
+        &[
+            ok(0, 0, 0, "/r[1]/e[2]", true),
+            ok(0, 0, 0, "/r[1]/e[3]", true),
+            ok(0, 0, 0, "/r[1]/e[4]", true),
+            ok(0, 0, 0, "/r[1]/e[6]", true),
+            ok(0, 1, 0, "/r[1]/m[1]", true),
+            ok(0, 0, 0, "/r[1]/m[1]/b[1]", true),
+            ok(0, 0, 0, "/r[1]/n[1]/o[1]", true),
+            ok(0, 0, 0, "/r[1]/n[1]/p[1]/q[1]", true),
+        ],
+    )
+}

@@ -24,7 +24,9 @@ use crate::program::{CompareOp, Ir, Program};
 use crate::value::{AtomicValue, KeyType};
 
 use super::pattern::Pattern;
-use super::projection::{Anchor, NeedStep, NfaPath, Projection, ProjectionSet, ReportId, Start};
+use super::projection::{
+    Anchor, Content, NeedStep, NfaPath, Projection, ProjectionSet, ReportId, Start,
+};
 use super::Hold;
 
 /// A streamable subexpression of a test with the state it needs, computed by
@@ -208,7 +210,11 @@ impl AccumulatorPlan {
                 let path: Vec<NeedStep> = prefix.iter().chain(candidate).cloned().collect();
                 set.push(NfaPath::report_path(path.clone(), candidate_id));
                 if !needs.is_empty() {
-                    set.push(NfaPath::keep_path(path.clone(), false, Hold::Up(0)));
+                    set.push(NfaPath::keep_path(
+                        path.clone(),
+                        Content::Element,
+                        Hold::Up(0),
+                    ));
                 }
                 for need in needs.iter().flat_map(Projection::needs) {
                     if need.start != (Start::Context { up: 0 }) {
@@ -222,7 +228,7 @@ impl AccumulatorPlan {
                         Hold::Up(need.steps.len())
                     };
                     let steps = path.iter().chain(&need.steps).cloned().collect();
-                    set.push(NfaPath::keep_path(steps, need.subtree, hold));
+                    set.push(NfaPath::keep_path(steps, need.content, hold));
                 }
                 candidate_paths.push(path);
             }

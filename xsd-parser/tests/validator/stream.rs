@@ -264,6 +264,50 @@ fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
+fn a_leaf_guarded_context_keeps_no_line() -> Result<(), Box<dyn Error>> {
+    let schema = schema(vec![vec![SchRule::new(
+        "//*[not(*) and not(normalize-space())]",
+        &[],
+        &["false()"],
+    )]]);
+    let xml = |lines: usize| format!("<r>{}</r>", "<l><a>1</a><b/><c> </c></l>".repeat(lines));
+
+    for backend in [Backend::Projection, Backend::Accumulators] {
+        assert_eq!(
+            backend.peak_nodes(&schema, &xml(100))?,
+            backend.peak_nodes(&schema, &xml(10))?,
+            "{backend:?}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_leaf_guard_adds_no_hold_to_lines_another_rule_holds() -> Result<(), Box<dyn Error>> {
+    let holder = || vec![SchRule::new("/r", &[], &["count(l[v]) >= 0"])];
+    let guard = || {
+        vec![SchRule::new(
+            "//*[not(*) and not(normalize-space())]",
+            &[],
+            &["true()"],
+        )]
+    };
+    let xml = |lines: usize| format!("<r>{}</r>", "<l><a><id>1</id></a><v/></l>".repeat(lines));
+    let growth = |groups: Vec<Vec<SchRule>>| -> Result<Option<usize>, Box<dyn Error>> {
+        let schema = schema(groups);
+        let few = Backend::Projection.peak_nodes(&schema, &xml(10))?;
+        let many = Backend::Projection.peak_nodes(&schema, &xml(100))?;
+
+        Ok(many.zip(few).and_then(|(many, few)| many.checked_sub(few)))
+    };
+
+    assert_eq!(growth(vec![holder(), guard()])?, growth(vec![holder()])?);
+
+    Ok(())
+}
+
+#[test]
 fn losing_rules_of_a_group_discard_their_accumulators() -> Result<(), Box<dyn Error>> {
     let schema = schema(vec![vec![
         SchRule::new("//l[../rate]", &[], &["count(v) = 2"]),

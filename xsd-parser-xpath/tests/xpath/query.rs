@@ -7,8 +7,8 @@ use std::error::Error;
 
 use roxmltree::{Document, NodeId as RoxId};
 use xsd_parser_xpath::stream::{
-    evaluate_rox, Hold, Need, NodeOf, NodeStore, NodeType, Pattern, PinScope, Query, QueryId,
-    QueryPlan, QuerySink, RoxStore,
+    evaluate_rox, Content, Hold, Need, NodeOf, NodeStore, NodeType, Pattern, PinScope, Query,
+    QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
     AtomicValue, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, NodeKind,
@@ -281,7 +281,7 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
     let whole = plan(&[spec(None, &[], &[], &["string(/)"])], false)?;
     let mut evaluator = whole.evaluator();
     let all = Need::Keep {
-        subtree: true,
+        content: Content::Subtree,
         hold: Some(Hold::DocumentEnd),
     };
     assert_eq!(evaluator.open(&QName::local("r")), all);
@@ -297,7 +297,7 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
     evaluator.start(r, &mut store, &mut sink, None);
     assert_eq!(evaluator.open(&QName::local("skip")), Need::Drop);
     let own = Need::Keep {
-        subtree: false,
+        content: Content::Element,
         hold: Some(Hold::Up(0)),
     };
     assert_eq!(evaluator.open(&QName::local("l")), own);
@@ -315,11 +315,61 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
         assert_eq!(
             evaluator.open(&QName::local("l")),
             Need::Keep {
-                subtree: false,
+                content: Content::Element,
                 hold
             }
         );
     }
+
+    Ok(())
+}
+
+#[test]
+fn a_leaf_guard_keeps_own_text_and_the_first_child_as_a_shell() -> Result<(), Box<dyn Error>> {
+    let guard = spec(
+        Some("/r/*[not(*) and not(normalize-space())]"),
+        &[],
+        &[],
+        &["true()"],
+    );
+    let element_only = spec(Some("/r/a"), &[], &[], &["@x = 1"]);
+    let subtree = spec(Some("/r/a"), &[], &[], &["string(.) = ''"]);
+    let keep = |content, hold| Need::Keep {
+        content,
+        hold: Some(hold),
+    };
+    let own = keep(Content::OwnText, Hold::Up(0));
+    let shell = keep(Content::Element, Hold::Up(1));
+    let whole = keep(Content::Subtree, Hold::Up(0));
+    let inner = keep(Content::Subtree, Hold::Up(1));
+    let root = keep(Content::Element, Hold::Up(0));
+
+    assert_eq!(open_all(&[guard])?, [root, own, shell, Need::Drop, own]);
+    assert_eq!(
+        open_all(&[guard, element_only])?,
+        [root, own, shell, Need::Drop, own]
+    );
+    assert_eq!(
+        open_all(&[guard, subtree])?,
+        [root, whole, inner, inner, own]
+    );
+
+    Ok(())
+}
+
+#[test]
+fn the_shell_is_held_as_long_as_another_rule_holds_it() -> Result<(), Box<dyn Error>> {
+    let guard = spec(Some("/r/a[not(*)]"), &[], &[], &["true()"]);
+    let later = spec(Some("/r/a/b"), &[], &[], &["/r/d"]);
+
+    // `b` is needed until the document ends, after `a` has closed
+    assert_eq!(
+        open_all(&[guard, later])?.get(2),
+        Some(&Need::Keep {
+            content: Content::Element,
+            hold: Some(Hold::DocumentEnd)
+        })
+    );
 
     Ok(())
 }
@@ -368,6 +418,7 @@ fn api_edge_cases() -> Result<(), Box<dyn Error>> {
 }
 
 /// The source of one query: patterns, lets and expressions as `XPath` text.
+#[derive(Clone, Copy)]
 struct Spec {
     context: Option<&'static str>,
     excluding: &'static [&'static str],
@@ -693,4 +744,38 @@ impl<'a, N> FunctionResolver<'a, N> for Ticks {
 
         Ok(Sequence::from(true))
     }
+}
+
+/// The answers of `open` for `r`, `a`, `b`, `c` and `d` of `<r><a>t<b/><c/></a><d/></r>`, with
+/// the elements built and ended the way a source does.
+fn open_all(specs: &[Spec]) -> Result<Vec<Need>, Box<dyn Error>> {
+    let doc = Document::parse("<r><a>t<b/><c/></a><d/></r>")?;
+    let root = RoxNode::root(&doc).children().next().ok_or("no r")?;
+    let outer = root.children().next().ok_or("no a")?;
+    let first = outer.children().nth(1).ok_or("no b")?;
+    let second = outer.children().nth(2).ok_or("no c")?;
+    let last = root.children().nth(1).ok_or("no d")?;
+    let plan = plan(specs, false)?;
+    let mut evaluator = plan.evaluator::<RoxNode<'_, '_>, RoxId>();
+    let mut store = TestStore::new(&doc);
+    let mut sink = Rows::default();
+    let mut answers = vec![evaluator.open(&QName::local("r"))];
+    evaluator.start(root, &mut store, &mut sink, None);
+    answers.push(evaluator.open(&QName::local("a")));
+    evaluator.start(outer, &mut store, &mut sink, None);
+    for (name, node) in [("b", first), ("c", second)] {
+        let need = evaluator.open(&QName::local(name));
+        if need != Need::Drop {
+            evaluator.start(node, &mut store, &mut sink, None);
+            evaluator.end(node, &mut store, &mut sink, None);
+        }
+        answers.push(need);
+    }
+    evaluator.end(outer, &mut store, &mut sink, None);
+    let need = evaluator.open(&QName::local("d"));
+    evaluator.start(last, &mut store, &mut sink, None);
+    evaluator.end(last, &mut store, &mut sink, None);
+    answers.push(need);
+
+    Ok(answers)
 }

@@ -9,7 +9,7 @@ use crate::program::{
     Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
 };
 
-use super::{Need, NeedStep, Projection, ProjectionClass, Start};
+use super::{Content, Need, NeedStep, Projection, ProjectionClass, Start};
 
 impl Program {
     /// Analyses which nodes the program reaches, relative to its context element.
@@ -156,7 +156,7 @@ impl Analyser {
             let need = Need {
                 start: Start::Root,
                 steps: Vec::new(),
-                subtree: true,
+                content: Content::Subtree,
             };
 
             return Projection::new(vec![need], ProjectionClass::Document);
@@ -355,12 +355,16 @@ impl Analyser {
         if cut {
             self.class = self.class.max(ProjectionClass::Subtree);
         }
-        let subtree =
-            cut || path.kind == PathKind::Text || (atomize && path.kind == PathKind::Element);
+        let content =
+            if cut || path.kind == PathKind::Text || (atomize && path.kind == PathKind::Element) {
+                Content::Subtree
+            } else {
+                Content::Element
+            };
         let need = Need {
             start: path.start,
             steps,
-            subtree,
+            content,
         };
         if !self.needs.contains(&need) {
             self.needs.push(need);

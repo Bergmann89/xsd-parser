@@ -439,7 +439,7 @@ mod tests {
     use crate::program::{FunctionSignatures, Program, StaticContext};
     use crate::{Expr, QName, FN_NAMESPACE};
 
-    use super::super::{Hold, Need, Pattern, PinScope, Query, QueryId};
+    use super::super::{Content, Hold, Need, Pattern, PinScope, Query, QueryId};
     use super::QueryPlan;
 
     /// Declares `document#1`.
@@ -504,7 +504,7 @@ mod tests {
         assert_eq!(
             evaluator.open(&QName::local("c")),
             Need::Keep {
-                subtree: false,
+                content: Content::Element,
                 hold: Some(Hold::Up(0))
             }
         );

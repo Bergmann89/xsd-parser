@@ -8,7 +8,7 @@ A `Document` is an arena of nodes in document order whose `Node`s implement the 
 
 A `QueryStream` evaluates the queries of a `QueryPlan` on an event stream. It builds a tree of only the nodes the queries need with a `ProjectedBuilder` and drops them again when nothing needs them anymore. Both builders and the stream take their input through `EventTarget` (feature `quick-xml`).
 
-The evaluator tells the builder what to do with every element: `Need::Drop` skips it, `Need::Keep` adds it to the tree, with its subtree if a query reads below it. A node stays in the arena until no pending query context or result needs it, so the peak stays small while the document streams by.
+The evaluator tells the builder what to do with every element: `Need::Drop` skips it, `Need::Keep` adds it to the tree, with its subtree if a query reads below it, or with only its own text until its first child element starts (`Content::OwnText`). A node stays in the arena until no pending query context or result needs it, so the peak stays small while the document streams by.
 
 ```rust
 # #[cfg(feature = "quick-xml")]

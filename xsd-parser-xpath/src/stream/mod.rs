@@ -10,7 +10,8 @@
 //! order: [`Evaluator::open`] answers with a [`Need`] whether the element has to be kept, the
 //! consumer keeps what it says, and the results arrive in a [`QuerySink`]. Expressions whose
 //! needs no path can bound fall back to a whole subtree or the whole document, see
-//! [`ProjectionClass`]; a fallback costs memory, never correctness.
+//! [`ProjectionClass`]; a fallback costs memory, never correctness. A rule context that only
+//! matches elements without child elements keeps just their own text, see [`Content`].
 //!
 //! `RoxStore` and `evaluate_rox` (feature `roxmltree`) run a plan on a full `roxmltree`
 //! document; the projected builder of `xsd-parser-document` is a store that keeps only the nodes
@@ -73,7 +74,7 @@ pub use self::evaluator::{
 };
 pub use self::pattern::Pattern;
 pub use self::plan::QueryPlan;
-pub use self::projection::{Hold, ProjectionClass};
+pub use self::projection::{Content, Hold, ProjectionClass};
 pub use self::query::{Query, QueryId};
 
 #[cfg(feature = "roxmltree")]

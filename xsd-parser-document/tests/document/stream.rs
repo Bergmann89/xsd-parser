@@ -10,11 +10,14 @@ use xsd_parser_document::{
     BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult,
 };
 use xsd_parser_xpath::stream::{
-    Evaluator, Hold, Need, NodeStore, Pattern, PinScope, Query, QueryPlan,
+    Content, Evaluator, Hold, Need, NodeStore, Pattern, PinScope, Query, QueryPlan,
 };
 use xsd_parser_xpath::{DynamicContext, Expr, NodeKind, Program, QName, StaticContext, XNode};
 
 const RAM: &str = "urn:test:ram";
+
+/// A rule whose context is guarded: it matches the children of `r` that have no child element.
+const LEAF_RULE: (&str, &str) = ("/r/*[not(*) and not(normalize-space())]", "true()");
 
 #[test]
 fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), Box<dyn Error>> {
@@ -32,6 +35,57 @@ fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), B
         eval(&test, &doc, "r")?,
         eval(&test, &Document::from_reader(xml.as_bytes())?, "r")?
     );
+
+    Ok(())
+}
+
+#[test]
+fn a_leaf_guard_keeps_the_own_text_of_a_leaf() -> Result<(), Box<dyn Error>> {
+    let plan = plan(&[LEAF_RULE, ("/r", "a and b and c")])?;
+    let doc = projected(&plan, "<r><a>text</a><b/><c> </c></r>")?;
+
+    assert_eq!(names(&doc), ["r", "a", "b", "c"]);
+    assert_eq!(text_of(&doc, "a"), "text");
+    assert_eq!(text_of(&doc, "b"), "");
+    assert_eq!(text_of(&doc, "c"), " ");
+
+    Ok(())
+}
+
+#[test]
+fn the_first_child_of_a_guarded_element_goes_with_the_guard_decision() -> Result<(), Box<dyn Error>>
+{
+    let first_child = plan(&[LEAF_RULE, ("/r", "a")])?;
+    let doc = projected(&first_child, "<r><a>long text<b/>more<c/></a></r>")?;
+    let a = first(&doc, "a").ok_or("no a")?;
+    let children: Vec<_> = a.children().map(XNode::kind).collect();
+
+    assert_eq!(names(&doc), ["r", "a"]);
+    assert!(children.is_empty());
+    assert_eq!(count(doc.root_node()), 3);
+
+    // a real subtree need of another rule wins: nothing is deleted
+    let whole = plan(&[LEAF_RULE, ("/r", "string(a) = ''")])?;
+    let doc = projected(&whole, "<r><a>long text<b/>more<c/></a></r>")?;
+
+    assert_eq!(names(&doc), ["r", "a", "b", "c"]);
+    assert_eq!(text_of(&doc, "a"), "long textmore");
+
+    Ok(())
+}
+
+#[test]
+fn the_text_of_a_guarded_element_is_bounded_by_its_first_child() -> Result<(), Box<dyn Error>> {
+    let peak = |children: usize| -> Result<usize, Box<dyn Error>> {
+        let plan = plan(&[LEAF_RULE])?;
+        let xml = format!("<r><a>{}</a></r>", "<c/>text".repeat(children));
+        let mut driven = Driven::new(&plan);
+        read_all(&mut driven, &xml)?;
+
+        Ok(driven.builder.peak_nodes())
+    };
+
+    assert_eq!(peak(10)?, peak(1000)?);
 
     Ok(())
 }
@@ -414,6 +468,11 @@ fn names(doc: &Document) -> Vec<String> {
     names
 }
 
+/// The number of nodes of the subtree of `node`, attributes not counted.
+fn count(node: Node<'_>) -> usize {
+    1 + node.children().map(count).sum::<usize>()
+}
+
 fn first<'a>(doc: &'a Document, local: &str) -> Option<Node<'a>> {
     fn walk<'a>(node: Node<'a>, local: &str) -> Option<Node<'a>> {
         node.children().find_map(|child| {
@@ -475,13 +534,13 @@ struct Needs(ProjectedBuilder);
 
 impl EventTarget for Needs {
     fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
-        let keep = |subtree, hold| Need::Keep { subtree, hold };
+        let keep = |content, hold| Need::Keep { content, hold };
         self.0
             .start_element(name, attributes, |qname| match &*qname.local {
-                "r" | "t" | "i" => keep(false, Some(Hold::Up(0))),
-                "a" => keep(true, Some(Hold::Up(1))),
-                "k" => keep(true, Some(Hold::Up(2))),
-                "s" => keep(false, None),
+                "r" | "t" | "i" => keep(Content::Element, Some(Hold::Up(0))),
+                "a" => keep(Content::Subtree, Some(Hold::Up(1))),
+                "k" => keep(Content::Subtree, Some(Hold::Up(2))),
+                "s" => keep(Content::Element, None),
                 _ => Need::Drop,
             })?;
 

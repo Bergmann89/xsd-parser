@@ -88,6 +88,35 @@ impl Projection {
         &self.needs
     }
 
+    /// The needs for an element that has no child element, the needs of a predicate without
+    /// the test that says so. `None` if the needs are not all plain paths of named steps:
+    /// then nothing is known about what the leaf makes superfluous.
+    ///
+    /// A need below the context cannot be met by a leaf and drops out; the string value of the
+    /// context (or its attributes) is its own text; needs at an ancestor or the root stay.
+    pub(super) fn leaf_only(self) -> Option<Projection> {
+        if self.class != ProjectionClass::Bounded {
+            return None;
+        }
+        let mut needs: Vec<Need> = Vec::new();
+        for mut need in self.needs {
+            if need.start == (Start::Context { up: 0 }) {
+                match need.steps.as_slice() {
+                    [] => need.content = need.content.min(Content::OwnText),
+                    [NeedStep::Child(_), ..] | [NeedStep::Descendants, NeedStep::Child(_), ..] => {
+                        continue
+                    }
+                    _ => return None,
+                }
+            }
+            if !needs.contains(&need) {
+                needs.push(need);
+            }
+        }
+
+        Some(Projection::new(needs, ProjectionClass::Bounded))
+    }
+
     fn update_anchor(&mut self) {
         self.anchor = self
             .needs
@@ -102,8 +131,8 @@ impl Projection {
     }
 
     /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),
-    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value
-    /// or `" "` for a needed existence.
+    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value,
+    /// `" ~"` for a needed own text or `" "` for a needed existence.
     #[cfg(test)]
     pub(super) fn render(&self) -> Vec<String> {
         self.needs.iter().map(Need::render).collect()
@@ -144,9 +173,25 @@ pub(super) struct Need {
     pub(super) start: Start,
     /// The steps from the start.
     pub(super) steps: Vec<NeedStep>,
-    /// Whether the string value (the whole subtree with its text) is needed, not only the
-    /// existence of the elements.
-    pub(super) subtree: bool,
+    /// What is needed of the elements the path reaches.
+    pub(super) content: Content,
+}
+
+/// What a source keeps of a kept element besides the element and its attributes.
+///
+/// The variant order drives `max` and `min`: a later variant covers the earlier ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Content {
+    /// Nothing more.
+    Element,
+    /// Its own text while it has no child element. When the first child element starts, the
+    /// source deletes the text it kept and keeps no more. The evaluator keeps that child as a
+    /// shell, so a context test can still see that the element has a child. The shell lives
+    /// until the hold of the own-text paths ends, however long other rules hold the element:
+    /// the guard adds no hold beyond its own, the other needs of the child still apply.
+    OwnText,
+    /// Its text and all its descendants.
+    Subtree,
 }
 
 /// The start of a [`Need`].
@@ -190,7 +235,11 @@ impl Need {
         if text.is_empty() {
             text.push('/');
         }
-        text.push_str(if self.subtree { " =" } else { " " });
+        text.push_str(match self.content {
+            Content::Element => " ",
+            Content::OwnText => " ~",
+            Content::Subtree => " =",
+        });
 
         text
     }

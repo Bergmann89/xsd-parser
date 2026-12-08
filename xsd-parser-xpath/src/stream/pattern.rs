@@ -6,12 +6,12 @@ use std::slice::from_ref;
 use crate::ast::Expr;
 use crate::node::{NameRef, NodeKind, QName, XNode};
 use crate::program::{
-    compile_ir, Axis, CompileError, DynamicContext, Ir, NameTest, NodeTest, Program, SetOp,
-    StaticContext, Step,
+    compile_ir, Axis, BuiltIn, CompareOp, CompileError, DynamicContext, FunctionRef, Ir, NameTest,
+    NamespaceTest, NodeTest, Program, SetOp, StaticContext, Step,
 };
-use crate::value::EvalError;
+use crate::value::{AtomicValue, EvalError};
 
-use super::projection::{Need, NeedStep, Projection, ProjectionClass, Start};
+use super::projection::{Content, Need, NeedStep, Projection, ProjectionClass, Start};
 
 /// A match pattern: the context of a rule.
 ///
@@ -106,20 +106,43 @@ impl Pattern {
     }
 
     /// The nodes the pattern needs: the matched element itself and what its predicates reach.
+    ///
+    /// A leaf guard on the last step of an alternative (see [`PatternStep::leaf_projection`])
+    /// replaces the needs of that step: the matched element keeps only its own text.
     #[must_use]
     pub(crate) fn projection(&self) -> Projection {
+        let leaves: Vec<_> = self
+            .alternatives
+            .iter()
+            .map(|alternative| {
+                alternative
+                    .steps
+                    .last()
+                    .and_then(PatternStep::leaf_projection)
+            })
+            .collect();
+        let content = if leaves.iter().any(Option::is_some) {
+            Content::OwnText
+        } else {
+            Content::Element
+        };
         let element = Need {
             start: Start::Context { up: 0 },
             steps: Vec::new(),
-            subtree: false,
+            content,
         };
         let mut projection = Projection::new(vec![element], ProjectionClass::Bounded);
-        for alternative in &self.alternatives {
+        for (alternative, leaf) in self.alternatives.iter().zip(leaves) {
             for (levels, step) in alternative.steps.iter().rev().enumerate() {
-                for predicate in &step.predicates {
-                    let mut needs = predicate.projection();
-                    needs.shift(levels);
-                    projection.merge(needs);
+                match (levels, &leaf) {
+                    (0, Some(leaf)) => projection.merge(leaf.clone()),
+                    _ => {
+                        for predicate in &step.predicates {
+                            let mut needs = predicate.projection();
+                            needs.shift(levels);
+                            projection.merge(needs);
+                        }
+                    }
                 }
             }
         }
@@ -287,6 +310,134 @@ impl PatternStep {
             predicates,
         })
     }
+
+    /// The needs of the predicates of the last step if one of them says the element has no
+    /// child element (`not(*)`, see [`Ir::is_leaf_test`]) and the others still can be analysed for a
+    /// leaf: an element with a child never matches, so the leaf test itself is not analysed and
+    /// the needs below the element drop out. `None` if there is no such predicate or the
+    /// remaining needs do not allow it, the step is analysed as it is then.
+    fn leaf_projection(&self) -> Option<Projection> {
+        let operands: Vec<Vec<&Ir>> = self
+            .predicates
+            .iter()
+            .map(|predicate| {
+                let mut operands = Vec::new();
+                predicate.ir().conjuncts(&mut operands);
+
+                operands
+            })
+            .collect();
+        if !operands.iter().flatten().any(|ir| ir.is_leaf_test()) {
+            return None;
+        }
+        let mut reduced = Projection::new(Vec::new(), ProjectionClass::Bounded);
+        for operands in operands {
+            let mut rest: Vec<Ir> = operands
+                .into_iter()
+                .filter(|ir| !ir.is_leaf_test())
+                .cloned()
+                .collect();
+            let ir = match rest.len() {
+                0 => continue,
+                1 => rest.remove(0),
+                _ => Ir::And { operands: rest },
+            };
+            reduced.merge(Program::from_ir(ir).projection());
+        }
+
+        reduced.leaf_only()
+    }
+}
+
+impl Ir {
+    /// The operands of the `and` chain `self`, nested chains flattened; `self` if it is none.
+    fn conjuncts<'a>(&'a self, operands: &mut Vec<&'a Ir>) {
+        match self {
+            Ir::And { operands: nested } => {
+                for operand in nested {
+                    operand.conjuncts(operands);
+                }
+            }
+            other => operands.push(other),
+        }
+    }
+
+    /// Whether `self` is true exactly if the context element has no child element: `not(E)`,
+    /// `empty(E)`, `not(exists(E))`, `count(E) = 0` or `count(E) eq 0` (either operand order)
+    /// for `E` one of `*`, `child::*`, `./*`, `element()`.
+    fn is_leaf_test(&self) -> bool {
+        match self {
+            Ir::Call {
+                function: FunctionRef::BuiltIn(BuiltIn::Empty),
+                args,
+            } => matches!(args.as_slice(), [arg] if arg.is_child_elements()),
+            Ir::Call {
+                function: FunctionRef::BuiltIn(BuiltIn::Not),
+                args,
+            } => match args.as_slice() {
+                [Ir::Call {
+                    function: FunctionRef::BuiltIn(BuiltIn::Exists),
+                    args,
+                }] => matches!(args.as_slice(), [arg] if arg.is_child_elements()),
+                [arg] => arg.is_child_elements(),
+                _ => false,
+            },
+            Ir::GeneralCompare {
+                op: CompareOp::Eq,
+                left,
+                right,
+            }
+            | Ir::ValueCompare {
+                op: CompareOp::Eq,
+                left,
+                right,
+            } => left.counts_zero(right) || right.counts_zero(left),
+            _ => false,
+        }
+    }
+
+    /// Whether `self` is `count(E)` for the children of the context element and `zero` is `0`.
+    fn counts_zero(&self, zero: &Ir) -> bool {
+        let Ir::Call {
+            function: FunctionRef::BuiltIn(BuiltIn::Count),
+            args,
+        } = self
+        else {
+            return false;
+        };
+
+        matches!(args.as_slice(), [arg] if arg.is_child_elements())
+            && matches!(
+                zero,
+                Ir::Literal {
+                    value: AtomicValue::Integer(0)
+                }
+            )
+    }
+
+    /// Whether `self` selects every child element of the context element: a child step with a
+    /// name test that matches any name, or `element()`, without predicates, optionally behind
+    /// `.`.
+    fn is_child_elements(&self) -> bool {
+        match self {
+            Ir::Step { step } => {
+                step.axis == Axis::Child
+                    && step.predicates.is_empty()
+                    && matches!(
+                        &step.test,
+                        NodeTest::Element(None)
+                            | NodeTest::Name(NameTest {
+                                namespace: NamespaceTest::Any,
+                                local: None
+                            })
+                    )
+            }
+            Ir::Path { steps } => {
+                matches!(steps.as_slice(), [Ir::ContextItem, step] if step.is_child_elements())
+            }
+            _ => false,
+        }
+    }
 }
 
 impl Step {
@@ -319,6 +470,107 @@ mod tests {
         assert_eq!(p.projection().class(), ProjectionClass::Bounded);
 
         Ok(())
+    }
+
+    #[test]
+    fn a_leaf_guard_on_the_last_step_keeps_only_the_own_text() -> Result<(), Box<dyn Error>> {
+        let leaf = [". ~"];
+        let cases: [(&str, &[&str], Anchor); 18] = [
+            (
+                "//*[not(*) and not(normalize-space())]",
+                &leaf,
+                Anchor::Context,
+            ),
+            (
+                "//*[not(normalize-space()) and not(*)]",
+                &leaf,
+                Anchor::Context,
+            ),
+            (
+                "//*[not(*)][not(normalize-space())]",
+                &leaf,
+                Anchor::Context,
+            ),
+            ("//*[not(child::*)]", &leaf, Anchor::Context),
+            ("//*[not(./*)]", &leaf, Anchor::Context),
+            ("//*[not(element())]", &leaf, Anchor::Context),
+            ("//*[empty(*)]", &leaf, Anchor::Context),
+            ("//*[not(exists(*))]", &leaf, Anchor::Context),
+            ("//*[count(*) = 0]", &leaf, Anchor::Context),
+            ("//*[0 eq count(*)]", &leaf, Anchor::Context),
+            ("//*[not(*) and .//x]", &leaf, Anchor::Context),
+            ("//*[not(*) and ./x = 1]", &leaf, Anchor::Context),
+            ("//*[not(*) and x//y]", &leaf, Anchor::Context),
+            ("//*[not(*)][@a]", &[". ~", ". "], Anchor::Context),
+            ("//*[@a and @b and not(*)]", &[". ~", ". "], Anchor::Context),
+            (
+                "//*[not(*) and name() = 'e']",
+                &[". ~", ". "],
+                Anchor::Context,
+            ),
+            ("//*[not(*) and text()]", &leaf, Anchor::Context),
+            (
+                "//*[not(*) and ../x = 'a']",
+                &[". ~", "../x ="],
+                Anchor::Ancestor(1),
+            ),
+        ];
+
+        for (expr, needs, anchor) in cases {
+            let p = pattern(expr)?.projection();
+
+            assert_eq!(p.render(), needs, "{expr}");
+            assert_eq!(p.anchor(), anchor, "{expr}");
+            assert_eq!(p.class(), ProjectionClass::Bounded, "{expr}");
+        }
+
+        Ok(())
+    }
+
+    #[test]
+    fn forms_the_guard_does_not_cover_keep_their_needs() -> Result<(), Box<dyn Error>> {
+        let subtree = [". ", ". ="];
+        let cases: [(&str, &[&str], ProjectionClass); 9] = [
+            ("//*[not(*) or @a]", &subtree, ProjectionClass::Subtree),
+            ("//*[not(not(*))]", &subtree, ProjectionClass::Subtree),
+            ("//*[not(*[@a])]", &subtree, ProjectionClass::Subtree),
+            ("//*[not(node())]", &subtree, ProjectionClass::Subtree),
+            ("//*[count(*) < 1]", &subtree, ProjectionClass::Subtree),
+            ("//*[not(*) and node()]", &subtree, ProjectionClass::Subtree),
+            ("//a[not(*)]/b", &[". ", ".. ="], ProjectionClass::Subtree),
+            (
+                "//*[not(*) and following-sibling::x]",
+                &[". ", "/ ="],
+                ProjectionClass::Document,
+            ),
+            (
+                "//*[not(*) and preceding::x]",
+                &[". ", "/ ="],
+                ProjectionClass::Document,
+            ),
+        ];
+
+        for (expr, needs, class) in cases {
+            let p = pattern(expr)?.projection();
+
+            assert_eq!(p.render(), needs, "{expr}");
+            assert_eq!(p.class(), class, "{expr}");
+        }
+
+        Ok(())
+    }
+
+    #[test]
+    fn positional_and_non_element_steps_are_not_patterns() {
+        for expr in [
+            "//*[not(*)][1]",
+            "//*[position() = 1 and not(*)]",
+            "//*[not(*)][last()]",
+            "//text()[not(*)]",
+            "//@a[not(*)]",
+        ] {
+            assert!(pattern(expr).is_err(), "{expr}");
+        }
     }
 
     fn pattern(expr: &str) -> Result<Pattern, Box<dyn Error>> {
