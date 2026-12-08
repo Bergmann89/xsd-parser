@@ -272,17 +272,14 @@ pub(crate) struct NameTest {
 impl NameTest {
     /// Whether the expanded name `name` passes the test.
     pub(crate) fn matches_name(&self, name: NameRef<'_>) -> bool {
-        let namespace = match &self.namespace {
-            NamespaceTest::Any => true,
-            NamespaceTest::NoNamespace => name.namespace.is_none(),
-            NamespaceTest::Uri(uri) => name.namespace == Some(uri.as_str()),
-        };
-
-        namespace
-            && self
-                .local
-                .as_deref()
-                .is_none_or(|local| local == name.local)
+        self.local
+            .as_deref()
+            .is_none_or(|local| local == name.local)
+            && match &self.namespace {
+                NamespaceTest::Any => true,
+                NamespaceTest::NoNamespace => name.namespace.is_none(),
+                NamespaceTest::Uri(uri) => name.namespace == Some(uri.as_str()),
+            }
     }
 }
 

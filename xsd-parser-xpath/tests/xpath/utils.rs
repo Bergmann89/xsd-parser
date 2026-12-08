@@ -59,6 +59,7 @@ macro_rules! eval_with {
         let doc = ::roxmltree::Document::parse($xml).unwrap();
         let ctx = $crate::utils::factur_x_context()
             .namespace("p", "urn:p")
+            .namespace("q", "urn:q")
             .variable(xsd_parser_xpath::QName::local("v"));
         let program =
             xsd_parser_xpath::Program::compile(&xsd_parser_xpath::Expr::parse(expr).unwrap(), &ctx)

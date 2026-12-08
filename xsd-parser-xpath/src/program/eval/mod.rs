@@ -304,13 +304,7 @@ where
         } else {
             NodeKind::Element
         };
-        let mut items: Vec<Item<N>> = step
-            .axis
-            .nodes(*node)
-            .into_iter()
-            .filter(|node| step.test.matches(principal, *node))
-            .map(Item::Node)
-            .collect();
+        let mut items = axis_items(step, principal, *node);
         for predicate in &step.predicates {
             items = self.predicate(items, predicate)?;
         }
@@ -639,6 +633,25 @@ where
             }
             FunctionRef::Regex(call) => call.call(&values),
         }
+    }
+}
+
+/// The nodes on the axis of `node` that pass the test of `step`, in axis order. Child and attribute
+/// nodes are tested while they are iterated.
+fn axis_items<'a, N>(step: &Step, principal: NodeKind, node: N) -> Vec<Item<N>>
+where
+    N: XNode<'a>,
+{
+    let test = |node: &N| step.test.matches(principal, *node);
+    match step.axis {
+        Axis::Child => node.children().filter(test).map(Item::Node).collect(),
+        Axis::Attribute => node.attributes().filter(test).map(Item::Node).collect(),
+        axis => axis
+            .nodes(node)
+            .into_iter()
+            .filter(test)
+            .map(Item::Node)
+            .collect(),
     }
 }
 

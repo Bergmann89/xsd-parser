@@ -7,6 +7,8 @@ use crate::utils::{b, dec, err, eval, eval_with, factur_x_context, one, value};
 
 const ATTRIBUTES: &str = r#"<r xmlns:p="urn:p"><e v="x" id="1"/><e v="y" id="2"/><e id="3"/><e p:v="x" id="4"/><e v="x" id="5"/><e v="12.5" id="6"/></r>"#;
 
+const NAMES: &str = r#"<r xmlns:p="urn:p" xmlns:q="urn:q"><p:a q:k="1" k="2"/><q:a/><a/>t<b/></r>"#;
+
 const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d></r>"#;
 
 #[test]
@@ -273,6 +275,30 @@ fn attribute_predicates() {
     assert_eq!(first("count(/r/none[@v = $v])", None), int(0));
     assert_eq!(code("count((1, 2)[@v = $v])", None), "XPTY0020");
     assert_eq!(code("count((/r/e[1], 1)[@v = 'x'])", None), "XPTY0020");
+}
+
+#[test]
+fn name_tests_compare_namespace_and_local_name() {
+    let count = |path: &str| eval!(NAMES, &format!("count({path})")).unwrap().remove(0);
+
+    assert_eq!(count("/r/p:a"), int(1));
+    assert_eq!(count("/r/q:a"), int(1));
+    assert_eq!(count("/r/a"), int(1));
+    assert_eq!(count("/r/*:a"), int(3));
+    assert_eq!(count("/r/p:*"), int(1));
+    assert_eq!(count("/r/*"), int(4));
+    assert_eq!(count("/r/node()"), int(5));
+    assert_eq!(
+        eval!(NAMES, "string(/r/node()[4])").unwrap(),
+        [V::String("t".into())]
+    );
+    assert_eq!(count("/r/p:a/@q:k"), int(1));
+    assert_eq!(count("/r/p:a/@k"), int(1));
+    assert_eq!(count("/r/p:a/@*:k"), int(2));
+    assert_eq!(
+        eval!(NAMES, "string-join(/r/p:a/@*, ',')").unwrap(),
+        [V::String("1,2".into())]
+    );
 }
 
 #[test]
