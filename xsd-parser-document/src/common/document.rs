@@ -1,6 +1,7 @@
 //! The arena that backs a [`Document`].
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use xsd_parser_xpath::{NodeKind, QName, XNode, XML_NAMESPACE};
 
@@ -95,7 +96,7 @@ pub(super) struct NodeData {
     /// What kind of node this is.
     pub(super) kind: NodeKind,
     /// Expanded name of an element or attribute.
-    pub(super) name: Option<QName>,
+    pub(super) name: Option<Arc<QName>>,
     /// The prefix the name was written with, if any.
     pub(super) prefix: Option<String>,
     /// Text content of a text node or value of an attribute.
@@ -117,7 +118,7 @@ pub(super) struct NodeData {
 impl NodeData {
     pub(super) fn new(
         kind: NodeKind,
-        name: Option<QName>,
+        name: Option<Arc<QName>>,
         prefix: Option<&str>,
         parent: Option<NodeRef>,
     ) -> Self {

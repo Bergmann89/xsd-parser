@@ -1,6 +1,7 @@
 //! The core both builders fill the arena with.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use xsd_parser_xpath::{NodeKind, QName};
 
@@ -24,9 +25,11 @@ pub(crate) struct ArenaBuilder {
     open: Vec<NodeRef>,
     /// Whether the root element has been started.
     root_seen: bool,
-    /// Per open element, the document level first: the children seen so far per expanded name.
-    /// A level is dropped when its element ends.
-    counters: Vec<HashMap<QName, u32>>,
+    /// Per open element, the document level first: the children seen so far, keyed by the address
+    /// of the name's shared copy in `names`. A level is dropped when its element ends.
+    counters: Vec<HashMap<usize, u32>>,
+    /// The shared copy of each expanded name.
+    names: HashSet<Arc<QName>>,
 }
 
 impl ArenaBuilder {
@@ -42,6 +45,7 @@ impl ArenaBuilder {
             open: Vec::new(),
             root_seen: false,
             counters: vec![HashMap::new()],
+            names: HashSet::new(),
         }
     }
 
@@ -112,13 +116,9 @@ impl ArenaBuilder {
         self.root_seen = true;
 
         let parent = self.open.last().copied().unwrap_or(NodeRef::DOCUMENT);
-        let position = self.count_sibling(&start.name);
-        let mut element = NodeData::new(
-            NodeKind::Element,
-            Some(start.name),
-            start.prefix,
-            Some(parent),
-        );
+        let name = self.intern(start.name);
+        let position = self.count_sibling(&name);
+        let mut element = NodeData::new(NodeKind::Element, Some(name), start.prefix, Some(parent));
         element.namespaces = start.namespaces;
         element.position = position;
         let element = self.push(element)?;
@@ -126,6 +126,7 @@ impl ArenaBuilder {
 
         if with_attributes {
             for (prefix, name, value) in start.attributes {
+                let name = self.intern(name);
                 let mut attribute =
                     NodeData::new(NodeKind::Attribute, Some(name), prefix, Some(element));
                 value.clone_into(&mut attribute.value);
@@ -272,14 +273,25 @@ impl ArenaBuilder {
 
     /// Counts an element named `name` among the children of the innermost open element and
     /// returns its position.
-    fn count_sibling(&mut self, name: &QName) -> u32 {
+    fn count_sibling(&mut self, name: &Arc<QName>) -> u32 {
         let Some(level) = self.counters.last_mut() else {
             return 0;
         };
-        let count = level.entry(name.clone()).or_insert(0);
+        let count = level.entry(Arc::as_ptr(name).addr()).or_insert(0);
         *count = count.saturating_add(1);
 
         *count
+    }
+
+    /// The shared copy of `name`, stored on first use.
+    fn intern(&mut self, name: QName) -> Arc<QName> {
+        if let Some(name) = self.names.get(&name) {
+            return Arc::clone(name);
+        }
+        let name = Arc::new(name);
+        self.names.insert(Arc::clone(&name));
+
+        name
     }
 
     fn push(&mut self, mut node: NodeData) -> Result<NodeRef, BuildError> {
@@ -384,6 +396,8 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::ptr::eq;
+
     use xsd_parser_xpath::XNode;
 
     use super::{ArenaBuilder, Node, NodeId};
@@ -457,5 +471,35 @@ mod tests {
         assert!(doc.node(NodeId(2)).is_none());
         assert!(doc.node(NodeId(5)).is_none());
         assert_eq!(r.subtree_end(), NodeId(5));
+    }
+
+    #[test]
+    fn repeated_names_are_stored_once() {
+        let mut b = ArenaBuilder::new();
+        b.start_element("r", &[]).unwrap();
+        b.start_element("a", &[("b", "1")]).unwrap();
+        b.end_element().unwrap();
+        b.start_element("a", &[("b", "2")]).unwrap();
+        b.end_element().unwrap();
+        b.start_element("p:a", &[("xmlns:p", "urn:p")]).unwrap();
+        b.end_element().unwrap();
+        b.start_element("c", &[]).unwrap();
+        b.end_element().unwrap();
+        b.end_element().unwrap();
+        let doc = b.finish().unwrap();
+
+        let r = doc.root_node().children().next().unwrap();
+        let children: Vec<_> = r.children().collect();
+        let first = children[0].qname().unwrap();
+        let second = children[1].qname().unwrap();
+        let namespaced = children[2].qname().unwrap();
+        assert!(eq(first, second));
+        assert_ne!(first, namespaced);
+
+        let attributes: Vec<_> = children[..2]
+            .iter()
+            .map(|child| child.attributes().next().unwrap().qname().unwrap())
+            .collect();
+        assert!(eq(attributes[0], attributes[1]));
     }
 }

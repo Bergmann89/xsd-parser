@@ -290,6 +290,35 @@ fn names_are_matched_expanded_and_not_by_prefix() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
+fn projected_names_and_positions_stay_expanded() -> Result<(), Box<dyn Error>> {
+    let plan = plan(&[("/r", "ram:k"), ("/r", "k")])?;
+    let xml = format!(
+        r#"<r xmlns:x="{RAM}"><x:s/><x:k/><s/><y:k xmlns:y="{RAM}"/><x:k xmlns:x="urn:y"/><k/></r>"#
+    );
+    let doc = projected(&plan, &xml)?;
+    let r = first(&doc, "r").ok_or("no r")?;
+    let kept: Vec<_> = r.children().collect();
+
+    assert_eq!(names(&doc), ["r", "k", "k", "k"]);
+    assert_eq!(
+        kept.iter()
+            .map(|node| node.qname().cloned())
+            .collect::<Vec<_>>(),
+        [
+            Some(QName::new(RAM, "k")),
+            Some(QName::new(RAM, "k")),
+            Some(QName::local("k")),
+        ]
+    );
+    assert_eq!(
+        kept.iter().map(|node| node.position()).collect::<Vec<_>>(),
+        [1, 2, 1]
+    );
+
+    Ok(())
+}
+
+#[test]
 fn open_elements_live_in_the_arena_and_skipped_ones_go_on_close() -> Result<(), Box<dyn Error>> {
     let plan = plan(&[("/r", "a")])?;
     let mut driven = Driven::new(&plan);

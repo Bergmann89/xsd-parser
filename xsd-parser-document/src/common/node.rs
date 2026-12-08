@@ -56,7 +56,7 @@ impl<'a> Node<'a> {
     /// Expanded name of an element or attribute, as stored in the document.
     #[must_use]
     pub fn qname(self) -> Option<&'a QName> {
-        self.data().name.as_ref()
+        self.data().name.as_deref()
     }
 
     /// Namespace declarations (`None` is the default namespace) made on this element.

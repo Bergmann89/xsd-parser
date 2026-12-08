@@ -151,6 +151,65 @@ fn positions_count_per_parent_and_expanded_name() -> Result<(), Box<dyn Error>> 
 
 #[cfg(feature = "quick-xml")]
 #[test]
+fn expanded_names_are_kept_per_node() -> Result<(), Box<dyn Error>> {
+    let xml = r#"<r xmlns:p="urn:p" xmlns:q="urn:q" a="1" p:a="2"><p:e q:a="3"/><q:e a="4"/><e/><p:e/></r>"#;
+    let doc = Document::from_reader(xml.as_bytes())?;
+    let r = children(doc.root_node())[0];
+    let content = children(r);
+    let qnames = |nodes: &[Node<'_>]| -> Vec<Option<QName>> {
+        nodes.iter().map(|node| node.qname().cloned()).collect()
+    };
+    let attributes: Vec<_> = r.attributes().collect();
+
+    assert_eq!(r.qname(), Some(&QName::local("r")));
+    assert_eq!(
+        qnames(&attributes),
+        [Some(QName::local("a")), Some(QName::new("urn:p", "a"))]
+    );
+    assert_eq!(
+        qnames(&content),
+        [
+            Some(QName::new("urn:p", "e")),
+            Some(QName::new("urn:q", "e")),
+            Some(QName::local("e")),
+            Some(QName::new("urn:p", "e")),
+        ]
+    );
+    let positions: Vec<u32> = content.iter().map(|node| node.position()).collect();
+    assert_eq!(positions, [1, 1, 1, 2]);
+    let first = content[0].attributes().next().ok_or("no attribute")?;
+    let second = content[1].attributes().next().ok_or("no attribute")?;
+    assert_eq!(first.qname(), Some(&QName::new("urn:q", "a")));
+    assert_eq!(second.qname(), Some(&QName::local("a")));
+
+    assert_eq!(eval!(xml, "count(//*:e)")?, [V::Integer(4)]);
+    assert_eq!(eval!(xml, "count(//@*:a)")?, [V::Integer(4)]);
+    assert_eq!(eval!(xml, "count(//@a)")?, [V::Integer(2)]);
+    assert_eq!(
+        eval!(xml, "count(/*/*[namespace-uri() = 'urn:p'])")?,
+        [V::Integer(2)]
+    );
+    assert_eq!(
+        eval!(
+            xml,
+            "string-join(for $n in /*/* return namespace-uri($n), ',')"
+        )?,
+        [V::String("urn:p,urn:q,,urn:p".into())]
+    );
+    assert_eq!(
+        eval!(xml, "string-join(for $n in //@* return name($n), ',')")?,
+        [V::String("a,p:a,q:a,a".into())]
+    );
+    assert_eq!(
+        eval!(xml, "string-join(for $n in //* return local-name($n), ',')")?,
+        [V::String("r,e,e,e,e".into())]
+    );
+
+    Ok(())
+}
+
+#[cfg(feature = "quick-xml")]
+#[test]
 fn from_reader_resolves_references_and_drops_comments() {
     let xml = r#"<?xml version="1.0"?><!-- c --><a x="1 &amp; 2"><?pi x?>t&lt;&#65;<![CDATA[<c>]]><!-- c --></a>"#;
     let doc = Document::from_reader(xml.as_bytes()).unwrap();
