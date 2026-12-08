@@ -4,7 +4,7 @@ use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
 use crate::utils::validator::backend::{check, err, ok, Backend};
-use crate::utils::validator::schematron::{SchRule, Schema, RAM, RSM};
+use crate::utils::validator::schematron::{schema, SchRule, RAM, RSM};
 use crate::utils::validator::{rule, run};
 
 use super::differential::D1;
@@ -34,7 +34,7 @@ fn rule_classes_are_the_worst_class_of_their_parts() {
 
 #[test]
 fn evaluates_matching_rules_at_the_context_close_with_locations() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//ram:L",
         &[],
         &["ram:A > 1", "xs:decimal(ram:A)"],
@@ -60,7 +60,7 @@ fn evaluates_matching_rules_at_the_context_close_with_locations() -> Result<(), 
 #[test]
 fn a_context_test_releases_its_nodes_before_a_document_test_of_the_same_rule(
 ) -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//ram:L",
         &[],
         &["ram:A = 1", "/r/ram:K = 'x'"],
@@ -111,7 +111,7 @@ fn malformed_xml_is_an_error_and_eval_errors_are_not() {
 
 #[test]
 fn an_upward_predicate_defers_the_first_match_of_its_group() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![
+    let schema = schema(vec![vec![
         SchRule::new("//ram:T[@c = ../../ram:C]", &[], &["'first'"]),
         SchRule::new("//ram:T", &[], &["'second'"]),
     ]]);
@@ -131,7 +131,7 @@ fn an_upward_predicate_defers_the_first_match_of_its_group() -> Result<(), Box<d
 
 #[test]
 fn ancestor_and_document_anchored_tests_see_later_nodes() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![
+    let schema = schema(vec![
         vec![SchRule::new(
             "//ram:M",
             &[],
@@ -157,7 +157,7 @@ fn ancestor_and_document_anchored_tests_see_later_nodes() -> Result<(), Box<dyn 
 #[test]
 fn an_element_deferred_in_one_group_survives_the_release_by_another() -> Result<(), Box<dyn Error>>
 {
-    let schema = Schema::new(vec![
+    let schema = schema(vec![
         vec![SchRule::new("//ram:T", &[], &["ram:V = 1"])],
         vec![SchRule::new(
             "//ram:T[../../ram:F = 'y']",
@@ -181,7 +181,7 @@ fn an_element_deferred_in_one_group_survives_the_release_by_another() -> Result<
 
 #[test]
 fn a_deferred_earlier_rule_keeps_the_nodes_of_the_later_rule_alive() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![
+    let schema = schema(vec![vec![
         SchRule::new("//ram:T[../../ram:C]", &[], &["true()"]),
         SchRule::new("//ram:T", &[], &["../ram:X = 1"]),
     ]]);
@@ -196,7 +196,7 @@ fn a_deferred_earlier_rule_keeps_the_nodes_of_the_later_rule_alive() -> Result<(
 
 #[test]
 fn lets_feed_the_tests_and_their_errors_become_outcomes() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//ram:A",
         &[("v", "@u"), ("w", "xs:integer(.)")],
         &["$v = 'x'", "$w = 2"],
@@ -217,7 +217,7 @@ fn lets_feed_the_tests_and_their_errors_become_outcomes() -> Result<(), Box<dyn 
 
 #[test]
 fn a_resolver_owning_its_documents_runs_on_every_close() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//line",
         &[],
         &["@code = document('x')//enumeration/@value"],
@@ -237,7 +237,7 @@ fn a_resolver_owning_its_documents_runs_on_every_close() -> Result<(), Box<dyn E
 
 #[test]
 fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//ram:L",
         &[],
         &["count(//ram:A) > 0"],
@@ -265,7 +265,7 @@ fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> 
 
 #[test]
 fn losing_rules_of_a_group_discard_their_accumulators() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![
+    let schema = schema(vec![vec![
         SchRule::new("//l[../rate]", &[], &["count(v) = 2"]),
         SchRule::new("//l", &[], &["count(v) = 1"]),
     ]]);
@@ -284,7 +284,7 @@ fn losing_rules_of_a_group_discard_their_accumulators() -> Result<(), Box<dyn Er
 
 #[test]
 fn host_calls_give_the_oracle_results() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "//line",
         &[],
         &["count(document('x')//enumeration) > 1"],
@@ -330,7 +330,7 @@ const TEXTS: &str = r#"<r><l x="1">a<c>1</c>b</l><l/></r>"#;
 fn a_path_tail_with_one_item_per_node_keeps_the_nodes_without_a_need() -> Result<(), Box<dyn Error>>
 {
     for (xml, test, expected) in PER_FOCUS_ITEM {
-        let schema = Schema::new(vec![vec![SchRule::new("/r", &[], &[test])]]);
+        let schema = schema(vec![vec![SchRule::new("/r", &[], &[test])]]);
         let expected = match expected {
             Ok(value) => ok(0, 0, 0, "/r[1]", *value),
             Err(code) => err(0, 0, 0, "/r[1]", code),
@@ -623,7 +623,7 @@ const AXIS_COUNTS: &[(&str, usize)] = &[
 fn the_axes_going_up_select_the_same_nodes_from_every_kind_of_node() -> Result<(), Box<dyn Error>> {
     for (path, count) in AXIS_COUNTS {
         let test = format!("count({path}) = {count}");
-        let schema = Schema::new(vec![vec![SchRule::new("/r", &[], &[&test])]]);
+        let schema = schema(vec![vec![SchRule::new("/r", &[], &[&test])]]);
 
         check(&schema, AXES, &[ok(0, 0, 0, "/r[1]", true)])
             .map_err(|error| format!("{test}: {error}"))?;

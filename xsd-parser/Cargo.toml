@@ -23,6 +23,9 @@ base64 = ["xsd-parser-types/base64"]
 # Enable optional Rust source formatting with prettyplease.
 pretty = ["dep:prettyplease", "dep:syn"]
 
+# Enable the conversion of Schematron schemas into validator rule sets
+validator = ["xsd-parser-types/validator"]
+
 # Helper feature to automatically update all code expectations of the tests
 update-expectations = [ ]
 
@@ -67,6 +70,7 @@ text-diff = { workspace = true }
 tokio = { workspace = true, features = [ "fs", "io-util", "macros", "rt-multi-thread" ] }
 tracing-subscriber = { workspace = true, features = [ "std", "env-filter", "json", "tracing-log" ] }
 
+xsd-parser = { workspace = true, features = [ "validator" ] }
 xsd-parser-types = { workspace = true, features = [ "async", "num", "quick-xml", "serde", "validator", "xml" ] }
 xsd-parser-xpath = { workspace = true, features = [ "roxmltree" ] }
 

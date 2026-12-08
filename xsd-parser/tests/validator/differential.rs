@@ -4,7 +4,7 @@
 use std::error::Error;
 
 use crate::utils::validator::backend::{check, err, ok, Backend, Outcome};
-use crate::utils::validator::schematron::{SchRule, Schema};
+use crate::utils::validator::schematron::{schema, SchRule};
 use crate::utils::validator::RESOLVER;
 
 /// The general document of the table.
@@ -155,7 +155,9 @@ const COUNTS: &[Row] = &[
 
 /// Runs one row through `check` and asserts whether the accumulators stream it.
 fn check_row((xml, context, lets, test, expected, streamed): &Row) -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![SchRule::new(context, lets, &[test])]]);
+    let rule = SchRule::new(context, lets, &[test]);
+    assert_eq!(rule.streamed(&*RESOLVER)?, [*streamed], "{test}");
+    let schema = schema(vec![vec![rule]]);
     let expected: Vec<Outcome> = expected
         .iter()
         .map(|(location, outcome)| match outcome {
@@ -164,7 +166,6 @@ fn check_row((xml, context, lets, test, expected, streamed): &Row) -> Result<(),
         })
         .collect();
     check(&schema, xml, &expected)?;
-    assert_eq!(schema.streamed(&*RESOLVER, 0, 0)?, [*streamed], "{test}");
 
     Ok(())
 }
@@ -187,9 +188,9 @@ const POSITIONS: &[(&str, bool)] = &[
 #[test]
 fn positions_count_on_all_siblings() -> Result<(), Box<dyn Error>> {
     for (test, expected) in POSITIONS {
-        let alone = Schema::new(vec![vec![SchRule::new("/r", &[], &[test])]]);
+        let alone = schema(vec![vec![SchRule::new("/r", &[], &[test])]]);
         check(&alone, D8, &[ok(0, 0, 0, "/r[1]", *expected)])?;
-        let beside = Schema::new(vec![vec![SchRule::new("/r", &[], &["count(l) = 3", test])]]);
+        let beside = schema(vec![vec![SchRule::new("/r", &[], &["count(l) = 3", test])]]);
         check(
             &beside,
             D8,
@@ -426,7 +427,7 @@ fn filtered_paths() -> Result<(), Box<dyn Error>> {
 #[test]
 fn a_predicate_over_a_large_subtree_keeps_no_detail() -> Result<(), Box<dyn Error>> {
     let xml = format!("<r><i>{}</i><i><d/></i></r>", "<d/>".repeat(1000));
-    let schema = Schema::new(vec![vec![SchRule::new(
+    let schema = schema(vec![vec![SchRule::new(
         "/r",
         &[],
         &["count(i[count(.//d) > 100]) = 1"],

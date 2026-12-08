@@ -4,13 +4,12 @@
 use std::path::Path;
 
 use anyhow::{anyhow, Context, Error};
+use xsd_parser::Parser;
 use xsd_parser_document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleSet, RuleSink};
 use xsd_parser_xpath::{
     DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence, FN_NAMESPACE,
 };
-
-use crate::schematron::Schema;
 
 /// The hand-written code list `document()` returns for every argument.
 const CODE_LISTS: &str = r#"<codedb>
@@ -37,9 +36,20 @@ impl CodeLists {
     /// Compiles the `.sch` file at `path` into a rule set that declares the functions of `self`,
     /// planned with accumulators if `accumulators`.
     pub fn rule_set(&self, path: &Path, accumulators: bool) -> Result<RuleSet, Error> {
-        Schema::read(path)
-            .and_then(|schema| schema.rule_set(self, accumulators))
-            .map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))
+        let compile = || -> Result<RuleSet, Error> {
+            let schemas = Parser::new()
+                .with_default_resolver()
+                .add_schematron_from_file(path)?
+                .finish();
+            let (_, info) = schemas
+                .schematrons()
+                .next()
+                .context("The file holds no Schematron schema")?;
+
+            Ok(info.schema.rule_set(self, accumulators)?)
+        };
+
+        compile().map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))
     }
 }
 

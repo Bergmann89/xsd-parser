@@ -9,9 +9,9 @@ use std::fs::read_to_string;
 use std::fs::{create_dir_all, write};
 use std::path::{Path, PathBuf};
 
+use xsd_parser::models::schema::sch::Schema;
 use xsd_parser_types::quick_xml::validator::RuleId;
 
-use super::schematron::Schema;
 use super::{sort, RESOLVER};
 
 pub(crate) mod accumulators;

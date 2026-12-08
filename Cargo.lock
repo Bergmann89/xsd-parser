@@ -3230,6 +3230,7 @@ dependencies = [
  "tracing-subscriber",
  "unindent",
  "url",
+ "xsd-parser",
  "xsd-parser-types",
  "xsd-parser-xpath",
 ]

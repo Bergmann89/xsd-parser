@@ -9,12 +9,12 @@ use std::collections::BTreeSet;
 use std::error::Error;
 
 use roxmltree::Document;
+use xsd_parser::models::schema::sch::{PatternContent, RuleContent, Schema, SchemaContent};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
 };
 
-use super::super::schematron::{SchRule, Schema};
 use super::super::TestResolver;
 
 /// Runs every group of `schema` on `xml`; the first rule of a group whose context selects an
@@ -27,19 +27,26 @@ pub(crate) fn run(
     let xml = without_comments(xml);
     let document = Document::parse(&xml)?;
     let root = RoxNode::root(&document);
-    let base = schema.namespaces.iter().fold(
-        StaticContext::new().resolver(resolver),
-        |ctx, (prefix, uri)| ctx.namespace(prefix, uri),
-    );
+    let base =
+        schema
+            .content
+            .iter()
+            .fold(
+                StaticContext::new().resolver(resolver),
+                |ctx, content| match content {
+                    SchemaContent::Ns(ns) => ctx.namespace(&ns.prefix, &ns.uri),
+                    _ => ctx,
+                },
+            );
     let mut elements = Vec::new();
     collect_elements(root, &mut elements);
 
     let mut results = Vec::new();
-    for (group, sch_group) in schema.groups.iter().enumerate() {
+    for (group, rules) in groups(schema).iter().enumerate() {
         let mut selected = Vec::new();
-        for rule in &sch_group.rules {
+        for rule in rules {
             let source = if rule.context.starts_with('/') {
-                rule.context.clone()
+                rule.context.to_owned()
             } else {
                 format!("//{}", rule.context)
             };
@@ -54,7 +61,7 @@ pub(crate) fn run(
             let Some(index) = selected.iter().position(|nodes| nodes.contains(&element)) else {
                 continue;
             };
-            let Some(rule) = sch_group.rules.get(index) else {
+            let Some(rule) = rules.get(index) else {
                 continue;
             };
             let id = RuleId { group, rule: index };
@@ -75,7 +82,7 @@ pub(crate) fn run(
 /// The outcome of every test of `rule` with `element` as context.
 fn evaluate<'a>(
     element: RoxNode<'a, 'a>,
-    rule: &SchRule,
+    rule: &OracleRule<'_>,
     ctx: &StaticContext<'_>,
     resolver: &'a TestResolver,
 ) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
@@ -84,7 +91,7 @@ fn evaluate<'a>(
     };
     let mut dynamic = DynamicContext::new(element).resolver(resolver);
     let mut let_error = None;
-    for (name, value) in &rule.lets {
+    for &(name, value) in &rule.lets {
         match compile(value)?.evaluate(&dynamic) {
             Ok(value) => dynamic = dynamic.variable(QName::local(name), value),
             Err(error) => {
@@ -96,13 +103,70 @@ fn evaluate<'a>(
 
     rule.tests
         .iter()
-        .map(|test| {
+        .map(|&test| {
             Ok(match &let_error {
                 Some(error) => Err(error.clone()),
                 None => compile(test)?
                     .evaluate(&dynamic)
                     .and_then(|value| value.effective_boolean_value()),
             })
+        })
+        .collect()
+}
+
+/// A rule as the oracle reads it: straight from the content of the schema, not through the
+/// conversion into a rule set.
+struct OracleRule<'a> {
+    context: &'a str,
+    lets: Vec<(&'a str, &'a str)>,
+    tests: Vec<&'a str>,
+}
+
+impl OracleRule<'_> {
+    /// `base` with the lets of the rule declared as variables.
+    fn declare_lets<'a>(&self, base: &StaticContext<'a>) -> StaticContext<'a> {
+        self.lets.iter().fold(base.clone(), |ctx, (name, _)| {
+            ctx.variable(QName::local(*name))
+        })
+    }
+}
+
+/// The rules of every pattern of `schema`, in document order; lets and tests of the same rule
+/// keep their order.
+fn groups(schema: &Schema) -> Vec<Vec<OracleRule<'_>>> {
+    let patterns = schema.content.iter().filter_map(|content| match content {
+        SchemaContent::Pattern(pattern) => Some(pattern),
+        _ => None,
+    });
+
+    patterns
+        .map(|pattern| {
+            let rules = pattern.content.iter().filter_map(|content| match content {
+                PatternContent::Rule(rule) => Some(rule),
+                _ => None,
+            });
+
+            rules
+                .map(|rule| {
+                    let mut oracle = OracleRule {
+                        context: rule.context.as_deref().unwrap_or_default(),
+                        lets: Vec::new(),
+                        tests: Vec::new(),
+                    };
+                    for content in &rule.content {
+                        match content {
+                            RuleContent::Let(item) => oracle
+                                .lets
+                                .push((&item.name, item.value.as_deref().unwrap_or_default())),
+                            RuleContent::Assert(assert) => oracle.tests.push(&assert.test),
+                            RuleContent::Report(report) => oracle.tests.push(&report.test),
+                            _ => {}
+                        }
+                    }
+
+                    oracle
+                })
+                .collect()
         })
         .collect()
 }

@@ -5,6 +5,7 @@ use std::error::Error;
 use std::fs::read_to_string;
 use std::path::PathBuf;
 
+use xsd_parser::models::schema::sch::{PatternContent, SchemaContent};
 use xsd_parser_types::document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::RuleId;
 use xsd_parser_xpath::stream::ProjectionClass;
@@ -12,7 +13,7 @@ use xsd_parser_xpath::{NodeKind, XNode};
 
 use crate::utils::validator::backend::projection;
 use crate::utils::validator::backend::{check_snapshot, Backend, BACKENDS};
-use crate::utils::validator::schematron::{SchRule, Schema};
+use crate::utils::validator::schematron::{load_schematron, schema, SchRule};
 use crate::utils::validator::{sort, RESOLVER};
 
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
@@ -79,7 +80,7 @@ fn load(example: &str) -> Result<String, Box<dyn Error>> {
 #[test]
 fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
     for (dir, name) in PROFILES {
-        let schema = Schema::read(&schema_path(dir, name))?;
+        let schema = load_schematron(&schema_path(dir, name))?;
         for example in EXAMPLES {
             let snapshot = format!("{name}_{}", example.trim_end_matches(".xml"));
             check_snapshot(&schema, &load(example)?, &snapshot)?;
@@ -97,7 +98,7 @@ fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
         assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
         let xml = xml.replace(from, to);
         for (dir, name) in PROFILES {
-            let schema = Schema::read(&schema_path(dir, name))?;
+            let schema = load_schematron(&schema_path(dir, name))?;
             check_snapshot(&schema, &xml, &format!("{name}_manipulated_{index}"))?;
             let actual = Backend::Projection.run(&schema, &xml)?;
             falses += actual.iter().filter(|r| r.3 == Ok(false)).count();
@@ -114,7 +115,7 @@ fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Each manipulation alone must show up as its own kind of outcome, so none is dead weight.
 #[test]
 fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     let outcomes = |xml: &str| -> Result<Vec<_>, Box<dyn Error>> {
         let mut results = projection::run(&schema, xml, &RESOLVER)?;
         sort(&mut results);
@@ -150,7 +151,7 @@ fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
 #[test]
 fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error>> {
     let (_, from, to) = MANIPULATIONS[3];
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     let winners = |xml: &str| -> Result<BTreeSet<(RuleId, String)>, Box<dyn Error>> {
         Ok(projection::run(&schema, xml, &RESOLVER)?
             .into_iter()
@@ -171,7 +172,7 @@ fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error
 /// reaches up to the settlement; only the first match runs.
 #[test]
 fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![vec![
+    let schema = schema(vec![vec![
         SchRule::new(
             "//ram:TaxTotalAmount[@currencyID=../../ram:InvoiceCurrencyCode]",
             &[],
@@ -200,7 +201,7 @@ fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn
 
 #[test]
 fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::new(vec![
+    let schema = schema(vec![
         vec![SchRule::new(
             "//ram:SpecifiedTradeSettlementHeaderMonetarySummation",
             &[],
@@ -263,7 +264,7 @@ fn with_line_items(total: usize) -> Result<String, Box<dyn Error>> {
 
 #[test]
 fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     for total in [3, 30] {
         check_snapshot(
             &schema,
@@ -278,7 +279,7 @@ fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Too big for a snapshot file: the backends are compared with the oracle directly.
 #[test]
 fn many_line_items_match_the_oracle() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     let xml = with_line_items(300)?;
     let expected = Backend::Oracle.run(&schema, &xml)?;
 
@@ -296,7 +297,7 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 
     let full = Document::from_reader(big.as_bytes())?;
     let full_nodes = count_nodes(full.root_node());
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     let peak = Backend::Projection
         .peak_nodes(&schema, &big)?
         .ok_or("the projection has a peak")?;
@@ -309,7 +310,7 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 
 #[test]
 fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
-    let schema = Schema::read(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
+    let schema = load_schematron(&schema_path("3 1.07.2 EN16931", "EN16931"))?;
     let thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(1_000)?)?;
     let ten_thousand = Backend::Accumulators.peak_nodes(&schema, &with_line_items(10_000)?)?;
 
@@ -320,16 +321,39 @@ fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn E
 }
 
 #[test]
+fn every_factur_x_schematron_converts() -> Result<(), Box<dyn Error>> {
+    for (dir, name) in PROFILES {
+        let schema = load_schematron(&schema_path(dir, name))?;
+        for accumulators in [false, true] {
+            schema
+                .rule_set(&*RESOLVER, accumulators)
+                .map_err(|error| format!("{name} (accumulators: {accumulators}): {error}"))?;
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
 fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name) in PROFILES {
-        let schema = Schema::read(&schema_path(dir, name))?;
+        let schema = load_schematron(&schema_path(dir, name))?;
         let rules = schema.rule_set(&*RESOLVER, false)?;
-        for (group, sch_group) in schema.groups.iter().enumerate() {
-            for (rule, sch_rule) in sch_group.rules.iter().enumerate() {
+        let patterns = schema.content.iter().filter_map(|content| match content {
+            SchemaContent::Pattern(pattern) => Some(pattern),
+            _ => None,
+        });
+        for (group, pattern) in patterns.enumerate() {
+            let sch_rules = pattern.content.iter().filter_map(|content| match content {
+                PatternContent::Rule(rule) => Some(rule),
+                _ => None,
+            });
+            for (rule, sch_rule) in sch_rules.enumerate() {
                 let class = rules.class(RuleId { group, rule });
                 if class != Some(ProjectionClass::Bounded) {
-                    unbounded.push(format!("{name} {}: {class:?}", sch_rule.context));
+                    let context = sch_rule.context.as_deref().unwrap_or_default();
+                    unbounded.push(format!("{name} {context}: {class:?}"));
                 }
             }
         }

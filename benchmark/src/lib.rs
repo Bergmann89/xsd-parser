@@ -30,10 +30,6 @@ use crate::rule_stream::{with_line_items, CodeLists, CountingSink};
 pub mod rule_stream;
 pub mod schemas;
 
-#[path = "../../xsd-parser/tests/utils/validator/schematron.rs"]
-#[allow(dead_code)]
-mod schematron;
-
 /// Forwards to the system allocator and tracks the current and the peak number of live bytes.
 #[derive(Debug)]
 pub struct CountingAlloc;
