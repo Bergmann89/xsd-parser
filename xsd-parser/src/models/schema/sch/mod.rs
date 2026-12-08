@@ -8,6 +8,10 @@
 //! the test by their indices in the schema. Constructs the rule set cannot express fail with a
 //! `SchematronError` that names their place.
 //!
+//! Rules that call `document()` need a host function for it: a `FileResolver` of
+//! `xsd_parser_types::quick_xml::validator` loads the code lists from a base directory, is passed
+//! as `functions` to `rule_set` and as the resolver to the stream.
+//!
 //! # Example
 //!
 //! ```

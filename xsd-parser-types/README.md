@@ -48,7 +48,7 @@ Most users do not need to enable features manually, `xsd-parser` will automatica
 
 ## Rule validator (feature `validator`)
 
-The `validator` feature streams `XPath` rules over `quick-xml` events. A `Rule` is a context pattern with tests, a `RuleGroup` applies the first rule that matches an element (first match wins), and a `RuleSet` plans the groups with `RuleSet::new` (keeps the nodes a rule needs) or `RuleSet::with_accumulators` (folds aggregates while the document streams by, so memory stays flat). A `RuleStream` takes the events and reports every outcome with an SVRL-style location such as `/doc[1]/invoice[2]` to a `RuleSink`. See `examples/rule_stream.rs` for a complete run.
+The `validator` feature streams `XPath` rules over `quick-xml` events. A `Rule` is a context pattern with tests, a `RuleGroup` applies the first rule that matches an element (first match wins), and a `RuleSet` plans the groups with `RuleSet::new` (keeps the nodes a rule needs) or `RuleSet::with_accumulators` (folds aggregates while the document streams by, so memory stays flat). A `RuleStream` takes the events and reports every outcome with an SVRL-style location such as `/doc[1]/invoice[2]` to a `RuleSink`. Rules that read code lists with `document(uri)` get them from a `FileResolver`, which loads XML files from disk. See `examples/rule_stream.rs` for a complete run.
 
 ## License
 

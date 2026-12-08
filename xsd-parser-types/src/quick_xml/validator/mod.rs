@@ -21,6 +21,9 @@
 //! the rest on the tree, which then keeps fewer nodes. Both give the same results. The rules of
 //! a group run as queries that exclude the contexts of the earlier rules.
 //!
+//! Functions the rules call, such as `document(uri)`, come from a [`Resolver`]. A
+//! [`FileResolver`] answers `document(uri)` with XML files loaded from disk.
+//!
 //! # Example
 //!
 //! ```
@@ -56,6 +59,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod file_resolver;
 mod rule;
 mod sink;
 mod stream;
@@ -63,6 +67,7 @@ mod stream;
 use xsd_parser_document::Node;
 use xsd_parser_xpath::FunctionResolver;
 
+pub use self::file_resolver::{FileResolver, FileResolverError};
 pub use self::rule::{Rule, RuleGroup, RuleId, RuleSet};
 pub use self::sink::{RuleResult, RuleSink};
 pub use self::stream::{RuleStream, StreamError};

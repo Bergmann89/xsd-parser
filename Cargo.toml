@@ -61,6 +61,7 @@ serde_with = { version = "3", default-features = false, features = ["std"] }
 smallvec = "1.16"
 syn = "2.0"
 sysinfo = "0.40"
+tempfile = "3"
 text-diff = "0.4"
 thiserror = "2.0.21"
 tokio = "1.54"
