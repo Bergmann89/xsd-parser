@@ -3,24 +3,22 @@
 use std::error::Error;
 
 use xsd_parser::models::schema::sch::Schema;
-use xsd_parser_types::quick_xml::validator::RuleResult;
-
-use super::super::{self as utils, TestResolver};
+use xsd_parser_types::quick_xml::validator::{Resolver, RuleResult};
 
 /// Runs `schema` on `xml`, the results are not sorted.
 pub(crate) fn run(
     schema: &Schema,
     xml: &str,
-    resolver: &TestResolver,
+    resolver: &Resolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
-    utils::run_with(&schema.rule_set(resolver, false)?, Some(resolver), xml)
+    super::super::run_with(&schema.rule_set(resolver, false)?, Some(resolver), xml)
 }
 
 /// The peak of the projected tree while `schema` runs on `xml`.
 pub(crate) fn peak_nodes(
     schema: &Schema,
     xml: &str,
-    resolver: &TestResolver,
+    resolver: &Resolver,
 ) -> Result<usize, Box<dyn Error>> {
-    utils::peak_nodes(&schema.rule_set(resolver, false)?, Some(resolver), xml)
+    super::super::peak_nodes(&schema.rule_set(resolver, false)?, Some(resolver), xml)
 }

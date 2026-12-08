@@ -15,14 +15,14 @@ use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
 };
 
-use super::super::TestResolver;
+use super::super::OracleResolver;
 
 /// Runs every group of `schema` on `xml`; the first rule of a group whose context selects an
 /// element is the one that applies. A dynamic error in a context fails the run.
 pub(crate) fn run(
     schema: &Schema,
     xml: &str,
-    resolver: &TestResolver,
+    resolver: &OracleResolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
     let xml = without_comments(xml);
     let document = Document::parse(&xml)?;
@@ -84,7 +84,7 @@ fn evaluate<'a>(
     element: RoxNode<'a, 'a>,
     rule: &OracleRule<'_>,
     ctx: &StaticContext<'_>,
-    resolver: &'a TestResolver,
+    resolver: &'a OracleResolver,
 ) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
     let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
         Ok(Program::compile(&Expr::parse(source)?, ctx)?)

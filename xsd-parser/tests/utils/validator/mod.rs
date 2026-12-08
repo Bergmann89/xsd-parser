@@ -93,7 +93,7 @@ pub(crate) fn sort(results: &mut [RuleResult]) {
     results.sort_by(|a, b| (a.0, &a.2, a.1).cmp(&(b.0, &b.2, b.1)));
 }
 
-/// The hand-written code list `document()` returns for every argument.
+/// The hand-written code list [`TestResolver`] returns for every `document()` argument.
 const CODE_LISTS: &str = r#"<codedb>
   <cl id="1"><enumeration value="urn:factur-x.eu:1p0:minimum"/><enumeration value="urn:factur-x.eu:1p0:basic"/></cl>
   <cl id="2"><enumeration value="380"/><enumeration value="381"/></cl>
@@ -101,15 +101,17 @@ const CODE_LISTS: &str = r#"<codedb>
   <cl id="8"><enumeration value="EUR"/><enumeration value="USD"/></cl>
 </codedb>"#;
 
-/// Factur-X `document()` over [`CODE_LISTS`]. The code
-/// lists are kept as an arena document for the stream and as a `roxmltree` document for the oracle.
+/// `document()` over [`CODE_LISTS`] for the hand-written cases: it ignores its argument and
+/// returns the same code lists for every uri. The code lists are kept as an arena document for the
+/// stream and as a `roxmltree` document for the oracle. The corpus cases use the real code lists
+/// of the profile instead (`FileResolver` and [`OracleFile`]).
 #[derive(Debug)]
 pub(crate) struct TestResolver {
     codedb: Document,
     codedb_rox: RoxDocument<'static>,
 }
 
-/// The shared resolver of the Factur-X tests.
+/// The shared resolver of the hand-written cases.
 pub(crate) static RESOLVER: LazyLock<TestResolver> = LazyLock::new(|| TestResolver {
     codedb: Document::from_reader(CODE_LISTS.as_bytes()).unwrap(),
     codedb_rox: RoxDocument::parse(CODE_LISTS).unwrap(),
@@ -140,5 +142,51 @@ impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for TestResolver 
         _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
     ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
         Ok(Sequence::from(RoxNode::root(&self.codedb_rox)))
+    }
+}
+
+/// The `document()` of the oracle, the counterpart of [`Resolver`] for `roxmltree` nodes.
+pub(crate) type OracleResolver = dyn for<'a> FunctionResolver<'a, RoxNode<'a, 'a>>;
+
+/// `document()` for the oracle: the file `name`, given as its parsed text. Any other uri is
+/// FODC0002, like in the `FileResolver` of the streams.
+#[derive(Debug)]
+pub(crate) struct OracleFile {
+    name: String,
+    document: RoxDocument<'static>,
+}
+
+impl OracleFile {
+    /// Parses `text`, served as the document `name`.
+    pub(crate) fn new(name: &str, text: &'static str) -> Result<Self, Box<dyn Error>> {
+        Ok(Self {
+            name: name.to_owned(),
+            document: RoxDocument::parse(text)?,
+        })
+    }
+}
+
+impl FunctionSignatures for OracleFile {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+    }
+}
+
+impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for OracleFile {
+    fn call(
+        &'a self,
+        _name: &QName,
+        args: &[Sequence<RoxNode<'a, 'input>>],
+        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
+    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
+        let uri = args.iter().flat_map(Sequence::atomize).next();
+
+        match uri.map(|uri| uri.to_string()) {
+            Some(uri) if uri == self.name => Ok(Sequence::from(RoxNode::root(&self.document))),
+            other => Err(EvalError::new(
+                "FODC0002",
+                format!("document `{}` was not loaded", other.unwrap_or_default()),
+            )),
+        }
     }
 }

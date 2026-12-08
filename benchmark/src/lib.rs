@@ -25,7 +25,7 @@ use xsd_parser_types::quick_xml::{
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };
 
-use crate::rule_stream::{with_line_items, CodeLists, CountingSink};
+use crate::rule_stream::{code_lists, rule_set, with_line_items, CountingSink};
 
 pub mod rule_stream;
 pub mod schemas;
@@ -597,8 +597,9 @@ impl Runner {
         P1: AsRef<Path>,
         P2: AsRef<Path>,
     {
-        let code_lists = CodeLists::new()?;
-        let rules = code_lists.rule_set(&self.resolve_path(schematron), accumulators)?;
+        let schematron = self.resolve_path(schematron);
+        let code_lists = code_lists(&schematron)?;
+        let rules = rule_set(&schematron, accumulators, &code_lists)?;
         let xml = String::from_utf8(self.load_bytes(xml)?)?;
         let xml = with_line_items(&xml, line_items)?;
         let run = || -> Result<usize, Error> {

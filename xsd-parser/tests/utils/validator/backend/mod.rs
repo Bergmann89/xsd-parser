@@ -10,9 +10,9 @@ use std::fs::{create_dir_all, write};
 use std::path::{Path, PathBuf};
 
 use xsd_parser::models::schema::sch::Schema;
-use xsd_parser_types::quick_xml::validator::RuleId;
+use xsd_parser_types::quick_xml::validator::{Resolver, RuleId};
 
-use super::{sort, RESOLVER};
+use super::{sort, OracleResolver, RESOLVER};
 
 pub(crate) mod accumulators;
 pub(crate) mod oracle;
@@ -20,6 +20,24 @@ pub(crate) mod projection;
 
 /// One result: rule, test, location and outcome with the error reduced to its code.
 pub(crate) type Outcome = (RuleId, usize, String, Result<bool, String>);
+
+/// The `document()` of a run: `stream` for the rule streams, `oracle` for the reference. Both have
+/// to serve the same files.
+#[derive(Clone, Copy)]
+pub(crate) struct Documents<'r> {
+    pub(crate) stream: &'r Resolver,
+    pub(crate) oracle: &'r OracleResolver,
+}
+
+impl Documents<'static> {
+    /// The hand-written code lists, the same for every `document()` argument.
+    pub(crate) fn hand_written() -> Self {
+        Self {
+            stream: &*RESOLVER,
+            oracle: &*RESOLVER,
+        }
+    }
+}
 
 /// A way to evaluate rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,12 +55,22 @@ pub(crate) const BACKENDS: [Backend; 3] =
     [Backend::Oracle, Backend::Projection, Backend::Accumulators];
 
 impl Backend {
-    /// The sorted outcomes of `schema` on `xml`.
+    /// The sorted outcomes of `schema` on `xml` with the hand-written code lists.
     pub(crate) fn run(self, schema: &Schema, xml: &str) -> Result<Vec<Outcome>, Box<dyn Error>> {
+        self.run_with(schema, xml, Documents::hand_written())
+    }
+
+    /// The sorted outcomes of `schema` on `xml`.
+    pub(crate) fn run_with(
+        self,
+        schema: &Schema,
+        xml: &str,
+        documents: Documents<'_>,
+    ) -> Result<Vec<Outcome>, Box<dyn Error>> {
         let mut results = match self {
-            Self::Oracle => oracle::run(schema, xml, &RESOLVER)?,
-            Self::Projection => projection::run(schema, xml, &RESOLVER)?,
-            Self::Accumulators => accumulators::run(schema, xml, &RESOLVER)?,
+            Self::Oracle => oracle::run(schema, xml, documents.oracle)?,
+            Self::Projection => projection::run(schema, xml, documents.stream)?,
+            Self::Accumulators => accumulators::run(schema, xml, documents.stream)?,
         };
         sort(&mut results);
 
@@ -59,16 +87,26 @@ impl Backend {
             .collect())
     }
 
-    /// The peak of the projected tree, `None` for the oracle.
+    /// The peak of the projected tree with the hand-written code lists, `None` for the oracle.
     pub(crate) fn peak_nodes(
         self,
         schema: &Schema,
         xml: &str,
     ) -> Result<Option<usize>, Box<dyn Error>> {
+        self.peak_nodes_with(schema, xml, Documents::hand_written())
+    }
+
+    /// The peak of the projected tree, `None` for the oracle.
+    pub(crate) fn peak_nodes_with(
+        self,
+        schema: &Schema,
+        xml: &str,
+        documents: Documents<'_>,
+    ) -> Result<Option<usize>, Box<dyn Error>> {
         Ok(match self {
             Self::Oracle => None,
-            Self::Projection => Some(projection::peak_nodes(schema, xml, &RESOLVER)?),
-            Self::Accumulators => Some(accumulators::peak_nodes(schema, xml, &RESOLVER)?),
+            Self::Projection => Some(projection::peak_nodes(schema, xml, documents.stream)?),
+            Self::Accumulators => Some(accumulators::peak_nodes(schema, xml, documents.stream)?),
         })
     }
 }
@@ -79,7 +117,7 @@ pub(crate) fn check(
     xml: &str,
     expected: &[Outcome],
 ) -> Result<(), Box<dyn Error>> {
-    check_labeled(schema, xml, expected, "")
+    check_labeled(schema, xml, expected, "", Documents::hand_written())
 }
 
 /// Like [`check`], the `label` is part of the assertion message.
@@ -88,12 +126,13 @@ pub(crate) fn check_labeled(
     xml: &str,
     expected: &[Outcome],
     label: &str,
+    documents: Documents<'_>,
 ) -> Result<(), Box<dyn Error>> {
     let mut expected = expected.to_vec();
     expected.sort_by(|a, b| (a.0, &a.2, a.1).cmp(&(b.0, &b.2, b.1)));
     for backend in BACKENDS {
         assert_eq!(
-            backend.run(schema, xml)?,
+            backend.run_with(schema, xml, documents)?,
             expected,
             "backend {backend:?} {label}"
         );
@@ -120,19 +159,29 @@ pub(crate) fn err(group: usize, rule: usize, test: usize, location: &str, code: 
 /// Compares every backend with the snapshot `name`; with the `update-expectations` feature it
 /// writes the oracle's outcomes to the snapshot first. One line per outcome:
 /// `group rule test location outcome`, outcome `true`, `false` or `error:CODE`.
-pub(crate) fn check_snapshot(schema: &Schema, xml: &str, name: &str) -> Result<(), Box<dyn Error>> {
+pub(crate) fn check_snapshot(
+    schema: &Schema,
+    xml: &str,
+    name: &str,
+    documents: Documents<'_>,
+) -> Result<(), Box<dyn Error>> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/validator/expected")
         .join(format!("{name}.txt"));
-    let expected = snapshot(schema, xml, &path)?;
+    let expected = snapshot(schema, xml, &path, documents)?;
     assert!(!expected.is_empty(), "empty snapshot {name}");
 
-    check_labeled(schema, xml, &expected, &format!("on {name}"))
+    check_labeled(schema, xml, &expected, &format!("on {name}"), documents)
 }
 
 #[cfg(feature = "update-expectations")]
-fn snapshot(schema: &Schema, xml: &str, path: &Path) -> Result<Vec<Outcome>, Box<dyn Error>> {
-    let outcomes = Backend::Oracle.run(schema, xml)?;
+fn snapshot(
+    schema: &Schema,
+    xml: &str,
+    path: &Path,
+    documents: Documents<'_>,
+) -> Result<Vec<Outcome>, Box<dyn Error>> {
+    let outcomes = Backend::Oracle.run_with(schema, xml, documents)?;
     if let Some(parent) = path.parent() {
         create_dir_all(parent)?;
     }
@@ -142,7 +191,12 @@ fn snapshot(schema: &Schema, xml: &str, path: &Path) -> Result<Vec<Outcome>, Box
 }
 
 #[cfg(not(feature = "update-expectations"))]
-fn snapshot(_schema: &Schema, _xml: &str, path: &Path) -> Result<Vec<Outcome>, Box<dyn Error>> {
+fn snapshot(
+    _schema: &Schema,
+    _xml: &str,
+    path: &Path,
+    _documents: Documents<'_>,
+) -> Result<Vec<Outcome>, Box<dyn Error>> {
     parse(&read_to_string(path)?)
 }
 

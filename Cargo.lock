@@ -148,7 +148,6 @@ dependencies = [
  "serde-xml-rs 0.8.2",
  "sysinfo",
  "xsd-parser",
- "xsd-parser-document",
  "xsd-parser-types",
  "xsd-parser-xpath",
 ]

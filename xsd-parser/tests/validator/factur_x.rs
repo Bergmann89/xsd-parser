@@ -5,16 +5,19 @@ use std::error::Error;
 use std::fs::read_to_string;
 use std::path::PathBuf;
 
-use xsd_parser::models::schema::sch::{PatternContent, SchemaContent};
+use roxmltree::Document as RoxDocument;
+use xsd_parser::models::schema::sch::{PatternContent, Schema, SchemaContent};
 use xsd_parser_types::document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::RuleId;
+use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
-use xsd_parser_xpath::{NodeKind, XNode};
+use xsd_parser_xpath::{
+    DynamicContext, EvalError, Expr, NodeKind, Program, RoxNode, StaticContext, XNode,
+};
 
 use crate::utils::validator::backend::projection;
-use crate::utils::validator::backend::{check_snapshot, Backend, BACKENDS};
+use crate::utils::validator::backend::{check_snapshot, Backend, Documents, BACKENDS};
 use crate::utils::validator::schematron::{load_schematron, schema, SchRule};
-use crate::utils::validator::{sort, RESOLVER};
+use crate::utils::validator::{sort, OracleFile, RESOLVER};
 
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
 
@@ -80,10 +83,10 @@ fn load(example: &str) -> Result<String, Box<dyn Error>> {
 #[test]
 fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
     for (dir, name, file) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, file))?;
+        let (schema, lists) = profile(dir, file)?;
         for example in EXAMPLES {
             let snapshot = format!("{name}_{}", example.trim_end_matches(".xml"));
-            check_snapshot(&schema, &load(example)?, &snapshot)?;
+            check_snapshot(&schema, &load(example)?, &snapshot, lists.documents())?;
         }
     }
 
@@ -93,14 +96,23 @@ fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
 #[test]
 fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
     let (mut falses, mut errors) = (0, 0);
+    let profiles = PROFILES
+        .into_iter()
+        .map(|(dir, name, file)| Ok((name, profile(dir, file)?)))
+        .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
     for (index, (example, from, to)) in MANIPULATIONS.into_iter().enumerate() {
         let xml = load(example)?;
         assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
         let xml = xml.replace(from, to);
-        for (dir, name, file) in PROFILES {
-            let schema = load_schematron(&schema_path(dir, file))?;
-            check_snapshot(&schema, &xml, &format!("{name}_manipulated_{index}"))?;
-            let actual = Backend::Projection.run(&schema, &xml)?;
+        for (name, (schema, lists)) in &profiles {
+            let documents = lists.documents();
+            check_snapshot(
+                schema,
+                &xml,
+                &format!("{name}_manipulated_{index}"),
+                documents,
+            )?;
+            let actual = Backend::Projection.run_with(schema, &xml, documents)?;
             falses += actual.iter().filter(|r| r.3 == Ok(false)).count();
             errors += actual.iter().filter(|r| r.3.is_err()).count();
         }
@@ -115,9 +127,9 @@ fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Each manipulation alone must show up as its own kind of outcome, so none is dead weight.
 #[test]
 fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
     let outcomes = |xml: &str| -> Result<Vec<_>, Box<dyn Error>> {
-        let mut results = projection::run(&schema, xml, &RESOLVER)?;
+        let mut results = projection::run(&schema, xml, &lists.stream)?;
         sort(&mut results);
         Ok(results
             .into_iter()
@@ -151,9 +163,9 @@ fn every_manipulation_changes_the_outcomes() -> Result<(), Box<dyn Error>> {
 #[test]
 fn the_currency_manipulation_flips_the_first_match() -> Result<(), Box<dyn Error>> {
     let (_, from, to) = MANIPULATIONS[3];
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
     let winners = |xml: &str| -> Result<BTreeSet<(RuleId, String)>, Box<dyn Error>> {
-        Ok(projection::run(&schema, xml, &RESOLVER)?
+        Ok(projection::run(&schema, xml, &lists.stream)?
             .into_iter()
             .filter(|(_, _, location, _)| location.contains("/ram:TaxTotalAmount["))
             .map(|(id, _, location, _)| (id, location))
@@ -183,11 +195,12 @@ fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn
     let xml = load("en16931.xml")?;
     let flipped = xml.replace(MANIPULATIONS[3].1, MANIPULATIONS[3].2);
     for (index, xml) in [&xml, &flipped].into_iter().enumerate() {
-        check_snapshot(&schema, xml, &format!("EN16931_overlapping_{index}"))?;
+        let name = format!("EN16931_overlapping_{index}");
+        check_snapshot(&schema, xml, &name, Documents::hand_written())?;
     }
 
     let winner = |xml: &str| -> Result<Vec<usize>, Box<dyn Error>> {
-        Ok(projection::run(&schema, xml, &RESOLVER)?
+        Ok(projection::run(&schema, xml, &*RESOLVER)?
             .into_iter()
             .map(|(id, ..)| id.rule)
             .collect())
@@ -227,7 +240,8 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
         Some(ProjectionClass::Document)
     );
 
-    check_snapshot(&schema, &load("en16931.xml")?, "EN16931_fallback")?;
+    let xml = load("en16931.xml")?;
+    check_snapshot(&schema, &xml, "EN16931_fallback", Documents::hand_written())?;
 
     Ok(())
 }
@@ -264,12 +278,13 @@ fn with_line_items(example: &str, total: usize) -> Result<String, Box<dyn Error>
 
 #[test]
 fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
     for total in [3, 30] {
         check_snapshot(
             &schema,
             &with_line_items("en16931.xml", total)?,
             &format!("EN16931_lines_{total}"),
+            lists.documents(),
         )?;
     }
 
@@ -279,13 +294,18 @@ fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
 /// Too big for a snapshot file: the backends are compared with the oracle directly.
 #[test]
 fn many_line_items_match_the_oracle() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
     let xml = with_line_items("en16931.xml", 300)?;
-    let expected = Backend::Oracle.run(&schema, &xml)?;
+    let documents = lists.documents();
+    let expected = Backend::Oracle.run_with(&schema, &xml, documents)?;
 
     assert!(!expected.is_empty());
     for backend in BACKENDS.into_iter().filter(|b| *b != Backend::Oracle) {
-        assert_eq!(backend.run(&schema, &xml)?, expected, "backend {backend:?}");
+        assert_eq!(
+            backend.run_with(&schema, &xml, documents)?,
+            expected,
+            "backend {backend:?}"
+        );
     }
 
     Ok(())
@@ -297,9 +317,9 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 
     let full = Document::from_reader(big.as_bytes())?;
     let full_nodes = count_nodes(full.root_node());
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
     let peak = Backend::Projection
-        .peak_nodes(&schema, &big)?
+        .peak_nodes_with(&schema, &big, lists.documents())?
         .ok_or("the projection has a peak")?;
 
     assert!(peak * 3 < full_nodes, "peak {peak} of {full_nodes}");
@@ -310,11 +330,13 @@ fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<()
 
 #[test]
 fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("3 1.09.2 EN16931", "EN16931"))?;
-    let thousand =
-        Backend::Accumulators.peak_nodes(&schema, &with_line_items("en16931.xml", 1_000)?)?;
-    let ten_thousand =
-        Backend::Accumulators.peak_nodes(&schema, &with_line_items("en16931.xml", 10_000)?)?;
+    let (schema, lists) = profile("3 1.09.2 EN16931", "EN16931")?;
+    let peak = |items: usize| -> Result<Option<usize>, Box<dyn Error>> {
+        let xml = with_line_items("en16931.xml", items)?;
+
+        Backend::Accumulators.peak_nodes_with(&schema, &xml, lists.documents())
+    };
+    let (thousand, ten_thousand) = (peak(1_000)?, peak(10_000)?);
 
     assert!(thousand.is_some());
     assert_eq!(ten_thousand, thousand);
@@ -328,12 +350,12 @@ const EXTENDED_NODES_PER_100_LINE_ITEMS: usize = 1300;
 
 #[test]
 fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Error>> {
-    let schema = load_schematron(&schema_path("4 1.09.2 EXTENDED", "EXTENDED"))?;
+    let (schema, lists) = profile("4 1.09.2 EXTENDED", "EXTENDED")?;
     let peak = |items: usize| -> Result<usize, Box<dyn Error>> {
         let xml = with_line_items("extended.xml", items)?;
 
         Ok(Backend::Accumulators
-            .peak_nodes(&schema, &xml)?
+            .peak_nodes_with(&schema, &xml, lists.documents())?
             .ok_or("no peak")?)
     };
     let (one, two, three) = (peak(100)?, peak(200)?, peak(300)?);
@@ -395,4 +417,88 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     assert_eq!(unbounded, Vec::<String>::new());
 
     Ok(())
+}
+
+#[test]
+fn the_oracle_resolver_rejects_other_uris() -> Result<(), Box<dyn Error>> {
+    let lists = CodeLists::load("0 1.09.2 MINIMUM", "MINIMUM")?;
+    let name = "FACTUR-X_MINIMUM_codedb.xml";
+
+    let served = oracle_eval(&lists.oracle, &format!("count(document('{name}')//cl)"));
+    let other = oracle_eval(&lists.oracle, "document('FACTUR-X_BASIC_codedb.xml')");
+
+    assert_eq!(served, Ok(vec!["8".into()]));
+    assert_eq!(other.err().map(|error| error.code), Some("FODC0002"));
+
+    Ok(())
+}
+
+/// Evaluates `source` on a small `roxmltree` document and returns the atomized items as text.
+fn oracle_eval(oracle: &OracleFile, source: &str) -> Result<Vec<String>, EvalError> {
+    let failed = |error: &dyn Error| EvalError::new("TEST", error.to_string());
+    let ctx = StaticContext::new().resolver(oracle);
+    let expr = Expr::parse(source).map_err(|error| failed(&error))?;
+    let program = Program::compile(&expr, &ctx).map_err(|error| failed(&error))?;
+    let document = RoxDocument::parse("<r/>").map_err(|error| failed(&error))?;
+    let dynamic = DynamicContext::new(RoxNode::root(&document)).resolver(oracle);
+
+    let items = program.evaluate(&dynamic)?;
+
+    Ok(items.atomize().iter().map(ToString::to_string).collect())
+}
+
+/// The code lists of one profile: the file as `document()` of the streams and of the oracle.
+#[derive(Debug)]
+struct CodeLists {
+    stream: FileResolver,
+    oracle: OracleFile,
+}
+
+impl CodeLists {
+    fn load(dir: &str, file: &str) -> Result<Self, Box<dyn Error>> {
+        let base = PathBuf::from(FACTUR_X).join("schema").join(dir);
+        let name = format!("FACTUR-X_{file}_codedb.xml");
+
+        Ok(Self {
+            stream: FileResolver::new(&base).with_document(&name)?,
+            oracle: OracleFile::new(&name, codedb(file)?)?,
+        })
+    }
+
+    fn documents(&self) -> Documents<'_> {
+        Documents {
+            stream: &self.stream,
+            oracle: &self.oracle,
+        }
+    }
+}
+
+/// The schematron and the code lists of the profile in `dir`.
+fn profile(dir: &str, file: &str) -> Result<(Schema, CodeLists), Box<dyn Error>> {
+    Ok((
+        load_schematron(&schema_path(dir, file))?,
+        CodeLists::load(dir, file)?,
+    ))
+}
+
+/// The code list file of the profile whose `.sch` file is spelled `file`, compiled in.
+fn codedb(file: &str) -> Result<&'static str, Box<dyn Error>> {
+    Ok(match file {
+        "MINIMUM" => {
+            include_str!("../schema/factur_x/schema/0 1.09.2 MINIMUM/FACTUR-X_MINIMUM_codedb.xml")
+        }
+        "BASIC-WL" => {
+            include_str!("../schema/factur_x/schema/1 1.09.2 BASICWL/FACTUR-X_BASIC-WL_codedb.xml")
+        }
+        "BASIC" => {
+            include_str!("../schema/factur_x/schema/2 1.09.2 BASIC/FACTUR-X_BASIC_codedb.xml")
+        }
+        "EN16931" => {
+            include_str!("../schema/factur_x/schema/3 1.09.2 EN16931/FACTUR-X_EN16931_codedb.xml")
+        }
+        "EXTENDED" => {
+            include_str!("../schema/factur_x/schema/4 1.09.2 EXTENDED/FACTUR-X_EXTENDED_codedb.xml")
+        }
+        other => return Err(format!("no code list for the profile `{other}`").into()),
+    })
 }
