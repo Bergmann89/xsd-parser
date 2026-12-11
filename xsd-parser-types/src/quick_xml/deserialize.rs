@@ -631,12 +631,18 @@ pub struct DeserializeStrError<E> {
 
 impl DeserializeBytes for bool {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+
+        Self::deserialize_str(helper, s)
+    }
+
+    fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
 
-        match bytes {
-            b"TRUE" | b"True" | b"true" | b"YES" | b"Yes" | b"yes" | b"1" => Ok(true),
-            b"FALSE" | b"False" | b"false" | b"NO" | b"No" | b"no" | b"0" => Ok(false),
-            _ => Err(ErrorKind::UnknownOrInvalidValue(bytes.to_owned().into()).into()),
+        match s.trim_matches([' ', '\t', '\r', '\n']) {
+            "true" | "1" => Ok(true),
+            "false" | "0" => Ok(false),
+            _ => Err(ErrorKind::UnknownOrInvalidValue(s.as_bytes().to_owned().into()).into()),
         }
     }
 }
@@ -2426,5 +2432,59 @@ mod tests {
                 "f64 accepted {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn bool_deserialize_enforces_xsd_lexical_space() {
+        let mut helper = DeserializeHelper::default();
+
+        for (raw, expected) in [
+            (&b"true"[..], true),
+            (b"1", true),
+            (b"false", false),
+            (b"0", false),
+            (b" \ttrue\r\n ", true),
+            (b"\n 0 \t", false),
+        ] {
+            assert_eq!(
+                bool::deserialize_bytes(&mut helper, raw).unwrap(),
+                expected,
+                "{raw:?}"
+            );
+        }
+
+        for bad in [
+            &b"TRUE"[..],
+            b"True",
+            b"FALSE",
+            b"False",
+            b"yes",
+            b"YES",
+            b"Yes",
+            b"no",
+            b"NO",
+            b"No",
+            b"",
+            b"   ",
+            b"2",
+            b"true false",
+            b"\x0ctrue",
+        ] {
+            let err = bool::deserialize_bytes(&mut helper, bad).unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::UnknownOrInvalidValue(_)),
+                "input {bad:?}: unexpected error {err:?}"
+            );
+        }
+
+        // Invalid xsi:nil value is rejected as an error instead of treated as not-nil.
+        let xml = r#"<a xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="yes">x</a>"#;
+        let err =
+            crate::xml::Nillable::<String>::deserialize(&mut super::super::SliceReader::new(xml))
+                .unwrap_err();
+        assert!(
+            matches!(err.kind, ErrorKind::UnknownOrInvalidValue(_)),
+            "unexpected error for invalid xsi:nil: {err:?}"
+        );
     }
 }
