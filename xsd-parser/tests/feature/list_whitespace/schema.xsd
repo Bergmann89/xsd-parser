@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://example.com"
+    targetNamespace="http://example.com"
+    elementFormDefault="qualified">
+
+    <xs:simpleType name="IntList">
+        <xs:list itemType="xs:int" />
+    </xs:simpleType>
+
+    <xs:element name="Root" type="tns:RootType" />
+
+    <xs:complexType name="RootType">
+        <xs:sequence>
+            <xs:element name="Refs" type="xs:IDREFS" />
+            <xs:element name="Numbers" type="tns:IntList" />
+        </xs:sequence>
+        <xs:attribute name="tokens" type="xs:NMTOKENS" use="optional" />
+    </xs:complexType>
+</xs:schema>
