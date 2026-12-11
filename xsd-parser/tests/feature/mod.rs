@@ -59,6 +59,7 @@ mod extra_derive;
 mod facets;
 mod facets_binary;
 mod flattened_content_helpers;
+mod float_lexical_space;
 mod global_attribute_without_type;
 mod globally_allowed_attribute;
 mod group_modules;
