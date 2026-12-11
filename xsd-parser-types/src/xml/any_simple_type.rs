@@ -506,14 +506,7 @@ impl AnySimpleTypeDeserializer {
             Some(b"gMonth") => Ok(S::GMonth(content)),
             Some(b"gDay") => Ok(S::GDay(content)),
 
-            Some(b"hexBinary") => {
-                let bytes = (0..content.len())
-                    .step_by(2)
-                    .map(|i| u8::from_str_radix(&content[i..i + 2], 16))
-                    .collect::<Result<Vec<_>, _>>();
-
-                Ok(S::HexBinary(map_err!(bytes)))
-            }
+            Some(b"hexBinary") => Ok(S::HexBinary(map_err!(const_hex::decode(&content)))),
             Some(b"base64Binary") => Ok(S::Base64Binary(parse_base64_binary(&content)?)),
 
             Some(b"anyURI") => Ok(S::AnyURI(content)),
@@ -655,4 +648,32 @@ fn parse_vec(content: &str) -> Vec<String> {
         .split_whitespace()
         .map(ToString::to_string)
         .collect()
+}
+
+#[cfg(all(test, feature = "quick-xml"))]
+mod tests {
+    use crate::quick_xml::{DeserializeSync, ErrorKind, SliceReader};
+
+    use super::AnySimpleType;
+
+    #[test]
+    fn hex_binary_rejects_odd_length_and_non_ascii_without_panicking() {
+        let valid = r#"<v xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:hexBinary">0aFF</v>"#;
+        let parsed = AnySimpleType::deserialize(&mut SliceReader::new(valid)).unwrap();
+        assert!(
+            matches!(parsed, AnySimpleType::HexBinary(ref bytes) if bytes == &[0x0a, 0xff]),
+            "unexpected value: {parsed:?}"
+        );
+
+        for bad in ["abc", "a", "aé", "é", "zz"] {
+            let xml = format!(
+                r#"<v xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:hexBinary">{bad}</v>"#
+            );
+            let err = AnySimpleType::deserialize(&mut SliceReader::new(&xml)).unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::InvalidData(_)),
+                "input {bad:?}: unexpected error {err:?}"
+            );
+        }
+    }
 }
