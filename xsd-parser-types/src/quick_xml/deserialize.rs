@@ -1226,7 +1226,7 @@ impl DeserializeHelper {
         max: Option<usize>,
         value: Vec<T>,
     ) -> Result<Vec<T>, Error> {
-        if value.len() < min && matches!(max, Some(max) if value.len() > max) {
+        if value.len() < min || matches!(max, Some(max) if value.len() > max) {
             return Err(ErrorKind::InsufficientSize {
                 min,
                 max,
@@ -1292,11 +1292,7 @@ impl DeserializeHelper {
     {
         let value = self.finish_vec_default(N, value)?;
 
-        if let Ok(arr) = value.try_into() {
-            Ok(arr)
-        } else {
-            unreachable!()
-        }
+        self.finish_arr(value)
     }
 
     fn local_name_in<'a>(&self, name: QName<'a>, ns: &[u8], attribute: bool) -> Option<&'a [u8]> {
@@ -1496,7 +1492,7 @@ mod tests {
     #[derive(Debug)]
     struct Marker;
 
-    #[derive(Debug)]
+    #[derive(Debug, Default)]
     struct MarkerDeserializer;
 
     impl WithDeserializer for Marker {
@@ -1800,6 +1796,80 @@ mod tests {
                     min: 2,
                     max: Some(2),
                     actual: 0,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn finish_vec_enforces_min_and_max_bounds() {
+        let helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.finish_vec(2, Some(3), vec![1, 2]).unwrap(),
+            vec![1, 2]
+        );
+        assert_eq!(
+            helper.finish_vec(2, Some(3), vec![1, 2, 3]).unwrap(),
+            vec![1, 2, 3]
+        );
+        assert_eq!(helper.finish_vec(1, None, vec![1]).unwrap(), vec![1]);
+
+        let err = helper.finish_vec(2, Some(3), vec![1]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(3),
+                    actual: 1,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+
+        let err = helper.finish_vec(2, Some(3), vec![1, 2, 3, 4]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(3),
+                    actual: 4,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+
+        let err = helper.finish_vec::<i32>(1, None, vec![]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 1,
+                    max: None,
+                    actual: 0,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn finish_arr_default_rejects_excess_items() {
+        let mut helper = DeserializeHelper::default();
+
+        let err = helper
+            .finish_arr_default::<Marker, 2>(vec![Marker, Marker, Marker])
+            .unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(2),
+                    actual: 3,
                 }
             ),
             "unexpected error: {err:?}"
