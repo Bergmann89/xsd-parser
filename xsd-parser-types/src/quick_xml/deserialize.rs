@@ -801,13 +801,9 @@ impl DeserializeHelper {
     where
         T: DeserializeBytes,
     {
-        let bytes = bytes.trim_ascii();
-        if bytes.is_empty() {
-            return Ok(Vec::new());
-        }
-
         let values = bytes
-            .split(|b| *b == b' ' || *b == b'\t' || *b == b'\r' || *b == b'\n')
+            .split(|b| matches!(*b, b' ' | b'\t' | b'\r' | b'\n'))
+            .filter(|bytes| !bytes.is_empty())
             .map(|bytes| T::deserialize_bytes(self, bytes))
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -826,8 +822,8 @@ impl DeserializeHelper {
         T: DeserializeBytes,
     {
         let parts = bytes
-            .trim_ascii()
-            .split(|b| *b == b' ' || *b == b'\t' || *b == b'\r' || *b == b'\n')
+            .split(|b| matches!(*b, b' ' | b'\t' | b'\r' | b'\n'))
+            .filter(|bytes| !bytes.is_empty())
             .map(|bytes| T::deserialize_bytes(self, bytes));
         let mut arr: [Option<T>; N] = std::array::from_fn(|_| None);
         let mut index = 0;
@@ -1748,5 +1744,65 @@ mod tests {
         assert!(!helper.check_start_tag_name(&tag("a"), Some(b"T"), b"a"));
         assert!(helper.check_start_tag_name(&tag("a"), Some(b"O"), b"a"));
         assert!(helper.check_start_tag_name(&tag("a"), None, b"a"));
+    }
+
+    #[test]
+    fn deserialize_list_collapses_xml_whitespace() {
+        let mut helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.deserialize_list::<String>(b"").unwrap(),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            helper.deserialize_list::<String>(b"  \t\r\n  ").unwrap(),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            helper
+                .deserialize_list::<String>(b"  a   b\t\r\n  c  ")
+                .unwrap(),
+            vec!["a", "b", "c"]
+        );
+        assert_eq!(
+            helper
+                .deserialize_list::<i32>(b"  1  \t\n  2   3 ")
+                .unwrap(),
+            vec![1, 2, 3]
+        );
+    }
+
+    #[test]
+    fn deserialize_arr_collapses_xml_whitespace() {
+        let mut helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.deserialize_arr::<String, 0>(b"  \t\r\n ").unwrap(),
+            Vec::<String>::new().as_slice()
+        );
+        assert_eq!(
+            helper
+                .deserialize_arr::<String, 3>(b"  a   b\t\n  c  ")
+                .unwrap(),
+            ["a", "b", "c"]
+        );
+        assert_eq!(
+            helper
+                .deserialize_arr::<i32, 2>(b" 10  \r\n\t  20 ")
+                .unwrap(),
+            [10, 20]
+        );
+        let err = helper.deserialize_arr::<i32, 2>(b"   ").unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(2),
+                    actual: 0,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
     }
 }

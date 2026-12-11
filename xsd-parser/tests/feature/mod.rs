@@ -73,6 +73,7 @@ mod include_target_namespace;
 mod inline_element_names;
 mod inline_element_tag;
 mod list;
+mod list_whitespace;
 mod merge_enum_union_multiple_members;
 mod missing_base_type;
 mod mixed_choice_with_any;
