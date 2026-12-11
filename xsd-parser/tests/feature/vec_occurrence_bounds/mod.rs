@@ -1,4 +1,4 @@
-use xsd_parser::{Config, IdentType};
+use xsd_parser::{config::OptimizerFlags, Config, IdentType};
 
 use crate::utils::{generate_test, ConfigEx};
 
@@ -8,10 +8,15 @@ fn generate_quick_xml() {
         "tests/feature/vec_occurrence_bounds/schema.xsd",
         "tests/feature/vec_occurrence_bounds/expected/quick_xml.rs",
         Config::test_default()
+            .with_optimizer_flags(OptimizerFlags::FLATTEN_COMPLEX_TYPES)
             .with_quick_xml_deserialize()
             .with_generate([
                 (IdentType::Element, "tns:Bounded"),
                 (IdentType::Element, "tns:Unbounded"),
+                (IdentType::Element, "tns:DirectOptSeq"),
+                (IdentType::Element, "tns:NestedOptSeq"),
+                (IdentType::Element, "tns:OptGroupRef"),
+                (IdentType::Element, "tns:OptSeqWithChoice"),
             ]),
     );
 }
@@ -25,7 +30,9 @@ mod quick_xml {
 mod read {
     use xsd_parser_types::quick_xml::{DeserializeSync, ErrorKind, SliceReader};
 
-    use super::quick_xml::{Bounded, Unbounded};
+    use super::quick_xml::{
+        Bounded, DirectOptSeq, NestedOptSeq, OptGroupRef, OptSeqWithChoice, Unbounded,
+    };
 
     #[test]
     fn accepts_valid_occurrence_counts() {
@@ -95,5 +102,24 @@ mod read {
             matches!(err.kind, ErrorKind::UnexpectedEvent(_)),
             "unexpected error: {err:?}"
         );
+    }
+
+    #[test]
+    fn accepts_absent_optional_group_with_flattened_repeated_element() {
+        let xml = r#"<tns:DirectOptSeq xmlns:tns="http://example.com"/>"#;
+        let direct = DirectOptSeq::deserialize(&mut SliceReader::new(xml)).unwrap();
+        assert!(direct.content.is_none());
+
+        let xml = r#"<tns:NestedOptSeq xmlns:tns="http://example.com"/>"#;
+        let nested = NestedOptSeq::deserialize(&mut SliceReader::new(xml)).unwrap();
+        assert!(nested.item.is_empty());
+
+        let xml = r#"<tns:OptGroupRef xmlns:tns="http://example.com"/>"#;
+        let group_ref = OptGroupRef::deserialize(&mut SliceReader::new(xml)).unwrap();
+        assert!(group_ref.item.is_empty());
+
+        let xml = r#"<tns:OptSeqWithChoice xmlns:tns="http://example.com"/>"#;
+        let choice = OptSeqWithChoice::deserialize(&mut SliceReader::new(xml)).unwrap();
+        assert!(choice.content.is_empty());
     }
 }
