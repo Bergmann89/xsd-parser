@@ -23,10 +23,10 @@ use regex::Regex;
 pub use crate::misc::RawByteStr;
 
 pub use self::deserialize::{
-    ContentDeserializer, DeserializeBytes, DeserializeBytesFromStr, DeserializeHelper,
-    DeserializeStrError, DeserializeSync, Deserializer, DeserializerArtifact, DeserializerEvent,
-    DeserializerOutput, DeserializerResult, ElementHandlerOutput, WithDeserializer,
-    WithDeserializerFromBytes,
+    ContentDeserializer, DeserializeBytes, DeserializeBytesFromStr, DeserializeDocumentSync,
+    DeserializeHelper, DeserializeStrError, DeserializeSync, Deserializer, DeserializerArtifact,
+    DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+    WithDeserializer, WithDeserializerFromBytes,
 };
 pub use self::encoding_writer::EncodingWriter;
 pub use self::error::{Error, Kind as ErrorKind, UnionError, ValidateError};
@@ -46,7 +46,7 @@ pub use tokio::io::AsyncWrite as XmlWriteAsync;
 pub use self::serialize::SerializeAsync;
 
 #[cfg(feature = "async")]
-pub use self::deserialize::DeserializeAsync;
+pub use self::deserialize::{DeserializeAsync, DeserializeDocumentAsync};
 
 #[cfg(feature = "async")]
 pub use self::reader::XmlReaderAsync;

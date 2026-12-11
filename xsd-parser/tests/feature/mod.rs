@@ -28,6 +28,7 @@ mod default_namespace_runtime;
 mod defaultable_content;
 mod derive;
 mod deserialize_default_namespace;
+mod deserialize_document;
 mod documentation;
 mod duplicate_idents;
 mod duplicate_type_name;
