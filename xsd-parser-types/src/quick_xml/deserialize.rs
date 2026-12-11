@@ -645,7 +645,26 @@ impl WithDeserializerFromBytes for bool {}
 
 /// Marker trait used to automatically implement [`DeserializeBytes`] for any
 /// type that implements [`FromStr`].
-pub trait DeserializeBytesFromStr: FromStr {}
+pub trait DeserializeBytesFromStr: FromStr {
+    /// Parses a value from its XML string representation.
+    ///
+    /// By default this delegates directly to [`FromStr::from_str`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a suitable [`struct@Error`] if parsing fails.
+    fn deserialize_from_str(s: &str) -> Result<Self, Error>
+    where
+        Self::Err: std::error::Error + Send + Sync + 'static,
+    {
+        Self::from_str(s).map_err(|error| {
+            Error::custom(DeserializeStrError {
+                value: s.into(),
+                error,
+            })
+        })
+    }
+}
 
 impl<X> DeserializeBytes for X
 where
@@ -661,12 +680,7 @@ where
     fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
 
-        X::from_str(s).map_err(|error| {
-            Error::custom(DeserializeStrError {
-                value: s.into(),
-                error,
-            })
-        })
+        X::deserialize_from_str(s)
     }
 }
 
@@ -686,8 +700,40 @@ impl DeserializeBytesFromStr for i64 {}
 impl DeserializeBytesFromStr for i128 {}
 impl DeserializeBytesFromStr for isize {}
 
-impl DeserializeBytesFromStr for f32 {}
-impl DeserializeBytesFromStr for f64 {}
+macro_rules! impl_deserialize_float {
+    ($ty:ty) => {
+        impl DeserializeBytesFromStr for $ty {
+            fn deserialize_from_str(s: &str) -> Result<Self, Error> {
+                let trimmed = s.trim_matches([' ', '\t', '\r', '\n']);
+
+                match trimmed {
+                    "INF" | "+INF" => Ok(Self::INFINITY),
+                    "-INF" => Ok(Self::NEG_INFINITY),
+                    "NaN" => Ok(Self::NAN),
+                    _ => {
+                        let unsigned = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
+                        if !unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+                            return Err(ErrorKind::UnknownOrInvalidValue(
+                                s.as_bytes().to_owned().into(),
+                            )
+                            .into());
+                        }
+
+                        Self::from_str(trimmed).map_err(|error| {
+                            Error::custom(DeserializeStrError {
+                                value: s.into(),
+                                error,
+                            })
+                        })
+                    }
+                }
+            }
+        }
+    };
+}
+
+impl_deserialize_float!(f32);
+impl_deserialize_float!(f64);
 
 impl DeserializeBytesFromStr for NonZeroU8 {}
 impl DeserializeBytesFromStr for NonZeroU16 {}
@@ -2324,5 +2370,61 @@ mod tests {
                 assert!(reader.eof_seen, "input {xml:?}: expected EOF");
             }
         });
+    }
+
+    #[test]
+    fn float_deserialize_enforces_xsd_lexical_space() {
+        fn assert_marker<T: DeserializeBytesFromStr>() {}
+        assert_marker::<f32>();
+        assert_marker::<f64>();
+
+        let mut helper = DeserializeHelper::default();
+
+        let v = f32::deserialize_str(&mut helper, "INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f32::deserialize_str(&mut helper, "+INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f32::deserialize_str(&mut helper, "-INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_negative());
+        assert!(f32::deserialize_str(&mut helper, "NaN").unwrap().is_nan());
+        let v = f32::deserialize_str(&mut helper, " \t+INF\r\n ").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+
+        let v = f64::deserialize_str(&mut helper, "INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f64::deserialize_str(&mut helper, "+INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f64::deserialize_str(&mut helper, "-INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_negative());
+        assert!(f64::deserialize_str(&mut helper, "NaN").unwrap().is_nan());
+        let v = f64::deserialize_str(&mut helper, "1e1000").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        assert!((f64::deserialize_str(&mut helper, "+.5e1").unwrap() - 5.0).abs() < f64::EPSILON);
+
+        for bad in [
+            "inf",
+            "-inf",
+            "+inf",
+            "infinity",
+            "Infinity",
+            "-Infinity",
+            "nan",
+            "NAN",
+            "+NaN",
+            "-NaN",
+            "\x0c1.0",
+            "",
+            "   ",
+            ".",
+        ] {
+            assert!(
+                f32::deserialize_str(&mut helper, bad).is_err(),
+                "f32 accepted {bad:?}"
+            );
+            assert!(
+                f64::deserialize_str(&mut helper, bad).is_err(),
+                "f64 accepted {bad:?}"
+            );
+        }
     }
 }

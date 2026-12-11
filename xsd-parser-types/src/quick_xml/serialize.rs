@@ -317,7 +317,14 @@ pub trait SerializeBytes: Sized {
 
 /// Marker trait used to automatically implement [`SerializeBytes`] for any type
 /// that implements [`ToString`].
-pub trait SerializeBytesToString: ToString {}
+pub trait SerializeBytesToString: ToString {
+    /// Formats the value into its XML string representation.
+    ///
+    /// By default this delegates directly to [`ToString::to_string`].
+    fn serialize_to_string(&self) -> Cow<'_, str> {
+        Cow::Owned(self.to_string())
+    }
+}
 
 impl<X> SerializeBytes for X
 where
@@ -326,7 +333,7 @@ where
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
         let _helper = helper;
 
-        Ok(Some(Cow::Owned(self.to_string())))
+        Ok(Some(self.serialize_to_string()))
     }
 }
 
@@ -347,8 +354,28 @@ impl SerializeBytesToString for i64 {}
 impl SerializeBytesToString for i128 {}
 impl SerializeBytesToString for isize {}
 
-impl SerializeBytesToString for f32 {}
-impl SerializeBytesToString for f64 {}
+macro_rules! impl_serialize_float {
+    ($ty:ty) => {
+        impl SerializeBytesToString for $ty {
+            fn serialize_to_string(&self) -> Cow<'_, str> {
+                if self.is_nan() {
+                    Cow::Borrowed("NaN")
+                } else if self.is_infinite() {
+                    Cow::Borrowed(if self.is_sign_positive() {
+                        "INF"
+                    } else {
+                        "-INF"
+                    })
+                } else {
+                    Cow::Owned(self.to_string())
+                }
+            }
+        }
+    };
+}
+
+impl_serialize_float!(f32);
+impl_serialize_float!(f64);
 
 impl SerializeBytesToString for NonZeroU8 {}
 impl SerializeBytesToString for NonZeroU16 {}
@@ -2386,5 +2413,57 @@ mod tests {
 
         let parsed = String::deserialize(&mut SliceReader::new(&xml)).unwrap();
         assert_eq!(parsed, value);
+    }
+
+    #[test]
+    fn float_serialize_uses_xsd_special_values() {
+        use super::{SerializeBytes, SerializeBytesToString};
+
+        fn assert_marker<T: SerializeBytesToString>() {}
+        assert_marker::<f32>();
+        assert_marker::<f64>();
+
+        let mut helper = SerializeHelper::default();
+
+        assert_eq!(
+            f32::INFINITY
+                .serialize_bytes(&mut helper)
+                .unwrap()
+                .as_deref(),
+            Some("INF")
+        );
+        assert_eq!(
+            f32::NEG_INFINITY
+                .serialize_bytes(&mut helper)
+                .unwrap()
+                .as_deref(),
+            Some("-INF")
+        );
+        assert_eq!(
+            f32::NAN.serialize_bytes(&mut helper).unwrap().as_deref(),
+            Some("NaN")
+        );
+        assert_eq!(
+            f64::INFINITY
+                .serialize_bytes(&mut helper)
+                .unwrap()
+                .as_deref(),
+            Some("INF")
+        );
+        assert_eq!(
+            f64::NEG_INFINITY
+                .serialize_bytes(&mut helper)
+                .unwrap()
+                .as_deref(),
+            Some("-INF")
+        );
+        assert_eq!(
+            f64::NAN.serialize_bytes(&mut helper).unwrap().as_deref(),
+            Some("NaN")
+        );
+        assert_eq!(
+            1.5_f64.serialize_bytes(&mut helper).unwrap().as_deref(),
+            Some("1.5")
+        );
     }
 }
