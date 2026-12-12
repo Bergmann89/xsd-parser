@@ -40,6 +40,13 @@ pub struct CustomMeta {
     /// Wether this custom type contains `xs:any` elements or not.
     pub allow_any: bool,
 
+    /// Wether an empty text is a valid value of this custom type or not.
+    ///
+    /// If set, the type must implement [`Default`] and the default must be
+    /// the value of an empty text. A text content field of this type is then
+    /// filled with the default if the element has no text.
+    pub allow_empty: bool,
+
     /// Generate a schema-named type alias for this mapping instead of referring
     /// directly to the included Rust type. Disabled by default.
     pub alias: bool,
@@ -59,6 +66,7 @@ impl CustomMeta {
             generator: None,
             namespaces: Vec::new(),
             allow_any: false,
+            allow_empty: false,
             alias: false,
         }
     }
@@ -161,6 +169,22 @@ impl CustomMeta {
 
         self
     }
+
+    /// Returns `true` if an empty text is a valid value of this type, `false` otherwise.
+    #[must_use]
+    pub fn allow_empty(&self) -> bool {
+        self.allow_empty
+    }
+
+    /// Set wether an empty text is a valid value of this custom type or not.
+    ///
+    /// See [`allow_empty`](Self::allow_empty) for details.
+    #[must_use]
+    pub fn with_allow_empty(mut self, value: bool) -> Self {
+        self.allow_empty = value;
+
+        self
+    }
 }
 
 impl Clone for CustomMeta {
@@ -175,6 +199,7 @@ impl Clone for CustomMeta {
                 .map(|x| CustomGenerator::clone(&**x)),
             namespaces: self.namespaces.clone(),
             allow_any: self.allow_any,
+            allow_empty: self.allow_empty,
             alias: self.alias,
         }
     }
@@ -189,6 +214,7 @@ impl Debug for CustomMeta {
             .field("generator", &self.generator.is_some())
             .field("namespaces", &self.namespaces)
             .field("allow_any", &self.allow_any)
+            .field("allow_empty", &self.allow_empty)
             .field("alias", &self.alias)
             .finish()
     }

@@ -442,7 +442,7 @@ impl ComplexDataContent<'_> {
         let extra_attributes = &self.extra_attributes;
 
         let serde_attribute = SerdeAttribute::new(&self.extra_attributes)
-            .with_default(self.is_empty_string_content(ctx) || self.min_occurs == 0)
+            .with_default(self.allow_empty_text || self.min_occurs == 0)
             .with_rename("$value")
             .with_field(ctx, options, self.serde_field(options));
 

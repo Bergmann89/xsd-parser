@@ -28,6 +28,7 @@ mod state;
 
 use std::fmt::Debug;
 
+use proc_macro2::Literal;
 use quote::quote;
 use tracing::instrument;
 
@@ -35,7 +36,7 @@ use xsd_parser_types::misc::Namespace;
 
 use crate::models::meta::{
     AnyAttributeMeta, AnyMeta, AttributeMeta, BuildInMeta, ComplexMeta, CustomMeta, ElementMeta,
-    GroupMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta, SimpleMeta,
+    GroupMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta, SimpleMeta, WhiteSpace,
 };
 use crate::models::schema::{
     xs::{FormChoiceType, ProcessContentsType},
@@ -183,6 +184,7 @@ impl<'a> Interpreter<'a> {
     ///
     /// Returns a suitable [`Error`] if the operation was not successful.
     #[instrument(err, level = "trace", skip(self))]
+    #[allow(clippy::too_many_lines)]
     pub fn with_default_typedefs(mut self) -> Result<Self, Error> {
         let anonymous = self
             .state
@@ -203,10 +205,18 @@ impl<'a> Interpreter<'a> {
                 self.state.add_type(src, ReferenceMeta::new(dst))?;
             }};
         }
-        macro_rules! add_list {
-            ($src:expr, $dst:ident) => {{
+        macro_rules! add_xs {
+            ($src:expr, $dst:expr) => {{
                 let src = TypeIdent::type_($src).with_ns(xs);
-                let dst = TypeIdent::$dst.with_ns(anonymous);
+                let dst = TypeIdent::type_($dst).with_ns(xs);
+
+                self.state.add_type(src, ReferenceMeta::new(dst))?;
+            }};
+        }
+        macro_rules! add_xs_list {
+            ($src:expr, $dst:expr) => {{
+                let src = TypeIdent::type_($src).with_ns(xs);
+                let dst = TypeIdent::type_($dst).with_ns(xs);
 
                 self.state.add_type(
                     src,
@@ -222,7 +232,8 @@ impl<'a> Interpreter<'a> {
                 let dst = TypeIdent::type_($dst).with_ns(NamespaceId::ANONYMOUS);
                 let ty = CustomMeta::new($dst)
                     .include_from(concat!("::xsd_parser_types::xml::", $dst))
-                    .with_default($default);
+                    .with_default($default)
+                    .with_allow_empty(true);
 
                 self.state.add_type(dst.clone(), ty)?;
                 self.state.add_type(src, ReferenceMeta::new(dst))?;
@@ -239,15 +250,15 @@ impl<'a> Interpreter<'a> {
 
         /* time related types */
 
-        add!("duration", STRING);
-        add!("dateTime", STRING);
-        add!("time", STRING);
-        add!("date", STRING);
-        add!("gYearMonth", STRING);
-        add!("gYear", STRING);
-        add!("gMonthDay", STRING);
-        add!("gMonth", STRING);
-        add!("gDay", STRING);
+        add_xs!("duration", "token");
+        add_xs!("dateTime", "token");
+        add_xs!("time", "token");
+        add_xs!("date", "token");
+        add_xs!("gYearMonth", "token");
+        add_xs!("gYear", "token");
+        add_xs!("gMonthDay", "token");
+        add_xs!("gMonth", "token");
+        add_xs!("gDay", "token");
 
         /* Data related types */
 
@@ -264,9 +275,9 @@ impl<'a> Interpreter<'a> {
 
         /* URL related types */
 
-        add!("anyURI", STRING);
-        add!("QName", STRING);
-        add!("NOTATION", STRING);
+        add_xs!("anyURI", "token");
+        add_xs!("QName", "token");
+        add_xs!("NOTATION", "token");
 
         /* Numeric Types */
 
@@ -287,21 +298,35 @@ impl<'a> Interpreter<'a> {
 
         /* String Types */
 
-        add!("normalizedString", STRING);
-        add!("token", STRING);
-        add!("language", STRING);
-        add!("NMTOKEN", STRING);
-        add!("Name", STRING);
-        add!("NCName", STRING);
-        add!("ID", STRING);
-        add!("IDREF", STRING);
-        add!("ENTITY", STRING);
+        add_custom!(
+            "normalizedString",
+            "NormalizedString",
+            make_whitespace_string_value_generator(
+                "::xsd_parser_types::xml::NormalizedString",
+                WhiteSpace::Replace,
+            )
+        );
+        add_custom!(
+            "token",
+            "Token",
+            make_whitespace_string_value_generator(
+                "::xsd_parser_types::xml::Token",
+                WhiteSpace::Collapse,
+            )
+        );
+        add_xs!("language", "token");
+        add_xs!("NMTOKEN", "token");
+        add_xs!("Name", "token");
+        add_xs!("NCName", "Name");
+        add_xs!("ID", "NCName");
+        add_xs!("IDREF", "NCName");
+        add_xs!("ENTITY", "NCName");
 
         add!("anySimpleType", STRING);
 
-        add_list!("NMTOKENS", STRING);
-        add_list!("IDREFS", STRING);
-        add_list!("ENTITIES", STRING);
+        add_xs_list!("NMTOKENS", "NMTOKEN");
+        add_xs_list!("IDREFS", "IDREF");
+        add_xs_list!("ENTITIES", "ENTITY");
 
         Ok(self)
     }
@@ -579,6 +604,34 @@ impl<'a> Interpreter<'a> {
     #[instrument(err, level = "trace", skip(self))]
     pub fn finish(self) -> Result<(MetaTypes, IdentCache), Error> {
         self.state.finish()
+    }
+}
+
+fn make_whitespace_string_value_generator(
+    type_path: &'static str,
+    whitespace: WhiteSpace,
+) -> impl ValueGenerator + 'static {
+    move |_ctx: &GeneratorContext<'_, '_>,
+          value: &str,
+          mode: ValueGeneratorMode|
+          -> Result<ValueRendererBox, GeneratorError> {
+        let s = whitespace.normalize(value);
+
+        // The value of the type is identified by its normalized text, so enum
+        // variants can be matched by the normalized bytes.
+        if mode == ValueGeneratorMode::Literal {
+            let literal = Literal::byte_string(s.as_bytes());
+
+            return Ok(Box::new(quote!(#literal)));
+        }
+
+        Ok(Box::new(move |ctx: &RendererContext<'_, '_>| {
+            let type_ = ctx.resolve_ident_path(type_path);
+
+            quote! {
+                #type_::new_const(#s)
+            }
+        }))
     }
 }
 

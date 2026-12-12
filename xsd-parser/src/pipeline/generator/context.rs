@@ -18,6 +18,9 @@ use crate::pipeline::renderer::{Context as RendererContext, ValueRendererBox};
 
 use super::{Error, MetaData, State, TraitInfos, TypeRef};
 
+/// The whitespace characters of XML.
+const XML_WHITESPACE: [char; 4] = [' ', '\t', '\r', '\n'];
+
 /// Helper type that is used to request the code generation for a specific type.
 #[derive(Debug)]
 pub struct Context<'a, 'types> {
@@ -194,6 +197,16 @@ impl<'a, 'types> Context<'a, 'types> {
             .transpose()
     }
 
+    /// Returns `true` if an empty text is a valid value of the resolved type
+    /// of `ident`: a [`String`] or a custom type that allows empty values.
+    pub(super) fn allow_empty_text(&self, ident: &TypeIdent) -> bool {
+        match self.types.get_resolved_type(ident).map(|ty| &ty.variant) {
+            Some(MetaTypeVariant::BuildIn(BuildInMeta::String)) => true,
+            Some(MetaTypeVariant::Custom(x)) => x.allow_empty(),
+            _ => false,
+        }
+    }
+
     #[allow(clippy::too_many_lines)]
     pub(super) fn make_value_renderer(
         &mut self,
@@ -213,38 +226,32 @@ impl<'a, 'types> Context<'a, 'types> {
 
         macro_rules! build_in {
             ($ty:ty) => {
-                if let Ok(val) = value.parse::<$ty>() {
-                    return Ok(Box::new(if mode == ValueGeneratorMode::Literal {
-                        let val = Literal::byte_string(value.as_bytes());
-
-                        quote!(#val)
-                    } else {
-                        quote!(#val)
-                    }));
+                if let Ok(val) = value.trim_matches(XML_WHITESPACE).parse::<$ty>() {
+                    return Ok(Box::new(quote!(#val)));
                 }
             };
         }
 
         match (mode, &ty.variant) {
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U8)) => build_in!(u8),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U16)) => build_in!(u16),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U32)) => build_in!(u32),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U64)) => build_in!(u64),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U128)) => build_in!(u128),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::Usize)) => build_in!(usize),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U8)) => build_in!(u8),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U16)) => build_in!(u16),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U32)) => build_in!(u32),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U64)) => build_in!(u64),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U128)) => build_in!(u128),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Usize)) => build_in!(usize),
 
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I8)) => build_in!(i8),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I16)) => build_in!(i16),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I32)) => build_in!(i32),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I64)) => build_in!(i64),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I128)) => build_in!(i128),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::Isize)) => build_in!(isize),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I8)) => build_in!(i8),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I16)) => build_in!(i16),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I32)) => build_in!(i32),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I64)) => build_in!(i64),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I128)) => build_in!(i128),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Isize)) => build_in!(isize),
 
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::F32)) => build_in!(f32),
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::F64)) => build_in!(f64),
 
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Bool)) => {
-                match value.trim_matches([' ', '\t', '\r', '\n']) {
+                match value.trim_matches(XML_WHITESPACE) {
                     "true" | "1" => return Ok(Box::new(quote!(true))),
                     "false" | "0" => return Ok(Box::new(quote!(false))),
                     _ => (),
@@ -281,9 +288,13 @@ impl<'a, 'types> Context<'a, 'types> {
 
             (mode, MetaTypeVariant::Enumeration(ei)) => {
                 let target_type = type_ref.path.clone();
+                let whitespace = ty.whitespace;
+                let norm_value = whitespace.normalize(value);
 
                 for var in &*ei.variants {
-                    if var.type_.is_none() && var.ident.name.as_str() == value {
+                    if var.type_.is_none()
+                        && whitespace.normalize(var.ident.name.as_str()) == norm_value
+                    {
                         let variant_ident = self
                             .types
                             .naming

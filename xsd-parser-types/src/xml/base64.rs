@@ -8,12 +8,14 @@ use crate::quick_xml::{
     DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
     WithDeserializerFromBytes, WithSerializeToBytes,
 };
+#[cfg(feature = "quick-xml")]
+use crate::xml::trim_xml_whitespace_bytes;
 
 #[cfg(all(feature = "base64", any(feature = "quick-xml", feature = "serde")))]
 use base64::{engine::general_purpose, Engine as _};
 
 /// Wrapper for base64Binary encoded as a String.
-#[derive(Debug, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
+#[derive(Default, Debug, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Base64String(pub String);
 
@@ -82,7 +84,7 @@ impl SerializeBytes for Base64String {
 #[cfg(feature = "quick-xml")]
 impl DeserializeBytes for Base64String {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let inner = String::deserialize_bytes(helper, bytes)?;
+        let inner = String::deserialize_bytes(helper, trim_xml_whitespace_bytes(bytes))?;
         Ok(Self(inner))
     }
 }
@@ -137,7 +139,7 @@ impl SerializeBytes for Base64Binary {
 impl DeserializeBytes for Base64Binary {
     fn deserialize_bytes(_helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let inner = general_purpose::STANDARD
-            .decode(bytes)
+            .decode(trim_xml_whitespace_bytes(bytes))
             .map_err(Error::custom)?;
         Ok(Self(inner))
     }

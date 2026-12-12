@@ -2,7 +2,7 @@ pub mod onix {
     use core::ops::Deref;
     use xsd_parser_types::{
         quick_xml::ValidateError,
-        xml::{Mixed, Text},
+        xml::{Mixed, Text, Token},
     };
     ///Root element – the top level container within an ONIX message
     ///
@@ -10770,7 +10770,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10878,7 +10878,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     #[derive(Debug)]
     pub enum SupportingResourceRefname {
@@ -11448,7 +11448,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     #[derive(Debug)]
     pub enum LevelSequenceNumberRefname {
@@ -13739,7 +13739,7 @@ pub mod onix {
         pub datestamp: Option<String>,
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
-        pub content: String,
+        pub content: Token,
     }
     #[derive(Debug)]
     pub enum EpubLicenseDateRefname {
@@ -16542,42 +16542,42 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct DdElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<FlowContent>,
     }
     #[derive(Debug)]
     pub struct AbbrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub text_before: Option<Text>,
         pub inline: Vec<Mixed<InlineElement>>,
     }
     #[derive(Debug)]
     pub struct UlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub li: Vec<DdElementType>,
     }
     #[derive(Debug)]
     pub struct OlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub type_: Option<Type>,
         pub start: Option<i32>,
@@ -16585,11 +16585,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct DlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<DlElementTypeContent>,
     }
@@ -16600,41 +16600,41 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct HrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
     }
     #[derive(Debug)]
     pub struct PreElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<PreContentContent>,
     }
     #[derive(Debug)]
     pub struct BlockquoteElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub cite: Option<String>,
         pub block: Vec<BlockElement>,
     }
     #[derive(Debug)]
     pub struct TableElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub summary: Option<String>,
         pub width: Option<String>,
@@ -16651,17 +16651,17 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct AElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub charset: Option<String>,
         pub type_: Option<String>,
-        pub name: Option<String>,
+        pub name: Option<Token>,
         pub href: Option<String>,
-        pub hreflang: Option<String>,
+        pub hreflang: Option<Token>,
         pub rel: Option<String>,
         pub rev: Option<String>,
         pub accesskey: Option<String>,
@@ -16674,29 +16674,29 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct BdoElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Dir,
         pub text_before: Option<Text>,
         pub inline: Vec<Mixed<InlineElement>>,
     }
     #[derive(Debug)]
     pub struct BrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
     }
     #[derive(Debug)]
     pub struct QElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub cite: Option<String>,
         pub text_before: Option<Text>,
@@ -16704,11 +16704,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct ImgElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub src: String,
         pub alt: String,
@@ -16720,13 +16720,13 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct MapElementType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
-        pub id: String,
+        pub id: Token,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub name: Option<String>,
+        pub name: Option<Token>,
         pub content: Vec<MapElementTypeContent>,
     }
     #[derive(Debug)]
@@ -16736,11 +16736,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RubyElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: RubyElementTypeContent,
     }
@@ -23464,11 +23464,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TbodyElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub align: Option<Align>,
         pub char: Option<String>,
@@ -23518,11 +23518,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct AreaElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub shape: Shape,
         pub coords: Option<String>,
@@ -25029,7 +25029,7 @@ pub mod onix {
         pub datestamp: Option<String>,
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
-        pub content: String,
+        pub content: Token,
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26489,11 +26489,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct ColElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub span: String,
         pub width: Option<String>,
@@ -26504,11 +26504,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct ColgroupElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub span: String,
         pub width: Option<String>,
@@ -26535,11 +26535,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub align: Option<Align>,
         pub char: Option<String>,
@@ -26558,11 +26558,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RbElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<RubyContentContent>,
     }
@@ -26573,21 +26573,21 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RbcElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rb: Vec<RbElementType>,
     }
     #[derive(Debug)]
     pub struct RtcElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rt: Vec<RtElementType>,
     }
@@ -28092,11 +28092,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TdElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub abbr: Option<String>,
         pub axis: Option<String>,
@@ -28120,11 +28120,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RtElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rbspan: Option<i32>,
         pub content: Vec<RubyContentContent>,
@@ -28611,11 +28611,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RpElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub text: Option<Text>,
     }
@@ -29027,6 +29027,8 @@ pub mod onix {
     }
 }
 pub mod xs {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct Entities(pub Vec<String>);
+    pub struct Entities(pub Vec<Entity>);
+    pub type Entity = Token;
 }

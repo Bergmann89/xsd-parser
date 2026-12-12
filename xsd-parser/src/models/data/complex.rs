@@ -209,6 +209,10 @@ pub struct ComplexDataContent<'types> {
     /// but has no text content. Derived from the `default` attribute of the
     /// enclosing `xs:element` in the XSD schema.
     pub default_value: Option<ValueRendererBox>,
+
+    /// `true` if an empty text is a valid value of the content type, so a
+    /// missing text content can fall back to the default of the type.
+    pub allow_empty_text: bool,
 }
 
 /// Contains the details of an XML element.

@@ -16,10 +16,7 @@
     clippy::unused_self
 )]
 
-use std::{
-    hash::{Hash, Hasher},
-    str::from_utf8,
-};
+use std::hash::{Hash, Hasher};
 
 use quick_xml::{events::Event, Writer};
 use unindent::unindent;

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://example.com"
+    targetNamespace="http://example.com"
+    elementFormDefault="qualified">
+
+    <xs:simpleType name="StringAlias">
+        <xs:restriction base="xs:string" />
+    </xs:simpleType>
+
+    <xs:simpleType name="TokenAlias">
+        <xs:restriction base="xs:token" />
+    </xs:simpleType>
+
+    <xs:complexType name="StringContent">
+        <xs:simpleContent>
+            <xs:extension base="tns:StringAlias">
+                <xs:attribute name="lang" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="TokenContent">
+        <xs:simpleContent>
+            <xs:extension base="tns:TokenAlias">
+                <xs:attribute name="lang" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="HexContent">
+        <xs:simpleContent>
+            <xs:extension base="xs:hexBinary">
+                <xs:attribute name="lang" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="Base64Content">
+        <xs:simpleContent>
+            <xs:extension base="xs:base64Binary">
+                <xs:attribute name="lang" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="IntContent">
+        <xs:simpleContent>
+            <xs:extension base="xs:int">
+                <xs:attribute name="lang" type="xs:string" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="RootType">
+        <xs:sequence>
+            <xs:element name="String" type="tns:StringContent" />
+            <xs:element name="Token" type="tns:TokenContent" />
+            <xs:element name="Hex" type="tns:HexContent" />
+            <xs:element name="Base64" type="tns:Base64Content" />
+            <xs:element name="Int" type="tns:IntContent" />
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="Root" type="tns:RootType" />
+</xs:schema>

@@ -47,6 +47,9 @@ pub(super) struct VariantProcessor<'a, 'state, 'schema> {
     /// `true` if the simple content type of a complex type was already duplicated
     /// and is now unique for this type.
     is_simple_content_unique: bool,
+
+    /// Whitespace handling the constructed type inherits from its base type.
+    whitespace: WhiteSpace,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -160,6 +163,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             content_mode: ContentMode::Unknown,
             documentation: Vec::new(),
             is_simple_content_unique: false,
+            whitespace: WhiteSpace::Preserve,
         }
     }
 
@@ -173,6 +177,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         type_.form = Some(owner.current_schema().element_form_default);
         type_.schema = Some(owner.current_schema_id());
         type_.documentation = self.documentation;
+        type_.whitespace = effective_whitespace(&type_.variant, self.whitespace);
 
         Ok(type_)
     }
@@ -185,6 +190,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         let mut type_ = MetaType::new(variant);
         type_.form = Some(self.owner.current_schema().element_form_default);
         type_.schema = Some(self.owner.current_schema_id());
+        type_.whitespace = effective_whitespace(&type_.variant, self.whitespace);
         swap(&mut type_.documentation, &mut self.documentation);
 
         self.reset();
@@ -198,6 +204,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         self.type_mode = TypeMode::Unknown;
         self.content_mode = ContentMode::Unknown;
         self.is_simple_content_unique = false;
+        self.whitespace = WhiteSpace::Preserve;
 
         self.documentation.clear();
     }
@@ -1299,6 +1306,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             Complex(TypeIdent),
         }
 
+        self.whitespace = self.owner.get_whitespace(&base);
+
         let (ident, base) = match (self.type_mode, self.content_mode) {
             (TypeMode::Simple, ContentMode::Simple) => {
                 self.fixed = false;
@@ -1483,6 +1492,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 };
 
                 let mut content_ident = content_ident;
+                let whitespace = self.owner.get_whitespace(&content_ident);
 
                 let content = self
                     .owner
@@ -1512,7 +1522,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 f(&mut processor)?;
 
                 let content = processor.variant.unwrap();
-                let content = MetaType::new(content);
+                let mut content = MetaType::new(content);
+                content.whitespace = effective_whitespace(&content.variant, whitespace);
 
                 self.owner.add_type(content_ident, content, true)?;
             }
@@ -1870,4 +1881,18 @@ fn prepare_substitution_group(
     }
 
     Ok(())
+}
+
+/// Combines the inherited whitespace handling with the `xs:whiteSpace` facet
+/// of the passed `variant`, the strictest one wins.
+fn effective_whitespace(variant: &MetaTypeVariant, inherited: WhiteSpace) -> WhiteSpace {
+    let own = match variant {
+        MetaTypeVariant::SimpleType(x) if x.is_list => WhiteSpace::Collapse,
+        MetaTypeVariant::SimpleType(x) => x.constrains.whitespace,
+        MetaTypeVariant::Enumeration(x) => x.constrains.whitespace,
+        MetaTypeVariant::Union(x) => x.constrains.whitespace,
+        _ => WhiteSpace::Preserve,
+    };
+
+    inherited.max(own)
 }

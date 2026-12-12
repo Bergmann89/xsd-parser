@@ -14,6 +14,8 @@ use crate::quick_xml::{WithDeserializerFromBytes, WithSerializeToBytes};
 use crate::quick_xml::{
     DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
 };
+#[cfg(feature = "quick-xml")]
+use crate::xml::trim_xml_whitespace_bytes;
 
 /// Type that represents a a resolved [`QName`].
 ///
@@ -168,7 +170,7 @@ impl WithSerializeToBytes for QName {}
 #[cfg(feature = "quick-xml")]
 impl DeserializeBytes for QName {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        Ok(Self::from_helper(helper, bytes))
+        Ok(Self::from_helper(helper, trim_xml_whitespace_bytes(bytes)))
     }
 }
 

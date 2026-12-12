@@ -9,8 +9,7 @@ use std::str::FromStr;
 
 use proc_macro2::TokenStream;
 
-use crate::models::{code::IdentPath, data::ComplexDataContent, meta::MetaTypes};
-use crate::TypeIdent;
+use crate::models::code::IdentPath;
 
 pub use self::quick_xml::SerdeQuickXmlTypesRenderStep;
 pub use self::serde_xml_rs_v7::SerdeXmlRsV7TypesRenderStep;
@@ -18,20 +17,6 @@ pub use self::serde_xml_rs_v8::SerdeXmlRsV8TypesRenderStep;
 
 use self::misc::SerdeOptions;
 use super::super::Context;
-
-impl ComplexDataContent<'_> {
-    fn is_empty_string_content(&self, types: &MetaTypes) -> bool {
-        if let Some(ident) = &self.simple_type {
-            if let Some(ident) = types.get_resolved_ident(ident) {
-                if ident.matches(&TypeIdent::STRING) {
-                    return true;
-                }
-            }
-        }
-
-        false
-    }
-}
 
 fn get_derive<I>(ctx: &Context<'_, '_>, extra: I) -> TokenStream
 where

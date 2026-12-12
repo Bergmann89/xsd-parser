@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://example.com"
+    targetNamespace="http://example.com"
+    elementFormDefault="qualified">
+
+    <xs:simpleType name="ReplacedString">
+        <xs:restriction base="xs:string">
+            <xs:whiteSpace value="replace" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="CollapsedString">
+        <xs:restriction base="xs:string">
+            <xs:whiteSpace value="collapse" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="TokenCode">
+        <xs:restriction base="xs:token">
+            <xs:pattern value="[A-Z]{3}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="IsoDate">
+        <xs:restriction base="xs:date">
+            <xs:pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="TokenEnum">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="alpha" />
+            <xs:enumeration value="  beta   gamma  " />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="NormalizedEnum">
+        <xs:restriction base="xs:normalizedString">
+            <xs:enumeration value="one two" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="StringEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="exact" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="DateEnum">
+        <xs:restriction base="xs:date">
+            <xs:enumeration value="2020-01-01" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="IntEnum">
+        <xs:restriction base="xs:int">
+            <xs:enumeration value="1" />
+            <xs:enumeration value="42" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="StringOrDateUnion">
+        <xs:union memberTypes="xs:string xs:date" />
+    </xs:simpleType>
+
+    <xs:simpleType name="LangOrStringUnion">
+        <xs:union memberTypes="xs:language xs:string" />
+    </xs:simpleType>
+
+    <xs:simpleType name="IntOrTokenUnion">
+        <xs:union memberTypes="xs:int xs:token" />
+    </xs:simpleType>
+
+    <xs:complexType name="SimpleContentToken">
+        <xs:simpleContent>
+            <xs:extension base="xs:token">
+                <xs:attribute name="code" type="xs:token" use="required" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="SimpleContentNormalized">
+        <xs:simpleContent>
+            <xs:extension base="xs:normalizedString">
+                <xs:attribute name="label" type="xs:normalizedString" use="required" />
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:element name="Root" type="tns:RootType" />
+
+    <xs:complexType name="RootType">
+        <xs:sequence>
+            <xs:element name="Text" type="xs:string" />
+            <xs:element name="Normalized" type="xs:normalizedString" />
+            <xs:element name="Tok" type="xs:token" />
+            <xs:element name="Lang" type="xs:language" />
+            <xs:element name="IdElem" type="xs:ID" />
+            <xs:element name="NmtokenElem" type="xs:NMTOKEN" />
+            <xs:element name="NmtokensElem" type="xs:NMTOKENS" />
+            <xs:element name="IdrefsElem" type="xs:IDREFS" />
+            <xs:element name="DateElem" type="xs:date" />
+            <xs:element name="UriElem" type="xs:anyURI" />
+            <xs:element name="QNameElem" type="xs:QName" />
+            <xs:element name="Replaced" type="tns:ReplacedString" />
+            <xs:element name="Collapsed" type="tns:CollapsedString" />
+            <xs:element name="Code" type="tns:TokenCode" />
+            <xs:element name="IsoDateElem" type="tns:IsoDate" />
+            <xs:element name="TokEnum" type="tns:TokenEnum" />
+            <xs:element name="NormEnum" type="tns:NormalizedEnum" />
+            <xs:element name="StrEnum" type="tns:StringEnum" />
+            <xs:element name="DateEnumElem" type="tns:DateEnum" />
+            <xs:element name="IntEnumElem" type="tns:IntEnum" />
+            <xs:element name="StrOrDateElem" type="tns:StringOrDateUnion" minOccurs="0" />
+            <xs:element name="LangOrStrElem" type="tns:LangOrStringUnion" minOccurs="0" />
+            <xs:element name="IntOrTokElem" type="tns:IntOrTokenUnion" minOccurs="0" />
+            <xs:element name="SimpleTok" type="tns:SimpleContentToken" />
+            <xs:element name="SimpleNorm" type="tns:SimpleContentNormalized" />
+        </xs:sequence>
+        <xs:attribute name="textAttr" type="xs:string" use="required" />
+        <xs:attribute name="normalizedAttr" type="xs:normalizedString" use="required" />
+        <xs:attribute name="tokAttr" type="xs:token" use="required" />
+        <xs:attribute name="idAttr" type="xs:ID" use="required" />
+        <xs:attribute name="nmtokenAttr" type="xs:NMTOKEN" use="required" />
+        <xs:attribute name="dateAttr" type="xs:date" use="required" />
+        <xs:attribute name="uriAttr" type="xs:anyURI" use="required" />
+        <xs:attribute name="qnameAttr" type="xs:QName" use="required" />
+        <xs:attribute name="tokEnumAttr" type="tns:TokenEnum" use="required" />
+        <xs:attribute name="tokEnumDefault" type="tns:TokenEnum" default="alpha" />
+        <xs:attribute name="tokDefault" type="xs:token" default="  default   tok  " />
+        <xs:attribute name="normDefault" type="xs:normalizedString" default=" a&#9;b " />
+    </xs:complexType>
+</xs:schema>

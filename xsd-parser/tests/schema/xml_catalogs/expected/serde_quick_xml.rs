@@ -1,9 +1,10 @@
 pub mod er {
     use serde::{Deserialize, Serialize};
+    use xsd_parser_types::xml::Token;
     #[derive(Debug, Deserialize, Serialize)]
     pub struct CatalogType {
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
         #[serde(default, rename = "@prefer")]
         pub prefer: Option<SystemOrPublicType>,
         #[serde(rename = "$value")]
@@ -42,9 +43,9 @@ pub mod er {
         #[serde(rename = "@publicIdStartString")]
         pub public_id_start_string: String,
         #[serde(rename = "@catalog")]
-        pub catalog: String,
+        pub catalog: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type DelegatePublic = DelegatePublicType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -52,9 +53,9 @@ pub mod er {
         #[serde(rename = "@systemIdStartString")]
         pub system_id_start_string: String,
         #[serde(rename = "@catalog")]
-        pub catalog: String,
+        pub catalog: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type DelegateSystem = DelegateSystemType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -62,9 +63,9 @@ pub mod er {
         #[serde(rename = "@uriStartString")]
         pub uri_start_string: String,
         #[serde(rename = "@catalog")]
-        pub catalog: String,
+        pub catalog: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type DelegateUri = DelegateUriType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -72,7 +73,7 @@ pub mod er {
         #[serde(default, rename = "@prefer")]
         pub prefer: Option<SystemOrPublicType>,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
         #[serde(rename = "$value")]
         pub content: Vec<GroupTypeContent>,
     }
@@ -105,9 +106,9 @@ pub mod er {
     #[derive(Debug, Deserialize, Serialize)]
     pub struct NextCatalogType {
         #[serde(rename = "@catalog")]
-        pub catalog: String,
+        pub catalog: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type NextCatalog = NextCatalogType;
     pub type PartialPublicIdentifierType = String;
@@ -117,9 +118,9 @@ pub mod er {
         #[serde(rename = "@publicId")]
         pub public_id: String,
         #[serde(rename = "@uri")]
-        pub uri: String,
+        pub uri: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type Public = PublicType;
     pub type PublicIdentifierType = String;
@@ -130,7 +131,7 @@ pub mod er {
         #[serde(rename = "@rewritePrefix")]
         pub rewrite_prefix: String,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type RewriteSystem = RewriteSystemType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -140,7 +141,7 @@ pub mod er {
         #[serde(rename = "@rewritePrefix")]
         pub rewrite_prefix: String,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type RewriteUri = RewriteUriType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -148,9 +149,9 @@ pub mod er {
         #[serde(rename = "@systemId")]
         pub system_id: String,
         #[serde(rename = "@uri")]
-        pub uri: String,
+        pub uri: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type System = SystemType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -165,19 +166,19 @@ pub mod er {
         #[serde(rename = "@systemIdSuffix")]
         pub system_id_suffix: String,
         #[serde(rename = "@uri")]
-        pub uri: String,
+        pub uri: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type SystemSuffix = SystemSuffixType;
     #[derive(Debug, Deserialize, Serialize)]
     pub struct UriType {
         #[serde(rename = "@name")]
-        pub name: String,
+        pub name: Token,
         #[serde(rename = "@uri")]
-        pub uri: String,
+        pub uri: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type Uri = UriType;
     #[derive(Debug, Deserialize, Serialize)]
@@ -185,57 +186,57 @@ pub mod er {
         #[serde(rename = "@uriSuffix")]
         pub uri_suffix: String,
         #[serde(rename = "@uri")]
-        pub uri: String,
+        pub uri: Token,
         #[serde(default, rename = "@id")]
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type UriSuffix = UriSuffixType;
 }
 pub mod xs {
     use serde::{Deserialize, Serialize};
-    use xsd_parser_types::xml::{Base64String, HexString};
+    use xsd_parser_types::xml::{Base64String, HexString, NormalizedString, Token};
     #[derive(Debug, Default, Deserialize, Serialize)]
-    pub struct EntitiesType(pub Vec<String>);
-    pub type EntityType = String;
-    pub type IdType = String;
-    pub type IdrefType = String;
+    pub struct EntitiesType(pub Vec<EntityType>);
+    pub type EntityType = Token;
+    pub type IdType = Token;
+    pub type IdrefType = Token;
     pub type IdrefsType = EntitiesType;
-    pub type NcNameType = String;
-    pub type NmtokenType = String;
+    pub type NcNameType = Token;
+    pub type NmtokenType = Token;
     pub type NmtokensType = EntitiesType;
-    pub type NotationType = String;
-    pub type NameType = String;
-    pub type QNameType = String;
+    pub type NotationType = Token;
+    pub type NameType = Token;
+    pub type QNameType = Token;
     pub type AnySimpleType = String;
-    pub type AnyUriType = String;
+    pub type AnyUriType = Token;
     pub type Base64BinaryType = Base64String;
     pub type BooleanType = bool;
     pub type ByteType = i8;
-    pub type DateType = String;
-    pub type DateTimeType = String;
+    pub type DateType = Token;
+    pub type DateTimeType = Token;
     pub type DecimalType = f64;
     pub type DoubleType = f64;
-    pub type DurationType = String;
+    pub type DurationType = Token;
     pub type FloatType = f32;
-    pub type GDayType = String;
-    pub type GMonthType = String;
-    pub type GMonthDayType = String;
-    pub type GYearType = String;
-    pub type GYearMonthType = String;
+    pub type GDayType = Token;
+    pub type GMonthType = Token;
+    pub type GMonthDayType = Token;
+    pub type GYearType = Token;
+    pub type GYearMonthType = Token;
     pub type HexBinaryType = HexString;
     pub type IntType = i32;
     pub type IntegerType = i32;
-    pub type LanguageType = String;
+    pub type LanguageType = Token;
     pub type LongType = i64;
     pub type NegativeIntegerType = isize;
     pub type NonNegativeIntegerType = usize;
     pub type NonPositiveIntegerType = isize;
-    pub type NormalizedStringType = String;
+    pub type NormalizedStringType = NormalizedString;
     pub type PositiveIntegerType = usize;
     pub type ShortType = i16;
     pub type StringType = String;
-    pub type TimeType = String;
-    pub type TokenType = String;
+    pub type TimeType = Token;
+    pub type TokenType = Token;
     pub type UnsignedByteType = u8;
     pub type UnsignedIntType = u32;
     pub type UnsignedLongType = u64;

@@ -1,10 +1,10 @@
 use crate::models::schema::{MaxOccurs, QName};
-use core::ops::Deref;
+use core::{ops::Deref, str::from_utf8};
 use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, ValidateError,
-        WithDeserializer, WithDeserializerFromBytes,
+        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr,
+        ValidateError, WithDeserializer, WithDeserializerFromBytes,
     },
     xml::{AnyElement, NamespaceScope},
 };
@@ -76,7 +76,10 @@ pub enum FullDerivationSetType {
 }
 impl DeserializeBytes for FullDerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -100,7 +103,10 @@ pub enum BlockSetType {
 }
 impl DeserializeBytes for BlockSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -116,7 +122,10 @@ pub enum FormChoiceType {
 }
 impl DeserializeBytes for FormChoiceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"qualified" => Ok(Self::Qualified),
             b"unqualified" => Ok(Self::Unqualified),
             x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
@@ -135,7 +144,10 @@ pub enum XpathDefaultNamespaceType {
 }
 impl DeserializeBytes for XpathDefaultNamespaceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defaultNamespace" => Ok(Self::DefaultNamespace),
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
@@ -453,7 +465,10 @@ pub enum DefaultOpenContentModeType {
 }
 impl DeserializeBytes for DefaultOpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"interleave" => Ok(Self::Interleave),
             b"suffix" => Ok(Self::Suffix),
             x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
@@ -487,7 +502,10 @@ pub enum SimpleDerivationSetType {
 }
 impl DeserializeBytes for SimpleDerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -541,7 +559,10 @@ pub enum DerivationSetType {
 }
 impl DeserializeBytes for DerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -714,7 +735,10 @@ pub enum AttributeUseType {
 }
 impl DeserializeBytes for AttributeUseType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"prohibited" => Ok(Self::Prohibited),
             b"optional" => Ok(Self::Optional),
             b"required" => Ok(Self::Required),
@@ -735,7 +759,10 @@ pub enum DerivationControlType {
 }
 impl DeserializeBytes for DerivationControlType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"substitution" => Ok(Self::Substitution),
             b"extension" => Ok(Self::Extension),
             b"restriction" => Ok(Self::Restriction),
@@ -756,7 +783,10 @@ pub enum NamespaceListType {
 }
 impl DeserializeBytes for NamespaceListType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##any" => Ok(Self::Any),
             b"##other" => Ok(Self::Other),
             x => Ok(Self::BasicNamespaceList(
@@ -816,7 +846,10 @@ pub enum ProcessContentsType {
 }
 impl DeserializeBytes for ProcessContentsType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"skip" => Ok(Self::Skip),
             b"lax" => Ok(Self::Lax),
             b"strict" => Ok(Self::Strict),
@@ -907,7 +940,10 @@ pub enum OpenContentModeType {
 }
 impl DeserializeBytes for OpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"interleave" => Ok(Self::Interleave),
             b"suffix" => Ok(Self::Suffix),
@@ -969,7 +1005,10 @@ pub enum BasicNamespaceListItemType {
 }
 impl DeserializeBytes for BasicNamespaceListItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
             x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
@@ -1001,7 +1040,10 @@ pub enum QnameListAItemType {
 }
 impl DeserializeBytes for QnameListAItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defined" => Ok(Self::Defined),
             x => Ok(Self::QName(QName::deserialize_bytes(helper, x)?)),
         }
@@ -1016,7 +1058,10 @@ pub enum QnameListItemType {
 }
 impl DeserializeBytes for QnameListItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defined" => Ok(Self::Defined),
             b"##definedSibling" => Ok(Self::DefinedSibling),
             x => Ok(Self::QName(QName::deserialize_bytes(helper, x)?)),
