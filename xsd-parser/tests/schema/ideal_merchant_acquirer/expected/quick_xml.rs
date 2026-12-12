@@ -1,7 +1,7 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
-    xml::Base64String,
+    xml::{Base64String, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -17,7 +17,7 @@ pub type DirectoryReq = DirectoryReqType;
 #[derive(Debug)]
 pub struct DirectoryReqType {
     pub version: String,
-    pub create_date_timestamp: String,
+    pub create_date_timestamp: Token,
     pub merchant: DirectoryReqMerchantType,
     pub signature: SignatureType,
 }
@@ -50,7 +50,7 @@ impl WithDeserializer for DirectoryReqType {
 }
 #[derive(Debug)]
 pub struct DirectoryReqMerchantType {
-    pub merchant_id: String,
+    pub merchant_id: Token,
     pub sub_id: usize,
 }
 impl WithSerializer for DirectoryReqMerchantType {
@@ -82,7 +82,7 @@ impl WithDeserializer for DirectoryReqMerchantType {
 }
 #[derive(Debug)]
 pub struct SignatureType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub signed_info: SignedInfoType,
     pub signature_value: SignatureValueType,
     pub key_info: Option<KeyInfoType>,
@@ -117,7 +117,7 @@ impl WithDeserializer for SignatureType {
 }
 #[derive(Debug)]
 pub struct SignedInfoType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub canonicalization_method: CanonicalizationMethodType,
     pub signature_method: SignatureMethodType,
     pub reference: Vec<ReferenceType>,
@@ -151,7 +151,7 @@ impl WithDeserializer for SignedInfoType {
 }
 #[derive(Debug)]
 pub struct SignatureValueType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Base64String,
 }
 impl WithSerializer for SignatureValueType {
@@ -183,7 +183,7 @@ impl WithDeserializer for SignatureValueType {
 }
 #[derive(Debug)]
 pub struct KeyInfoType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<KeyInfoTypeContent>,
 }
 #[derive(Debug)]
@@ -252,9 +252,9 @@ impl WithDeserializer for KeyInfoTypeContent {
 }
 #[derive(Debug)]
 pub struct ObjectType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub mime_type: Option<String>,
-    pub encoding: Option<String>,
+    pub encoding: Option<Token>,
 }
 impl WithSerializer for ObjectType {
     type Serializer<'x> = quick_xml_serialize::ObjectTypeSerializer<'x>;
@@ -285,7 +285,7 @@ impl WithDeserializer for ObjectType {
 }
 #[derive(Debug)]
 pub struct CanonicalizationMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 impl WithSerializer for CanonicalizationMethodType {
     type Serializer<'x> = quick_xml_serialize::CanonicalizationMethodTypeSerializer<'x>;
@@ -316,7 +316,7 @@ impl WithDeserializer for CanonicalizationMethodType {
 }
 #[derive(Debug)]
 pub struct SignatureMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub hmac_output_length: Option<i32>,
 }
 impl WithSerializer for SignatureMethodType {
@@ -348,9 +348,9 @@ impl WithDeserializer for SignatureMethodType {
 }
 #[derive(Debug)]
 pub struct ReferenceType {
-    pub id: Option<String>,
-    pub uri: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub uri: Option<Token>,
+    pub type_: Option<Token>,
     pub transforms: Option<TransformsType>,
     pub digest_method: DigestMethodType,
     pub digest_value: Base64String,
@@ -447,8 +447,8 @@ impl WithDeserializer for KeyValueTypeContent {
 }
 #[derive(Debug)]
 pub struct RetrievalMethodType {
-    pub uri: Option<String>,
-    pub type_: Option<String>,
+    pub uri: Option<Token>,
+    pub type_: Option<Token>,
     pub transforms: Option<TransformsType>,
 }
 impl WithSerializer for RetrievalMethodType {
@@ -698,7 +698,7 @@ impl WithDeserializer for TransformsType {
 }
 #[derive(Debug)]
 pub struct DigestMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 impl WithSerializer for DigestMethodType {
     type Serializer<'x> = quick_xml_serialize::DigestMethodTypeSerializer<'x>;
@@ -929,7 +929,7 @@ impl WithDeserializer for PgpDataContent25Type {
 }
 #[derive(Debug)]
 pub struct TransformType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub content: Vec<TransformTypeContent>,
 }
 #[derive(Debug)]
@@ -1094,12 +1094,12 @@ pub mod quick_xml_deserialize {
             DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
             ErrorKind, Event, RawByteStr, WithDeserializer,
         },
-        xml::Base64String,
+        xml::{Base64String, Token},
     };
     #[derive(Debug)]
     pub struct DirectoryReqTypeDeserializer {
         version: String,
-        create_date_timestamp: Option<String>,
+        create_date_timestamp: Option<Token>,
         merchant: Option<super::DirectoryReqMerchantType>,
         signature: Option<super::SignatureType>,
         state__: Box<DirectoryReqTypeDeserializerState>,
@@ -1107,7 +1107,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum DirectoryReqTypeDeserializerState {
         Init__,
-        CreateDateTimestamp(Option<<String as WithDeserializer>::Deserializer>),
+        CreateDateTimestamp(Option<<Token as WithDeserializer>::Deserializer>),
         Merchant(Option<<super::DirectoryReqMerchantType as WithDeserializer>::Deserializer>),
         Signature(Option<<super::SignatureType as WithDeserializer>::Deserializer>),
         Done__,
@@ -1158,7 +1158,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_create_date_timestamp(&mut self, value: String) -> Result<(), Error> {
+        fn store_create_date_timestamp(&mut self, value: Token) -> Result<(), Error> {
             if self.create_date_timestamp.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"createDateTimestamp",
@@ -1188,7 +1188,7 @@ pub mod quick_xml_deserialize {
         fn handle_create_date_timestamp<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<DirectoryReqTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DirectoryReqTypeDeserializerState as S;
@@ -1459,14 +1459,14 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DirectoryReqMerchantTypeDeserializer {
-        merchant_id: Option<String>,
+        merchant_id: Option<Token>,
         sub_id: Option<usize>,
         state__: Box<DirectoryReqMerchantTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum DirectoryReqMerchantTypeDeserializerState {
         Init__,
-        MerchantId(Option<<String as WithDeserializer>::Deserializer>),
+        MerchantId(Option<<Token as WithDeserializer>::Deserializer>),
         SubId(Option<<usize as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
@@ -1501,7 +1501,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_merchant_id(&mut self, value: String) -> Result<(), Error> {
+        fn store_merchant_id(&mut self, value: Token) -> Result<(), Error> {
             if self.merchant_id.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"merchantID",
@@ -1522,7 +1522,7 @@ pub mod quick_xml_deserialize {
         fn handle_merchant_id<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<DirectoryReqMerchantTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DirectoryReqMerchantTypeDeserializerState as S;
@@ -1726,7 +1726,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct SignatureTypeDeserializer {
-        id: Option<String>,
+        id: Option<Token>,
         signed_info: Option<super::SignedInfoType>,
         signature_value: Option<super::SignatureValueType>,
         key_info: Option<super::KeyInfoType>,
@@ -1748,7 +1748,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2150,7 +2150,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct SignedInfoTypeDeserializer {
-        id: Option<String>,
+        id: Option<Token>,
         canonicalization_method: Option<super::CanonicalizationMethodType>,
         signature_method: Option<super::SignatureMethodType>,
         reference: Vec<super::ReferenceType>,
@@ -2172,7 +2172,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2525,7 +2525,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct SignatureValueTypeDeserializer {
-        id: Option<String>,
+        id: Option<Token>,
         content: Option<Base64String>,
         state__: Box<SignatureValueTypeDeserializerState>,
     }
@@ -2540,7 +2540,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2661,7 +2661,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct KeyInfoTypeDeserializer {
-        id: Option<String>,
+        id: Option<Token>,
         content: Vec<super::KeyInfoTypeContent>,
         state__: Box<KeyInfoTypeDeserializerState>,
     }
@@ -2677,7 +2677,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3569,9 +3569,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ObjectTypeDeserializer {
-        id: Option<String>,
+        id: Option<Token>,
         mime_type: Option<String>,
-        encoding: Option<String>,
+        encoding: Option<Token>,
         state__: Box<ObjectTypeDeserializerState>,
     }
     #[derive(Debug)]
@@ -3584,9 +3584,9 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut mime_type: Option<String> = None;
-            let mut encoding: Option<String> = None;
+            let mut encoding: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3667,7 +3667,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct CanonicalizationMethodTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         state__: Box<CanonicalizationMethodTypeDeserializerState>,
     }
     #[derive(Debug)]
@@ -3680,7 +3680,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3756,7 +3756,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct SignatureMethodTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         hmac_output_length: Option<i32>,
         state__: Box<SignatureMethodTypeDeserializerState>,
     }
@@ -3772,7 +3772,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3954,9 +3954,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ReferenceTypeDeserializer {
-        id: Option<String>,
-        uri: Option<String>,
-        type_: Option<String>,
+        id: Option<Token>,
+        uri: Option<Token>,
+        type_: Option<Token>,
         transforms: Option<super::TransformsType>,
         digest_method: Option<super::DigestMethodType>,
         digest_value: Option<Base64String>,
@@ -3976,9 +3976,9 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut id: Option<String> = None;
-            let mut uri: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut uri: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -4764,8 +4764,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct RetrievalMethodTypeDeserializer {
-        uri: Option<String>,
-        type_: Option<String>,
+        uri: Option<Token>,
+        type_: Option<Token>,
         transforms: Option<super::TransformsType>,
         state__: Box<RetrievalMethodTypeDeserializerState>,
     }
@@ -4781,8 +4781,8 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut uri: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut uri: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -6254,7 +6254,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DigestMethodTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         state__: Box<DigestMethodTypeDeserializerState>,
     }
     #[derive(Debug)]
@@ -6267,7 +6267,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -8278,7 +8278,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TransformTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         content: Vec<super::TransformTypeContent>,
         state__: Box<TransformTypeDeserializerState>,
     }
@@ -8294,7 +8294,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9437,7 +9437,7 @@ pub mod quick_xml_serialize {
             BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
             Serializer, WithSerializer,
         },
-        xml::Base64String,
+        xml::{Base64String, Token},
     };
     #[derive(Debug)]
     pub struct DirectoryReqTypeSerializer<'ser> {
@@ -9450,7 +9450,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum DirectoryReqTypeSerializerState<'ser> {
         Init__,
-        CreateDateTimestamp(<String as WithSerializer>::Serializer<'ser>),
+        CreateDateTimestamp(<Token as WithSerializer>::Serializer<'ser>),
         Merchant(<super::DirectoryReqMerchantType as WithSerializer>::Serializer<'ser>),
         Signature(<super::SignatureType as WithSerializer>::Serializer<'ser>),
         End__,
@@ -9561,7 +9561,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum DirectoryReqMerchantTypeSerializerState<'ser> {
         Init__,
-        MerchantId(<String as WithSerializer>::Serializer<'ser>),
+        MerchantId(<Token as WithSerializer>::Serializer<'ser>),
         SubId(<usize as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,

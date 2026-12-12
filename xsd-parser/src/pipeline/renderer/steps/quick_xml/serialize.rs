@@ -586,24 +586,28 @@ impl EnumerationDataVariant<'_> {
             };
         }
 
-        match &self.value {
-            EnumerationVariantValue::None => {
-                let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
+        let advanced_enums = ctx.check_generator_flags(GeneratorFlags::ADVANCED_ENUMS);
 
-                quote! {
-                    Self::#variant_ident => Ok(Some(#cow::Borrowed(#s_name))),
-                }
-            }
-            EnumerationVariantValue::ByteLiteral(ident, _) => {
+        match &self.value {
+            EnumerationVariantValue::ByteLiteral(ident, _) if advanced_enums => {
                 let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
 
                 quote! {
                     Self::#variant_ident => Ok(Some(#cow::Borrowed(Self::#ident))),
                 }
             }
-            EnumerationVariantValue::Constant(ident, _) => {
+            EnumerationVariantValue::Constant(ident, _) if advanced_enums => {
                 quote! {
                     Self::#variant_ident => Self::#ident.serialize_bytes(helper),
+                }
+            }
+            EnumerationVariantValue::None
+            | EnumerationVariantValue::ByteLiteral(_, _)
+            | EnumerationVariantValue::Constant(_, _) => {
+                let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
+
+                quote! {
+                    Self::#variant_ident => Ok(Some(#cow::Borrowed(#s_name))),
                 }
             }
         }

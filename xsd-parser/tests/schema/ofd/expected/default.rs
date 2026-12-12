@@ -1,4 +1,5 @@
 pub mod annotations {
+    use xsd_parser_types::xml::Token;
     pub type Annotations = AnnotationsXElementType;
     #[derive(Debug)]
     pub struct AnnotationsXElementType {
@@ -7,10 +8,11 @@ pub mod annotations {
     #[derive(Debug)]
     pub struct AnnotationsPageXElementType {
         pub page_id: u32,
-        pub file_loc: String,
+        pub file_loc: Token,
     }
 }
 pub mod annotion {
+    use xsd_parser_types::xml::Token;
     pub type PageAnnot = PageAnnotXElementType;
     #[derive(Debug)]
     pub struct PageAnnotXElementType {
@@ -21,7 +23,7 @@ pub mod annotion {
         pub id: u32,
         pub type_: PageAnnotAnnotTypeXType,
         pub creator: String,
-        pub last_mod_date: String,
+        pub last_mod_date: Token,
         pub visible: bool,
         pub subtype: Option<String>,
         pub print: bool,
@@ -56,6 +58,7 @@ pub mod annotion {
     }
 }
 pub mod attachments {
+    use xsd_parser_types::xml::Token;
     pub type Attachments = AttachmentsXElementType;
     #[derive(Debug)]
     pub struct AttachmentsXElementType {
@@ -63,18 +66,19 @@ pub mod attachments {
     }
     #[derive(Debug)]
     pub struct CtAttachmentXType {
-        pub id: String,
+        pub id: Token,
         pub name: String,
         pub format: Option<String>,
-        pub creation_date: Option<String>,
-        pub mod_date: Option<String>,
+        pub creation_date: Option<Token>,
+        pub mod_date: Option<Token>,
         pub size: Option<f64>,
         pub visible: bool,
         pub usage: String,
-        pub file_loc: String,
+        pub file_loc: Token,
     }
 }
 pub mod custom_tags {
+    use xsd_parser_types::xml::Token;
     pub type CustomTags = CustomTagsXElementType;
     #[derive(Debug)]
     pub struct CustomTagsXElementType {
@@ -83,12 +87,12 @@ pub mod custom_tags {
     #[derive(Debug)]
     pub struct CustomTagsCustomTagXElementType {
         pub name_space: String,
-        pub schema_loc: Option<String>,
-        pub file_loc: String,
+        pub schema_loc: Option<Token>,
+        pub file_loc: Token,
     }
 }
 pub mod definition {
-    use xsd_parser_types::xml::AnyElement;
+    use xsd_parser_types::xml::{AnyElement, Token};
     #[derive(Debug)]
     pub struct CtActionXType {
         pub event: CtActionEventXType,
@@ -127,7 +131,7 @@ pub mod definition {
     pub type StArrayXType = String;
     pub type StBoxXType = String;
     pub type StIdXType = u32;
-    pub type StLocXType = String;
+    pub type StLocXType = Token;
     pub type StPosXType = String;
     pub type StRefIdXType = u32;
     #[derive(Debug)]
@@ -149,7 +153,7 @@ pub mod definition {
     }
     #[derive(Debug)]
     pub struct CtActionGotoAxElementType {
-        pub attach_id: String,
+        pub attach_id: Token,
         pub new_window: bool,
     }
     #[derive(Debug)]
@@ -222,6 +226,7 @@ pub mod definition {
     }
 }
 pub mod document {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct CtBookmarkXType {
         pub name: String,
@@ -271,10 +276,10 @@ pub mod document {
         pub actions: Option<super::page::CtGraphicUnitActionsXElementType>,
         pub v_preferences: Option<CtVPreferencesXType>,
         pub bookmarks: Option<DocumentBookmarksXElementType>,
-        pub annotations: Option<String>,
-        pub custom_tags: Option<String>,
-        pub attachments: Option<String>,
-        pub extensions: Option<String>,
+        pub annotations: Option<Token>,
+        pub custom_tags: Option<Token>,
+        pub attachments: Option<Token>,
+        pub extensions: Option<Token>,
     }
     #[derive(Debug)]
     pub struct CtPermissionPrintXElementType {
@@ -283,8 +288,8 @@ pub mod document {
     }
     #[derive(Debug)]
     pub struct CtPermissionValidPeriodXElementType {
-        pub start_date: Option<String>,
-        pub end_date: Option<String>,
+        pub start_date: Option<Token>,
+        pub end_date: Option<Token>,
     }
     #[derive(Debug)]
     pub enum CtVPreferencesPageModeXElementType {
@@ -322,8 +327,8 @@ pub mod document {
     pub struct DocumentCommonDataXElementType {
         pub max_unit_id: u32,
         pub page_area: super::definition::CtPageAreaXType,
-        pub public_res: Vec<String>,
-        pub document_res: Vec<String>,
+        pub public_res: Vec<Token>,
+        pub document_res: Vec<Token>,
         pub template_page: Vec<DocumentCommonDataTemplatePageXElementType>,
         pub default_cs: Option<u32>,
     }
@@ -341,15 +346,15 @@ pub mod document {
     }
     #[derive(Debug)]
     pub struct DocumentCommonDataTemplatePageXElementType {
-        pub id: String,
+        pub id: Token,
         pub name: Option<String>,
         pub z_order: Option<DocumentCommonDataTemplatePageZOrderXType>,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     #[derive(Debug)]
     pub struct DocumentPagesPageXElementType {
         pub id: u32,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     #[derive(Debug)]
     pub enum DocumentCommonDataTemplatePageZOrderXType {
@@ -358,13 +363,13 @@ pub mod document {
     }
 }
 pub mod extensions {
-    use xsd_parser_types::xml::AnyElement;
+    use xsd_parser_types::xml::{AnyElement, Token};
     #[derive(Debug)]
     pub struct CtExtensionXType {
         pub app_name: String,
         pub company: Option<String>,
         pub app_version: Option<String>,
-        pub date: Option<String>,
+        pub date: Option<Token>,
         pub ref_id: u32,
         pub content: Vec<CtExtensionXTypeContent>,
     }
@@ -372,7 +377,7 @@ pub mod extensions {
     pub enum CtExtensionXTypeContent {
         Property(CtExtensionPropertyXElementType),
         Data(AnyElement),
-        ExtendData(String),
+        ExtendData(Token),
     }
     pub type Extensions = ExtensionsXElementType;
     #[derive(Debug)]
@@ -387,6 +392,7 @@ pub mod extensions {
     }
 }
 pub mod ofd {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct CtDocInfoXType {
         pub doc_id: String,
@@ -395,9 +401,9 @@ pub mod ofd {
         pub subject: Option<String>,
         pub abstract_: Option<String>,
         pub creation_date: Option<String>,
-        pub mod_date: Option<String>,
+        pub mod_date: Option<Token>,
         pub doc_usage: Option<String>,
-        pub cover: Option<String>,
+        pub cover: Option<Token>,
         pub keywords: Option<CtDocInfoKeywordsXElementType>,
         pub creator: Option<String>,
         pub creator_version: Option<String>,
@@ -425,9 +431,9 @@ pub mod ofd {
     #[derive(Debug)]
     pub struct OfdDocBodyXElementType {
         pub doc_info: CtDocInfoXType,
-        pub doc_root: String,
+        pub doc_root: Token,
         pub versions: Option<OfdDocBodyVersionsXElementType>,
-        pub signatures: Option<String>,
+        pub signatures: Option<Token>,
     }
     #[derive(Debug)]
     pub struct OfdDocBodyVersionsXElementType {
@@ -435,13 +441,14 @@ pub mod ofd {
     }
     #[derive(Debug)]
     pub struct OfdDocBodyVersionsVersionXElementType {
-        pub id: String,
+        pub id: Token,
         pub index: i32,
         pub current: bool,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
 }
 pub mod page {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct CtAxialShdXType {
         pub map_type: CtAxialShdMapTypeXType,
@@ -644,7 +651,7 @@ pub mod page {
     #[derive(Debug)]
     pub struct PageXElementType {
         pub template: Vec<PageTemplateXElementType>,
-        pub page_res: Vec<String>,
+        pub page_res: Vec<Token>,
         pub area: Option<super::definition::CtPageAreaXType>,
         pub content: Option<PageContentXElementType>,
         pub actions: Option<CtGraphicUnitActionsXElementType>,
@@ -913,11 +920,12 @@ pub mod page {
     }
 }
 pub mod res {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct CtColorSpaceXType {
         pub type_: CtColorSpaceTypeXType,
         pub bits_per_component: i32,
-        pub profile: Option<String>,
+        pub profile: Option<Token>,
         pub palette: Option<CtColorSpacePaletteXElementType>,
     }
     #[derive(Debug)]
@@ -941,13 +949,13 @@ pub mod res {
         pub bold: bool,
         pub serif: bool,
         pub fixed_width: bool,
-        pub font_file: Option<String>,
+        pub font_file: Option<Token>,
     }
     #[derive(Debug)]
     pub struct CtMultiMediaXType {
         pub type_: CtMultiMediaTypeXType,
         pub format: Option<String>,
-        pub media_file: String,
+        pub media_file: Token,
     }
     #[derive(Debug)]
     pub struct CtVectorGxType {
@@ -960,7 +968,7 @@ pub mod res {
     pub type Res = ResXElementType;
     #[derive(Debug)]
     pub struct ResXElementType {
-        pub base_loc: String,
+        pub base_loc: Token,
         pub content: Vec<ResXElementTypeContent>,
     }
     #[derive(Debug)]
@@ -1021,7 +1029,7 @@ pub mod res {
     pub struct ResColorSpacesColorSpaceXElementType {
         pub type_: CtColorSpaceTypeXType,
         pub bits_per_component: i32,
-        pub profile: Option<String>,
+        pub profile: Option<Token>,
         pub id: u32,
         pub palette: Option<CtColorSpacePaletteXElementType>,
     }
@@ -1048,14 +1056,14 @@ pub mod res {
         pub serif: bool,
         pub fixed_width: bool,
         pub id: u32,
-        pub font_file: Option<String>,
+        pub font_file: Option<Token>,
     }
     #[derive(Debug)]
     pub struct ResMultiMediasMultiMediaXElementType {
         pub type_: CtMultiMediaTypeXType,
         pub format: Option<String>,
         pub id: u32,
-        pub media_file: String,
+        pub media_file: Token,
     }
     #[derive(Debug)]
     pub struct ResCompositeGraphicUnitsCompositeGraphicUnitXElementType {
@@ -1068,12 +1076,12 @@ pub mod res {
     }
 }
 pub mod signature {
-    use xsd_parser_types::xml::Base64String;
+    use xsd_parser_types::xml::{Base64String, Token};
     pub type Sianature = SianatureXElementType;
     #[derive(Debug)]
     pub struct SianatureXElementType {
         pub siqned_info: SianatureSiqnedInfoXElementType,
-        pub signed_value: String,
+        pub signed_value: Token,
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoXElementType {
@@ -1097,14 +1105,14 @@ pub mod signature {
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoStampAnnotXElementType {
-        pub id: String,
+        pub id: Token,
         pub page_ref: u32,
         pub boundary: String,
         pub clip: Option<String>,
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoSealXElementType {
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     #[derive(Debug)]
     pub enum SianatureSiqnedInfoReferencesCheckMethodXType {
@@ -1113,22 +1121,23 @@ pub mod signature {
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoReferencesReferenceXElementType {
-        pub file_ref: String,
+        pub file_ref: Token,
         pub check_value: Base64String,
     }
 }
 pub mod signatures {
+    use xsd_parser_types::xml::Token;
     pub type Siqnatures = SiqnaturesXElementType;
     #[derive(Debug)]
     pub struct SiqnaturesXElementType {
-        pub max_sign_id: Option<String>,
+        pub max_sign_id: Option<Token>,
         pub signature: Vec<SiqnaturesSignatureXElementType>,
     }
     #[derive(Debug)]
     pub struct SiqnaturesSignatureXElementType {
-        pub id: String,
+        pub id: Token,
         pub type_: SiqnaturesSignatureTypeXType,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     #[derive(Debug)]
     pub enum SiqnaturesSignatureTypeXType {
@@ -1137,15 +1146,16 @@ pub mod signatures {
     }
 }
 pub mod version {
+    use xsd_parser_types::xml::Token;
     pub type DocVersion = DocVersionXElementType;
     #[derive(Debug)]
     pub struct DocVersionXElementType {
-        pub id: String,
+        pub id: Token,
         pub version: Option<String>,
         pub name: Option<String>,
-        pub creation_date: Option<String>,
+        pub creation_date: Option<Token>,
         pub file_list: DocVersionFileListXElementType,
-        pub doc_root: String,
+        pub doc_root: Token,
     }
     #[derive(Debug)]
     pub struct DocVersionFileListXElementType {
@@ -1153,60 +1163,60 @@ pub mod version {
     }
     #[derive(Debug)]
     pub struct DocVersionFileListFileXElementType {
-        pub id: String,
-        pub content: String,
+        pub id: Token,
+        pub content: Token,
     }
 }
 pub mod xs {
     use core::num::{NonZeroIsize, NonZeroUsize};
     use num::{BigInt, BigUint};
-    use xsd_parser_types::xml::{Base64String, HexString};
+    use xsd_parser_types::xml::{Base64String, HexString, NormalizedString, Token};
     #[derive(Debug, Default)]
-    pub struct EntitiesXType(pub Vec<String>);
-    pub type EntityXType = String;
-    pub type IdXType = String;
-    pub type IdrefXType = String;
+    pub struct EntitiesXType(pub Vec<EntityXType>);
+    pub type EntityXType = Token;
+    pub type IdXType = Token;
+    pub type IdrefXType = Token;
     pub type IdrefsXType = EntitiesXType;
-    pub type NcNameXType = String;
-    pub type NmtokenXType = String;
+    pub type NcNameXType = Token;
+    pub type NmtokenXType = Token;
     pub type NmtokensXType = EntitiesXType;
-    pub type NotationXType = String;
-    pub type NameXType = String;
-    pub type QNameXType = String;
+    pub type NotationXType = Token;
+    pub type NameXType = Token;
+    pub type QNameXType = Token;
     #[derive(Debug)]
     pub struct AnySimpleTypeXType {
         pub type_: Option<String>,
         pub content: String,
     }
-    pub type AnyUriXType = String;
+    pub type AnyUriXType = Token;
     pub type Base64BinaryXType = Base64String;
     pub type BooleanXType = bool;
     pub type ByteXType = i8;
-    pub type DateXType = String;
-    pub type DateTimeXType = String;
+    pub type DateXType = Token;
+    pub type DateTimeXType = Token;
     pub type DecimalXType = f64;
     pub type DoubleXType = f64;
-    pub type DurationXType = String;
+    pub type DurationXType = Token;
     pub type FloatXType = f32;
-    pub type GDayXType = String;
-    pub type GMonthXType = String;
-    pub type GMonthDayXType = String;
-    pub type GYearXType = String;
-    pub type GYearMonthXType = String;
+    pub type GDayXType = Token;
+    pub type GMonthXType = Token;
+    pub type GMonthDayXType = Token;
+    pub type GYearXType = Token;
+    pub type GYearMonthXType = Token;
     pub type HexBinaryXType = HexString;
     pub type IntXType = i32;
     pub type IntegerXType = BigInt;
-    pub type LanguageXType = String;
+    pub type LanguageXType = Token;
     pub type LongXType = i64;
     pub type NegativeIntegerXType = NonZeroIsize;
     pub type NonNegativeIntegerXType = BigUint;
     pub type NonPositiveIntegerXType = BigInt;
-    pub type NormalizedStringXType = String;
+    pub type NormalizedStringXType = NormalizedString;
     pub type PositiveIntegerXType = NonZeroUsize;
     pub type ShortXType = i16;
     pub type StringXType = String;
-    pub type TimeXType = String;
-    pub type TokenXType = String;
+    pub type TimeXType = Token;
+    pub type TokenXType = Token;
     pub type UnsignedByteXType = u8;
     pub type UnsignedIntXType = u32;
     pub type UnsignedLongXType = u64;

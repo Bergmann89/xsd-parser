@@ -1,3 +1,4 @@
+use xsd_parser_types::xml::Token;
 pub type RootElement = RootElementType;
 #[derive(Debug)]
 pub struct RootElementType {
@@ -13,5 +14,5 @@ pub struct RootElementMyElementMyElementType {
 }
 #[derive(Debug)]
 pub struct RecordDateType {
-    pub record_date: String,
+    pub record_date: Token,
 }

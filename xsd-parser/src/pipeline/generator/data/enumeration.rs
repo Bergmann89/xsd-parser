@@ -4,10 +4,12 @@ use proc_macro2::Literal;
 use quote::format_ident;
 
 use crate::{
-    config::GeneratorFlags,
     models::{
         data::{ConstrainsData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue},
-        meta::{BuildInMeta, EnumerationMeta, EnumerationMetaVariant, MetaTypeVariant, MetaTypes},
+        meta::{
+            BuildInMeta, EnumerationMeta, EnumerationMetaVariant, MetaTypeVariant, MetaTypes,
+            WhiteSpace,
+        },
         schema::xs::Use,
         Name, TypeIdent,
     },
@@ -19,6 +21,7 @@ use super::super::{Context, Error};
 impl<'types> EnumerationData<'types> {
     pub(super) fn new(
         meta: &'types EnumerationMeta,
+        whitespace: WhiteSpace,
         ctx: &mut Context<'_, 'types>,
     ) -> Result<Self, Error> {
         let mut unknown = 0usize;
@@ -26,16 +29,17 @@ impl<'types> EnumerationData<'types> {
         let type_ident = ctx.current_type_ref().path.ident().clone();
         let trait_impls = ctx.make_trait_impls()?;
 
-        let simple_base_type = ctx
-            .check_generator_flags(GeneratorFlags::ADVANCED_ENUMS)
-            .then_some(())
-            .and_then(|()| meta.base.as_ident())
+        let simple_base_type = meta
+            .base
+            .as_ident()
             .and_then(|base| ctx.types.get_simple_enum_base_type(base));
 
         let variants = meta
             .variants
             .iter()
-            .filter_map(|var| var.make_variant(ctx, &mut unknown, simple_base_type.as_ref()))
+            .filter_map(|var| {
+                var.make_variant(ctx, &mut unknown, simple_base_type.as_ref(), whitespace)
+            })
             .collect::<Result<Vec<_>, _>>()?;
 
         let simple_base_type = simple_base_type
@@ -62,6 +66,7 @@ impl EnumerationMetaVariant {
         ctx: &mut Context<'_, 'types>,
         unknown: &mut usize,
         simple_base: Option<&TypeIdent>,
+        whitespace: WhiteSpace,
     ) -> Option<Result<EnumerationDataVariant<'types>, Error>> {
         match self.use_ {
             Use::Prohibited => None,
@@ -90,7 +95,7 @@ impl EnumerationMetaVariant {
                         .format_variant_ident(&self.ident.name, self.display_name.as_deref())
                 };
 
-                let s_name = self.ident.name.to_string();
+                let s_name = whitespace.normalize(self.ident.name.as_str());
                 let b_name = Literal::byte_string(s_name.as_bytes());
                 let target_type = type_ref.map(|x| x.path.clone());
                 let extra_attributes = Vec::new();
@@ -99,7 +104,7 @@ impl EnumerationMetaVariant {
                     ctx.push_namespaces(namespaces.clone());
                 }
 
-                let value = self.ident.name.as_str();
+                let value = s_name.as_str();
                 let value = simple_base
                     .and_then(|base| {
                         ctx.make_value_renderer(base, value, ValueGeneratorMode::Literal)
@@ -154,9 +159,8 @@ impl MetaTypes {
     fn get_simple_enum_base_type(&self, ident: &TypeIdent) -> Option<TypeIdent> {
         match self.get_variant(ident)? {
             MetaTypeVariant::BuildIn(BuildInMeta::String) => Some(TypeIdent::STR),
-            MetaTypeVariant::BuildIn(_)
-            | MetaTypeVariant::Custom(_)
-            | MetaTypeVariant::SimpleType(_) => Some(ident.clone()),
+            MetaTypeVariant::BuildIn(_) | MetaTypeVariant::Custom(_) => Some(ident.clone()),
+            MetaTypeVariant::SimpleType(x) => self.get_simple_enum_base_type(&x.base),
             MetaTypeVariant::Enumeration(x) => {
                 let base = x.base.as_ident()?;
                 self.get_simple_enum_base_type(base)

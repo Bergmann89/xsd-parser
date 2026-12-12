@@ -1,7 +1,7 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
-    xml::{AnyAttributes, AnyElement, Mixed, Text},
+    xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -15,7 +15,7 @@ pub type AttributeValue = AttributeValueType;
 #[derive(Debug)]
 pub struct AttributeValueType {
     pub base_attrib: String,
-    pub data_type: String,
+    pub data_type: Token,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub base_element: Mixed<String>,
@@ -56,12 +56,12 @@ pub mod quick_xml_deserialize {
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
         },
-        xml::{AnyAttributes, AnyElement, Mixed, Text},
+        xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
     #[derive(Debug)]
     pub struct AttributeValueTypeDeserializer {
         base_attrib: String,
-        data_type: String,
+        data_type: Token,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         base_element: Option<Mixed<String>>,
@@ -83,7 +83,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut base_attrib: Option<String> = None;
-            let mut data_type: Option<String> = None;
+            let mut data_type: Option<Token> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;

@@ -39,7 +39,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for AboveBelow {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"above" => Ok(Self::Above),
             b"below" => Ok(Self::Below),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -62,12 +66,12 @@ pub struct Accidental {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Accidental {
@@ -111,14 +115,14 @@ pub struct AccidentalMark {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for AccidentalMark {
@@ -162,11 +166,11 @@ pub struct AccidentalText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -175,11 +179,11 @@ pub struct AccidentalText {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for AccidentalText {
@@ -460,14 +464,14 @@ pub struct AccordionRegistration {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccordionRegistrationContent,
 }
 #[derive(Debug)]
@@ -634,8 +638,8 @@ pub struct Arpeggiate {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Arpeggiate {
     type Serializer<'x> = quick_xml_serialize::ArpeggiateSerializer<'x>;
@@ -675,13 +679,13 @@ pub struct Arrow {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ArrowContent>,
 }
 #[derive(Debug)]
@@ -883,7 +887,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for ArrowStyle {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for ArrowStyle {}
 #[derive(Debug)]
 pub struct Articulations {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ArticulationsContent>,
 }
 #[derive(Debug)]
@@ -977,8 +981,8 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ArticulationsContent {
 #[derive(Debug)]
 pub struct Assess {
     pub type_: YesNo,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Assess {
     type Serializer<'x> = quick_xml_serialize::AssessSerializer<'x>;
@@ -1200,7 +1204,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for BackwardForward {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"backward" => Ok(Self::Backward),
             b"forward" => Ok(Self::Forward),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -1278,7 +1286,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for BarStyle {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for BarStyle {}
 #[derive(Debug)]
 pub struct BarStyleColor {
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BarStyle,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for BarStyleColor {
@@ -1318,10 +1326,10 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for BarStyleColor {
 #[derive(Debug)]
 pub struct Barline {
     pub location: RightLeftMiddle,
-    pub segno_attr: ::core::option::Option<::std::string::String>,
-    pub coda_attr: ::core::option::Option<::std::string::String>,
+    pub segno_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub coda_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub divisions: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BarlineContent,
 }
 #[derive(Debug)]
@@ -1411,7 +1419,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for BarlineContent {
 #[derive(Debug)]
 pub struct Barre {
     pub type_: StartStop,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Barre {
     type Serializer<'x> = quick_xml_serialize::BarreSerializer<'x>;
@@ -1522,16 +1530,16 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for BassContent {
 }
 #[derive(Debug)]
 pub struct BassStep {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: Step,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for BassStep {
@@ -1571,8 +1579,8 @@ pub struct Beam {
     pub number: ::core::num::NonZeroUsize,
     pub repeater: ::core::option::Option<YesNo>,
     pub fan: ::core::option::Option<Fan>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BeamValue,
 }
 impl Beam {
@@ -1951,11 +1959,11 @@ pub struct Bend {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub accelerate: ::core::option::Option<YesNo>,
     pub beats: ::core::option::Option<::core::primitive::f64>,
     pub first_beat: ::core::option::Option<::core::primitive::f64>,
@@ -2072,9 +2080,9 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for BendShape {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for BendShape {}
 #[derive(Debug)]
 pub struct Bookmark {
-    pub id: ::std::string::String,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub element: ::core::option::Option<::std::string::String>,
+    pub id: ::xsd_parser_types::xml::Token,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub element: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub position: ::core::option::Option<::core::num::NonZeroUsize>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Bookmark {
@@ -2122,8 +2130,8 @@ pub struct Bracket {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Bracket {
     type Serializer<'x> = quick_xml_serialize::BracketSerializer<'x>;
@@ -2163,11 +2171,11 @@ pub struct BreathMark {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: BreathMarkValue,
 }
@@ -2252,11 +2260,11 @@ pub struct Caesura {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: CaesuraValue,
 }
@@ -2462,13 +2470,13 @@ pub struct Clef {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ClefContent,
 }
 #[derive(Debug)]
@@ -2599,15 +2607,15 @@ pub struct Coda {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Coda {
     type Serializer<'x> = quick_xml_serialize::CodaSerializer<'x>;
@@ -2641,12 +2649,12 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for Coda {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for Coda {
     type Deserializer = quick_xml_deserialize::CodaDeserializer;
 }
-pub type Color = ::std::string::String;
-pub type CommaSeparatedText = ::std::string::String;
+pub type Color = ::xsd_parser_types::xml::Token;
+pub type CommaSeparatedText = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Credit {
     pub page: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<CreditContent>,
 }
 #[derive(Debug)]
@@ -2759,7 +2767,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for CssFontSize {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"xx-small" => Ok(Self::XxSmall),
             b"x-small" => Ok(Self::XSmall),
             b"small" => Ok(Self::Small),
@@ -2786,8 +2798,8 @@ pub struct Dashes {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Dashes {
     type Serializer<'x> = quick_xml_serialize::DashesSerializer<'x>;
@@ -2987,11 +2999,11 @@ pub struct DegreeAlter {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub plus_minus: ::core::option::Option<YesNo>,
     pub content: ::core::primitive::f64,
 }
@@ -3058,7 +3070,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for DegreeSymbolValue {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"major" => Ok(Self::Major),
             b"minor" => Ok(Self::Minor),
             b"augmented" => Ok(Self::Augmented),
@@ -3075,16 +3091,16 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for DegreeSymbolValue {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for DegreeSymbolValue {}
 #[derive(Debug)]
 pub struct DegreeType {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: DegreeTypeValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for DegreeType {
@@ -3162,16 +3178,16 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for DegreeTypeValue 
 #[derive(Debug)]
 pub struct DegreeValue {
     pub symbol: ::core::option::Option<DegreeSymbolValue>,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::core::num::NonZeroUsize,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for DegreeValue {
@@ -3211,7 +3227,7 @@ pub struct Direction {
     pub placement: ::core::option::Option<AboveBelow>,
     pub directive: ::core::option::Option<YesNo>,
     pub system: ::core::option::Option<SystemRelationNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: DirectionContent,
 }
 #[derive(Debug)]
@@ -3293,7 +3309,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for DirectionContent {
 }
 #[derive(Debug)]
 pub struct DirectionType {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<DirectionTypeContent>,
 }
 #[derive(Debug)]
@@ -3393,7 +3409,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for DirectionTypeContent {
 }
 #[derive(Debug)]
 pub struct Distance {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::core::primitive::f64,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Distance {
@@ -3428,7 +3444,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for Distance {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for Distance {
     type Deserializer = quick_xml_deserialize::DistanceDeserializer;
 }
-pub type DistanceType = ::std::string::String;
+pub type DistanceType = ::xsd_parser_types::xml::Token;
 pub type Divisions = ::core::primitive::f64;
 #[derive(Debug)]
 pub struct Double {
@@ -3472,11 +3488,11 @@ pub struct Dynamics {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub placement: ::core::option::Option<AboveBelow>,
@@ -3484,7 +3500,7 @@ pub struct Dynamics {
     pub overline: ::core::option::Option<::num::BigUint>,
     pub line_through: ::core::option::Option<::num::BigUint>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<DynamicsContent>,
 }
 #[derive(Debug)]
@@ -3585,7 +3601,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for DynamicsContent {
 }
 #[derive(Debug)]
 pub struct Effect {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: EffectValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Effect {
@@ -3701,12 +3717,12 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for EffectValue {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for EffectValue {}
 #[derive(Debug)]
 pub struct Elision {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Elision {
@@ -3777,7 +3793,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Empty {
 }
 #[derive(Debug)]
 pub struct EmptyFont {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
@@ -3825,11 +3841,11 @@ pub struct EmptyLine {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for EmptyLine {
@@ -3870,11 +3886,11 @@ pub struct EmptyPlacement {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for EmptyPlacement {
@@ -3917,13 +3933,13 @@ pub struct EmptyPlacementSmufl {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for EmptyPlacementSmufl {
     type Serializer<'x> = quick_xml_serialize::EmptyPlacementSmuflSerializer<'x>;
@@ -3966,11 +3982,11 @@ pub struct EmptyPrintObjectStyleAlign {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
 }
@@ -4014,11 +4030,11 @@ pub struct EmptyPrintStyle {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for EmptyPrintStyle {
     type Serializer<'x> = quick_xml_serialize::EmptyPrintStyleSerializer<'x>;
@@ -4060,11 +4076,11 @@ pub struct EmptyPrintStyleAlign {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
 }
@@ -4108,14 +4124,14 @@ pub struct EmptyPrintStyleAlignId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for EmptyPrintStyleAlignId {
     type Serializer<'x> = quick_xml_serialize::EmptyPrintStyleAlignIdSerializer<'x>;
@@ -4157,11 +4173,11 @@ pub struct EmptyTrillSound {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -4256,7 +4272,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for EnclosureShape {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"rectangle" => Ok(Self::Rectangle),
             b"square" => Ok(Self::Square),
             b"oval" => Ok(Self::Oval),
@@ -4287,7 +4307,7 @@ pub struct Encoding {
 }
 #[derive(Debug)]
 pub enum EncodingContent {
-    EncodingDate(::std::string::String),
+    EncodingDate(::xsd_parser_types::xml::Token),
     Encoder(TypedText),
     Software(::std::string::String),
     EncodingDescription(::std::string::String),
@@ -4361,18 +4381,18 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for EncodingContent {
 }
 #[derive(Debug)]
 pub struct Ending {
-    pub number: ::std::string::String,
+    pub number: ::xsd_parser_types::xml::Token,
     pub type_: StartStopDiscontinue,
     pub print_object: ::core::option::Option<YesNo>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub system: ::core::option::Option<SystemRelationNumber>,
     pub end_length: ::core::option::Option<::core::primitive::f64>,
     pub text_x: ::core::option::Option<::core::primitive::f64>,
@@ -4411,7 +4431,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for Ending {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for Ending {
     type Deserializer = quick_xml_deserialize::EndingDeserializer;
 }
-pub type EndingNumber = ::std::string::String;
+pub type EndingNumber = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Extend {
     pub type_: ::core::option::Option<StartStopContinue>,
@@ -4419,7 +4439,7 @@ pub struct Extend {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Extend {
     type Serializer<'x> = quick_xml_serialize::ExtendSerializer<'x>;
@@ -4480,7 +4500,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for Fan {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"accel" => Ok(Self::Accel),
             b"rit" => Ok(Self::Rit),
             b"none" => Ok(Self::None),
@@ -4495,7 +4519,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for Fan {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Fan {}
 #[derive(Debug)]
 pub struct Feature {
-    pub type_: ::core::option::Option<::std::string::String>,
+    pub type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Feature {
@@ -4537,12 +4561,12 @@ pub struct Fermata {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FermataShape,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Fermata {
@@ -4718,11 +4742,11 @@ pub struct FiguredBass {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub placement: ::core::option::Option<AboveBelow>,
@@ -4731,7 +4755,7 @@ pub struct FiguredBass {
     pub print_spacing: ::core::option::Option<YesNo>,
     pub print_lyric: ::core::option::Option<YesNo>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FiguredBassContent,
 }
 #[derive(Debug)]
@@ -4815,11 +4839,11 @@ pub struct Fingering {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -4857,7 +4881,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Fingering {
 }
 #[derive(Debug)]
 pub struct FirstFret {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub location: ::core::option::Option<LeftRight>,
     pub content: ::core::num::NonZeroUsize,
 }
@@ -4893,7 +4917,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for FirstFret {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for FirstFret {
     type Deserializer = quick_xml_deserialize::FirstFretDeserializer;
 }
-pub type FontFamily = ::std::string::String;
+pub type FontFamily = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub enum FontSize {
     F64(::core::primitive::f64),
@@ -4931,7 +4955,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for FontSize {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"xx-small" => Ok(Self::XxSmall),
             b"x-small" => Ok(Self::XSmall),
             b"small" => Ok(Self::Small),
@@ -4971,7 +4999,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for FontStyle {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"normal" => Ok(Self::Normal),
             b"italic" => Ok(Self::Italic),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -5008,7 +5040,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for FontWeight {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"normal" => Ok(Self::Normal),
             b"bold" => Ok(Self::Bold),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -5023,7 +5059,7 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for FontWeight {}
 #[derive(Debug)]
 pub struct ForPart {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ForPartContent,
 }
 #[derive(Debug)]
@@ -5104,11 +5140,11 @@ pub struct FormattedSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -5119,7 +5155,7 @@ pub struct FormattedSymbol {
     pub line_height: ::core::option::Option<NumberOrNormal>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub content: ::std::string::String,
+    pub content: ::xsd_parser_types::xml::Token,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for FormattedSymbol {
     type Serializer<'x> = quick_xml_serialize::FormattedSymbolSerializer<'x>;
@@ -5162,11 +5198,11 @@ pub struct FormattedSymbolId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -5177,8 +5213,8 @@ pub struct FormattedSymbolId {
     pub line_height: ::core::option::Option<NumberOrNormal>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub content: ::std::string::String,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub content: ::xsd_parser_types::xml::Token,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for FormattedSymbolId {
     type Serializer<'x> = quick_xml_serialize::FormattedSymbolIdSerializer<'x>;
@@ -5221,11 +5257,11 @@ pub struct FormattedText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -5234,7 +5270,7 @@ pub struct FormattedText {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
@@ -5281,11 +5317,11 @@ pub struct FormattedTextId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -5294,11 +5330,11 @@ pub struct FormattedTextId {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for FormattedTextId {
@@ -5419,13 +5455,13 @@ pub struct Frame {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<ValignImage>,
     pub height: ::core::option::Option<::core::primitive::f64>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub unplayed: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub unplayed: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FrameContent,
 }
 #[derive(Debug)]
@@ -5578,11 +5614,11 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for FrameNoteContent {
 }
 #[derive(Debug)]
 pub struct Fret {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Fret {
@@ -5619,7 +5655,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Fret {
 }
 #[derive(Debug)]
 pub struct Glass {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GlassValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Glass {
@@ -5705,12 +5741,12 @@ pub struct Glissando {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl Glissando {
@@ -5753,8 +5789,8 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Glissando {
 }
 #[derive(Debug)]
 pub struct Glyph {
-    pub type_: ::std::string::String,
-    pub content: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
+    pub content: ::xsd_parser_types::xml::Token,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Glyph {
     type Serializer<'x> = quick_xml_serialize::GlyphSerializer<'x>;
@@ -5788,7 +5824,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for Glyph {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for Glyph {
     type Deserializer = quick_xml_deserialize::GlyphDeserializer;
 }
-pub type GlyphType = ::std::string::String;
+pub type GlyphType = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Grace {
     pub steal_time_previous: ::core::option::Option<::core::primitive::f64>,
@@ -5830,7 +5866,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Grace {
 }
 #[derive(Debug)]
 pub struct GroupBarline {
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupBarlineValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for GroupBarline {
@@ -5911,11 +5947,11 @@ pub struct GroupName {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub content: ::std::string::String,
 }
@@ -5957,7 +5993,7 @@ pub struct GroupSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupSymbolValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for GroupSymbol {
@@ -6041,9 +6077,9 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for GroupSymbolValue
 #[derive(Debug)]
 pub struct Grouping {
     pub type_: StartStopSingle,
-    pub number: ::std::string::String,
-    pub member_of: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub member_of: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupingContent,
 }
 #[derive(Debug)]
@@ -6052,8 +6088,8 @@ pub struct GroupingContent {
 }
 impl Grouping {
     #[must_use]
-    pub fn default_number() -> ::std::string::String {
-        ::std::string::String::from("1")
+    pub fn default_number() -> ::xsd_parser_types::xml::Token {
+        ::xsd_parser_types::xml::Token::new_const("1")
     }
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Grouping {
@@ -6130,11 +6166,11 @@ pub struct HammerOnPullOff {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -6184,11 +6220,11 @@ pub struct Handbell {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HandbellValue,
 }
@@ -6417,11 +6453,11 @@ pub struct HarmonMute {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HarmonMuteContent,
 }
@@ -6502,11 +6538,11 @@ pub struct Harmonic {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::vec::Vec<HarmonicContent>,
 }
@@ -6594,14 +6630,14 @@ pub struct Harmony {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub system: ::core::option::Option<SystemRelationNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<HarmonyContent>,
 }
 #[derive(Debug)]
@@ -6692,11 +6728,11 @@ pub struct HarmonyAlter {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub location: ::core::option::Option<LeftRight>,
     pub content: ::core::primitive::f64,
 }
@@ -6759,7 +6795,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for HarmonyArrangement {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"vertical" => Ok(Self::Vertical),
             b"horizontal" => Ok(Self::Horizontal),
             b"diagonal" => Ok(Self::Diagonal),
@@ -6799,7 +6839,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for HarmonyType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"explicit" => Ok(Self::Explicit),
             b"implied" => Ok(Self::Implied),
             b"alternate" => Ok(Self::Alternate),
@@ -6818,14 +6862,14 @@ pub struct HarpPedals {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: HarpPedalsContent,
 }
 #[derive(Debug)]
@@ -6904,11 +6948,11 @@ pub struct HeelToe {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub substitution: ::core::option::Option<YesNo>,
 }
@@ -6950,11 +6994,11 @@ pub struct Hole {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HoleContent,
 }
@@ -7154,11 +7198,11 @@ pub struct HorizontalTurn {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -7286,8 +7330,8 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for IdentificationContent {
 }
 #[derive(Debug)]
 pub struct Image {
-    pub source: ::std::string::String,
-    pub type_: ::std::string::String,
+    pub source: ::xsd_parser_types::xml::Token,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub height: ::core::option::Option<::core::primitive::f64>,
     pub width: ::core::option::Option<::core::primitive::f64>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
@@ -7296,7 +7340,7 @@ pub struct Image {
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<ValignImage>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Image {
     type Serializer<'x> = quick_xml_serialize::ImageSerializer<'x>;
@@ -7332,7 +7376,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Image {
 }
 #[derive(Debug)]
 pub struct Instrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Instrument {
     type Serializer<'x> = quick_xml_serialize::InstrumentSerializer<'x>;
@@ -7368,7 +7412,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Instrument {
 }
 #[derive(Debug)]
 pub struct InstrumentChange {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<InstrumentChangeContent>,
 }
 #[derive(Debug)]
@@ -7448,7 +7492,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for InstrumentChangeContent
 }
 #[derive(Debug)]
 pub struct InstrumentLink {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for InstrumentLink {
     type Serializer<'x> = quick_xml_serialize::InstrumentLinkSerializer<'x>;
@@ -7566,16 +7610,16 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for InterchangeableContent 
 }
 #[derive(Debug)]
 pub struct Inversion {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Inversion {
@@ -7617,13 +7661,13 @@ pub struct Key {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<KeyContent>,
 }
 #[derive(Debug)]
@@ -7702,7 +7746,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for KeyContent {
 }
 #[derive(Debug)]
 pub struct KeyAccidental {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for KeyAccidental {
@@ -7780,7 +7824,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for KeyOctave {
 #[derive(Debug)]
 pub struct Kind {
     pub use_symbols: ::core::option::Option<YesNo>,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub stack_degrees: ::core::option::Option<YesNo>,
     pub parentheses_degrees: ::core::option::Option<YesNo>,
     pub bracket_degrees: ::core::option::Option<YesNo>,
@@ -7788,11 +7832,11 @@ pub struct Kind {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub content: KindValue,
@@ -7986,7 +8030,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LeftCenterRight {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"left" => Ok(Self::Left),
             b"center" => Ok(Self::Center),
             b"right" => Ok(Self::Right),
@@ -8024,7 +8072,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LeftRight {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"left" => Ok(Self::Left),
             b"right" => Ok(Self::Right),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -8081,7 +8133,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Level {
 pub struct LineDetail {
     pub line: ::core::num::NonZeroUsize,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub line_type: ::core::option::Option<LineType>,
     pub print_object: ::core::option::Option<YesNo>,
 }
@@ -8148,7 +8200,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LineEnd {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"up" => Ok(Self::Up),
             b"down" => Ok(Self::Down),
             b"both" => Ok(Self::Both),
@@ -8190,7 +8246,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LineLength {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"short" => Ok(Self::Short),
             b"medium" => Ok(Self::Medium),
             b"long" => Ok(Self::Long),
@@ -8228,7 +8288,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LineShape {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"straight" => Ok(Self::Straight),
             b"curved" => Ok(Self::Curved),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -8269,7 +8333,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LineType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"solid" => Ok(Self::Solid),
             b"dashed" => Ok(Self::Dashed),
             b"dotted" => Ok(Self::Dotted),
@@ -8285,7 +8353,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for LineType {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for LineType {}
 #[derive(Debug)]
 pub struct LineWidth {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::core::primitive::f64,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for LineWidth {
@@ -8320,17 +8388,17 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for LineWidth {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for LineWidth {
     type Deserializer = quick_xml_deserialize::LineWidthDeserializer;
 }
-pub type LineWidthType = ::std::string::String;
+pub type LineWidthType = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Link {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub element: ::core::option::Option<::std::string::String>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub element: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub position: ::core::option::Option<::core::num::NonZeroUsize>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
@@ -8533,18 +8601,18 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ListeningContent {
 }
 #[derive(Debug)]
 pub struct Lyric {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub time_only: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<LyricContent>,
 }
 #[derive(Debug)]
@@ -8626,9 +8694,9 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for LyricContent {
 }
 #[derive(Debug)]
 pub struct LyricFont {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
@@ -8667,9 +8735,9 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for LyricFont {
 }
 #[derive(Debug)]
 pub struct LyricLanguage {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub lang: ::std::string::String,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub lang: xml::Lang,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for LyricLanguage {
     type Serializer<'x> = quick_xml_serialize::LyricLanguageSerializer<'x>;
@@ -8732,7 +8800,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for MarginType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"odd" => Ok(Self::Odd),
             b"even" => Ok(Self::Even),
             b"both" => Ok(Self::Both),
@@ -8831,11 +8903,11 @@ pub struct MeasureNumbering {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub content: MeasureNumberingValue,
@@ -8901,7 +8973,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for MeasureNumberingValue {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"measure" => Ok(Self::Measure),
             b"system" => Ok(Self::System),
@@ -8957,12 +9033,12 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for MeasureRepeat {
 #[derive(Debug)]
 pub struct MeasureStyle {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MeasureStyleContent,
 }
 #[derive(Debug)]
@@ -9038,10 +9114,10 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for MeasureStyle {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for MeasureStyleContent {
     type Deserializer = quick_xml_deserialize::MeasureStyleContentDeserializer;
 }
-pub type MeasureText = ::std::string::String;
+pub type MeasureText = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Membrane {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MembraneValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Membrane {
@@ -9164,7 +9240,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for MembraneValue {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for MembraneValue {}
 #[derive(Debug)]
 pub struct Metal {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MetalValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Metal {
@@ -9332,17 +9408,17 @@ pub struct Metronome {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub print_object: ::core::option::Option<YesNo>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<MetronomeContent>,
 }
 #[derive(Debug)]
@@ -9672,7 +9748,7 @@ pub type Midi16384 = ::core::num::NonZeroUsize;
 #[derive(Debug)]
 pub struct MidiDevice {
     pub port: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for MidiDevice {
@@ -9709,7 +9785,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for MidiDevice {
 }
 #[derive(Debug)]
 pub struct MidiInstrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: MidiInstrumentContent,
 }
 #[derive(Debug)]
@@ -9871,7 +9947,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for MiscellaneousContent {
 }
 #[derive(Debug)]
 pub struct MiscellaneousField {
-    pub name: ::std::string::String,
+    pub name: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for MiscellaneousField {
@@ -9915,11 +9991,11 @@ pub struct Mordent {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -10162,8 +10238,8 @@ pub struct NonArpeggiate {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for NonArpeggiate {
     type Serializer<'x> = quick_xml_serialize::NonArpeggiateSerializer<'x>;
@@ -10203,7 +10279,7 @@ pub type NonNegativeDecimal = ::core::primitive::f64;
 #[derive(Debug)]
 pub struct Notations {
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<NotationsContent>,
 }
 #[derive(Debug)]
@@ -10297,11 +10373,11 @@ pub struct Note {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
     pub print_dot: ::core::option::Option<YesNo>,
     pub print_spacing: ::core::option::Option<YesNo>,
@@ -10311,9 +10387,9 @@ pub struct Note {
     pub end_dynamics: ::core::option::Option<::core::primitive::f64>,
     pub attack: ::core::option::Option<::core::primitive::f64>,
     pub release: ::core::option::Option<::core::primitive::f64>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub pizzicato: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<NoteContent>,
 }
 #[derive(Debug)]
@@ -10474,7 +10550,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for NoteSizeType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"cue" => Ok(Self::Cue),
             b"grace" => Ok(Self::Grace),
             b"grace-cue" => Ok(Self::GraceCue),
@@ -10602,12 +10682,12 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for NoteTypeValue {}
 pub struct Notehead {
     pub filled: ::core::option::Option<YesNo>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: NoteheadValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Notehead {
@@ -10859,7 +10939,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for NumberOrNormal {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"normal" => Ok(Self::Normal),
             x => Ok(Self::F64(::core::primitive::f64::deserialize_bytes(
                 helper, x,
@@ -11068,16 +11152,16 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for NumeralMode {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for NumeralMode {}
 #[derive(Debug)]
 pub struct NumeralRoot {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::core::num::NonZeroUsize,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for NumeralRoot {
@@ -11125,12 +11209,12 @@ pub struct OctaveShift {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl OctaveShift {
     #[must_use]
@@ -11232,7 +11316,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for OnOff {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"on" => Ok(Self::On),
             b"off" => Ok(Self::Off),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -11246,10 +11334,10 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for OnOff {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for OnOff {}
 #[derive(Debug)]
 pub struct Opus {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
 }
@@ -11297,7 +11385,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Opus {
 }
 #[derive(Debug)]
 pub struct Ornaments {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<OrnamentsContent>,
 }
 #[derive(Debug)]
@@ -11387,7 +11475,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for OrnamentsContent {
 }
 #[derive(Debug)]
 pub struct OtherAppearance {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherAppearance {
@@ -11431,15 +11519,15 @@ pub struct OtherDirection {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherDirection {
@@ -11478,9 +11566,9 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for OtherDirection {
 }
 #[derive(Debug)]
 pub struct OtherListening {
-    pub type_: ::std::string::String,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub type_: ::xsd_parser_types::xml::Token,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherListening {
@@ -11526,14 +11614,14 @@ pub struct OtherNotation {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl OtherNotation {
@@ -11582,13 +11670,13 @@ pub struct OtherPlacementText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherPlacementText {
@@ -11627,7 +11715,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for OtherPlacementText {
 }
 #[derive(Debug)]
 pub struct OtherPlay {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherPlay {
@@ -11664,7 +11752,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for OtherPlay {
 }
 #[derive(Debug)]
 pub struct OtherText {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for OtherText {
@@ -11724,7 +11812,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for OverUnder {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"over" => Ok(Self::Over),
             b"under" => Ok(Self::Under),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -11969,7 +12061,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for PartClefContent {
 #[derive(Debug)]
 pub struct PartGroup {
     pub type_: StartStop,
-    pub number: ::std::string::String,
+    pub number: ::xsd_parser_types::xml::Token,
     pub content: PartGroupContent,
 }
 #[derive(Debug)]
@@ -11986,8 +12078,8 @@ pub struct PartGroupContent {
 }
 impl PartGroup {
     #[must_use]
-    pub fn default_number() -> ::std::string::String {
-        ::std::string::String::from("1")
+    pub fn default_number() -> ::xsd_parser_types::xml::Token {
+        ::xsd_parser_types::xml::Token::new_const("1")
     }
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for PartGroup {
@@ -12058,10 +12150,10 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for PartGroupContent {
 }
 #[derive(Debug)]
 pub struct PartLink {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
     pub content: PartLinkContent,
@@ -12228,11 +12320,11 @@ pub struct PartName {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub content: ::std::string::String,
@@ -12277,7 +12369,7 @@ pub struct PartSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupSymbolValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for PartSymbol {
@@ -12402,14 +12494,14 @@ pub struct Pedal {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Pedal {
     type Serializer<'x> = quick_xml_serialize::PedalSerializer<'x>;
@@ -12553,7 +12645,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for PedalType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"sostenuto" => Ok(Self::Sostenuto),
@@ -12572,7 +12668,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for PedalType {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for PedalType {}
 #[derive(Debug)]
 pub struct PerMinute {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
@@ -12617,15 +12713,15 @@ pub struct Percussion {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PercussionContent,
 }
 #[derive(Debug)]
@@ -12784,7 +12880,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for PitchContent {
 }
 #[derive(Debug)]
 pub struct Pitched {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PitchedValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Pitched {
@@ -12889,11 +12985,11 @@ pub struct PlacementText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -12933,7 +13029,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for PlacementText {
 }
 #[derive(Debug)]
 pub struct Play {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<PlayContent>,
 }
 #[derive(Debug)]
@@ -13009,7 +13105,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for PlayContent {
 }
 #[derive(Debug)]
 pub struct Player {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: PlayerContent,
 }
 #[derive(Debug)]
@@ -13132,14 +13228,14 @@ pub struct PrincipalVoice {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for PrincipalVoice {
@@ -13225,8 +13321,8 @@ pub struct Print {
     pub new_system: ::core::option::Option<YesNo>,
     pub new_page: ::core::option::Option<YesNo>,
     pub blank_page: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub page_number: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub page_number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PrintContent,
 }
 #[derive(Debug)]
@@ -13479,7 +13575,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for RightLeftMiddle {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"right" => Ok(Self::Right),
             b"left" => Ok(Self::Left),
             b"middle" => Ok(Self::Middle),
@@ -13567,16 +13667,16 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for RootContent {
 }
 #[derive(Debug)]
 pub struct RootStep {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: Step,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for RootStep {
@@ -13689,7 +13789,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScalingContent {
 }
 #[derive(Debug)]
 pub struct Scordatura {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ScordaturaContent,
 }
 #[derive(Debug)]
@@ -13764,7 +13864,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScordaturaContent {
 }
 #[derive(Debug)]
 pub struct ScoreInstrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScoreInstrumentContent>,
 }
 #[derive(Debug)]
@@ -13846,7 +13946,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreInstrumentContent 
 }
 #[derive(Debug)]
 pub struct ScorePart {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScorePartContent>,
 }
 #[derive(Debug)]
@@ -13932,7 +14032,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartContent {
 pub type ScorePartwiseElement = ScorePartwiseElementType;
 #[derive(Debug)]
 pub struct ScorePartwiseElementType {
-    pub version: ::std::string::String,
+    pub version: ::xsd_parser_types::xml::Token,
     pub content: ScorePartwiseElementTypeContent,
 }
 #[derive(Debug)]
@@ -13948,8 +14048,8 @@ pub struct ScorePartwiseElementTypeContent {
 }
 impl ScorePartwiseElementType {
     #[must_use]
-    pub fn default_version() -> ::std::string::String {
-        ::std::string::String::from("1.0")
+    pub fn default_version() -> ::xsd_parser_types::xml::Token {
+        ::xsd_parser_types::xml::Token::new_const("1.0")
     }
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for ScorePartwiseElementType {
@@ -14025,7 +14125,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwiseElementTyp
 pub type ScoreTimewiseElement = ScoreTimewiseElementType;
 #[derive(Debug)]
 pub struct ScoreTimewiseElementType {
-    pub version: ::std::string::String,
+    pub version: ::xsd_parser_types::xml::Token,
     pub content: ScoreTimewiseElementTypeContent,
 }
 #[derive(Debug)]
@@ -14041,8 +14141,8 @@ pub struct ScoreTimewiseElementTypeContent {
 }
 impl ScoreTimewiseElementType {
     #[must_use]
-    pub fn default_version() -> ::std::string::String {
-        ::std::string::String::from("1.0")
+    pub fn default_version() -> ::xsd_parser_types::xml::Token {
+        ::xsd_parser_types::xml::Token::new_const("1.0")
     }
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for ScoreTimewiseElementType {
@@ -14121,15 +14221,15 @@ pub struct Segno {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Segno {
     type Serializer<'x> = quick_xml_serialize::SegnoSerializer<'x>;
@@ -14238,7 +14338,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for ShowFrets {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"numbers" => Ok(Self::Numbers),
             b"letters" => Ok(Self::Letters),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -14277,7 +14381,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for ShowTuplet {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"actual" => Ok(Self::Actual),
             b"both" => Ok(Self::Both),
             b"none" => Ok(Self::None),
@@ -14378,16 +14486,16 @@ pub struct Slide {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub accelerate: ::core::option::Option<YesNo>,
     pub beats: ::core::option::Option<::core::primitive::f64>,
     pub first_beat: ::core::option::Option<::core::primitive::f64>,
     pub last_beat: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl Slide {
@@ -14447,8 +14555,8 @@ pub struct Slur {
     pub bezier_y2: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl Slur {
     #[must_use]
@@ -14488,33 +14596,33 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for Slur {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for Slur {
     type Deserializer = quick_xml_deserialize::SlurDeserializer;
 }
-pub type SmuflAccidentalGlyphName = ::std::string::String;
-pub type SmuflCodaGlyphName = ::std::string::String;
-pub type SmuflGlyphName = ::std::string::String;
-pub type SmuflLyricsGlyphName = ::std::string::String;
-pub type SmuflPictogramGlyphName = ::std::string::String;
-pub type SmuflSegnoGlyphName = ::std::string::String;
-pub type SmuflWavyLineGlyphName = ::std::string::String;
+pub type SmuflAccidentalGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflCodaGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflLyricsGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflPictogramGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflSegnoGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflWavyLineGlyphName = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Sound {
     pub tempo: ::core::option::Option<::core::primitive::f64>,
     pub dynamics: ::core::option::Option<::core::primitive::f64>,
     pub dacapo: ::core::option::Option<YesNo>,
-    pub segno: ::core::option::Option<::std::string::String>,
-    pub dalsegno: ::core::option::Option<::std::string::String>,
-    pub coda: ::core::option::Option<::std::string::String>,
-    pub tocoda: ::core::option::Option<::std::string::String>,
+    pub segno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub dalsegno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub coda: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub tocoda: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub divisions: ::core::option::Option<::core::primitive::f64>,
     pub forward_repeat: ::core::option::Option<YesNo>,
-    pub fine: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub fine: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub pizzicato: ::core::option::Option<YesNo>,
     pub pan: ::core::option::Option<::core::primitive::f64>,
     pub elevation: ::core::option::Option<::core::primitive::f64>,
     pub damper_pedal: ::core::option::Option<YesNoNumber>,
     pub soft_pedal: ::core::option::Option<YesNoNumber>,
     pub sostenuto_pedal: ::core::option::Option<YesNoNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<SoundContent>,
 }
 #[derive(Debug)]
@@ -14680,14 +14788,14 @@ pub struct StaffDivide {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for StaffDivide {
     type Serializer<'x> = quick_xml_serialize::StaffDivideSerializer<'x>;
@@ -14748,7 +14856,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StaffDivideSymbol {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"down" => Ok(Self::Down),
             b"up" => Ok(Self::Up),
             b"up-down" => Ok(Self::UpDown),
@@ -15026,7 +15138,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartNote {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"upper" => Ok(Self::Upper),
             b"main" => Ok(Self::Main),
             b"below" => Ok(Self::Below),
@@ -15064,7 +15180,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartStop {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -15105,7 +15225,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartStopChangeContinue
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"change" => Ok(Self::Change),
@@ -15146,7 +15270,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartStopContinue {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"continue" => Ok(Self::Continue),
@@ -15186,7 +15314,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartStopDiscontinue {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"discontinue" => Ok(Self::Discontinue),
@@ -15226,7 +15358,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for StartStopSingle {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"single" => Ok(Self::Single),
@@ -15245,7 +15381,7 @@ pub struct Stem {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: StemValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Stem {
@@ -15607,11 +15743,11 @@ pub struct String {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::core::num::NonZeroUsize,
 }
@@ -15654,14 +15790,14 @@ pub struct StringMute {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for StringMute {
     type Serializer<'x> = quick_xml_serialize::StringMuteSerializer<'x>;
@@ -15702,11 +15838,11 @@ pub struct StrongAccent {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub type_: UpDown,
 }
@@ -15754,11 +15890,11 @@ pub struct StyleText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for StyleText {
@@ -15796,9 +15932,9 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for StyleText {
 #[derive(Debug)]
 pub struct Supports {
     pub type_: YesNo,
-    pub element: ::std::string::String,
-    pub attribute: ::core::option::Option<::std::string::String>,
-    pub value: ::core::option::Option<::std::string::String>,
+    pub element: ::xsd_parser_types::xml::Token,
+    pub attribute: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub value: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Supports {
     type Serializer<'x> = quick_xml_serialize::SupportsSerializer<'x>;
@@ -15981,7 +16117,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for SymbolSize {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"full" => Ok(Self::Full),
             b"cue" => Ok(Self::Cue),
             b"grace-cue" => Ok(Self::GraceCue),
@@ -15999,8 +16139,8 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for SymbolSize {}
 pub struct Sync {
     pub type_: SyncType,
     pub latency: ::core::option::Option<::num::BigUint>,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Sync {
     type Serializer<'x> = quick_xml_serialize::SyncSerializer<'x>;
@@ -16067,7 +16207,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for SyncType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"tempo" => Ok(Self::Tempo),
             b"mostly-tempo" => Ok(Self::MostlyTempo),
@@ -16368,11 +16512,11 @@ pub struct Tap {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -16447,7 +16591,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TapHand {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TapHand {}
 #[derive(Debug)]
 pub struct Technical {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<TechnicalContent>,
 }
 #[derive(Debug)]
@@ -16580,7 +16724,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TextDirection {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"ltr" => Ok(Self::Ltr),
             b"rtl" => Ok(Self::Rtl),
             b"lro" => Ok(Self::Lro),
@@ -16596,17 +16744,17 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TextDirection {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TextDirection {}
 #[derive(Debug)]
 pub struct TextElementData {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub underline: ::core::option::Option<::num::BigUint>,
     pub overline: ::core::option::Option<::num::BigUint>,
     pub line_through: ::core::option::Option<::num::BigUint>,
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub dir: ::core::option::Option<TextDirection>,
     pub content: ::std::string::String,
 }
@@ -16647,7 +16795,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for TextElementData {
 #[derive(Debug)]
 pub struct Tie {
     pub type_: StartStop,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Tie {
     type Serializer<'x> = quick_xml_serialize::TieSerializer<'x>;
@@ -16700,8 +16848,8 @@ pub struct Tied {
     pub bezier_y2: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Tied {
     type Serializer<'x> = quick_xml_serialize::TiedSerializer<'x>;
@@ -16764,7 +16912,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TiedType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"continue" => Ok(Self::Continue),
@@ -16787,15 +16939,15 @@ pub struct Time {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<TimeContent>,
 }
 #[derive(Debug)]
@@ -16948,7 +17100,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for TimeModification {
 impl ::xsd_parser_types::quick_xml::WithDeserializer for TimeModificationContent {
     type Deserializer = quick_xml_deserialize::TimeModificationContentDeserializer;
 }
-pub type TimeOnly = ::std::string::String;
+pub type TimeOnly = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub enum TimeRelation {
     Parentheses,
@@ -17029,7 +17181,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TimeSeparator {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"horizontal" => Ok(Self::Horizontal),
             b"diagonal" => Ok(Self::Diagonal),
@@ -17077,7 +17233,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TimeSymbol {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"common" => Ok(Self::Common),
             b"cut" => Ok(Self::Cut),
             b"single-number" => Ok(Self::SingleNumber),
@@ -17095,7 +17255,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TimeSymbol {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TimeSymbol {}
 #[derive(Debug)]
 pub struct Timpani {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Timpani {
     type Serializer<'x> = quick_xml_serialize::TimpaniSerializer<'x>;
@@ -17209,7 +17369,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TopBottom {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"top" => Ok(Self::Top),
             b"bottom" => Ok(Self::Bottom),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -17224,7 +17388,7 @@ impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TopBottom {}
 #[derive(Debug)]
 pub struct Transpose {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: TransposeContent,
 }
 #[derive(Debug)]
@@ -17307,13 +17471,13 @@ pub struct Tremolo {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigInt,
 }
 impl Tremolo {
@@ -17384,7 +17548,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TremoloType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"start" => Ok(Self::Start),
             b"stop" => Ok(Self::Stop),
             b"single" => Ok(Self::Single),
@@ -17426,7 +17594,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TrillStep {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"whole" => Ok(Self::Whole),
             b"half" => Ok(Self::Half),
             b"unison" => Ok(Self::Unison),
@@ -17452,7 +17624,7 @@ pub struct Tuplet {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: TupletContent,
 }
 #[derive(Debug)]
@@ -17528,11 +17700,11 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for TupletContent {
 }
 #[derive(Debug)]
 pub struct TupletDot {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for TupletDot {
     type Serializer<'x> = quick_xml_serialize::TupletDotSerializer<'x>;
@@ -17568,11 +17740,11 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for TupletDot {
 }
 #[derive(Debug)]
 pub struct TupletNumber {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for TupletNumber {
@@ -17687,11 +17859,11 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for TupletPortionContent {
 }
 #[derive(Debug)]
 pub struct TupletType {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: NoteTypeValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for TupletType {
@@ -17753,7 +17925,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TwoNoteTurn {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"whole" => Ok(Self::Whole),
             b"half" => Ok(Self::Half),
             b"none" => Ok(Self::None),
@@ -17768,7 +17944,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TwoNoteTurn {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TwoNoteTurn {}
 #[derive(Debug)]
 pub struct TypedText {
-    pub type_: ::core::option::Option<::std::string::String>,
+    pub type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for TypedText {
@@ -17903,7 +18079,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for UpDown {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"up" => Ok(Self::Up),
             b"down" => Ok(Self::Down),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -17944,7 +18124,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for UpDownStopContinue {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"up" => Ok(Self::Up),
             b"down" => Ok(Self::Down),
             b"stop" => Ok(Self::Stop),
@@ -17983,7 +18167,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for UprightInverted {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"upright" => Ok(Self::Upright),
             b"inverted" => Ok(Self::Inverted),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -18024,7 +18212,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for Valign {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"top" => Ok(Self::Top),
             b"middle" => Ok(Self::Middle),
             b"bottom" => Ok(Self::Bottom),
@@ -18065,7 +18257,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for ValignImage {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"top" => Ok(Self::Top),
             b"middle" => Ok(Self::Middle),
             b"bottom" => Ok(Self::Bottom),
@@ -18157,8 +18353,8 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for VirtualInstrumentConten
 }
 #[derive(Debug)]
 pub struct Wait {
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Wait {
     type Serializer<'x> = quick_xml_serialize::WaitSerializer<'x>;
@@ -18196,13 +18392,13 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for Wait {
 pub struct WavyLine {
     pub type_: StartStopContinue,
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
     pub two_note_turn: ::core::option::Option<TwoNoteTurn>,
@@ -18256,8 +18452,8 @@ pub struct Wedge {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Wedge {
     type Serializer<'x> = quick_xml_serialize::WedgeSerializer<'x>;
@@ -18320,7 +18516,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for WedgeType {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"crescendo" => Ok(Self::Crescendo),
             b"diminuendo" => Ok(Self::Diminuendo),
             b"stop" => Ok(Self::Stop),
@@ -18365,7 +18565,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for Winged {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"straight" => Ok(Self::Straight),
             b"curved" => Ok(Self::Curved),
@@ -18382,7 +18586,7 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for Winged {
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Winged {}
 #[derive(Debug)]
 pub struct Wood {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: WoodValue,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for Wood {
@@ -18612,7 +18816,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for YesNo {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"yes" => Ok(Self::Yes),
             b"no" => Ok(Self::No),
             x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -18651,7 +18859,11 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for YesNoNumber {
         helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
         bytes: &[::core::primitive::u8],
     ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-        match bytes {
+        let s =
+            ::core::str::from_utf8(bytes).map_err(::xsd_parser_types::quick_xml::Error::from)?;
+        let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"yes" => Ok(Self::Yes),
             b"no" => Ok(Self::No),
             x => Ok(Self::F64(::core::primitive::f64::deserialize_bytes(
@@ -18661,19 +18873,19 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for YesNoNumber {
     }
 }
 impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for YesNoNumber {}
-pub type YyyyMmDd = ::std::string::String;
+pub type YyyyMmDd = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct AttributesDirectiveElementType {
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub content: ::std::string::String,
 }
 impl ::xsd_parser_types::quick_xml::WithSerializer for AttributesDirectiveElementType {
@@ -18714,7 +18926,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for AttributesDirectiveElem
 }
 #[derive(Debug)]
 pub struct ScorePartwisePartElementType {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ScorePartwisePartElementTypeContent,
 }
 #[derive(Debug)]
@@ -18795,12 +19007,12 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwisePartElemen
 }
 #[derive(Debug)]
 pub struct ScoreTimewiseMeasureElementType {
-    pub number: ::std::string::String,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub implicit: ::core::option::Option<YesNo>,
     pub non_controlling: ::core::option::Option<YesNo>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ScoreTimewiseMeasureElementTypeContent,
 }
 #[derive(Debug)]
@@ -18874,12 +19086,12 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseMeasureEle
 }
 #[derive(Debug)]
 pub struct ScorePartwisePartMeasureElementType {
-    pub number: ::std::string::String,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub implicit: ::core::option::Option<YesNo>,
     pub non_controlling: ::core::option::Option<YesNo>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ScorePartwisePartMeasureElementTypeContent>,
 }
 #[derive(Debug)]
@@ -18970,7 +19182,7 @@ impl ::xsd_parser_types::quick_xml::WithDeserializer
 }
 #[derive(Debug)]
 pub struct ScoreTimewiseMeasurePartElementType {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScoreTimewiseMeasurePartElementTypeContent>,
 }
 #[derive(Debug)]
@@ -19072,12 +19284,12 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        smufl: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::AccidentalValue>,
         state__: ::std::boxed::Box<AccidentalDeserializerState>,
     }
@@ -19098,12 +19310,12 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"cautionary" {
@@ -19295,14 +19507,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::AccidentalValue>,
         state__: ::std::boxed::Box<AccidentalMarkDeserializerState>,
     }
@@ -19321,14 +19533,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"parentheses" {
@@ -19520,11 +19732,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         underline: ::core::option::Option<::num::BigUint>,
@@ -19533,11 +19745,11 @@ pub mod quick_xml_deserialize {
         rotation: ::core::option::Option<::core::primitive::f64>,
         letter_spacing: ::core::option::Option<super::NumberOrNormal>,
         line_height: ::core::option::Option<super::NumberOrNormal>,
-        lang: ::core::option::Option<::std::string::String>,
+        lang: ::core::option::Option<super::xml::Lang>,
         space: ::core::option::Option<super::xml::Space>,
         dir: ::core::option::Option<super::TextDirection>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::AccidentalValue>,
         state__: ::std::boxed::Box<AccidentalTextDeserializerState>,
     }
@@ -19554,11 +19766,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
@@ -19567,11 +19779,11 @@ pub mod quick_xml_deserialize {
             let mut rotation: ::core::option::Option<::core::primitive::f64> = None;
             let mut letter_spacing: ::core::option::Option<super::NumberOrNormal> = None;
             let mut line_height: ::core::option::Option<super::NumberOrNormal> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             let mut space: ::core::option::Option<super::xml::Space> = None;
             let mut dir: ::core::option::Option<super::TextDirection> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"justify" {
@@ -20429,14 +20641,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::AccordionRegistrationContent>,
         state__: ::std::boxed::Box<AccordionRegistrationDeserializerState>,
     }
@@ -20452,14 +20664,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -21948,8 +22160,8 @@ pub mod quick_xml_deserialize {
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
         placement: ::core::option::Option<super::AboveBelow>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<ArpeggiateDeserializerState>,
     }
     #[derive(Debug)]
@@ -21970,8 +22182,8 @@ pub mod quick_xml_deserialize {
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -22080,13 +22292,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::ArrowContent>,
         state__: ::std::boxed::Box<ArrowDeserializerState>,
     }
@@ -22108,13 +22320,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -22891,7 +23103,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ArticulationsDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::ArticulationsContent>,
         state__: ::std::boxed::Box<ArticulationsDeserializerState>,
     }
@@ -22903,7 +23115,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -25045,8 +25257,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AssessDeserializer {
         type_: super::YesNo,
-        player: ::core::option::Option<::std::string::String>,
-        time_only: ::core::option::Option<::std::string::String>,
+        player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<AssessDeserializerState>,
     }
     #[derive(Debug)]
@@ -25060,8 +25272,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::YesNo> = None;
-            let mut player: ::core::option::Option<::std::string::String> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut player: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -27578,7 +27790,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct BarStyleColorDeserializer {
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::BarStyle>,
         state__: ::std::boxed::Box<BarStyleColorDeserializerState>,
     }
@@ -27595,7 +27807,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"color" {
@@ -27727,10 +27939,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct BarlineDeserializer {
         location: super::RightLeftMiddle,
-        segno_attr: ::core::option::Option<::std::string::String>,
-        coda_attr: ::core::option::Option<::std::string::String>,
+        segno_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        coda_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
         divisions: ::core::option::Option<::core::primitive::f64>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::BarlineContent>,
         state__: ::std::boxed::Box<BarlineDeserializerState>,
     }
@@ -27743,10 +27955,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut location: ::core::option::Option<super::RightLeftMiddle> = None;
-            let mut segno_attr: ::core::option::Option<::std::string::String> = None;
-            let mut coda_attr: ::core::option::Option<::std::string::String> = None;
+            let mut segno_attr: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut coda_attr: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut divisions: ::core::option::Option<::core::primitive::f64> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"location" {
@@ -28977,7 +29189,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct BarreDeserializer {
         type_: super::StartStop,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<BarreDeserializerState>,
     }
     #[derive(Debug)]
@@ -28991,7 +29203,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::StartStop> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -29678,16 +29890,16 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct BassStepDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::Step>,
         state__: ::std::boxed::Box<BassStepDeserializerState>,
     }
@@ -29702,16 +29914,16 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"text" {
@@ -29878,8 +30090,8 @@ pub mod quick_xml_deserialize {
         number: ::core::num::NonZeroUsize,
         repeater: ::core::option::Option<super::YesNo>,
         fan: ::core::option::Option<super::Fan>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::BeamValue>,
         state__: ::std::boxed::Box<BeamDeserializerState>,
     }
@@ -29899,8 +30111,8 @@ pub mod quick_xml_deserialize {
             let mut number: ::core::option::Option<::core::num::NonZeroUsize> = None;
             let mut repeater: ::core::option::Option<super::YesNo> = None;
             let mut fan: ::core::option::Option<super::Fan> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -31319,11 +31531,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         accelerate: ::core::option::Option<super::YesNo>,
         beats: ::core::option::Option<::core::primitive::f64>,
         first_beat: ::core::option::Option<::core::primitive::f64>,
@@ -31350,11 +31562,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut accelerate: ::core::option::Option<super::YesNo> = None;
             let mut beats: ::core::option::Option<::core::primitive::f64> = None;
             let mut first_beat: ::core::option::Option<::core::primitive::f64> = None;
@@ -32144,9 +32356,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct BookmarkDeserializer {
-        id: ::std::string::String,
-        name: ::core::option::Option<::std::string::String>,
-        element: ::core::option::Option<::std::string::String>,
+        id: ::xsd_parser_types::xml::Token,
+        name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        element: ::core::option::Option<::xsd_parser_types::xml::Token>,
         position: ::core::option::Option<::core::num::NonZeroUsize>,
         state__: ::std::boxed::Box<BookmarkDeserializerState>,
     }
@@ -32160,9 +32372,9 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
-            let mut name: ::core::option::Option<::std::string::String> = None;
-            let mut element: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut element: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut position: ::core::option::Option<::core::num::NonZeroUsize> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -32256,8 +32468,8 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<BracketDeserializerState>,
     }
     #[derive(Debug)]
@@ -32281,8 +32493,8 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -32404,11 +32616,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<super::BreathMarkValue>,
         state__: ::std::boxed::Box<BreathMarkDeserializerState>,
@@ -32425,11 +32637,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -32599,11 +32811,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<super::CaesuraValue>,
         state__: ::std::boxed::Box<CaesuraDeserializerState>,
@@ -32625,11 +32837,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -32941,13 +33153,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         print_object: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::ClefContent>,
         state__: ::std::boxed::Box<ClefDeserializerState>,
     }
@@ -32973,13 +33185,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -33647,15 +33859,15 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
-        smufl: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<CodaDeserializerState>,
     }
     #[derive(Debug)]
@@ -33672,15 +33884,15 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -33794,7 +34006,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct CreditDeserializer {
         page: ::core::option::Option<::core::num::NonZeroUsize>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::CreditContent>,
         state__: ::std::boxed::Box<CreditDeserializerState>,
     }
@@ -33813,7 +34025,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut page: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"page" {
@@ -34783,8 +34995,8 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<DashesDeserializerState>,
     }
     #[derive(Debug)]
@@ -34805,8 +35017,8 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -36899,11 +37111,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         plus_minus: ::core::option::Option<super::YesNo>,
         content: ::core::option::Option<::core::primitive::f64>,
         state__: ::std::boxed::Box<DegreeAlterDeserializerState>,
@@ -36920,11 +37132,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut plus_minus: ::core::option::Option<super::YesNo> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -37090,16 +37302,16 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DegreeTypeDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::DegreeTypeValue>,
         state__: ::std::boxed::Box<DegreeTypeDeserializerState>,
     }
@@ -37111,16 +37323,16 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"text" {
@@ -37286,16 +37498,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct DegreeValueDeserializer {
         symbol: ::core::option::Option<super::DegreeSymbolValue>,
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::core::num::NonZeroUsize>,
         state__: ::std::boxed::Box<DegreeValueDeserializerState>,
     }
@@ -37308,16 +37520,16 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut symbol: ::core::option::Option<super::DegreeSymbolValue> = None;
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"symbol" {
@@ -37492,7 +37704,7 @@ pub mod quick_xml_deserialize {
         placement: ::core::option::Option<super::AboveBelow>,
         directive: ::core::option::Option<super::YesNo>,
         system: ::core::option::Option<super::SystemRelationNumber>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::DirectionContent>,
         state__: ::std::boxed::Box<DirectionDeserializerState>,
     }
@@ -37507,7 +37719,7 @@ pub mod quick_xml_deserialize {
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut directive: ::core::option::Option<super::YesNo> = None;
             let mut system: ::core::option::Option<super::SystemRelationNumber> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"placement" {
@@ -38635,7 +38847,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DirectionTypeDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::DirectionTypeContent>,
         state__: ::std::boxed::Box<DirectionTypeDeserializerState>,
     }
@@ -38647,7 +38859,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -41593,7 +41805,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DistanceDeserializer {
-        type_: ::std::string::String,
+        type_: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<::core::primitive::f64>,
         state__: ::std::boxed::Box<DistanceDeserializerState>,
     }
@@ -41605,7 +41817,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -41816,11 +42028,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         placement: ::core::option::Option<super::AboveBelow>,
@@ -41828,7 +42040,7 @@ pub mod quick_xml_deserialize {
         overline: ::core::option::Option<::num::BigUint>,
         line_through: ::core::option::Option<::num::BigUint>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::DynamicsContent>,
         state__: ::std::boxed::Box<DynamicsDeserializerState>,
     }
@@ -41844,11 +42056,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
@@ -41856,7 +42068,7 @@ pub mod quick_xml_deserialize {
             let mut overline: ::core::option::Option<::num::BigUint> = None;
             let mut line_through: ::core::option::Option<::num::BigUint> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -45456,7 +45668,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct EffectDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::EffectValue>,
         state__: ::std::boxed::Box<EffectDeserializerState>,
     }
@@ -45473,7 +45685,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -45599,12 +45811,12 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ElisionDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        smufl: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<ElisionDeserializerState>,
     }
@@ -45616,12 +45828,12 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"font-family" {
@@ -45836,7 +46048,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct EmptyFontDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
@@ -45852,7 +46064,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
@@ -45945,11 +46157,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         state__: ::std::boxed::Box<EmptyLineDeserializerState>,
     }
@@ -45972,11 +46184,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -46106,11 +46318,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         state__: ::std::boxed::Box<EmptyPlacementDeserializerState>,
     }
@@ -46128,11 +46340,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -46244,13 +46456,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<EmptyPlacementSmuflDeserializerState>,
     }
     #[derive(Debug)]
@@ -46267,13 +46479,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -46391,11 +46603,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         state__: ::std::boxed::Box<EmptyPrintObjectStyleAlignDeserializerState>,
@@ -46415,11 +46627,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -46546,11 +46758,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<EmptyPrintStyleDeserializerState>,
     }
     #[derive(Debug)]
@@ -46567,11 +46779,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -46680,11 +46892,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         state__: ::std::boxed::Box<EmptyPrintStyleAlignDeserializerState>,
@@ -46703,11 +46915,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -46826,14 +47038,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<EmptyPrintStyleAlignIdDeserializerState>,
     }
     #[derive(Debug)]
@@ -46850,14 +47062,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -46980,11 +47192,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         start_note: ::core::option::Option<super::StartNote>,
         trill_step: ::core::option::Option<super::TrillStep>,
@@ -47009,11 +47221,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut start_note: ::core::option::Option<super::StartNote> = None;
             let mut trill_step: ::core::option::Option<super::TrillStep> = None;
@@ -47332,7 +47544,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub enum EncodingContentDeserializerState {
-        Init__ , EncodingDate (:: core :: option :: Option < :: std :: string :: String > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Encoder (:: core :: option :: Option < super :: TypedText > , :: core :: option :: Option << super :: TypedText as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << super :: TypedText as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Software (:: core :: option :: Option < :: std :: string :: String > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , EncodingDescription (:: core :: option :: Option < :: std :: string :: String > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Supports (:: core :: option :: Option < super :: Supports > , :: core :: option :: Option << super :: Supports as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << super :: Supports as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Done__ (super :: EncodingContent) , Unknown__ , }
+        Init__ , EncodingDate (:: core :: option :: Option < :: xsd_parser_types :: xml :: Token > , :: core :: option :: Option << :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Encoder (:: core :: option :: Option < super :: TypedText > , :: core :: option :: Option << super :: TypedText as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << super :: TypedText as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Software (:: core :: option :: Option < :: std :: string :: String > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , EncodingDescription (:: core :: option :: Option < :: std :: string :: String > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Supports (:: core :: option :: Option < super :: Supports > , :: core :: option :: Option << super :: Supports as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > , :: core :: option :: Option << super :: Supports as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer > ,) , Done__ (super :: EncodingContent) , Unknown__ , }
     impl EncodingContentDeserializer {
         fn find_suitable<'de>(
             &mut self,
@@ -47346,7 +47558,7 @@ pub mod quick_xml_deserialize {
             | ::xsd_parser_types::quick_xml::Event::Empty(x) = &event
             {
                 if x.name().local_name().into_inner().as_bytes() == b"encoding-date" {
-                    let output = < :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: init (helper , event) ? ;
+                    let output = < :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: init (helper , event) ? ;
                     return self.handle_encoding_date(
                         helper,
                         ::core::default::Default::default(),
@@ -47455,8 +47667,8 @@ pub mod quick_xml_deserialize {
             }
         }
         fn store_encoding_date(
-            values: &mut ::core::option::Option<::std::string::String>,
-            value: ::std::string::String,
+            values: &mut ::core::option::Option<::xsd_parser_types::xml::Token>,
+            value: ::xsd_parser_types::xml::Token,
         ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::Error> {
             if values.is_some() {
                 Err(::xsd_parser_types::quick_xml::ErrorKind::DuplicateElement(
@@ -47517,9 +47729,12 @@ pub mod quick_xml_deserialize {
         fn handle_encoding_date<'de>(
             &mut self,
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
-            mut values: ::core::option::Option<::std::string::String>,
-            fallback : :: core :: option :: Option << :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer >,
-            output: ::xsd_parser_types::quick_xml::DeserializerOutput<'de, ::std::string::String>,
+            mut values: ::core::option::Option<::xsd_parser_types::xml::Token>,
+            fallback : :: core :: option :: Option << :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer >,
+            output: ::xsd_parser_types::quick_xml::DeserializerOutput<
+                'de,
+                ::xsd_parser_types::xml::Token,
+            >,
         ) -> ::core::result::Result<
             ::xsd_parser_types::quick_xml::ElementHandlerOutput<'de>,
             ::xsd_parser_types::quick_xml::Error,
@@ -48000,18 +48215,18 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct EndingDeserializer {
-        number: ::std::string::String,
+        number: ::xsd_parser_types::xml::Token,
         type_: super::StartStopDiscontinue,
         print_object: ::core::option::Option<super::YesNo>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         system: ::core::option::Option<super::SystemRelationNumber>,
         end_length: ::core::option::Option<::core::primitive::f64>,
         text_x: ::core::option::Option<::core::primitive::f64>,
@@ -48027,18 +48242,18 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut type_: ::core::option::Option<super::StartStopDiscontinue> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut system: ::core::option::Option<super::SystemRelationNumber> = None;
             let mut end_length: ::core::option::Option<::core::primitive::f64> = None;
             let mut text_x: ::core::option::Option<::core::primitive::f64> = None;
@@ -48237,7 +48452,7 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<ExtendDeserializerState>,
     }
     #[derive(Debug)]
@@ -48255,7 +48470,7 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -48341,7 +48556,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct FeatureDeserializer {
-        type_: ::core::option::Option<::std::string::String>,
+        type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<FeatureDeserializerState>,
     }
@@ -48353,7 +48568,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -48484,12 +48699,12 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::FermataShape>,
         state__: ::std::boxed::Box<FermataDeserializerState>,
     }
@@ -48511,12 +48726,12 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -49601,11 +49816,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         placement: ::core::option::Option<super::AboveBelow>,
@@ -49614,7 +49829,7 @@ pub mod quick_xml_deserialize {
         print_spacing: ::core::option::Option<super::YesNo>,
         print_lyric: ::core::option::Option<super::YesNo>,
         parentheses: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::FiguredBassContent>,
         state__: ::std::boxed::Box<FiguredBassDeserializerState>,
     }
@@ -49630,11 +49845,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
@@ -49643,7 +49858,7 @@ pub mod quick_xml_deserialize {
             let mut print_spacing: ::core::option::Option<super::YesNo> = None;
             let mut print_lyric: ::core::option::Option<super::YesNo> = None;
             let mut parentheses: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -50423,11 +50638,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<FingeringDeserializerState>,
@@ -50446,11 +50661,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -50624,7 +50839,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct FirstFretDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         location: ::core::option::Option<super::LeftRight>,
         content: ::core::option::Option<::core::num::NonZeroUsize>,
         state__: ::std::boxed::Box<FirstFretDeserializerState>,
@@ -50637,7 +50852,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut location: ::core::option::Option<super::LeftRight> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -50775,7 +50990,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ForPartDeserializer {
         number: ::core::option::Option<::core::num::NonZeroUsize>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::ForPartContent>,
         state__: ::std::boxed::Box<ForPartDeserializerState>,
     }
@@ -50788,7 +51003,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut number: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -51291,11 +51506,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         underline: ::core::option::Option<::num::BigUint>,
@@ -51306,12 +51521,12 @@ pub mod quick_xml_deserialize {
         line_height: ::core::option::Option<super::NumberOrNormal>,
         dir: ::core::option::Option<super::TextDirection>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        content: ::core::option::Option<::std::string::String>,
+        content: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<FormattedSymbolDeserializerState>,
     }
     #[derive(Debug)]
     enum FormattedSymbolDeserializerState {
-        Init__ , Content__ (< :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
     impl FormattedSymbolDeserializer {
         fn from_bytes_start(
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
@@ -51322,11 +51537,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
@@ -51420,7 +51635,7 @@ pub mod quick_xml_deserialize {
         }
         fn store_content(
             &mut self,
-            value: ::std::string::String,
+            value: ::xsd_parser_types::xml::Token,
         ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::Error> {
             if self.content.is_some() {
                 Err(::xsd_parser_types::quick_xml::ErrorKind::DuplicateContent)?;
@@ -51431,7 +51646,10 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
-            output: ::xsd_parser_types::quick_xml::DeserializerOutput<'de, ::std::string::String>,
+            output: ::xsd_parser_types::quick_xml::DeserializerOutput<
+                'de,
+                ::xsd_parser_types::xml::Token,
+            >,
         ) -> ::xsd_parser_types::quick_xml::DeserializerResult<'de, super::FormattedSymbol>
         {
             use FormattedSymbolDeserializerState as S;
@@ -51551,11 +51769,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         underline: ::core::option::Option<::num::BigUint>,
@@ -51566,13 +51784,13 @@ pub mod quick_xml_deserialize {
         line_height: ::core::option::Option<super::NumberOrNormal>,
         dir: ::core::option::Option<super::TextDirection>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        id: ::core::option::Option<::std::string::String>,
-        content: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        content: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<FormattedSymbolIdDeserializerState>,
     }
     #[derive(Debug)]
     enum FormattedSymbolIdDeserializerState {
-        Init__ , Content__ (< :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
     impl FormattedSymbolIdDeserializer {
         fn from_bytes_start(
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
@@ -51583,11 +51801,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
@@ -51598,7 +51816,7 @@ pub mod quick_xml_deserialize {
             let mut line_height: ::core::option::Option<super::NumberOrNormal> = None;
             let mut dir: ::core::option::Option<super::TextDirection> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"justify" {
@@ -51685,7 +51903,7 @@ pub mod quick_xml_deserialize {
         }
         fn store_content(
             &mut self,
-            value: ::std::string::String,
+            value: ::xsd_parser_types::xml::Token,
         ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::Error> {
             if self.content.is_some() {
                 Err(::xsd_parser_types::quick_xml::ErrorKind::DuplicateContent)?;
@@ -51696,7 +51914,10 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
-            output: ::xsd_parser_types::quick_xml::DeserializerOutput<'de, ::std::string::String>,
+            output: ::xsd_parser_types::quick_xml::DeserializerOutput<
+                'de,
+                ::xsd_parser_types::xml::Token,
+            >,
         ) -> ::xsd_parser_types::quick_xml::DeserializerResult<'de, super::FormattedSymbolId>
         {
             use FormattedSymbolIdDeserializerState as S;
@@ -51817,11 +52038,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         underline: ::core::option::Option<::num::BigUint>,
@@ -51830,7 +52051,7 @@ pub mod quick_xml_deserialize {
         rotation: ::core::option::Option<::core::primitive::f64>,
         letter_spacing: ::core::option::Option<super::NumberOrNormal>,
         line_height: ::core::option::Option<super::NumberOrNormal>,
-        lang: ::core::option::Option<::std::string::String>,
+        lang: ::core::option::Option<super::xml::Lang>,
         space: ::core::option::Option<super::xml::Space>,
         dir: ::core::option::Option<super::TextDirection>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
@@ -51850,11 +52071,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
@@ -51863,7 +52084,7 @@ pub mod quick_xml_deserialize {
             let mut rotation: ::core::option::Option<::core::primitive::f64> = None;
             let mut letter_spacing: ::core::option::Option<super::NumberOrNormal> = None;
             let mut line_height: ::core::option::Option<super::NumberOrNormal> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             let mut space: ::core::option::Option<super::xml::Space> = None;
             let mut dir: ::core::option::Option<super::TextDirection> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
@@ -52092,11 +52313,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         underline: ::core::option::Option<::num::BigUint>,
@@ -52105,11 +52326,11 @@ pub mod quick_xml_deserialize {
         rotation: ::core::option::Option<::core::primitive::f64>,
         letter_spacing: ::core::option::Option<super::NumberOrNormal>,
         line_height: ::core::option::Option<super::NumberOrNormal>,
-        lang: ::core::option::Option<::std::string::String>,
+        lang: ::core::option::Option<super::xml::Lang>,
         space: ::core::option::Option<super::xml::Space>,
         dir: ::core::option::Option<super::TextDirection>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<FormattedTextIdDeserializerState>,
     }
@@ -52126,11 +52347,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
@@ -52139,11 +52360,11 @@ pub mod quick_xml_deserialize {
             let mut rotation: ::core::option::Option<::core::primitive::f64> = None;
             let mut letter_spacing: ::core::option::Option<super::NumberOrNormal> = None;
             let mut line_height: ::core::option::Option<super::NumberOrNormal> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             let mut space: ::core::option::Option<super::xml::Space> = None;
             let mut dir: ::core::option::Option<super::TextDirection> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"justify" {
@@ -53175,13 +53396,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::ValignImage>,
         height: ::core::option::Option<::core::primitive::f64>,
         width: ::core::option::Option<::core::primitive::f64>,
-        unplayed: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        unplayed: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::FrameContent>,
         state__: ::std::boxed::Box<FrameDeserializerState>,
     }
@@ -53203,13 +53424,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::ValignImage> = None;
             let mut height: ::core::option::Option<::core::primitive::f64> = None;
             let mut width: ::core::option::Option<::core::primitive::f64> = None;
-            let mut unplayed: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut unplayed: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -54710,11 +54931,11 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct FretDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::num::BigUint>,
         state__: ::std::boxed::Box<FretDeserializerState>,
     }
@@ -54731,11 +54952,11 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"font-family" {
@@ -54876,7 +55097,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct GlassDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::GlassValue>,
         state__: ::std::boxed::Box<GlassDeserializerState>,
     }
@@ -54893,7 +55114,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -55027,12 +55248,12 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<GlissandoDeserializerState>,
     }
@@ -55053,12 +55274,12 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -55245,19 +55466,19 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct GlyphDeserializer {
-        type_: ::std::string::String,
-        content: ::core::option::Option<::std::string::String>,
+        type_: ::xsd_parser_types::xml::Token,
+        content: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<GlyphDeserializerState>,
     }
     #[derive(Debug)]
     enum GlyphDeserializerState {
-        Init__ , Content__ (< :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithDeserializer > :: Deserializer) , Unknown__ , }
     impl GlyphDeserializer {
         fn from_bytes_start(
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -55286,7 +55507,7 @@ pub mod quick_xml_deserialize {
         }
         fn store_content(
             &mut self,
-            value: ::std::string::String,
+            value: ::xsd_parser_types::xml::Token,
         ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::Error> {
             if self.content.is_some() {
                 Err(::xsd_parser_types::quick_xml::ErrorKind::DuplicateContent)?;
@@ -55297,7 +55518,10 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
-            output: ::xsd_parser_types::quick_xml::DeserializerOutput<'de, ::std::string::String>,
+            output: ::xsd_parser_types::quick_xml::DeserializerOutput<
+                'de,
+                ::xsd_parser_types::xml::Token,
+            >,
         ) -> ::xsd_parser_types::quick_xml::DeserializerResult<'de, super::Glyph> {
             use GlyphDeserializerState as S;
             let ::xsd_parser_types::quick_xml::DeserializerOutput {
@@ -55489,7 +55713,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct GroupBarlineDeserializer {
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::GroupBarlineValue>,
         state__: ::std::boxed::Box<GroupBarlineDeserializerState>,
     }
@@ -55501,7 +55725,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"color" {
@@ -55637,11 +55861,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         justify: ::core::option::Option<super::LeftCenterRight>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<GroupNameDeserializerState>,
@@ -55658,11 +55882,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut justify: ::core::option::Option<super::LeftCenterRight> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -55832,7 +56056,7 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::GroupSymbolValue>,
         state__: ::std::boxed::Box<GroupSymbolDeserializerState>,
     }
@@ -55848,7 +56072,7 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -55994,9 +56218,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct GroupingDeserializer {
         type_: super::StartStopSingle,
-        number: ::std::string::String,
-        member_of: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        number: ::xsd_parser_types::xml::Token,
+        member_of: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::GroupingContent>,
         state__: ::std::boxed::Box<GroupingDeserializerState>,
     }
@@ -56009,9 +56233,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::StartStopSingle> = None;
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut member_of: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut member_of: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -56427,11 +56651,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<HammerOnPullOffDeserializerState>,
@@ -56450,11 +56674,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -56639,11 +56863,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<super::HandbellValue>,
         state__: ::std::boxed::Box<HandbellDeserializerState>,
@@ -56665,11 +56889,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -56982,11 +57206,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<super::HarmonMuteContent>,
         state__: ::std::boxed::Box<HarmonMuteDeserializerState>,
@@ -57003,11 +57227,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -57448,11 +57672,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::std::vec::Vec<super::HarmonicContent>,
         state__: ::std::boxed::Box<HarmonicDeserializerState>,
@@ -57470,11 +57694,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -58443,14 +58667,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         system: ::core::option::Option<super::SystemRelationNumber>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::HarmonyContent>,
         state__: ::std::boxed::Box<HarmonyDeserializerState>,
     }
@@ -58470,14 +58694,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut system: ::core::option::Option<super::SystemRelationNumber> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -60149,11 +60373,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         location: ::core::option::Option<super::LeftRight>,
         content: ::core::option::Option<::core::primitive::f64>,
         state__: ::std::boxed::Box<HarmonyAlterDeserializerState>,
@@ -60171,11 +60395,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut location: ::core::option::Option<super::LeftRight> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -60349,14 +60573,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::HarpPedalsContent>,
         state__: ::std::boxed::Box<HarpPedalsDeserializerState>,
     }
@@ -60372,14 +60596,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -60832,11 +61056,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         substitution: ::core::option::Option<super::YesNo>,
         state__: ::std::boxed::Box<HeelToeDeserializerState>,
@@ -60855,11 +61079,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut substitution: ::core::option::Option<super::YesNo> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -60971,11 +61195,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<super::HoleContent>,
         state__: ::std::boxed::Box<HoleDeserializerState>,
@@ -60998,11 +61222,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -61782,11 +62006,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         start_note: ::core::option::Option<super::StartNote>,
         trill_step: ::core::option::Option<super::TrillStep>,
@@ -61812,11 +62036,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut start_note: ::core::option::Option<super::StartNote> = None;
             let mut trill_step: ::core::option::Option<super::TrillStep> = None;
@@ -62874,8 +63098,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ImageDeserializer {
-        source: ::std::string::String,
-        type_: ::std::string::String,
+        source: ::xsd_parser_types::xml::Token,
+        type_: ::xsd_parser_types::xml::Token,
         height: ::core::option::Option<::core::primitive::f64>,
         width: ::core::option::Option<::core::primitive::f64>,
         default_x: ::core::option::Option<::core::primitive::f64>,
@@ -62884,7 +63108,7 @@ pub mod quick_xml_deserialize {
         relative_y: ::core::option::Option<::core::primitive::f64>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::ValignImage>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<ImageDeserializerState>,
     }
     #[derive(Debug)]
@@ -62897,8 +63121,8 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut source: ::core::option::Option<::std::string::String> = None;
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut source: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut height: ::core::option::Option<::core::primitive::f64> = None;
             let mut width: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
@@ -62907,7 +63131,7 @@ pub mod quick_xml_deserialize {
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::ValignImage> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"source" {
@@ -63016,7 +63240,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct InstrumentDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         state__: ::std::boxed::Box<InstrumentDeserializerState>,
     }
     #[derive(Debug)]
@@ -63029,7 +63253,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -63098,7 +63322,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct InstrumentChangeDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::std::vec::Vec<super::InstrumentChangeContent>,
         state__: ::std::boxed::Box<InstrumentChangeDeserializerState>,
     }
@@ -63110,7 +63334,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -63872,7 +64096,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct InstrumentLinkDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         state__: ::std::boxed::Box<InstrumentLinkDeserializerState>,
     }
     #[derive(Debug)]
@@ -63885,7 +64109,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -64600,16 +64824,16 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct InversionDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::num::BigUint>,
         state__: ::std::boxed::Box<InversionDeserializerState>,
     }
@@ -64626,16 +64850,16 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"text" {
@@ -64805,13 +65029,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         print_object: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::KeyContent>,
         state__: ::std::boxed::Box<KeyDeserializerState>,
     }
@@ -64834,13 +65058,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -65938,7 +66162,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct KeyAccidentalDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::AccidentalValue>,
         state__: ::std::boxed::Box<KeyAccidentalDeserializerState>,
     }
@@ -65950,7 +66174,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -66234,7 +66458,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct KindDeserializer {
         use_symbols: ::core::option::Option<super::YesNo>,
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         stack_degrees: ::core::option::Option<super::YesNo>,
         parentheses_degrees: ::core::option::Option<super::YesNo>,
         bracket_degrees: ::core::option::Option<super::YesNo>,
@@ -66242,11 +66466,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         content: ::core::option::Option<super::KindValue>,
@@ -66266,7 +66490,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut use_symbols: ::core::option::Option<super::YesNo> = None;
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut stack_degrees: ::core::option::Option<super::YesNo> = None;
             let mut parentheses_degrees: ::core::option::Option<super::YesNo> = None;
             let mut bracket_degrees: ::core::option::Option<super::YesNo> = None;
@@ -66274,11 +66498,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -66633,7 +66857,7 @@ pub mod quick_xml_deserialize {
     pub struct LineDetailDeserializer {
         line: ::core::num::NonZeroUsize,
         width: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         line_type: ::core::option::Option<super::LineType>,
         print_object: ::core::option::Option<super::YesNo>,
         state__: ::std::boxed::Box<LineDetailDeserializerState>,
@@ -66650,7 +66874,7 @@ pub mod quick_xml_deserialize {
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut line: ::core::option::Option<::core::num::NonZeroUsize> = None;
             let mut width: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut line_type: ::core::option::Option<super::LineType> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -66739,7 +66963,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct LineWidthDeserializer {
-        type_: ::std::string::String,
+        type_: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<::core::primitive::f64>,
         state__: ::std::boxed::Box<LineWidthDeserializerState>,
     }
@@ -66751,7 +66975,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -66882,14 +67106,14 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct LinkDeserializer {
-        href: ::std::string::String,
+        href: ::xsd_parser_types::xml::Token,
         type_: ::core::option::Option<super::xlink::Type>,
-        role: ::core::option::Option<::std::string::String>,
-        title: ::core::option::Option<::std::string::String>,
+        role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        title: ::core::option::Option<::xsd_parser_types::xml::Token>,
         show: super::xlink::Show,
         actuate: super::xlink::Actuate,
-        name: ::core::option::Option<::std::string::String>,
-        element: ::core::option::Option<::std::string::String>,
+        name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        element: ::core::option::Option<::xsd_parser_types::xml::Token>,
         position: ::core::option::Option<::core::num::NonZeroUsize>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
@@ -66907,14 +67131,14 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut href: ::core::option::Option<::std::string::String> = None;
+            let mut href: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut type_: ::core::option::Option<super::xlink::Type> = None;
-            let mut role: ::core::option::Option<::std::string::String> = None;
-            let mut title: ::core::option::Option<::std::string::String> = None;
+            let mut role: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut title: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut show: ::core::option::Option<super::xlink::Show> = None;
             let mut actuate: ::core::option::Option<super::xlink::Actuate> = None;
-            let mut name: ::core::option::Option<::std::string::String> = None;
-            let mut element: ::core::option::Option<::std::string::String> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut element: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut position: ::core::option::Option<::core::num::NonZeroUsize> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
@@ -68311,18 +68535,18 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct LyricDeserializer {
-        number: ::core::option::Option<::std::string::String>,
-        name: ::core::option::Option<::std::string::String>,
+        number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        name: ::core::option::Option<::xsd_parser_types::xml::Token>,
         justify: ::core::option::Option<super::LeftCenterRight>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
         placement: ::core::option::Option<super::AboveBelow>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         print_object: ::core::option::Option<super::YesNo>,
-        time_only: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::LyricContent>,
         state__: ::std::boxed::Box<LyricDeserializerState>,
     }
@@ -68340,18 +68564,18 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut name: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut justify: ::core::option::Option<super::LeftCenterRight> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -69786,9 +70010,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct LyricFontDeserializer {
-        number: ::core::option::Option<::std::string::String>,
-        name: ::core::option::Option<::std::string::String>,
-        font_family: ::core::option::Option<::std::string::String>,
+        number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
@@ -69804,9 +70028,9 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut name: ::core::option::Option<::std::string::String> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
@@ -69898,9 +70122,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct LyricLanguageDeserializer {
-        number: ::core::option::Option<::std::string::String>,
-        name: ::core::option::Option<::std::string::String>,
-        lang: ::std::string::String,
+        number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        lang: super::xml::Lang,
         state__: ::std::boxed::Box<LyricLanguageDeserializerState>,
     }
     #[derive(Debug)]
@@ -69913,9 +70137,9 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut name: ::core::option::Option<::std::string::String> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -70414,11 +70638,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         content: ::core::option::Option<super::MeasureNumberingValue>,
@@ -70440,11 +70664,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -70804,12 +71028,12 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct MeasureStyleDeserializer {
         number: ::core::option::Option<::core::num::NonZeroUsize>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::MeasureStyleContent>,
         state__: ::std::boxed::Box<MeasureStyleDeserializerState>,
     }
@@ -70822,12 +71046,12 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut number: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -71590,7 +71814,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct MembraneDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::MembraneValue>,
         state__: ::std::boxed::Box<MembraneDeserializerState>,
     }
@@ -71607,7 +71831,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -71735,7 +71959,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct MetalDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::MetalValue>,
         state__: ::std::boxed::Box<MetalDeserializerState>,
     }
@@ -71752,7 +71976,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -71881,17 +72105,17 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         print_object: ::core::option::Option<super::YesNo>,
         justify: ::core::option::Option<super::LeftCenterRight>,
         parentheses: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::MetronomeContent>,
         state__: ::std::boxed::Box<MetronomeDeserializerState>,
     }
@@ -71907,17 +72131,17 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
             let mut justify: ::core::option::Option<super::LeftCenterRight> = None;
             let mut parentheses: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -74854,7 +75078,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct MidiDeviceDeserializer {
         port: ::core::option::Option<::core::num::NonZeroUsize>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<MidiDeviceDeserializerState>,
     }
@@ -74867,7 +75091,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut port: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"port" {
@@ -75000,7 +75224,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct MidiInstrumentDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::MidiInstrumentContent>,
         state__: ::std::boxed::Box<MidiInstrumentDeserializerState>,
     }
@@ -75012,7 +75236,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -76568,7 +76792,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct MiscellaneousFieldDeserializer {
-        name: ::std::string::String,
+        name: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<MiscellaneousFieldDeserializerState>,
     }
@@ -76580,7 +76804,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut name: ::core::option::Option<::std::string::String> = None;
+            let mut name: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"name" {
@@ -76720,11 +76944,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         start_note: ::core::option::Option<super::StartNote>,
         trill_step: ::core::option::Option<super::TrillStep>,
@@ -76752,11 +76976,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut start_note: ::core::option::Option<super::StartNote> = None;
             let mut trill_step: ::core::option::Option<super::TrillStep> = None;
@@ -77588,8 +77812,8 @@ pub mod quick_xml_deserialize {
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
         placement: ::core::option::Option<super::AboveBelow>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<NonArpeggiateDeserializerState>,
     }
     #[derive(Debug)]
@@ -77609,8 +77833,8 @@ pub mod quick_xml_deserialize {
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -77716,7 +77940,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct NotationsDeserializer {
         print_object: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::NotationsContent>,
         state__: ::std::boxed::Box<NotationsDeserializerState>,
     }
@@ -77729,7 +77953,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut print_object: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"print-object" {
@@ -79787,11 +80011,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         print_object: ::core::option::Option<super::YesNo>,
         print_dot: ::core::option::Option<super::YesNo>,
         print_spacing: ::core::option::Option<super::YesNo>,
@@ -79801,9 +80025,9 @@ pub mod quick_xml_deserialize {
         end_dynamics: ::core::option::Option<::core::primitive::f64>,
         attack: ::core::option::Option<::core::primitive::f64>,
         release: ::core::option::Option<::core::primitive::f64>,
-        time_only: ::core::option::Option<::std::string::String>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         pizzicato: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::NoteContent>,
         state__: ::std::boxed::Box<NoteDeserializerState>,
     }
@@ -79825,11 +80049,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
             let mut print_dot: ::core::option::Option<super::YesNo> = None;
             let mut print_spacing: ::core::option::Option<super::YesNo> = None;
@@ -79839,9 +80063,9 @@ pub mod quick_xml_deserialize {
             let mut end_dynamics: ::core::option::Option<::core::primitive::f64> = None;
             let mut attack: ::core::option::Option<::core::primitive::f64> = None;
             let mut release: ::core::option::Option<::core::primitive::f64> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut pizzicato: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -83240,12 +83464,12 @@ pub mod quick_xml_deserialize {
     pub struct NoteheadDeserializer {
         filled: ::core::option::Option<super::YesNo>,
         parentheses: ::core::option::Option<super::YesNo>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        smufl: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::NoteheadValue>,
         state__: ::std::boxed::Box<NoteheadDeserializerState>,
     }
@@ -83264,12 +83488,12 @@ pub mod quick_xml_deserialize {
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut filled: ::core::option::Option<super::YesNo> = None;
             let mut parentheses: ::core::option::Option<super::YesNo> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"filled" {
@@ -85078,16 +85302,16 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct NumeralRootDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::core::num::NonZeroUsize>,
         state__: ::std::boxed::Box<NumeralRootDeserializerState>,
     }
@@ -85099,16 +85323,16 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"text" {
@@ -85285,12 +85509,12 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<OctaveShiftDeserializerState>,
     }
     #[derive(Debug)]
@@ -85312,12 +85536,12 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -85582,10 +85806,10 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OpusDeserializer {
-        href: ::std::string::String,
+        href: ::xsd_parser_types::xml::Token,
         type_: ::core::option::Option<super::xlink::Type>,
-        role: ::core::option::Option<::std::string::String>,
-        title: ::core::option::Option<::std::string::String>,
+        role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        title: ::core::option::Option<::xsd_parser_types::xml::Token>,
         show: super::xlink::Show,
         actuate: super::xlink::Actuate,
         state__: ::std::boxed::Box<OpusDeserializerState>,
@@ -85600,10 +85824,10 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut href: ::core::option::Option<::std::string::String> = None;
+            let mut href: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut type_: ::core::option::Option<super::xlink::Type> = None;
-            let mut role: ::core::option::Option<::std::string::String> = None;
-            let mut title: ::core::option::Option<::std::string::String> = None;
+            let mut role: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut title: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut show: ::core::option::Option<super::xlink::Show> = None;
             let mut actuate: ::core::option::Option<super::xlink::Actuate> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -85710,7 +85934,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OrnamentsDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::OrnamentsContent>,
         state__: ::std::boxed::Box<OrnamentsDeserializerState>,
     }
@@ -85722,7 +85946,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -87778,7 +88002,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OtherAppearanceDeserializer {
-        type_: ::std::string::String,
+        type_: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherAppearanceDeserializerState>,
     }
@@ -87790,7 +88014,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -87931,15 +88155,15 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        smufl: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherDirectionDeserializerState>,
     }
@@ -87956,15 +88180,15 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"print-object" {
@@ -88147,9 +88371,9 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OtherListeningDeserializer {
-        type_: ::std::string::String,
-        player: ::core::option::Option<::std::string::String>,
-        time_only: ::core::option::Option<::std::string::String>,
+        type_: ::xsd_parser_types::xml::Token,
+        player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherListeningDeserializerState>,
     }
@@ -88161,9 +88385,9 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
-            let mut player: ::core::option::Option<::std::string::String> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut player: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -88311,14 +88535,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherNotationDeserializerState>,
     }
@@ -88337,14 +88561,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -88537,13 +88761,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherPlacementTextDeserializerState>,
     }
@@ -88559,13 +88783,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -88739,7 +88963,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OtherPlayDeserializer {
-        type_: ::std::string::String,
+        type_: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherPlayDeserializerState>,
     }
@@ -88751,7 +88975,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -88882,7 +89106,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct OtherTextDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<OtherTextDeserializerState>,
     }
@@ -88894,7 +89118,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -91017,7 +91241,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct PartGroupDeserializer {
         type_: super::StartStop,
-        number: ::std::string::String,
+        number: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::PartGroupContent>,
         state__: ::std::boxed::Box<PartGroupDeserializerState>,
     }
@@ -91030,7 +91254,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::StartStop> = None;
-            let mut number: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -92298,10 +92522,10 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PartLinkDeserializer {
-        href: ::std::string::String,
+        href: ::xsd_parser_types::xml::Token,
         type_: ::core::option::Option<super::xlink::Type>,
-        role: ::core::option::Option<::std::string::String>,
-        title: ::core::option::Option<::std::string::String>,
+        role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        title: ::core::option::Option<::xsd_parser_types::xml::Token>,
         show: super::xlink::Show,
         actuate: super::xlink::Actuate,
         content: ::core::option::Option<super::PartLinkContent>,
@@ -92315,10 +92539,10 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut href: ::core::option::Option<::std::string::String> = None;
+            let mut href: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut type_: ::core::option::Option<super::xlink::Type> = None;
-            let mut role: ::core::option::Option<::std::string::String> = None;
-            let mut title: ::core::option::Option<::std::string::String> = None;
+            let mut role: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut title: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut show: ::core::option::Option<super::xlink::Show> = None;
             let mut actuate: ::core::option::Option<super::xlink::Actuate> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -93400,11 +93624,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         print_object: ::core::option::Option<super::YesNo>,
         justify: ::core::option::Option<super::LeftCenterRight>,
         content: ::core::option::Option<::std::string::String>,
@@ -93422,11 +93646,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
             let mut justify: ::core::option::Option<super::LeftCenterRight> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -93602,7 +93826,7 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::GroupSymbolValue>,
         state__: ::std::boxed::Box<PartSymbolDeserializerState>,
     }
@@ -93620,7 +93844,7 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"top-staff" {
@@ -94494,14 +94718,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<PedalDeserializerState>,
     }
     #[derive(Debug)]
@@ -94523,14 +94747,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -95177,7 +95401,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PerMinuteDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
@@ -95192,7 +95416,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
@@ -95340,15 +95564,15 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         enclosure: ::core::option::Option<super::EnclosureShape>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::PercussionContent>,
         state__: ::std::boxed::Box<PercussionDeserializerState>,
     }
@@ -95364,15 +95588,15 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut enclosure: ::core::option::Option<super::EnclosureShape> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -97539,7 +97763,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PitchedDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::PitchedValue>,
         state__: ::std::boxed::Box<PitchedDeserializerState>,
     }
@@ -97556,7 +97780,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -97686,11 +97910,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<PlacementTextDeserializerState>,
@@ -97707,11 +97931,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -97879,7 +98103,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PlayDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::PlayContent>,
         state__: ::std::boxed::Box<PlayDeserializerState>,
     }
@@ -97897,7 +98121,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -98623,7 +98847,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PlayerDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::PlayerContent>,
         state__: ::std::boxed::Box<PlayerDeserializerState>,
     }
@@ -98641,7 +98865,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -99040,14 +99264,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<PrincipalVoiceDeserializerState>,
     }
@@ -99065,14 +99289,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -99263,8 +99487,8 @@ pub mod quick_xml_deserialize {
         new_system: ::core::option::Option<super::YesNo>,
         new_page: ::core::option::Option<super::YesNo>,
         blank_page: ::core::option::Option<::core::num::NonZeroUsize>,
-        page_number: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        page_number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::PrintContent>,
         state__: ::std::boxed::Box<PrintDeserializerState>,
     }
@@ -99286,8 +99510,8 @@ pub mod quick_xml_deserialize {
             let mut new_system: ::core::option::Option<super::YesNo> = None;
             let mut new_page: ::core::option::Option<super::YesNo> = None;
             let mut blank_page: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut page_number: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut page_number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"staff-spacing" {
@@ -101558,16 +101782,16 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct RootStepDeserializer {
-        text: ::core::option::Option<::std::string::String>,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::Step>,
         state__: ::std::boxed::Box<RootStepDeserializerState>,
     }
@@ -101582,16 +101806,16 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"text" {
@@ -102257,7 +102481,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScordaturaDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::ScordaturaContent>,
         state__: ::std::boxed::Box<ScordaturaDeserializerState>,
     }
@@ -102269,7 +102493,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -102676,7 +102900,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScoreInstrumentDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::std::vec::Vec<super::ScoreInstrumentContent>,
         state__: ::std::boxed::Box<ScoreInstrumentDeserializerState>,
     }
@@ -102688,7 +102912,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -103674,7 +103898,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScorePartDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::std::vec::Vec<super::ScorePartContent>,
         state__: ::std::boxed::Box<ScorePartDeserializerState>,
     }
@@ -103686,7 +103910,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -105202,7 +105426,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScorePartwiseElementTypeDeserializer {
-        version: ::std::string::String,
+        version: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::ScorePartwiseElementTypeContent>,
         state__: ::std::boxed::Box<ScorePartwiseElementTypeDeserializerState>,
     }
@@ -105214,7 +105438,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut version: ::core::option::Option<::std::string::String> = None;
+            let mut version: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"version" {
@@ -106364,7 +106588,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScoreTimewiseElementTypeDeserializer {
-        version: ::std::string::String,
+        version: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::ScoreTimewiseElementTypeContent>,
         state__: ::std::boxed::Box<ScoreTimewiseElementTypeDeserializerState>,
     }
@@ -106376,7 +106600,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut version: ::core::option::Option<::std::string::String> = None;
+            let mut version: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"version" {
@@ -107532,15 +107756,15 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
-        smufl: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<SegnoDeserializerState>,
     }
     #[derive(Debug)]
@@ -107557,15 +107781,15 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -108311,16 +108535,16 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         accelerate: ::core::option::Option<super::YesNo>,
         beats: ::core::option::Option<::core::primitive::f64>,
         first_beat: ::core::option::Option<::core::primitive::f64>,
         last_beat: ::core::option::Option<::core::primitive::f64>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<SlideDeserializerState>,
     }
@@ -108341,16 +108565,16 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut accelerate: ::core::option::Option<super::YesNo> = None;
             let mut beats: ::core::option::Option<::core::primitive::f64> = None;
             let mut first_beat: ::core::option::Option<::core::primitive::f64> = None;
             let mut last_beat: ::core::option::Option<::core::primitive::f64> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -108566,8 +108790,8 @@ pub mod quick_xml_deserialize {
         bezier_y2: ::core::option::Option<::core::primitive::f64>,
         bezier_offset: ::core::option::Option<::core::primitive::f64>,
         bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<SlurDeserializerState>,
     }
     #[derive(Debug)]
@@ -108597,8 +108821,8 @@ pub mod quick_xml_deserialize {
             let mut bezier_y2: ::core::option::Option<::core::primitive::f64> = None;
             let mut bezier_offset: ::core::option::Option<::core::primitive::f64> = None;
             let mut bezier_offset2: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -108740,21 +108964,21 @@ pub mod quick_xml_deserialize {
         tempo: ::core::option::Option<::core::primitive::f64>,
         dynamics: ::core::option::Option<::core::primitive::f64>,
         dacapo: ::core::option::Option<super::YesNo>,
-        segno: ::core::option::Option<::std::string::String>,
-        dalsegno: ::core::option::Option<::std::string::String>,
-        coda: ::core::option::Option<::std::string::String>,
-        tocoda: ::core::option::Option<::std::string::String>,
+        segno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        dalsegno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        coda: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        tocoda: ::core::option::Option<::xsd_parser_types::xml::Token>,
         divisions: ::core::option::Option<::core::primitive::f64>,
         forward_repeat: ::core::option::Option<super::YesNo>,
-        fine: ::core::option::Option<::std::string::String>,
-        time_only: ::core::option::Option<::std::string::String>,
+        fine: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         pizzicato: ::core::option::Option<super::YesNo>,
         pan: ::core::option::Option<::core::primitive::f64>,
         elevation: ::core::option::Option<::core::primitive::f64>,
         damper_pedal: ::core::option::Option<super::YesNoNumber>,
         soft_pedal: ::core::option::Option<super::YesNoNumber>,
         sostenuto_pedal: ::core::option::Option<super::YesNoNumber>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::SoundContent>,
         state__: ::std::boxed::Box<SoundDeserializerState>,
     }
@@ -108775,21 +108999,21 @@ pub mod quick_xml_deserialize {
             let mut tempo: ::core::option::Option<::core::primitive::f64> = None;
             let mut dynamics: ::core::option::Option<::core::primitive::f64> = None;
             let mut dacapo: ::core::option::Option<super::YesNo> = None;
-            let mut segno: ::core::option::Option<::std::string::String> = None;
-            let mut dalsegno: ::core::option::Option<::std::string::String> = None;
-            let mut coda: ::core::option::Option<::std::string::String> = None;
-            let mut tocoda: ::core::option::Option<::std::string::String> = None;
+            let mut segno: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut dalsegno: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut coda: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut tocoda: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut divisions: ::core::option::Option<::core::primitive::f64> = None;
             let mut forward_repeat: ::core::option::Option<super::YesNo> = None;
-            let mut fine: ::core::option::Option<::std::string::String> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut fine: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut pizzicato: ::core::option::Option<super::YesNo> = None;
             let mut pan: ::core::option::Option<::core::primitive::f64> = None;
             let mut elevation: ::core::option::Option<::core::primitive::f64> = None;
             let mut damper_pedal: ::core::option::Option<super::YesNoNumber> = None;
             let mut soft_pedal: ::core::option::Option<super::YesNoNumber> = None;
             let mut sostenuto_pedal: ::core::option::Option<super::YesNoNumber> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"tempo" {
@@ -110767,14 +110991,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<StaffDivideDeserializerState>,
     }
     #[derive(Debug)]
@@ -110792,14 +111016,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -112109,7 +112333,7 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::StemValue>,
         state__: ::std::boxed::Box<StemDeserializerState>,
     }
@@ -112130,7 +112354,7 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -112806,11 +113030,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<::core::num::NonZeroUsize>,
         state__: ::std::boxed::Box<StringDeserializerState>,
@@ -112827,11 +113051,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -113002,14 +113226,14 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<StringMuteDeserializerState>,
     }
     #[derive(Debug)]
@@ -113027,14 +113251,14 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -113157,11 +113381,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         type_: super::UpDown,
         state__: ::std::boxed::Box<StrongAccentDeserializerState>,
@@ -113180,11 +113404,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             let mut type_: ::core::option::Option<super::UpDown> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -113299,11 +113523,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<StyleTextDeserializerState>,
     }
@@ -113319,11 +113543,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -113485,9 +113709,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct SupportsDeserializer {
         type_: super::YesNo,
-        element: ::std::string::String,
-        attribute: ::core::option::Option<::std::string::String>,
-        value: ::core::option::Option<::std::string::String>,
+        element: ::xsd_parser_types::xml::Token,
+        attribute: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        value: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<SupportsDeserializerState>,
     }
     #[derive(Debug)]
@@ -113501,9 +113725,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::YesNo> = None;
-            let mut element: ::core::option::Option<::std::string::String> = None;
-            let mut attribute: ::core::option::Option<::std::string::String> = None;
-            let mut value: ::core::option::Option<::std::string::String> = None;
+            let mut element: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut attribute: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut value: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -114444,8 +114668,8 @@ pub mod quick_xml_deserialize {
     pub struct SyncDeserializer {
         type_: super::SyncType,
         latency: ::core::option::Option<::num::BigUint>,
-        player: ::core::option::Option<::std::string::String>,
-        time_only: ::core::option::Option<::std::string::String>,
+        player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<SyncDeserializerState>,
     }
     #[derive(Debug)]
@@ -114460,8 +114684,8 @@ pub mod quick_xml_deserialize {
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::SyncType> = None;
             let mut latency: ::core::option::Option<::num::BigUint> = None;
-            let mut player: ::core::option::Option<::std::string::String> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut player: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -116318,11 +116542,11 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<TapDeserializerState>,
@@ -116340,11 +116564,11 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -116510,7 +116734,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TechnicalDeserializer {
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::TechnicalContent>,
         state__: ::std::boxed::Box<TechnicalDeserializerState>,
     }
@@ -116522,7 +116746,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -120205,17 +120429,17 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TextElementDataDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         underline: ::core::option::Option<::num::BigUint>,
         overline: ::core::option::Option<::num::BigUint>,
         line_through: ::core::option::Option<::num::BigUint>,
         rotation: ::core::option::Option<::core::primitive::f64>,
         letter_spacing: ::core::option::Option<super::NumberOrNormal>,
-        lang: ::core::option::Option<::std::string::String>,
+        lang: ::core::option::Option<super::xml::Lang>,
         dir: ::core::option::Option<super::TextDirection>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<TextElementDataDeserializerState>,
@@ -120228,17 +120452,17 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut underline: ::core::option::Option<::num::BigUint> = None;
             let mut overline: ::core::option::Option<::num::BigUint> = None;
             let mut line_through: ::core::option::Option<::num::BigUint> = None;
             let mut rotation: ::core::option::Option<::core::primitive::f64> = None;
             let mut letter_spacing: ::core::option::Option<super::NumberOrNormal> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             let mut dir: ::core::option::Option<super::TextDirection> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -120421,7 +120645,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct TieDeserializer {
         type_: super::StartStop,
-        time_only: ::core::option::Option<::std::string::String>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<TieDeserializerState>,
     }
     #[derive(Debug)]
@@ -120435,7 +120659,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::StartStop> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -120523,8 +120747,8 @@ pub mod quick_xml_deserialize {
         bezier_y2: ::core::option::Option<::core::primitive::f64>,
         bezier_offset: ::core::option::Option<::core::primitive::f64>,
         bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<TiedDeserializerState>,
     }
     #[derive(Debug)]
@@ -120554,8 +120778,8 @@ pub mod quick_xml_deserialize {
             let mut bezier_y2: ::core::option::Option<::core::primitive::f64> = None;
             let mut bezier_offset: ::core::option::Option<::core::primitive::f64> = None;
             let mut bezier_offset2: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -120701,15 +120925,15 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         halign: ::core::option::Option<super::LeftCenterRight>,
         valign: ::core::option::Option<super::Valign>,
         print_object: ::core::option::Option<super::YesNo>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::TimeContent>,
         state__: ::std::boxed::Box<TimeDeserializerState>,
     }
@@ -120734,15 +120958,15 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut halign: ::core::option::Option<super::LeftCenterRight> = None;
             let mut valign: ::core::option::Option<super::Valign> = None;
             let mut print_object: ::core::option::Option<super::YesNo> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -122255,7 +122479,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TimpaniDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<TimpaniDeserializerState>,
     }
     #[derive(Debug)]
@@ -122268,7 +122492,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -122333,7 +122557,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct TransposeDeserializer {
         number: ::core::option::Option<::core::num::NonZeroUsize>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::TransposeContent>,
         state__: ::std::boxed::Box<TransposeDeserializerState>,
     }
@@ -122346,7 +122570,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut number: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -123058,13 +123282,13 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         placement: ::core::option::Option<super::AboveBelow>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::num::BigInt>,
         state__: ::std::boxed::Box<TremoloDeserializerState>,
     }
@@ -123084,13 +123308,13 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -123271,7 +123495,7 @@ pub mod quick_xml_deserialize {
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
         placement: ::core::option::Option<super::AboveBelow>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::TupletContent>,
         state__: ::std::boxed::Box<TupletDeserializerState>,
     }
@@ -123300,7 +123524,7 @@ pub mod quick_xml_deserialize {
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -123847,11 +124071,11 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TupletDotDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<TupletDotDeserializerState>,
     }
     #[derive(Debug)]
@@ -123864,11 +124088,11 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"font-family" {
@@ -123953,11 +124177,11 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TupletNumberDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::num::BigUint>,
         state__: ::std::boxed::Box<TupletNumberDeserializerState>,
     }
@@ -123974,11 +124198,11 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"font-family" {
@@ -124741,11 +124965,11 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TupletTypeDeserializer {
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::NoteTypeValue>,
         state__: ::std::boxed::Box<TupletTypeDeserializerState>,
     }
@@ -124762,11 +124986,11 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"font-family" {
@@ -124911,7 +125135,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TypedTextDeserializer {
-        type_: ::core::option::Option<::std::string::String>,
+        type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<TypedTextDeserializerState>,
     }
@@ -124923,7 +125147,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut type_: ::core::option::Option<::std::string::String> = None;
+            let mut type_: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -126097,8 +126321,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct WaitDeserializer {
-        player: ::core::option::Option<::std::string::String>,
-        time_only: ::core::option::Option<::std::string::String>,
+        player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<WaitDeserializerState>,
     }
     #[derive(Debug)]
@@ -126111,8 +126335,8 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut player: ::core::option::Option<::std::string::String> = None;
-            let mut time_only: ::core::option::Option<::std::string::String> = None;
+            let mut player: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut time_only: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"player" {
@@ -126183,13 +126407,13 @@ pub mod quick_xml_deserialize {
     pub struct WavyLineDeserializer {
         type_: super::StartStopContinue,
         number: ::core::option::Option<::core::num::NonZeroUsize>,
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         default_x: ::core::option::Option<::core::primitive::f64>,
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
         placement: ::core::option::Option<super::AboveBelow>,
-        color: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
         start_note: ::core::option::Option<super::StartNote>,
         trill_step: ::core::option::Option<super::TrillStep>,
         two_note_turn: ::core::option::Option<super::TwoNoteTurn>,
@@ -126211,13 +126435,13 @@ pub mod quick_xml_deserialize {
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
             let mut type_: ::core::option::Option<super::StartStopContinue> = None;
             let mut number: ::core::option::Option<::core::num::NonZeroUsize> = None;
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut default_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut placement: ::core::option::Option<super::AboveBelow> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut start_note: ::core::option::Option<super::StartNote> = None;
             let mut trill_step: ::core::option::Option<super::TrillStep> = None;
             let mut two_note_turn: ::core::option::Option<super::TwoNoteTurn> = None;
@@ -126365,8 +126589,8 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        color: ::core::option::Option<::std::string::String>,
-        id: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         state__: ::std::boxed::Box<WedgeDeserializerState>,
     }
     #[derive(Debug)]
@@ -126390,8 +126614,8 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"type" {
@@ -126506,7 +126730,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct WoodDeserializer {
-        smufl: ::core::option::Option<::std::string::String>,
+        smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::WoodValue>,
         state__: ::std::boxed::Box<WoodDeserializerState>,
     }
@@ -126523,7 +126747,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut smufl: ::core::option::Option<::std::string::String> = None;
+            let mut smufl: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"smufl" {
@@ -127262,12 +127486,12 @@ pub mod quick_xml_deserialize {
         default_y: ::core::option::Option<::core::primitive::f64>,
         relative_x: ::core::option::Option<::core::primitive::f64>,
         relative_y: ::core::option::Option<::core::primitive::f64>,
-        font_family: ::core::option::Option<::std::string::String>,
+        font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
         font_style: ::core::option::Option<super::FontStyle>,
         font_size: ::core::option::Option<super::FontSize>,
         font_weight: ::core::option::Option<super::FontWeight>,
-        color: ::core::option::Option<::std::string::String>,
-        lang: ::core::option::Option<::std::string::String>,
+        color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+        lang: ::core::option::Option<super::xml::Lang>,
         content: ::core::option::Option<::std::string::String>,
         state__: ::std::boxed::Box<AttributesDirectiveElementTypeDeserializerState>,
     }
@@ -127283,12 +127507,12 @@ pub mod quick_xml_deserialize {
             let mut default_y: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_x: ::core::option::Option<::core::primitive::f64> = None;
             let mut relative_y: ::core::option::Option<::core::primitive::f64> = None;
-            let mut font_family: ::core::option::Option<::std::string::String> = None;
+            let mut font_family: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut font_style: ::core::option::Option<super::FontStyle> = None;
             let mut font_size: ::core::option::Option<super::FontSize> = None;
             let mut font_weight: ::core::option::Option<super::FontWeight> = None;
-            let mut color: ::core::option::Option<::std::string::String> = None;
-            let mut lang: ::core::option::Option<::std::string::String> = None;
+            let mut color: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut lang: ::core::option::Option<super::xml::Lang> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"default-x" {
@@ -127473,7 +127697,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScorePartwisePartElementTypeDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::core::option::Option<super::ScorePartwisePartElementTypeContent>,
         state__: ::std::boxed::Box<ScorePartwisePartElementTypeDeserializerState>,
     }
@@ -127485,7 +127709,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -127917,12 +128141,12 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScoreTimewiseMeasureElementTypeDeserializer {
-        number: ::std::string::String,
-        text: ::core::option::Option<::std::string::String>,
+        number: ::xsd_parser_types::xml::Token,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         implicit: ::core::option::Option<super::YesNo>,
         non_controlling: ::core::option::Option<super::YesNo>,
         width: ::core::option::Option<::core::primitive::f64>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::core::option::Option<super::ScoreTimewiseMeasureElementTypeContent>,
         state__: ::std::boxed::Box<ScoreTimewiseMeasureElementTypeDeserializerState>,
     }
@@ -127934,12 +128158,12 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut implicit: ::core::option::Option<super::YesNo> = None;
             let mut non_controlling: ::core::option::Option<super::YesNo> = None;
             let mut width: ::core::option::Option<::core::primitive::f64> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -128393,12 +128617,12 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScorePartwisePartMeasureElementTypeDeserializer {
-        number: ::std::string::String,
-        text: ::core::option::Option<::std::string::String>,
+        number: ::xsd_parser_types::xml::Token,
+        text: ::core::option::Option<::xsd_parser_types::xml::Token>,
         implicit: ::core::option::Option<super::YesNo>,
         non_controlling: ::core::option::Option<super::YesNo>,
         width: ::core::option::Option<::core::primitive::f64>,
-        id: ::core::option::Option<::std::string::String>,
+        id: ::core::option::Option<::xsd_parser_types::xml::Token>,
         content: ::std::vec::Vec<super::ScorePartwisePartMeasureElementTypeContent>,
         state__: ::std::boxed::Box<ScorePartwisePartMeasureElementTypeDeserializerState>,
     }
@@ -128410,12 +128634,12 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut number: ::core::option::Option<::std::string::String> = None;
-            let mut text: ::core::option::Option<::std::string::String> = None;
+            let mut number: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
+            let mut text: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             let mut implicit: ::core::option::Option<super::YesNo> = None;
             let mut non_controlling: ::core::option::Option<super::YesNo> = None;
             let mut width: ::core::option::Option<::core::primitive::f64> = None;
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"number" {
@@ -130320,7 +130544,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct ScoreTimewiseMeasurePartElementTypeDeserializer {
-        id: ::std::string::String,
+        id: ::xsd_parser_types::xml::Token,
         content: ::std::vec::Vec<super::ScoreTimewiseMeasurePartElementTypeContent>,
         state__: ::std::boxed::Box<ScoreTimewiseMeasurePartElementTypeDeserializerState>,
     }
@@ -130332,7 +130556,7 @@ pub mod quick_xml_deserialize {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes_start: &::xsd_parser_types::quick_xml::BytesStart<'_>,
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            let mut id: ::core::option::Option<::std::string::String> = None;
+            let mut id: ::core::option::Option<::xsd_parser_types::xml::Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if attrib.key.local_name().into_inner().as_bytes() == b"id" {
@@ -139625,31 +139849,7 @@ pub mod quick_xml_serialize {
     }
     #[derive(Debug)]
     pub(super) enum EncodingContentSerializerState<'ser> {
-        Init__,
-        EncodingDate(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        Encoder(
-            <super::TypedText as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<'ser>,
-        ),
-        Software(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        EncodingDescription(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        Supports(
-            <super::Supports as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<'ser>,
-        ),
-        Done__,
-        Phantom__(&'ser ()),
-    }
+        Init__ , EncodingDate (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , Encoder (< super :: TypedText as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , Software (< :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , EncodingDescription (< :: std :: string :: String as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , Supports (< super :: Supports as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , Done__ , Phantom__ (& 'ser ()) , }
     impl<'ser> EncodingContentSerializer<'ser> {
         fn next_event(
             &mut self,
@@ -141018,16 +141218,7 @@ pub mod quick_xml_serialize {
     }
     #[derive(Debug)]
     pub(super) enum FormattedSymbolSerializerState<'ser> {
-        Init__,
-        Content__(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        End__,
-        Done__,
-        Phantom__(&'ser ()),
-    }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , End__ , Done__ , Phantom__ (& 'ser ()) , }
     impl<'ser> FormattedSymbolSerializer<'ser> {
         fn next_event(
             &mut self,
@@ -141161,16 +141352,7 @@ pub mod quick_xml_serialize {
     }
     #[derive(Debug)]
     pub(super) enum FormattedSymbolIdSerializerState<'ser> {
-        Init__,
-        Content__(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        End__,
-        Done__,
-        Phantom__(&'ser ()),
-    }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , End__ , Done__ , Phantom__ (& 'ser ()) , }
     impl<'ser> FormattedSymbolIdSerializer<'ser> {
         fn next_event(
             &mut self,
@@ -142458,16 +142640,7 @@ pub mod quick_xml_serialize {
     }
     #[derive(Debug)]
     pub(super) enum GlyphSerializerState<'ser> {
-        Init__,
-        Content__(
-            <::std::string::String as ::xsd_parser_types::quick_xml::WithSerializer>::Serializer<
-                'ser,
-            >,
-        ),
-        End__,
-        Done__,
-        Phantom__(&'ser ()),
-    }
+        Init__ , Content__ (< :: xsd_parser_types :: xml :: Token as :: xsd_parser_types :: quick_xml :: WithSerializer > :: Serializer < 'ser >) , End__ , Done__ , Phantom__ (& 'ser ()) , }
     impl<'ser> GlyphSerializer<'ser> {
         fn next_event(
             &mut self,
@@ -163796,7 +163969,11 @@ pub mod xlink {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes: &[::core::primitive::u8],
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            match bytes {
+            let s = ::core::str::from_utf8(bytes)
+                .map_err(::xsd_parser_types::quick_xml::Error::from)?;
+            let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"onRequest" => Ok(Self::OnRequest),
                 b"onLoad" => Ok(Self::OnLoad),
                 b"other" => Ok(Self::Other),
@@ -163810,8 +163987,8 @@ pub mod xlink {
         }
     }
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Actuate {}
-    pub type Href = ::std::string::String;
-    pub type Role = ::std::string::String;
+    pub type Href = ::xsd_parser_types::xml::Token;
+    pub type Role = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub enum Show {
         New,
@@ -163843,7 +164020,11 @@ pub mod xlink {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes: &[::core::primitive::u8],
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            match bytes {
+            let s = ::core::str::from_utf8(bytes)
+                .map_err(::xsd_parser_types::quick_xml::Error::from)?;
+            let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"new" => Ok(Self::New),
                 b"replace" => Ok(Self::Replace),
                 b"embed" => Ok(Self::Embed),
@@ -163858,7 +164039,7 @@ pub mod xlink {
         }
     }
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Show {}
-    pub type Title = ::std::string::String;
+    pub type Title = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub enum Type {
         Simple,
@@ -163882,7 +164063,11 @@ pub mod xlink {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes: &[::core::primitive::u8],
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            match bytes {
+            let s = ::core::str::from_utf8(bytes)
+                .map_err(::xsd_parser_types::quick_xml::Error::from)?;
+            let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"simple" => Ok(Self::Simple),
                 x => Err(::xsd_parser_types::quick_xml::Error::from(
                     ::xsd_parser_types::quick_xml::ErrorKind::UnknownOrInvalidValue(
@@ -163895,9 +164080,48 @@ pub mod xlink {
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Type {}
 }
 pub mod xml {
-    pub type Base = ::std::string::String;
-    pub type Id = ::std::string::String;
-    pub type Lang = ::std::string::String;
+    pub type Base = ::xsd_parser_types::xml::Token;
+    pub type Id = ::xsd_parser_types::xml::Token;
+    #[derive(Debug)]
+    pub enum Lang {
+        Token(::xsd_parser_types::xml::Token),
+        String(::std::string::String),
+    }
+    impl ::xsd_parser_types::quick_xml::SerializeBytes for Lang {
+        fn serialize_bytes(
+            &self,
+            helper: &mut ::xsd_parser_types::quick_xml::SerializeHelper,
+        ) -> ::core::result::Result<
+            ::core::option::Option<::std::borrow::Cow<'_, ::core::primitive::str>>,
+            ::xsd_parser_types::quick_xml::Error,
+        > {
+            match self {
+                Self::Token(x) => x.serialize_bytes(helper),
+                Self::String(x) => x.serialize_bytes(helper),
+            }
+        }
+    }
+    impl xsd_parser_types::quick_xml::WithSerializeToBytes for Lang {}
+    impl xsd_parser_types::quick_xml::DeserializeBytes for Lang {
+        fn deserialize_bytes(
+            helper: &mut xsd_parser_types::quick_xml::DeserializeHelper,
+            bytes: &[::core::primitive::u8],
+        ) -> ::core::result::Result<Self, xsd_parser_types::quick_xml::Error> {
+            let mut errors = ::std::vec::Vec::new();
+            match ::xsd_parser_types::xml::Token::deserialize_bytes(helper, bytes) {
+                Ok(value) => return Ok(Self::Token(value)),
+                Err(error) => errors.push(::std::boxed::Box::new(error)),
+            }
+            match ::std::string::String::deserialize_bytes(helper, bytes) {
+                Ok(value) => return Ok(Self::String(value)),
+                Err(error) => errors.push(::std::boxed::Box::new(error)),
+            }
+            Err(xsd_parser_types::quick_xml::Error::from(
+                xsd_parser_types::quick_xml::ErrorKind::InvalidUnion(errors.into()),
+            ))
+        }
+    }
+    impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Lang {}
     #[derive(Debug)]
     pub enum Space {
         Default,
@@ -163923,7 +164147,11 @@ pub mod xml {
             helper: &mut ::xsd_parser_types::quick_xml::DeserializeHelper,
             bytes: &[::core::primitive::u8],
         ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::Error> {
-            match bytes {
+            let s = ::core::str::from_utf8(bytes)
+                .map_err(::xsd_parser_types::quick_xml::Error::from)?;
+            let buffer = ::xsd_parser_types::quick_xml::whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"default" => Ok(Self::Default),
                 b"preserve" => Ok(Self::Preserve),
                 x => Err(::xsd_parser_types::quick_xml::Error::from(
@@ -163938,7 +164166,7 @@ pub mod xml {
 }
 pub mod xs {
     #[derive(Debug, Default)]
-    pub struct Entities(pub ::std::vec::Vec<::std::string::String>);
+    pub struct Entities(pub ::std::vec::Vec<Entity>);
     impl ::xsd_parser_types::quick_xml::SerializeBytes for Entities {
         fn serialize_bytes(
             &self,
@@ -163972,11 +164200,11 @@ pub mod xs {
         }
     }
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Entities {}
-    pub type Entity = ::std::string::String;
-    pub type Id = ::std::string::String;
-    pub type Idref = ::std::string::String;
+    pub type Entity = ::xsd_parser_types::xml::Token;
+    pub type Id = ::xsd_parser_types::xml::Token;
+    pub type Idref = ::xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct Idrefs(pub ::std::vec::Vec<::std::string::String>);
+    pub struct Idrefs(pub ::std::vec::Vec<Idref>);
     impl ::xsd_parser_types::quick_xml::SerializeBytes for Idrefs {
         fn serialize_bytes(
             &self,
@@ -164010,10 +164238,10 @@ pub mod xs {
         }
     }
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Idrefs {}
-    pub type NcName = ::std::string::String;
-    pub type Nmtoken = ::std::string::String;
+    pub type NcName = ::xsd_parser_types::xml::Token;
+    pub type Nmtoken = ::xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct Nmtokens(pub ::std::vec::Vec<::std::string::String>);
+    pub struct Nmtokens(pub ::std::vec::Vec<Nmtoken>);
     impl ::xsd_parser_types::quick_xml::SerializeBytes for Nmtokens {
         fn serialize_bytes(
             &self,
@@ -164047,9 +164275,9 @@ pub mod xs {
         }
     }
     impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for Nmtokens {}
-    pub type Notation = ::std::string::String;
-    pub type Name = ::std::string::String;
-    pub type QName = ::std::string::String;
+    pub type Notation = ::xsd_parser_types::xml::Token;
+    pub type Name = ::xsd_parser_types::xml::Token;
+    pub type QName = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct AnySimpleType {
         pub type_: ::core::option::Option<::std::string::String>,
@@ -164091,35 +164319,35 @@ pub mod xs {
     impl ::xsd_parser_types::quick_xml::WithDeserializer for AnySimpleType {
         type Deserializer = quick_xml_deserialize::AnySimpleTypeDeserializer;
     }
-    pub type AnyUri = ::std::string::String;
+    pub type AnyUri = ::xsd_parser_types::xml::Token;
     pub type Base64Binary = ::xsd_parser_types::xml::Base64String;
     pub type Boolean = ::core::primitive::bool;
     pub type Byte = ::core::primitive::i8;
-    pub type Date = ::std::string::String;
-    pub type DateTime = ::std::string::String;
+    pub type Date = ::xsd_parser_types::xml::Token;
+    pub type DateTime = ::xsd_parser_types::xml::Token;
     pub type Decimal = ::core::primitive::f64;
     pub type Double = ::core::primitive::f64;
-    pub type Duration = ::std::string::String;
+    pub type Duration = ::xsd_parser_types::xml::Token;
     pub type Float = ::core::primitive::f32;
-    pub type GDay = ::std::string::String;
-    pub type GMonth = ::std::string::String;
-    pub type GMonthDay = ::std::string::String;
-    pub type GYear = ::std::string::String;
-    pub type GYearMonth = ::std::string::String;
+    pub type GDay = ::xsd_parser_types::xml::Token;
+    pub type GMonth = ::xsd_parser_types::xml::Token;
+    pub type GMonthDay = ::xsd_parser_types::xml::Token;
+    pub type GYear = ::xsd_parser_types::xml::Token;
+    pub type GYearMonth = ::xsd_parser_types::xml::Token;
     pub type HexBinary = ::xsd_parser_types::xml::HexString;
     pub type Int = ::core::primitive::i32;
     pub type Integer = ::num::BigInt;
-    pub type Language = ::std::string::String;
+    pub type Language = ::xsd_parser_types::xml::Token;
     pub type Long = ::core::primitive::i64;
     pub type NegativeInteger = ::core::num::NonZeroIsize;
     pub type NonNegativeInteger = ::num::BigUint;
     pub type NonPositiveInteger = ::num::BigInt;
-    pub type NormalizedString = ::std::string::String;
+    pub type NormalizedString = ::xsd_parser_types::xml::NormalizedString;
     pub type PositiveInteger = ::core::num::NonZeroUsize;
     pub type Short = ::core::primitive::i16;
     pub type String = ::std::string::String;
-    pub type Time = ::std::string::String;
-    pub type Token = ::std::string::String;
+    pub type Time = ::xsd_parser_types::xml::Token;
+    pub type Token = ::xsd_parser_types::xml::Token;
     pub type UnsignedByte = ::core::primitive::u8;
     pub type UnsignedInt = ::core::primitive::u32;
     pub type UnsignedLong = ::core::primitive::u64;

@@ -1,3 +1,4 @@
+use xsd_parser_types::xml::Token;
 pub type CrossIndustryInvoice = CrossIndustryInvoiceType;
 #[derive(Debug)]
 pub struct CrossIndustryInvoiceType {
@@ -28,12 +29,12 @@ pub struct DocumentContextParameterType {
 }
 #[derive(Debug)]
 pub struct IdType {
-    pub scheme_id: Option<String>,
-    pub content: String,
+    pub scheme_id: Option<Token>,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DocumentCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DateTimeType {
@@ -80,7 +81,7 @@ pub struct ReferencedDocumentType {
 }
 #[derive(Debug)]
 pub struct CurrencyCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct TradeSettlementHeaderMonetarySummationType {
@@ -103,10 +104,10 @@ pub struct TaxRegistrationType {
 }
 #[derive(Debug)]
 pub struct AmountType {
-    pub currency_id: Option<String>,
+    pub currency_id: Option<Token>,
     pub content: f64,
 }
 #[derive(Debug)]
 pub struct CountryIdType {
-    pub content: String,
+    pub content: Token,
 }

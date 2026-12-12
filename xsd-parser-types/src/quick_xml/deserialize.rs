@@ -19,7 +19,7 @@ use quick_xml::{
 };
 use thiserror::Error;
 
-use crate::xml::NamespacesShared;
+use crate::xml::{trim_xml_whitespace, NamespacesShared};
 
 use super::{Error, ErrorKind, RawByteStr, XmlReader, XmlReaderSync};
 
@@ -639,7 +639,7 @@ impl DeserializeBytes for bool {
     fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
 
-        match s.trim_matches([' ', '\t', '\r', '\n']) {
+        match trim_xml_whitespace(s) {
             "true" | "1" => Ok(true),
             "false" | "0" => Ok(false),
             _ => Err(ErrorKind::UnknownOrInvalidValue(s.as_bytes().to_owned().into()).into()),
@@ -650,7 +650,9 @@ impl DeserializeBytes for bool {
 impl WithDeserializerFromBytes for bool {}
 
 /// Marker trait used to automatically implement [`DeserializeBytes`] for any
-/// type that implements [`FromStr`].
+/// type that implements [`FromStr`]. Leading and trailing XML whitespace is
+/// trimmed before [`deserialize_from_str`](Self::deserialize_from_str) is
+/// called.
 pub trait DeserializeBytesFromStr: FromStr {
     /// Parses a value from its XML string representation.
     ///
@@ -685,12 +687,27 @@ where
 
     fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
+        let trimmed = trim_xml_whitespace(s);
 
-        X::deserialize_from_str(s)
+        X::deserialize_from_str(trimmed)
     }
 }
 
-impl DeserializeBytesFromStr for String {}
+impl DeserializeBytes for String {
+    fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+
+        Self::deserialize_str(helper, s)
+    }
+
+    fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
+        let _helper = helper;
+
+        Ok(s.to_owned())
+    }
+}
+
+impl WithDeserializerFromBytes for String {}
 
 impl DeserializeBytesFromStr for u8 {}
 impl DeserializeBytesFromStr for u16 {}
@@ -710,14 +727,12 @@ macro_rules! impl_deserialize_float {
     ($ty:ty) => {
         impl DeserializeBytesFromStr for $ty {
             fn deserialize_from_str(s: &str) -> Result<Self, Error> {
-                let trimmed = s.trim_matches([' ', '\t', '\r', '\n']);
-
-                match trimmed {
+                match s {
                     "INF" | "+INF" => Ok(Self::INFINITY),
                     "-INF" => Ok(Self::NEG_INFINITY),
                     "NaN" => Ok(Self::NAN),
                     _ => {
-                        let unsigned = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
+                        let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
                         if !unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
                             return Err(ErrorKind::UnknownOrInvalidValue(
                                 s.as_bytes().to_owned().into(),
@@ -725,7 +740,7 @@ macro_rules! impl_deserialize_float {
                             .into());
                         }
 
-                        Self::from_str(trimmed).map_err(|error| {
+                        Self::from_str(s).map_err(|error| {
                             Error::custom(DeserializeStrError {
                                 value: s.into(),
                                 error,
@@ -874,7 +889,7 @@ where
     }
 
     fn finish(self, helper: &mut DeserializeHelper) -> Result<T, Error> {
-        T::deserialize_bytes(helper, self.data.as_bytes().trim_ascii())
+        T::deserialize_bytes(helper, self.data.as_bytes())
     }
 }
 

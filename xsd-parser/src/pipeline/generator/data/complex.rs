@@ -202,6 +202,7 @@ impl<'types> ComplexData<'types> {
         let default_value = default
             .map(|default| ctx.make_value_renderer(simple_type, default, ValueGeneratorMode::Value))
             .transpose()?;
+        let allow_empty_text = ctx.allow_empty_text(simple_type);
 
         let content = ComplexDataContent {
             occurs,
@@ -212,6 +213,7 @@ impl<'types> ComplexData<'types> {
             target_type,
             extra_attributes: Vec::new(),
             default_value,
+            allow_empty_text,
         };
 
         let type_ = ComplexDataStruct {
@@ -347,6 +349,7 @@ impl<'types> ComplexData<'types> {
                 target_type,
                 extra_attributes: Vec::new(),
                 default_value: None,
+                allow_empty_text: false,
             };
 
             StructMode::Content { content }
@@ -522,6 +525,7 @@ impl<'types> ComplexData<'types> {
                 target_type,
                 extra_attributes: Vec::new(),
                 default_value: None,
+                allow_empty_text: false,
             };
 
             StructMode::Content { content }

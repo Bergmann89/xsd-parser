@@ -6,6 +6,7 @@ use xsd_parser_types::{
         SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -651,7 +652,7 @@ impl WithDeserializer for DtMlstring {
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
     pub type_: CatalogDatetimeType,
-    pub date: String,
+    pub date: Token,
 }
 impl WithSerializer for CatalogDatetimeElementType {
     type Serializer<'x> = quick_xml_serialize::CatalogDatetimeElementTypeSerializer<'x>;
@@ -3821,7 +3822,7 @@ impl WithDeserializerFromBytes for DtUnit {}
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
-    pub date: String,
+    pub date: Token,
 }
 impl WithSerializer for ProductPriceDetailsDatetimeElementType {
     type Serializer<'x> = quick_xml_serialize::ProductPriceDetailsDatetimeElementTypeSerializer<'x>;
@@ -5640,13 +5641,20 @@ impl SerializeBytes for UdxEdxfSurchargeUdxEdxfSurchargeCalculationElementType {
 impl WithSerializeToBytes for UdxEdxfSurchargeUdxEdxfSurchargeCalculationElementType {}
 impl DeserializeBytes for UdxEdxfSurchargeUdxEdxfSurchargeCalculationElementType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"1" => Ok(Self::_1),
-            b"2" => Ok(Self::_2),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_1: i32 = 1i32;
+        const VALUE_2: i32 = 2i32;
+        let x = bytes;
+        if let Ok(value) = i32::deserialize_bytes(helper, x) {
+            if value == VALUE_1 {
+                return Ok(Self::_1);
+            }
+            if value == VALUE_2 {
+                return Ok(Self::_2);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for UdxEdxfSurchargeUdxEdxfSurchargeCalculationElementType {}
@@ -5666,13 +5674,20 @@ impl SerializeBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeShutterElem
 impl WithSerializeToBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeShutterElementType {}
 impl DeserializeBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeShutterElementType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"1" => Ok(Self::_1),
-            b"2" => Ok(Self::_2),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_1: i32 = 1i32;
+        const VALUE_2: i32 = 2i32;
+        let x = bytes;
+        if let Ok(value) = i32::deserialize_bytes(helper, x) {
+            if value == VALUE_1 {
+                return Ok(Self::_1);
+            }
+            if value == VALUE_2 {
+                return Ok(Self::_2);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeShutterElementType {}
@@ -5692,13 +5707,20 @@ impl SerializeBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeCreditEleme
 impl WithSerializeToBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeCreditElementType {}
 impl DeserializeBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeCreditElementType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"1" => Ok(Self::_1),
-            b"2" => Ok(Self::_2),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_1: i32 = 1i32;
+        const VALUE_2: i32 = 2i32;
+        let x = bytes;
+        if let Ok(value) = i32::deserialize_bytes(helper, x) {
+            if value == VALUE_1 {
+                return Ok(Self::_1);
+            }
+            if value == VALUE_2 {
+                return Ok(Self::_2);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for UdxEdxfSurchargeUdxEdxfMaterialBasisSurchargeCreditElementType {}
@@ -5775,10 +5797,13 @@ impl WithDeserializer for UdxEdxfMatrixValueElementType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-        DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-        ErrorKind, Event, RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
+            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
+            ErrorKind, Event, RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeDeserializer {
@@ -12207,13 +12232,13 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct CatalogDatetimeElementTypeDeserializer {
         type_: super::CatalogDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         state__: Box<CatalogDatetimeElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum CatalogDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -12252,7 +12277,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -12262,7 +12287,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<CatalogDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use CatalogDatetimeElementTypeDeserializerState as S;
@@ -21993,13 +22018,13 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ProductPriceDetailsDatetimeElementTypeDeserializer {
         type_: super::ProductPriceDetailsDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         state__: Box<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum ProductPriceDetailsDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -22038,7 +22063,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -22048,7 +22073,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ProductPriceDetailsDatetimeElementTypeDeserializerState as S;
@@ -36452,9 +36477,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeSerializer<'ser> {
@@ -38262,7 +38290,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CatalogDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -41175,7 +41203,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum ProductPriceDetailsDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),

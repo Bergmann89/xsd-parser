@@ -85,6 +85,23 @@ fn write_quick_xml() {
     );
 }
 
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn rejects_whitespace_padded_string_enum_quick_xml() {
+    use xsd_parser_types::quick_xml::{DeserializeSync, ErrorKind, SliceReader};
+
+    use quick_xml::Foo;
+
+    let xml = r#"<Foo xmlns="http://example.com" value="a" anotherValue="b">
+    AUTO
+</Foo>"#;
+    let err = Foo::deserialize(&mut SliceReader::new(xml)).unwrap_err();
+    assert!(
+        matches!(err.kind, ErrorKind::UnknownOrInvalidValue(_)),
+        "expected UnknownOrInvalidValue for padded xs:string enum, got {err:?}"
+    );
+}
+
 #[cfg(not(feature = "update-expectations"))]
 mod quick_xml {
     #![allow(unused_imports)]
@@ -166,9 +183,6 @@ fn generate_serde_quick_xml() {
 }
 
 #[test]
-// quick_xml is not able to handle white spaces around the value, so it raises an error:
-//    "unknown variant `\n    AUTO\n`, expected one of `OFF`, `ON`, `AUTO`"
-#[ignore]
 #[cfg(not(feature = "update-expectations"))]
 fn read_serde_quick_xml() {
     use serde_quick_xml::Foo;
@@ -178,6 +192,25 @@ fn read_serde_quick_xml() {
     );
 
     check_obj!(serde_quick_xml, obj);
+}
+
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn rejects_whitespace_padded_string_enum_serde_quick_xml() {
+    use ::quick_xml::de::{from_str, DeError};
+
+    use serde_quick_xml::Foo;
+
+    // `xs:string` preserves whitespace, so a padded value is no valid variant.
+    let xml = r#"<Foo xmlns="http://example.com" value="a" anotherValue="b">
+    AUTO
+</Foo>"#;
+    let err = from_str::<Foo>(xml).unwrap_err();
+
+    assert!(
+        matches!(&err, DeError::Custom(msg) if msg.starts_with("unknown variant")),
+        "{err:?}"
+    );
 }
 
 #[cfg(not(feature = "update-expectations"))]

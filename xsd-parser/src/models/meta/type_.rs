@@ -12,7 +12,7 @@ use crate::models::TypeIdent;
 
 use super::{
     ComplexMeta, CustomMeta, DynamicMeta, EnumerationMeta, GroupMeta, MetaTypes, ReferenceMeta,
-    SimpleMeta, TypeEq, UnionMeta,
+    SimpleMeta, TypeEq, UnionMeta, WhiteSpace,
 };
 
 /// Represents a fully interpreted type from an XML schema.
@@ -39,6 +39,14 @@ pub struct MetaType {
 
     /// Documentation of the type extracted from `xs:documentation` nodes.
     pub documentation: Vec<String>,
+
+    /// Effective whitespace handling of the type.
+    ///
+    /// Unlike [`Constrains::whitespace`](super::Constrains::whitespace), which
+    /// is the `xs:whiteSpace` facet defined by the type itself, this is
+    /// derived from the whole derivation chain of the type by the
+    /// [`Interpreter`](crate::Interpreter).
+    pub whitespace: WhiteSpace,
 }
 
 /// Actual data variant a [`MetaType`] represents.
@@ -136,6 +144,7 @@ impl MetaType {
             display_name: None,
             redefined_base: None,
             documentation: Vec::new(),
+            whitespace: WhiteSpace::Preserve,
         }
     }
 

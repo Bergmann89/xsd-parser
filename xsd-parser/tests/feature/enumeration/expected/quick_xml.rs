@@ -79,7 +79,7 @@ impl DeserializeBytes for EnumType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
         Self::validate_str(s).map_err(|error| (bytes, error))?;
-        match bytes {
+        match s.as_bytes() {
             b"OFF" => Ok(Self::Off),
             b"ON" => Ok(Self::On),
             b"AUTO" => Ok(Self::Auto),

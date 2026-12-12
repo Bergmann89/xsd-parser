@@ -22,6 +22,8 @@ use regex::Regex;
 
 pub use crate::misc::RawByteStr;
 
+use crate::xml::{collapse_xml_whitespace, replace_xml_whitespace};
+
 pub use self::deserialize::{
     ContentDeserializer, DeserializeBytes, DeserializeBytesFromStr, DeserializeDocumentSync,
     DeserializeHelper, DeserializeStrError, DeserializeSync, Deserializer, DeserializerArtifact,
@@ -52,14 +54,22 @@ pub use self::deserialize::{DeserializeAsync, DeserializeDocumentAsync};
 pub use self::reader::XmlReaderAsync;
 
 /// Helper method to replace whitespaces in a string value.
+///
+/// Replaces tab (`\t`), line feed (`\n`) and carriage return (`\r`) with a
+/// space, as defined by `xs:whiteSpace = replace`.
 #[must_use]
 pub fn whitespace_replace(s: &str) -> String {
-    s.replace(['\t', '\n', '\r'], " ")
+    replace_xml_whitespace(s).into_owned()
 }
 
 /// Helper method to collapse whitespaces in a string value.
+///
+/// Collapses every run of XML whitespace (`' '`, `\t`, `\r` and `\n`) into
+/// a single space and removes leading and trailing whitespace, as defined by
+/// `xs:whiteSpace = collapse`. Other Unicode whitespace like `U+00A0` is kept.
+#[must_use]
 pub fn whitespace_collapse(s: &str) -> String {
-    RX_WHITESPACE_COLLAPSE.replace_all(s, " ").trim().to_owned()
+    collapse_xml_whitespace(s).into_owned()
 }
 
 /// Helper method the get the total number of digits for a decimal string value.
@@ -110,4 +120,3 @@ pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
 
 static RX_DECIMAL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^-?([0-9]+)(?:\.([0-9]*))?$").unwrap());
-static RX_WHITESPACE_COLLAPSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());

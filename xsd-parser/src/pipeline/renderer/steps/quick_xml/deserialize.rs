@@ -6,7 +6,7 @@ use std::ops::Not;
 use proc_macro2::{Ident as Ident2, Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use crate::config::TypedefMode;
+use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
     data::{
         ComplexBase, ComplexData, ComplexDataAttribute, ComplexDataContent, ComplexDataElement,
@@ -101,7 +101,7 @@ impl UnionData<'_> {
             ..
         } = self;
 
-        let validation = self.constrains.render_validation(ctx);
+        let validation = self.constrains.render_validation(ctx, false);
         let variants = variants
             .iter()
             .map(|var| var.render_deserializer_variant(ctx, validation.is_some()));
@@ -797,6 +797,7 @@ impl ReferenceData<'_> {
 /* EnumerationData */
 
 impl EnumerationData<'_> {
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn render_deserializer(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             type_ident,
@@ -805,15 +806,27 @@ impl EnumerationData<'_> {
             ..
         } = self;
 
+        let advanced_enums = ctx.check_generator_flags(GeneratorFlags::ADVANCED_ENUMS);
+
         let mut others = Vec::new();
-        let validation = self.constrains.render_validation(ctx);
         let variants_matcher = variants
             .iter()
             .filter_map(|v| v.render_deserializer_variant_matcher(ctx, &mut others))
             .collect::<Vec<_>>();
+        let resolved_base = simple_base_type
+            .as_ref()
+            .map(|base| ctx.resolve_type_for_module(base));
+        let mut local_consts = Vec::new();
         let variants_simple = variants
             .iter()
-            .filter_map(EnumerationDataVariant::render_deserializer_variant_simple)
+            .filter_map(|v| {
+                v.render_deserializer_variant_simple(
+                    ctx,
+                    advanced_enums,
+                    resolved_base.as_ref(),
+                    &mut local_consts,
+                )
+            })
             .collect::<Vec<_>>();
 
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
@@ -831,14 +844,16 @@ impl EnumerationData<'_> {
 
         let other = Self::render_deserializer_other(ctx, &others);
 
+        let validation = self
+            .constrains
+            .render_validation(ctx, !variants_matcher.is_empty());
+
         let simple = variants_simple
             .is_empty()
             .not()
             .then_some(())
-            .and(simple_base_type.as_ref())
+            .and(resolved_base.as_ref())
             .map(|base| {
-                let base = ctx.resolve_type_for_module(base);
-
                 let deserialize = if validation.is_some() {
                     quote!(#base::deserialize_str(helper, s))
                 } else {
@@ -858,6 +873,16 @@ impl EnumerationData<'_> {
                 #simple
                 #other
             }
+        } else if validation.is_some() {
+            quote! {
+                match s.as_bytes() {
+                    #( #variants_matcher )*
+                    x => {
+                        #simple
+                        #other
+                    }
+                }
+            }
         } else {
             quote! {
                 match bytes {
@@ -876,6 +901,7 @@ impl EnumerationData<'_> {
                     helper: &mut #deserialize_helper,
                     bytes: &[#u8_],
                 ) -> #result<Self, #error> {
+                    #( #local_consts )*
                     #validation
 
                     #body
@@ -976,17 +1002,39 @@ impl EnumerationDataVariant<'_> {
         }
     }
 
-    fn render_deserializer_variant_simple(&self) -> Option<TokenStream> {
+    fn render_deserializer_variant_simple(
+        &self,
+        ctx: &Context<'_, '_>,
+        advanced_enums: bool,
+        resolved_base: Option<&TokenStream>,
+        local_consts: &mut Vec<TokenStream>,
+    ) -> Option<TokenStream> {
         let Self { variant_ident, .. } = self;
 
         match &self.value {
-            EnumerationVariantValue::None => None,
-            EnumerationVariantValue::ByteLiteral(_, _) => None,
-            EnumerationVariantValue::Constant(ident, _) => Some(quote! {
-                if value == *Self::#ident {
-                    return Ok(Self::#variant_ident);
+            EnumerationVariantValue::None | EnumerationVariantValue::ByteLiteral(_, _) => None,
+            EnumerationVariantValue::Constant(ident, renderer) => {
+                if advanced_enums {
+                    Some(quote! {
+                        if value == *Self::#ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
+                } else {
+                    let base = resolved_base?;
+                    let value = renderer.render(ctx);
+
+                    local_consts.push(quote! {
+                        const #ident: #base = #value;
+                    });
+
+                    Some(quote! {
+                        if value == #ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
                 }
-            }),
+            }
         }
     }
 }
@@ -1015,7 +1063,7 @@ impl SimpleData<'_> {
             "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
         );
 
-        let validation = self.constrains.render_validation(ctx);
+        let validation = self.constrains.render_validation(ctx, false);
 
         let body = match (validation.is_some(), occurs) {
             (true, Occurs::Single) => {
@@ -1026,6 +1074,11 @@ impl SimpleData<'_> {
             (false, Occurs::Single) => {
                 quote! {
                     let inner = #target_type::deserialize_bytes(helper, bytes)?;
+                }
+            }
+            (true, Occurs::DynamicList) => {
+                quote! {
+                    let inner = helper.deserialize_list(s.as_bytes())?;
                 }
             }
             (false, Occurs::DynamicList) => {
@@ -1061,8 +1114,24 @@ impl SimpleData<'_> {
 /* ConstrainsData */
 
 impl ConstrainsData<'_> {
-    fn render_validation(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        let whitespace = self.render_whitespace(ctx);
+    /// Renders the whitespace handling and the string validation of the value.
+    ///
+    /// If the value is validated as string, or `normalize_effective` is set,
+    /// the value is normalized by the effective whitespace handling of the
+    /// type, because the facets apply to the normalized value. Otherwise only
+    /// the `xs:whiteSpace` facet of the type itself is applied, any inherited
+    /// handling is already done by the base type.
+    fn render_validation(
+        &self,
+        ctx: &Context<'_, '_>,
+        normalize_effective: bool,
+    ) -> Option<TokenStream> {
+        let whitespace = if normalize_effective || self.meta.need_string_validation() {
+            ctx.data.meta.whitespace
+        } else {
+            self.meta.whitespace
+        };
+        let whitespace = Self::render_whitespace(ctx, whitespace);
         let validate_str = self.render_validate_str();
 
         if whitespace.is_some() || validate_str.is_some() {
@@ -1080,8 +1149,8 @@ impl ConstrainsData<'_> {
         }
     }
 
-    fn render_whitespace(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        match &self.meta.whitespace {
+    fn render_whitespace(ctx: &Context<'_, '_>, whitespace: WhiteSpace) -> Option<TokenStream> {
+        match whitespace {
             WhiteSpace::Preserve => None,
             WhiteSpace::Replace => {
                 let whitespace_replace =
@@ -1098,7 +1167,7 @@ impl ConstrainsData<'_> {
 
                 Some(quote! {
                     let buffer = #whitespace_collapse(s);
-                    let s = buffer.trim();
+                    let s = buffer.as_str();
                 })
             }
         }

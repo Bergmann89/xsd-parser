@@ -8,15 +8,15 @@ pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_ONIX: NamespacePrefix = NamespacePrefix::new_const(b"onix");
 pub mod onix {
-    use core::ops::Deref;
+    use core::{ops::Deref, str::from_utf8};
     use std::borrow::Cow;
     use xsd_parser_types::{
         quick_xml::{
-            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
-            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+            whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace, Error,
+            ErrorKind, RawByteStr, SerializeBytes, SerializeHelper, ValidateError,
+            WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
-        xml::{Mixed, Text},
+        xml::{Mixed, Text, Token},
     };
     ///Root element – the top level container within an ONIX message
     ///
@@ -91,7 +91,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnixMessageRefname {}
     impl DeserializeBytes for OnixMessageRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ONIXMessage" => Ok(Self::OnixMessage),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -117,7 +120,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnixMessageShortname {}
     impl DeserializeBytes for OnixMessageShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ONIXmessage" => Ok(Self::OniXmessage),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -362,7 +368,10 @@ pub mod onix {
     impl WithSerializeToBytes for HeaderRefname {}
     impl DeserializeBytes for HeaderRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Header" => Ok(Self::Header),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -388,7 +397,10 @@ pub mod onix {
     impl WithSerializeToBytes for HeaderShortname {}
     impl DeserializeBytes for HeaderShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"header" => Ok(Self::Header),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -967,7 +979,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderRefname {}
     impl DeserializeBytes for SenderRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Sender" => Ok(Self::Sender),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -993,7 +1008,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderShortname {}
     impl DeserializeBytes for SenderShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"sender" => Ok(Self::Sender),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1204,7 +1222,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeRefname {}
     impl DeserializeBytes for AddresseeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Addressee" => Ok(Self::Addressee),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1230,7 +1251,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeShortname {}
     impl DeserializeBytes for AddresseeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"addressee" => Ok(Self::Addressee),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1293,7 +1317,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageNumberRefname {}
     impl DeserializeBytes for MessageNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MessageNumber" => Ok(Self::MessageNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1319,7 +1346,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageNumberShortname {}
     impl DeserializeBytes for MessageNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m180" => Ok(Self::M180),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1345,7 +1375,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageRepeatRefname {}
     impl DeserializeBytes for MessageRepeatRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MessageRepeat" => Ok(Self::MessageRepeat),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1371,7 +1404,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageRepeatShortname {}
     impl DeserializeBytes for MessageRepeatShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m181" => Ok(Self::M181),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1397,7 +1433,10 @@ pub mod onix {
     impl WithSerializeToBytes for SentDateTimeRefname {}
     impl DeserializeBytes for SentDateTimeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SentDateTime" => Ok(Self::SentDateTime),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1423,7 +1462,10 @@ pub mod onix {
     impl WithSerializeToBytes for SentDateTimeShortname {}
     impl DeserializeBytes for SentDateTimeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x307" => Ok(Self::X307),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1449,7 +1491,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageNoteRefname {}
     impl DeserializeBytes for MessageNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MessageNote" => Ok(Self::MessageNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -1475,7 +1520,10 @@ pub mod onix {
     impl WithSerializeToBytes for MessageNoteShortname {}
     impl DeserializeBytes for MessageNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m183" => Ok(Self::M183),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -4307,7 +4355,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultLanguageOfTextRefname {}
     impl DeserializeBytes for DefaultLanguageOfTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DefaultLanguageOfText" => Ok(Self::DefaultLanguageOfText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -4333,7 +4384,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultLanguageOfTextShortname {}
     impl DeserializeBytes for DefaultLanguageOfTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m184" => Ok(Self::M184),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -4563,7 +4617,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultPriceTypeRefname {}
     impl DeserializeBytes for DefaultPriceTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DefaultPriceType" => Ok(Self::DefaultPriceType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -4589,7 +4646,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultPriceTypeShortname {}
     impl DeserializeBytes for DefaultPriceTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x310" => Ok(Self::X310),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5833,7 +5893,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultCurrencyCodeRefname {}
     impl DeserializeBytes for DefaultCurrencyCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DefaultCurrencyCode" => Ok(Self::DefaultCurrencyCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5859,7 +5922,10 @@ pub mod onix {
     impl WithSerializeToBytes for DefaultCurrencyCodeShortname {}
     impl DeserializeBytes for DefaultCurrencyCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m186" => Ok(Self::M186),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5885,7 +5951,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoProductRefname {}
     impl DeserializeBytes for NoProductRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoProduct" => Ok(Self::NoProduct),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5911,7 +5980,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoProductShortname {}
     impl DeserializeBytes for NoProductShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x507" => Ok(Self::X507),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5937,7 +6009,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductRefname {}
     impl DeserializeBytes for ProductRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Product" => Ok(Self::Product),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -5963,7 +6038,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductShortname {}
     impl DeserializeBytes for ProductShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"product" => Ok(Self::Product),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6575,7 +6653,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContactNameRefname {}
     impl DeserializeBytes for ContactNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContactName" => Ok(Self::ContactName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6601,7 +6682,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContactNameShortname {}
     impl DeserializeBytes for ContactNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x299" => Ok(Self::X299),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6627,7 +6711,10 @@ pub mod onix {
     impl WithSerializeToBytes for TelephoneNumberRefname {}
     impl DeserializeBytes for TelephoneNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TelephoneNumber" => Ok(Self::TelephoneNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6653,7 +6740,10 @@ pub mod onix {
     impl WithSerializeToBytes for TelephoneNumberShortname {}
     impl DeserializeBytes for TelephoneNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j270" => Ok(Self::J270),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6679,7 +6769,10 @@ pub mod onix {
     impl WithSerializeToBytes for EmailAddressRefname {}
     impl DeserializeBytes for EmailAddressRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EmailAddress" => Ok(Self::EmailAddress),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -6705,7 +6798,10 @@ pub mod onix {
     impl WithSerializeToBytes for EmailAddressShortname {}
     impl DeserializeBytes for EmailAddressShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j272" => Ok(Self::J272),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7220,7 +7316,10 @@ pub mod onix {
     impl WithSerializeToBytes for DescriptiveDetailRefname {}
     impl DeserializeBytes for DescriptiveDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DescriptiveDetail" => Ok(Self::DescriptiveDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7246,7 +7345,10 @@ pub mod onix {
     impl WithSerializeToBytes for DescriptiveDetailShortname {}
     impl DeserializeBytes for DescriptiveDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"descriptivedetail" => Ok(Self::Descriptivedetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7683,7 +7785,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollateralDetailRefname {}
     impl DeserializeBytes for CollateralDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollateralDetail" => Ok(Self::CollateralDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7709,7 +7814,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollateralDetailShortname {}
     impl DeserializeBytes for CollateralDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"collateraldetail" => Ok(Self::Collateraldetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7809,7 +7917,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionDetailRefname {}
     impl DeserializeBytes for PromotionDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PromotionDetail" => Ok(Self::PromotionDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7835,7 +7946,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionDetailShortname {}
     impl DeserializeBytes for PromotionDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"promotiondetail" => Ok(Self::Promotiondetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7921,7 +8035,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDetailRefname {}
     impl DeserializeBytes for ContentDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContentDetail" => Ok(Self::ContentDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -7947,7 +8064,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDetailShortname {}
     impl DeserializeBytes for ContentDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contentdetail" => Ok(Self::Contentdetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8032,7 +8152,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDetailRefname {}
     impl DeserializeBytes for PublishingDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingDetail" => Ok(Self::PublishingDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8058,7 +8181,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDetailShortname {}
     impl DeserializeBytes for PublishingDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"publishingdetail" => Ok(Self::Publishingdetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8195,7 +8321,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedMaterialRefname {}
     impl DeserializeBytes for RelatedMaterialRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RelatedMaterial" => Ok(Self::RelatedMaterial),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8221,7 +8350,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedMaterialShortname {}
     impl DeserializeBytes for RelatedMaterialShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"relatedmaterial" => Ok(Self::Relatedmaterial),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8348,7 +8480,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductionDetailRefname {}
     impl DeserializeBytes for ProductionDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductionDetail" => Ok(Self::ProductionDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8374,7 +8509,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductionDetailShortname {}
     impl DeserializeBytes for ProductionDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productiondetail" => Ok(Self::Productiondetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8456,7 +8594,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductSupplyRefname {}
     impl DeserializeBytes for ProductSupplyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductSupply" => Ok(Self::ProductSupply),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8482,7 +8623,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductSupplyShortname {}
     impl DeserializeBytes for ProductSupplyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productsupply" => Ok(Self::Productsupply),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8772,7 +8916,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderNameRefname {}
     impl DeserializeBytes for SenderNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SenderName" => Ok(Self::SenderName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8798,7 +8945,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderNameShortname {}
     impl DeserializeBytes for SenderNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x298" => Ok(Self::X298),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8878,7 +9028,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeNameRefname {}
     impl DeserializeBytes for AddresseeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AddresseeName" => Ok(Self::AddresseeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8904,7 +9057,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeNameShortname {}
     impl DeserializeBytes for AddresseeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x300" => Ok(Self::X300),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8930,7 +9086,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordReferenceRefname {}
     impl DeserializeBytes for RecordReferenceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RecordReference" => Ok(Self::RecordReference),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -8956,7 +9115,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordReferenceShortname {}
     impl DeserializeBytes for RecordReferenceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"a001" => Ok(Self::A001),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9060,7 +9222,10 @@ pub mod onix {
     impl WithSerializeToBytes for NotificationTypeRefname {}
     impl DeserializeBytes for NotificationTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NotificationType" => Ok(Self::NotificationType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9086,7 +9251,10 @@ pub mod onix {
     impl WithSerializeToBytes for NotificationTypeShortname {}
     impl DeserializeBytes for NotificationTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"a002" => Ok(Self::A002),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9112,7 +9280,10 @@ pub mod onix {
     impl WithSerializeToBytes for DeletionTextRefname {}
     impl DeserializeBytes for DeletionTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DeletionText" => Ok(Self::DeletionText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9138,7 +9309,10 @@ pub mod onix {
     impl WithSerializeToBytes for DeletionTextShortname {}
     impl DeserializeBytes for DeletionTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"a199" => Ok(Self::A199),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9164,7 +9338,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceTypeRefname {}
     impl DeserializeBytes for RecordSourceTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RecordSourceType" => Ok(Self::RecordSourceType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9190,7 +9367,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceTypeShortname {}
     impl DeserializeBytes for RecordSourceTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"a194" => Ok(Self::A194),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9216,7 +9396,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceIdentifierRefname {}
     impl DeserializeBytes for RecordSourceIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RecordSourceIdentifier" => Ok(Self::RecordSourceIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9242,7 +9425,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceIdentifierShortname {}
     impl DeserializeBytes for RecordSourceIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"recordsourceidentifier" => Ok(Self::Recordsourceidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9421,7 +9607,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceNameRefname {}
     impl DeserializeBytes for RecordSourceNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RecordSourceName" => Ok(Self::RecordSourceName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9447,7 +9636,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceNameShortname {}
     impl DeserializeBytes for RecordSourceNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"a197" => Ok(Self::A197),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9473,7 +9665,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductIdentifierRefname {}
     impl DeserializeBytes for ProductIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductIdentifier" => Ok(Self::ProductIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9499,7 +9694,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductIdentifierShortname {}
     impl DeserializeBytes for ProductIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productidentifier" => Ok(Self::Productidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9575,7 +9773,10 @@ pub mod onix {
     impl WithSerializeToBytes for BarcodeRefname {}
     impl DeserializeBytes for BarcodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Barcode" => Ok(Self::Barcode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -9601,7 +9802,10 @@ pub mod onix {
     impl WithSerializeToBytes for BarcodeShortname {}
     impl DeserializeBytes for BarcodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"barcode" => Ok(Self::Barcode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -11848,7 +12052,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionalEventRefname {}
     impl DeserializeBytes for PromotionalEventRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PromotionalEvent" => Ok(Self::PromotionalEvent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -11874,7 +12081,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionalEventShortname {}
     impl DeserializeBytes for PromotionalEventShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"promotionalevent" => Ok(Self::Promotionalevent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -12454,7 +12664,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentItemRefname {}
     impl DeserializeBytes for ContentItemRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContentItem" => Ok(Self::ContentItem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -12480,7 +12693,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentItemShortname {}
     impl DeserializeBytes for ContentItemShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contentitem" => Ok(Self::Contentitem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13181,7 +13397,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedWorkRefname {}
     impl DeserializeBytes for RelatedWorkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RelatedWork" => Ok(Self::RelatedWork),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13207,7 +13426,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedWorkShortname {}
     impl DeserializeBytes for RelatedWorkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"relatedwork" => Ok(Self::Relatedwork),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13335,7 +13557,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedProductRefname {}
     impl DeserializeBytes for RelatedProductRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RelatedProduct" => Ok(Self::RelatedProduct),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13361,7 +13586,10 @@ pub mod onix {
     impl WithSerializeToBytes for RelatedProductShortname {}
     impl DeserializeBytes for RelatedProductShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"relatedproduct" => Ok(Self::Relatedproduct),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13478,7 +13706,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductionManifestRefname {}
     impl DeserializeBytes for ProductionManifestRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductionManifest" => Ok(Self::ProductionManifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13504,7 +13735,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductionManifestShortname {}
     impl DeserializeBytes for ProductionManifestShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productionmanifest" => Ok(Self::Productionmanifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13738,7 +13972,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketReferenceRefname {}
     impl DeserializeBytes for MarketReferenceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketReference" => Ok(Self::MarketReference),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13764,7 +14001,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketReferenceShortname {}
     impl DeserializeBytes for MarketReferenceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x587" => Ok(Self::X587),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13790,7 +14030,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketRefname {}
     impl DeserializeBytes for MarketRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Market" => Ok(Self::Market),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13816,7 +14059,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketShortname {}
     impl DeserializeBytes for MarketShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"market" => Ok(Self::Market),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -13990,7 +14236,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingDetailRefname {}
     impl DeserializeBytes for MarketPublishingDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketPublishingDetail" => Ok(Self::MarketPublishingDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -14016,7 +14265,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingDetailShortname {}
     impl DeserializeBytes for MarketPublishingDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"marketpublishingdetail" => Ok(Self::Marketpublishingdetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -14522,7 +14774,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDetailRefname {}
     impl DeserializeBytes for SupplyDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyDetail" => Ok(Self::SupplyDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -14548,7 +14803,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDetailShortname {}
     impl DeserializeBytes for SupplyDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplydetail" => Ok(Self::Supplydetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15219,7 +15477,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderIdentifierRefname {}
     impl DeserializeBytes for SenderIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SenderIdentifier" => Ok(Self::SenderIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15245,7 +15506,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderIdentifierShortname {}
     impl DeserializeBytes for SenderIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"senderidentifier" => Ok(Self::Senderidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15321,7 +15585,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeIdentifierRefname {}
     impl DeserializeBytes for AddresseeIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AddresseeIdentifier" => Ok(Self::AddresseeIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15347,7 +15614,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeIdentifierShortname {}
     impl DeserializeBytes for AddresseeIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"addresseeidentifier" => Ok(Self::Addresseeidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15699,7 +15969,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceIdTypeRefname {}
     impl DeserializeBytes for RecordSourceIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RecordSourceIDType" => Ok(Self::RecordSourceIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15725,7 +15998,10 @@ pub mod onix {
     impl WithSerializeToBytes for RecordSourceIdTypeShortname {}
     impl DeserializeBytes for RecordSourceIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x311" => Ok(Self::X311),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15751,7 +16027,10 @@ pub mod onix {
     impl WithSerializeToBytes for IdTypeNameRefname {}
     impl DeserializeBytes for IdTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"IDTypeName" => Ok(Self::IdTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15777,7 +16056,10 @@ pub mod onix {
     impl WithSerializeToBytes for IdTypeNameShortname {}
     impl DeserializeBytes for IdTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b233" => Ok(Self::B233),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15803,7 +16085,10 @@ pub mod onix {
     impl WithSerializeToBytes for IdValueRefname {}
     impl DeserializeBytes for IdValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"IDValue" => Ok(Self::IdValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -15829,7 +16114,10 @@ pub mod onix {
     impl WithSerializeToBytes for IdValueShortname {}
     impl DeserializeBytes for IdValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b244" => Ok(Self::B244),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16011,7 +16299,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductIdTypeRefname {}
     impl DeserializeBytes for ProductIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductIDType" => Ok(Self::ProductIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16037,7 +16328,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductIdTypeShortname {}
     impl DeserializeBytes for ProductIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b221" => Ok(Self::B221),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16167,7 +16461,10 @@ pub mod onix {
     impl WithSerializeToBytes for BarcodeTypeRefname {}
     impl DeserializeBytes for BarcodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BarcodeType" => Ok(Self::BarcodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16193,7 +16490,10 @@ pub mod onix {
     impl WithSerializeToBytes for BarcodeTypeShortname {}
     impl DeserializeBytes for BarcodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x312" => Ok(Self::X312),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16315,7 +16615,10 @@ pub mod onix {
     impl WithSerializeToBytes for PositionOnProductRefname {}
     impl DeserializeBytes for PositionOnProductRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PositionOnProduct" => Ok(Self::PositionOnProduct),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16341,7 +16644,10 @@ pub mod onix {
     impl WithSerializeToBytes for PositionOnProductShortname {}
     impl DeserializeBytes for PositionOnProductShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x313" => Ok(Self::X313),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16431,7 +16737,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductCompositionRefname {}
     impl DeserializeBytes for ProductCompositionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductComposition" => Ok(Self::ProductComposition),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -16457,7 +16766,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductCompositionShortname {}
     impl DeserializeBytes for ProductCompositionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x314" => Ok(Self::X314),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -17349,7 +17661,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormRefname {}
     impl DeserializeBytes for ProductFormRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductForm" => Ok(Self::ProductForm),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -17375,7 +17690,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormShortname {}
     impl DeserializeBytes for ProductFormShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b012" => Ok(Self::B012),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19505,7 +19823,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormDetailRefname {}
     impl DeserializeBytes for ProductFormDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormDetail" => Ok(Self::ProductFormDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19531,7 +19852,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormDetailShortname {}
     impl DeserializeBytes for ProductFormDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b333" => Ok(Self::B333),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19557,7 +19881,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureRefname {}
     impl DeserializeBytes for ProductFormFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormFeature" => Ok(Self::ProductFormFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19583,7 +19910,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureShortname {}
     impl DeserializeBytes for ProductFormFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productformfeature" => Ok(Self::Productformfeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19908,7 +20238,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductPackagingRefname {}
     impl DeserializeBytes for ProductPackagingRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductPackaging" => Ok(Self::ProductPackaging),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19934,7 +20267,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductPackagingShortname {}
     impl DeserializeBytes for ProductPackagingShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b225" => Ok(Self::B225),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19960,7 +20296,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormDescriptionRefname {}
     impl DeserializeBytes for ProductFormDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormDescription" => Ok(Self::ProductFormDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -19986,7 +20325,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormDescriptionShortname {}
     impl DeserializeBytes for ProductFormDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b014" => Ok(Self::B014),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20162,7 +20504,10 @@ pub mod onix {
     impl WithSerializeToBytes for TradeCategoryRefname {}
     impl DeserializeBytes for TradeCategoryRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TradeCategory" => Ok(Self::TradeCategory),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20188,7 +20533,10 @@ pub mod onix {
     impl WithSerializeToBytes for TradeCategoryShortname {}
     impl DeserializeBytes for TradeCategoryShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b384" => Ok(Self::B384),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20532,7 +20880,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrimaryContentTypeRefname {}
     impl DeserializeBytes for PrimaryContentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrimaryContentType" => Ok(Self::PrimaryContentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20558,7 +20909,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrimaryContentTypeShortname {}
     impl DeserializeBytes for PrimaryContentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x416" => Ok(Self::X416),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20584,7 +20938,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContentTypeRefname {}
     impl DeserializeBytes for ProductContentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContentType" => Ok(Self::ProductContentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20610,7 +20967,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContentTypeShortname {}
     impl DeserializeBytes for ProductContentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b385" => Ok(Self::B385),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20636,7 +20996,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureRefname {}
     impl DeserializeBytes for MeasureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Measure" => Ok(Self::Measure),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -20662,7 +21025,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureShortname {}
     impl DeserializeBytes for MeasureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"measure" => Ok(Self::Measure),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -21880,7 +22246,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryOfManufactureRefname {}
     impl DeserializeBytes for CountryOfManufactureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CountryOfManufacture" => Ok(Self::CountryOfManufacture),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -21906,7 +22275,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryOfManufactureShortname {}
     impl DeserializeBytes for CountryOfManufactureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x316" => Ok(Self::X316),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22004,7 +22376,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubTechnicalProtectionRefname {}
     impl DeserializeBytes for EpubTechnicalProtectionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubTechnicalProtection" => Ok(Self::EpubTechnicalProtection),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22030,7 +22405,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubTechnicalProtectionShortname {}
     impl DeserializeBytes for EpubTechnicalProtectionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x317" => Ok(Self::X317),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22056,7 +22434,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageConstraintRefname {}
     impl DeserializeBytes for EpubUsageConstraintRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubUsageConstraint" => Ok(Self::EpubUsageConstraint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22082,7 +22463,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageConstraintShortname {}
     impl DeserializeBytes for EpubUsageConstraintShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"epubusageconstraint" => Ok(Self::Epubusageconstraint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22259,7 +22643,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseTypeRefname {}
     impl DeserializeBytes for EpubLicenseTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicense" => Ok(Self::EpubLicense),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22285,7 +22672,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseTypeShortname {}
     impl DeserializeBytes for EpubLicenseTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"epublicense" => Ok(Self::Epublicense),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22461,7 +22851,10 @@ pub mod onix {
     impl WithSerializeToBytes for MapScaleRefname {}
     impl DeserializeBytes for MapScaleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MapScale" => Ok(Self::MapScale),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22487,7 +22880,10 @@ pub mod onix {
     impl WithSerializeToBytes for MapScaleShortname {}
     impl DeserializeBytes for MapScaleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b063" => Ok(Self::B063),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22513,7 +22909,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationRefname {}
     impl DeserializeBytes for ProductClassificationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductClassification" => Ok(Self::ProductClassification),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22539,7 +22938,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationShortname {}
     impl DeserializeBytes for ProductClassificationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productclassification" => Ok(Self::Productclassification),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22748,7 +23150,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductPartRefname {}
     impl DeserializeBytes for ProductPartRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductPart" => Ok(Self::ProductPart),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22774,7 +23179,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductPartShortname {}
     impl DeserializeBytes for ProductPartShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productpart" => Ok(Self::Productpart),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -22987,7 +23395,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleDetailRefname {}
     impl DeserializeBytes for TitleDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleDetail" => Ok(Self::TitleDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23013,7 +23424,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleDetailShortname {}
     impl DeserializeBytes for TitleDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"titledetail" => Ok(Self::Titledetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23477,7 +23891,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoContributorRefname {}
     impl DeserializeBytes for NoContributorRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoContributor" => Ok(Self::NoContributor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23503,7 +23920,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoContributorShortname {}
     impl DeserializeBytes for NoContributorShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"n339" => Ok(Self::N339),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23529,7 +23949,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventRefname {}
     impl DeserializeBytes for EventRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Event" => Ok(Self::Event),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23555,7 +23978,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventShortname {}
     impl DeserializeBytes for EventShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"event" => Ok(Self::Event),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -23978,7 +24404,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextRefname {}
     impl DeserializeBytes for ReligiousTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousText" => Ok(Self::ReligiousText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24004,7 +24433,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextShortname {}
     impl DeserializeBytes for ReligiousTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"religioustext" => Ok(Self::Religioustext),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24123,7 +24555,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageRefname {}
     impl DeserializeBytes for LanguageRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Language" => Ok(Self::Language),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24149,7 +24584,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageShortname {}
     impl DeserializeBytes for LanguageShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"language" => Ok(Self::Language),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24419,7 +24857,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentRefname {}
     impl DeserializeBytes for ExtentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Extent" => Ok(Self::Extent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24445,7 +24886,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentShortname {}
     impl DeserializeBytes for ExtentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"extent" => Ok(Self::Extent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24640,7 +25084,10 @@ pub mod onix {
     impl WithSerializeToBytes for IllustratedRefname {}
     impl DeserializeBytes for IllustratedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Illustrated" => Ok(Self::Illustrated),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24666,7 +25113,10 @@ pub mod onix {
     impl WithSerializeToBytes for IllustratedShortname {}
     impl DeserializeBytes for IllustratedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x422" => Ok(Self::X422),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24692,7 +25142,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfIllustrationsRefname {}
     impl DeserializeBytes for NumberOfIllustrationsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NumberOfIllustrations" => Ok(Self::NumberOfIllustrations),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24718,7 +25171,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfIllustrationsShortname {}
     impl DeserializeBytes for NumberOfIllustrationsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b125" => Ok(Self::B125),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24744,7 +25200,10 @@ pub mod onix {
     impl WithSerializeToBytes for IllustrationsNoteRefname {}
     impl DeserializeBytes for IllustrationsNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"IllustrationsNote" => Ok(Self::IllustrationsNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24770,7 +25229,10 @@ pub mod onix {
     impl WithSerializeToBytes for IllustrationsNoteShortname {}
     impl DeserializeBytes for IllustrationsNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b062" => Ok(Self::B062),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -24997,7 +25459,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentRefname {}
     impl DeserializeBytes for AncillaryContentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AncillaryContent" => Ok(Self::AncillaryContent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25023,7 +25488,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentShortname {}
     impl DeserializeBytes for AncillaryContentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ancillarycontent" => Ok(Self::Ancillarycontent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25201,7 +25669,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectRefname {}
     impl DeserializeBytes for SubjectRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Subject" => Ok(Self::Subject),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25227,7 +25698,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectShortname {}
     impl DeserializeBytes for SubjectShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"subject" => Ok(Self::Subject),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25488,7 +25962,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameAsSubjectRefname {}
     impl DeserializeBytes for NameAsSubjectRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NameAsSubject" => Ok(Self::NameAsSubject),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25514,7 +25991,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameAsSubjectShortname {}
     impl DeserializeBytes for NameAsSubjectShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"nameassubject" => Ok(Self::Nameassubject),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25815,7 +26295,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRefname {}
     impl DeserializeBytes for AudienceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Audience" => Ok(Self::Audience),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -25841,7 +26324,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceShortname {}
     impl DeserializeBytes for AudienceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"audience" => Ok(Self::Audience),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26060,7 +26546,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeRefname {}
     impl DeserializeBytes for AudienceRangeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceRange" => Ok(Self::AudienceRange),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26086,7 +26575,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeShortname {}
     impl DeserializeBytes for AudienceRangeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"audiencerange" => Ok(Self::Audiencerange),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26285,7 +26777,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceDescriptionRefname {}
     impl DeserializeBytes for AudienceDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceDescription" => Ok(Self::AudienceDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26311,7 +26806,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceDescriptionShortname {}
     impl DeserializeBytes for AudienceDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b207" => Ok(Self::B207),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26337,7 +26835,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexityRefname {}
     impl DeserializeBytes for ComplexityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Complexity" => Ok(Self::Complexity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26363,7 +26864,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexityShortname {}
     impl DeserializeBytes for ComplexityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"complexity" => Ok(Self::Complexity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26483,7 +26987,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextContentRefname {}
     impl DeserializeBytes for TextContentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextContent" => Ok(Self::TextContent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26509,7 +27016,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextContentShortname {}
     impl DeserializeBytes for TextContentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"textcontent" => Ok(Self::Textcontent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -26956,7 +27466,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     impl WithSerializer for TextSourceLinkElementType {
         type Serializer<'x> = quick_xml_serialize::TextSourceLinkElementTypeSerializer<'x>;
@@ -27058,7 +27568,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitedContentRefname {}
     impl DeserializeBytes for CitedContentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CitedContent" => Ok(Self::CitedContent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -27084,7 +27597,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitedContentShortname {}
     impl DeserializeBytes for CitedContentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"citedcontent" => Ok(Self::Citedcontent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -27306,7 +27822,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     impl WithSerializer for ResourceLinkElementType {
         type Serializer<'x> = quick_xml_serialize::ResourceLinkElementTypeSerializer<'x>;
@@ -27359,7 +27875,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupportingResourceRefname {}
     impl DeserializeBytes for SupportingResourceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupportingResource" => Ok(Self::SupportingResource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -27385,7 +27904,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupportingResourceShortname {}
     impl DeserializeBytes for SupportingResourceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supportingresource" => Ok(Self::Supportingresource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -27620,7 +28142,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeRefname {}
     impl DeserializeBytes for PrizeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Prize" => Ok(Self::Prize),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -27646,7 +28171,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeShortname {}
     impl DeserializeBytes for PrizeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"prize" => Ok(Self::Prize),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28145,7 +28673,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventIdentifierRefname {}
     impl DeserializeBytes for EventIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventIdentifier" => Ok(Self::EventIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28171,7 +28702,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventIdentifierShortname {}
     impl DeserializeBytes for EventIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"eventidentifier" => Ok(Self::Eventidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28281,7 +28815,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventTypeRefname {}
     impl DeserializeBytes for EventTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventType" => Ok(Self::EventType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28307,7 +28844,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventTypeShortname {}
     impl DeserializeBytes for EventTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x548" => Ok(Self::X548),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28367,7 +28907,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventStatusRefname {}
     impl DeserializeBytes for EventStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventStatus" => Ok(Self::EventStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28393,7 +28936,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventStatusShortname {}
     impl DeserializeBytes for EventStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x549" => Ok(Self::X549),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28501,7 +29047,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentAudienceRefname {}
     impl DeserializeBytes for ContentAudienceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContentAudience" => Ok(Self::ContentAudience),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28527,7 +29076,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentAudienceShortname {}
     impl DeserializeBytes for ContentAudienceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x427" => Ok(Self::X427),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28553,7 +29105,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventNameRefname {}
     impl DeserializeBytes for EventNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventName" => Ok(Self::EventName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28579,7 +29134,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventNameShortname {}
     impl DeserializeBytes for EventNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x516" => Ok(Self::X516),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28644,7 +29202,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventDescriptionRefname {}
     impl DeserializeBytes for EventDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventDescription" => Ok(Self::EventDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28670,7 +29231,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventDescriptionShortname {}
     impl DeserializeBytes for EventDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x550" => Ok(Self::X550),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28696,7 +29260,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventOccurrenceRefname {}
     impl DeserializeBytes for EventOccurrenceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventOccurrence" => Ok(Self::EventOccurrence),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28722,7 +29289,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventOccurrenceShortname {}
     impl DeserializeBytes for EventOccurrenceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"eventoccurrence" => Ok(Self::Eventoccurrence),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28841,7 +29411,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorRefname {}
     impl DeserializeBytes for EventSponsorRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventSponsor" => Ok(Self::EventSponsor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -28867,7 +29440,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorShortname {}
     impl DeserializeBytes for EventSponsorShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"eventsponsor" => Ok(Self::Eventsponsor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29058,7 +29634,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteRefname {}
     impl DeserializeBytes for WebsiteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Website" => Ok(Self::Website),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29084,7 +29663,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteShortname {}
     impl DeserializeBytes for WebsiteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"website" => Ok(Self::Website),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29220,7 +29802,7 @@ pub mod onix {
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
         pub language: Option<List74>,
-        pub content: String,
+        pub content: Token,
     }
     impl WithSerializer for WebsiteLinkElementType {
         type Serializer<'x> = quick_xml_serialize::WebsiteLinkElementTypeSerializer<'x>;
@@ -29271,7 +29853,10 @@ pub mod onix {
     impl WithSerializeToBytes for LevelSequenceNumberRefname {}
     impl DeserializeBytes for LevelSequenceNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LevelSequenceNumber" => Ok(Self::LevelSequenceNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29297,7 +29882,10 @@ pub mod onix {
     impl WithSerializeToBytes for LevelSequenceNumberShortname {}
     impl DeserializeBytes for LevelSequenceNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b284" => Ok(Self::B284),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29500,7 +30088,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherRefname {}
     impl DeserializeBytes for PublisherRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Publisher" => Ok(Self::Publisher),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29526,7 +30117,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherShortname {}
     impl DeserializeBytes for PublisherShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"publisher" => Ok(Self::Publisher),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29829,7 +30423,10 @@ pub mod onix {
     impl WithSerializeToBytes for CityOfPublicationRefname {}
     impl DeserializeBytes for CityOfPublicationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CityOfPublication" => Ok(Self::CityOfPublication),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29855,7 +30452,10 @@ pub mod onix {
     impl WithSerializeToBytes for CityOfPublicationShortname {}
     impl DeserializeBytes for CityOfPublicationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b209" => Ok(Self::B209),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29881,7 +30481,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryOfPublicationRefname {}
     impl DeserializeBytes for CountryOfPublicationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CountryOfPublication" => Ok(Self::CountryOfPublication),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29907,7 +30510,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryOfPublicationShortname {}
     impl DeserializeBytes for CountryOfPublicationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b083" => Ok(Self::B083),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29933,7 +30539,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactRefname {}
     impl DeserializeBytes for ProductContactRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContact" => Ok(Self::ProductContact),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -29959,7 +30568,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactShortname {}
     impl DeserializeBytes for ProductContactShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productcontact" => Ok(Self::Productcontact),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30276,7 +30888,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDateRefname {}
     impl DeserializeBytes for PublishingDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingDate" => Ok(Self::PublishingDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30302,7 +30917,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDateShortname {}
     impl DeserializeBytes for PublishingDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"publishingdate" => Ok(Self::Publishingdate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30433,7 +31051,10 @@ pub mod onix {
     impl WithSerializeToBytes for LatestReprintNumberRefname {}
     impl DeserializeBytes for LatestReprintNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LatestReprintNumber" => Ok(Self::LatestReprintNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30459,7 +31080,10 @@ pub mod onix {
     impl WithSerializeToBytes for LatestReprintNumberShortname {}
     impl DeserializeBytes for LatestReprintNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x446" => Ok(Self::X446),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30773,7 +31397,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkRelationCodeRefname {}
     impl DeserializeBytes for WorkRelationCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WorkRelationCode" => Ok(Self::WorkRelationCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30799,7 +31426,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkRelationCodeShortname {}
     impl DeserializeBytes for WorkRelationCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x454" => Ok(Self::X454),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30825,7 +31455,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkIdentifierRefname {}
     impl DeserializeBytes for WorkIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WorkIdentifier" => Ok(Self::WorkIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -30851,7 +31484,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkIdentifierShortname {}
     impl DeserializeBytes for WorkIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"workidentifier" => Ok(Self::Workidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31225,7 +31861,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductRelationCodeRefname {}
     impl DeserializeBytes for ProductRelationCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductRelationCode" => Ok(Self::ProductRelationCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31251,7 +31890,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductRelationCodeShortname {}
     impl DeserializeBytes for ProductRelationCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x455" => Ok(Self::X455),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31277,7 +31919,10 @@ pub mod onix {
     impl WithSerializeToBytes for CoverManifestRefname {}
     impl DeserializeBytes for CoverManifestRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CoverManifest" => Ok(Self::CoverManifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31303,7 +31948,10 @@ pub mod onix {
     impl WithSerializeToBytes for CoverManifestShortname {}
     impl DeserializeBytes for CoverManifestShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"covermanifest" => Ok(Self::Covermanifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31420,7 +32068,10 @@ pub mod onix {
     impl WithSerializeToBytes for BodyManifestRefname {}
     impl DeserializeBytes for BodyManifestRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BodyManifest" => Ok(Self::BodyManifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31446,7 +32097,10 @@ pub mod onix {
     impl WithSerializeToBytes for BodyManifestShortname {}
     impl DeserializeBytes for BodyManifestShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"bodymanifest" => Ok(Self::Bodymanifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31523,7 +32177,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertManifestRefname {}
     impl DeserializeBytes for InsertManifestRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InsertManifest" => Ok(Self::InsertManifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31549,7 +32206,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertManifestShortname {}
     impl DeserializeBytes for InsertManifestShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"insertmanifest" => Ok(Self::Insertmanifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31676,7 +32336,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplementManifestRefname {}
     impl DeserializeBytes for SupplementManifestRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplementManifest" => Ok(Self::SupplementManifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31702,7 +32365,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplementManifestShortname {}
     impl DeserializeBytes for SupplementManifestShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplementmanifest" => Ok(Self::Supplementmanifest),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31817,7 +32483,10 @@ pub mod onix {
     impl WithSerializeToBytes for TerritoryRefname {}
     impl DeserializeBytes for TerritoryRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Territory" => Ok(Self::Territory),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31843,7 +32512,10 @@ pub mod onix {
     impl WithSerializeToBytes for TerritoryShortname {}
     impl DeserializeBytes for TerritoryShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"territory" => Ok(Self::Territory),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31945,7 +32617,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionRefname {}
     impl DeserializeBytes for SalesRestrictionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesRestriction" => Ok(Self::SalesRestriction),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -31971,7 +32646,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionShortname {}
     impl DeserializeBytes for SalesRestrictionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"salesrestriction" => Ok(Self::Salesrestriction),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32215,7 +32893,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherRepresentativeRefname {}
     impl DeserializeBytes for PublisherRepresentativeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublisherRepresentative" => Ok(Self::PublisherRepresentative),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32241,7 +32922,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherRepresentativeShortname {}
     impl DeserializeBytes for PublisherRepresentativeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"publisherrepresentative" => Ok(Self::Publisherrepresentative),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32486,7 +33170,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingStatusRefname {}
     impl DeserializeBytes for MarketPublishingStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketPublishingStatus" => Ok(Self::MarketPublishingStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32512,7 +33199,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingStatusShortname {}
     impl DeserializeBytes for MarketPublishingStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j407" => Ok(Self::J407),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32540,7 +33230,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingStatusNoteRefname {}
     impl DeserializeBytes for MarketPublishingStatusNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketPublishingStatusNote" => Ok(Self::MarketPublishingStatusNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32566,7 +33259,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketPublishingStatusNoteShortname {}
     impl DeserializeBytes for MarketPublishingStatusNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x406" => Ok(Self::X406),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32592,7 +33288,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketDateRefname {}
     impl DeserializeBytes for MarketDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketDate" => Ok(Self::MarketDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32618,7 +33317,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketDateShortname {}
     impl DeserializeBytes for MarketDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"marketdate" => Ok(Self::Marketdate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32694,7 +33396,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionCampaignRefname {}
     impl DeserializeBytes for PromotionCampaignRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PromotionCampaign" => Ok(Self::PromotionCampaign),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32720,7 +33425,10 @@ pub mod onix {
     impl WithSerializeToBytes for PromotionCampaignShortname {}
     impl DeserializeBytes for PromotionCampaignShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"k165" => Ok(Self::K165),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32746,7 +33454,10 @@ pub mod onix {
     impl WithSerializeToBytes for InitialPrintRunRefname {}
     impl DeserializeBytes for InitialPrintRunRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InitialPrintRun" => Ok(Self::InitialPrintRun),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32772,7 +33483,10 @@ pub mod onix {
     impl WithSerializeToBytes for InitialPrintRunShortname {}
     impl DeserializeBytes for InitialPrintRunShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"k167" => Ok(Self::K167),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32798,7 +33512,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReprintDetailRefname {}
     impl DeserializeBytes for ReprintDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReprintDetail" => Ok(Self::ReprintDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32824,7 +33541,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReprintDetailShortname {}
     impl DeserializeBytes for ReprintDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"k309" => Ok(Self::K309),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32850,7 +33570,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopiesSoldRefname {}
     impl DeserializeBytes for CopiesSoldRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopiesSold" => Ok(Self::CopiesSold),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32876,7 +33599,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopiesSoldShortname {}
     impl DeserializeBytes for CopiesSoldShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"k168" => Ok(Self::K168),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32902,7 +33628,10 @@ pub mod onix {
     impl WithSerializeToBytes for BookClubAdoptionRefname {}
     impl DeserializeBytes for BookClubAdoptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BookClubAdoption" => Ok(Self::BookClubAdoption),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32928,7 +33657,10 @@ pub mod onix {
     impl WithSerializeToBytes for BookClubAdoptionShortname {}
     impl DeserializeBytes for BookClubAdoptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"k169" => Ok(Self::K169),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32954,7 +33686,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierRefname {}
     impl DeserializeBytes for SupplierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Supplier" => Ok(Self::Supplier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -32980,7 +33715,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierShortname {}
     impl DeserializeBytes for SupplierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplier" => Ok(Self::Supplier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33093,7 +33831,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactRefname {}
     impl DeserializeBytes for SupplyContactRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyContact" => Ok(Self::SupplyContact),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33119,7 +33860,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactShortname {}
     impl DeserializeBytes for SupplyContactShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplycontact" => Ok(Self::Supplycontact),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33236,7 +33980,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierOwnCodingRefname {}
     impl DeserializeBytes for SupplierOwnCodingRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierOwnCoding" => Ok(Self::SupplierOwnCoding),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33262,7 +34009,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierOwnCodingShortname {}
     impl DeserializeBytes for SupplierOwnCodingShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplierowncoding" => Ok(Self::Supplierowncoding),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33447,7 +34197,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsConditionsRefname {}
     impl DeserializeBytes for ReturnsConditionsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReturnsConditions" => Ok(Self::ReturnsConditions),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33473,7 +34226,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsConditionsShortname {}
     impl DeserializeBytes for ReturnsConditionsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"returnsconditions" => Ok(Self::Returnsconditions),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33911,7 +34667,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductAvailabilityRefname {}
     impl DeserializeBytes for ProductAvailabilityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductAvailability" => Ok(Self::ProductAvailability),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33937,7 +34696,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductAvailabilityShortname {}
     impl DeserializeBytes for ProductAvailabilityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j396" => Ok(Self::J396),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33963,7 +34725,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDateRefname {}
     impl DeserializeBytes for SupplyDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyDate" => Ok(Self::SupplyDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -33989,7 +34754,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDateShortname {}
     impl DeserializeBytes for SupplyDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplydate" => Ok(Self::Supplydate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34065,7 +34833,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderTimeRefname {}
     impl DeserializeBytes for OrderTimeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OrderTime" => Ok(Self::OrderTime),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34091,7 +34862,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderTimeShortname {}
     impl DeserializeBytes for OrderTimeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j144" => Ok(Self::J144),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34117,7 +34891,10 @@ pub mod onix {
     impl WithSerializeToBytes for NewSupplierRefname {}
     impl DeserializeBytes for NewSupplierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NewSupplier" => Ok(Self::NewSupplier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34143,7 +34920,10 @@ pub mod onix {
     impl WithSerializeToBytes for NewSupplierShortname {}
     impl DeserializeBytes for NewSupplierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"newsupplier" => Ok(Self::Newsupplier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34206,7 +34986,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockRefname {}
     impl DeserializeBytes for StockRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Stock" => Ok(Self::Stock),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34232,7 +35015,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockShortname {}
     impl DeserializeBytes for StockShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"stock" => Ok(Self::Stock),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34506,7 +35292,10 @@ pub mod onix {
     impl WithSerializeToBytes for PackQuantityRefname {}
     impl DeserializeBytes for PackQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PackQuantity" => Ok(Self::PackQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34532,7 +35321,10 @@ pub mod onix {
     impl WithSerializeToBytes for PackQuantityShortname {}
     impl DeserializeBytes for PackQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j145" => Ok(Self::J145),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34558,7 +35350,10 @@ pub mod onix {
     impl WithSerializeToBytes for PalletQuantityRefname {}
     impl DeserializeBytes for PalletQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PalletQuantity" => Ok(Self::PalletQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34584,7 +35379,10 @@ pub mod onix {
     impl WithSerializeToBytes for PalletQuantityShortname {}
     impl DeserializeBytes for PalletQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x545" => Ok(Self::X545),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34821,7 +35619,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderIdTypeRefname {}
     impl DeserializeBytes for SenderIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SenderIDType" => Ok(Self::SenderIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34847,7 +35648,10 @@ pub mod onix {
     impl WithSerializeToBytes for SenderIdTypeShortname {}
     impl DeserializeBytes for SenderIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m379" => Ok(Self::M379),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34873,7 +35677,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeIdTypeRefname {}
     impl DeserializeBytes for AddresseeIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AddresseeIDType" => Ok(Self::AddresseeIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -34899,7 +35706,10 @@ pub mod onix {
     impl WithSerializeToBytes for AddresseeIdTypeShortname {}
     impl DeserializeBytes for AddresseeIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"m380" => Ok(Self::M380),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35279,7 +36089,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureTypeRefname {}
     impl DeserializeBytes for ProductFormFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormFeatureType" => Ok(Self::ProductFormFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35305,7 +36118,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureTypeShortname {}
     impl DeserializeBytes for ProductFormFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b334" => Ok(Self::B334),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35331,7 +36147,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureValueRefname {}
     impl DeserializeBytes for ProductFormFeatureValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormFeatureValue" => Ok(Self::ProductFormFeatureValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35357,7 +36176,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureValueShortname {}
     impl DeserializeBytes for ProductFormFeatureValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b335" => Ok(Self::B335),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35385,7 +36207,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureDescriptionRefname {}
     impl DeserializeBytes for ProductFormFeatureDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductFormFeatureDescription" => Ok(Self::ProductFormFeatureDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35411,7 +36236,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductFormFeatureDescriptionShortname {}
     impl DeserializeBytes for ProductFormFeatureDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b336" => Ok(Self::B336),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35629,7 +36457,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureTypeRefname {}
     impl DeserializeBytes for MeasureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MeasureType" => Ok(Self::MeasureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35655,7 +36486,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureTypeShortname {}
     impl DeserializeBytes for MeasureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x315" => Ok(Self::X315),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35681,7 +36515,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasurementRefname {}
     impl DeserializeBytes for MeasurementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Measurement" => Ok(Self::Measurement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35707,7 +36544,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasurementShortname {}
     impl DeserializeBytes for MeasurementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"c094" => Ok(Self::C094),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35795,7 +36635,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureUnitCodeRefname {}
     impl DeserializeBytes for MeasureUnitCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MeasureUnitCode" => Ok(Self::MeasureUnitCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35821,7 +36664,10 @@ pub mod onix {
     impl WithSerializeToBytes for MeasureUnitCodeShortname {}
     impl DeserializeBytes for MeasureUnitCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"c095" => Ok(Self::C095),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35949,7 +36795,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageTypeRefname {}
     impl DeserializeBytes for EpubUsageTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubUsageType" => Ok(Self::EpubUsageType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -35975,7 +36824,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageTypeShortname {}
     impl DeserializeBytes for EpubUsageTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x318" => Ok(Self::X318),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36039,7 +36891,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageStatusRefname {}
     impl DeserializeBytes for EpubUsageStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubUsageStatus" => Ok(Self::EpubUsageStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36065,7 +36920,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageStatusShortname {}
     impl DeserializeBytes for EpubUsageStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x319" => Ok(Self::X319),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36091,7 +36949,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageLimitRefname {}
     impl DeserializeBytes for EpubUsageLimitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubUsageLimit" => Ok(Self::EpubUsageLimit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36117,7 +36978,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageLimitShortname {}
     impl DeserializeBytes for EpubUsageLimitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"epubusagelimit" => Ok(Self::Epubusagelimit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36241,7 +37105,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseNameRefname {}
     impl DeserializeBytes for EpubLicenseNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseName" => Ok(Self::EpubLicenseName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36267,7 +37134,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseNameShortname {}
     impl DeserializeBytes for EpubLicenseNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x511" => Ok(Self::X511),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36293,7 +37163,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionRefname {}
     impl DeserializeBytes for EpubLicenseExpressionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseExpression" => Ok(Self::EpubLicenseExpression),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36319,7 +37192,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionShortname {}
     impl DeserializeBytes for EpubLicenseExpressionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"epublicenseexpression" => Ok(Self::Epublicenseexpression),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36434,7 +37310,7 @@ pub mod onix {
         pub datestamp: Option<String>,
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
-        pub content: String,
+        pub content: Token,
     }
     impl WithSerializer for EpubLicenseExpressionLinkElementType {
         type Serializer<'x> =
@@ -36480,7 +37356,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseDateRefname {}
     impl DeserializeBytes for EpubLicenseDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseDate" => Ok(Self::EpubLicenseDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36506,7 +37385,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseDateShortname {}
     impl DeserializeBytes for EpubLicenseDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"epublicensedate" => Ok(Self::Epublicensedate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36736,7 +37618,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationTypeRefname {}
     impl DeserializeBytes for ProductClassificationTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductClassificationType" => Ok(Self::ProductClassificationType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36762,7 +37647,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationTypeShortname {}
     impl DeserializeBytes for ProductClassificationTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b274" => Ok(Self::B274),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36790,7 +37678,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationTypeNameRefname {}
     impl DeserializeBytes for ProductClassificationTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductClassificationTypeName" => Ok(Self::ProductClassificationTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36816,7 +37707,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationTypeNameShortname {}
     impl DeserializeBytes for ProductClassificationTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x555" => Ok(Self::X555),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36844,7 +37738,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationCodeRefname {}
     impl DeserializeBytes for ProductClassificationCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductClassificationCode" => Ok(Self::ProductClassificationCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36870,7 +37767,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductClassificationCodeShortname {}
     impl DeserializeBytes for ProductClassificationCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b275" => Ok(Self::B275),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36896,7 +37796,10 @@ pub mod onix {
     impl WithSerializeToBytes for PercentRefname {}
     impl DeserializeBytes for PercentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Percent" => Ok(Self::Percent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36922,7 +37825,10 @@ pub mod onix {
     impl WithSerializeToBytes for PercentShortname {}
     impl DeserializeBytes for PercentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b337" => Ok(Self::B337),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36948,7 +37854,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrimaryPartRefname {}
     impl DeserializeBytes for PrimaryPartRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrimaryPart" => Ok(Self::PrimaryPart),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -36974,7 +37883,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrimaryPartShortname {}
     impl DeserializeBytes for PrimaryPartShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x457" => Ok(Self::X457),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37087,7 +37999,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionRefname {}
     impl DeserializeBytes for CollectionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Collection" => Ok(Self::Collection),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37113,7 +38028,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionShortname {}
     impl DeserializeBytes for CollectionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"collection" => Ok(Self::Collection),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37435,7 +38353,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoCollectionRefname {}
     impl DeserializeBytes for NoCollectionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoCollection" => Ok(Self::NoCollection),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37461,7 +38382,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoCollectionShortname {}
     impl DeserializeBytes for NoCollectionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x411" => Ok(Self::X411),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37605,7 +38529,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleTypeRefname {}
     impl DeserializeBytes for TitleTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleType" => Ok(Self::TitleType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37631,7 +38558,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleTypeShortname {}
     impl DeserializeBytes for TitleTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b202" => Ok(Self::B202),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37657,7 +38587,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleElementRefname {}
     impl DeserializeBytes for TitleElementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleElement" => Ok(Self::TitleElement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37683,7 +38616,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleElementShortname {}
     impl DeserializeBytes for TitleElementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"titleelement" => Ok(Self::Titleelement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37866,7 +38802,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleStatementRefname {}
     impl DeserializeBytes for TitleStatementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleStatement" => Ok(Self::TitleStatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37892,7 +38831,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleStatementShortname {}
     impl DeserializeBytes for TitleStatementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x478" => Ok(Self::X478),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -37984,7 +38926,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisTypeRefname {}
     impl DeserializeBytes for ThesisTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ThesisType" => Ok(Self::ThesisType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38010,7 +38955,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisTypeShortname {}
     impl DeserializeBytes for ThesisTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b368" => Ok(Self::B368),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38036,7 +38984,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisPresentedToRefname {}
     impl DeserializeBytes for ThesisPresentedToRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ThesisPresentedTo" => Ok(Self::ThesisPresentedTo),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38062,7 +39013,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisPresentedToShortname {}
     impl DeserializeBytes for ThesisPresentedToShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b369" => Ok(Self::B369),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38088,7 +39042,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisYearRefname {}
     impl DeserializeBytes for ThesisYearRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ThesisYear" => Ok(Self::ThesisYear),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38114,7 +39071,10 @@ pub mod onix {
     impl WithSerializeToBytes for ThesisYearShortname {}
     impl DeserializeBytes for ThesisYearShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b370" => Ok(Self::B370),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38278,7 +39238,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorRefname {}
     impl DeserializeBytes for ContributorRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Contributor" => Ok(Self::Contributor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38304,7 +39267,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorShortname {}
     impl DeserializeBytes for ContributorShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contributor" => Ok(Self::Contributor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38729,7 +39695,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorStatementRefname {}
     impl DeserializeBytes for ContributorStatementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorStatement" => Ok(Self::ContributorStatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38755,7 +39724,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorStatementShortname {}
     impl DeserializeBytes for ContributorStatementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b049" => Ok(Self::B049),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38849,7 +39821,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventRoleRefname {}
     impl DeserializeBytes for EventRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventRole" => Ok(Self::EventRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38875,7 +39850,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventRoleShortname {}
     impl DeserializeBytes for EventRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x515" => Ok(Self::X515),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38901,7 +39879,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventAcronymRefname {}
     impl DeserializeBytes for EventAcronymRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventAcronym" => Ok(Self::EventAcronym),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38927,7 +39908,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventAcronymShortname {}
     impl DeserializeBytes for EventAcronymShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x517" => Ok(Self::X517),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38953,7 +39937,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventNumberRefname {}
     impl DeserializeBytes for EventNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventNumber" => Ok(Self::EventNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -38979,7 +39966,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventNumberShortname {}
     impl DeserializeBytes for EventNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x518" => Ok(Self::X518),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39005,7 +39995,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventThemeRefname {}
     impl DeserializeBytes for EventThemeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventTheme" => Ok(Self::EventTheme),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39031,7 +40024,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventThemeShortname {}
     impl DeserializeBytes for EventThemeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x519" => Ok(Self::X519),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39057,7 +40053,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventDateRefname {}
     impl DeserializeBytes for EventDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventDate" => Ok(Self::EventDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39083,7 +40082,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventDateShortname {}
     impl DeserializeBytes for EventDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x520" => Ok(Self::X520),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39109,7 +40111,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventPlaceRefname {}
     impl DeserializeBytes for EventPlaceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventPlace" => Ok(Self::EventPlace),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39135,7 +40140,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventPlaceShortname {}
     impl DeserializeBytes for EventPlaceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x521" => Ok(Self::X521),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39306,7 +40314,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoEditionRefname {}
     impl DeserializeBytes for NoEditionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoEdition" => Ok(Self::NoEdition),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39332,7 +40343,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoEditionShortname {}
     impl DeserializeBytes for NoEditionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"n386" => Ok(Self::N386),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39358,7 +40372,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleRefname {}
     impl DeserializeBytes for BibleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Bible" => Ok(Self::Bible),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39384,7 +40401,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleShortname {}
     impl DeserializeBytes for BibleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"bible" => Ok(Self::Bible),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39940,7 +40960,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageRoleRefname {}
     impl DeserializeBytes for LanguageRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LanguageRole" => Ok(Self::LanguageRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39966,7 +40989,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageRoleShortname {}
     impl DeserializeBytes for LanguageRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b253" => Ok(Self::B253),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -39992,7 +41018,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageCodeRefname {}
     impl DeserializeBytes for LanguageCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LanguageCode" => Ok(Self::LanguageCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -40018,7 +41047,10 @@ pub mod onix {
     impl WithSerializeToBytes for LanguageCodeShortname {}
     impl DeserializeBytes for LanguageCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b252" => Ok(Self::B252),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -40044,7 +41076,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryCodeRefname {}
     impl DeserializeBytes for CountryCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CountryCode" => Ok(Self::CountryCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -40070,7 +41105,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountryCodeShortname {}
     impl DeserializeBytes for CountryCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b251" => Ok(Self::B251),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -41686,7 +42724,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionCodeRefname {}
     impl DeserializeBytes for RegionCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RegionCode" => Ok(Self::RegionCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -41712,7 +42753,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionCodeShortname {}
     impl DeserializeBytes for RegionCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b398" => Ok(Self::B398),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -42834,7 +43878,10 @@ pub mod onix {
     impl WithSerializeToBytes for ScriptCodeRefname {}
     impl DeserializeBytes for ScriptCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ScriptCode" => Ok(Self::ScriptCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -42860,7 +43907,10 @@ pub mod onix {
     impl WithSerializeToBytes for ScriptCodeShortname {}
     impl DeserializeBytes for ScriptCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x420" => Ok(Self::X420),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -43030,7 +44080,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentTypeRefname {}
     impl DeserializeBytes for ExtentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ExtentType" => Ok(Self::ExtentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -43056,7 +44109,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentTypeShortname {}
     impl DeserializeBytes for ExtentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b218" => Ok(Self::B218),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -43275,7 +44331,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentUnitRefname {}
     impl DeserializeBytes for ExtentUnitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ExtentUnit" => Ok(Self::ExtentUnit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -43301,7 +44360,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentUnitShortname {}
     impl DeserializeBytes for ExtentUnitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b220" => Ok(Self::B220),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -43312,11 +44374,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for ExtentUnitShortname {}
     #[derive(Debug)]
     pub struct DdElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<FlowContent>,
     }
@@ -43354,11 +44416,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct AbbrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub text_before: Option<Text>,
         pub inline: Vec<Mixed<InlineElement>>,
@@ -43397,11 +44459,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct UlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub li: Vec<DdElementType>,
     }
@@ -43439,11 +44501,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct OlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub type_: Option<Type>,
         pub start: Option<i32>,
@@ -43483,11 +44545,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct DlElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<DlElementTypeContent>,
     }
@@ -43562,11 +44624,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct HrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
     }
     impl WithSerializer for HrElementType {
@@ -43603,11 +44665,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct PreElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<PreContentContent>,
     }
@@ -43645,11 +44707,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct BlockquoteElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub cite: Option<String>,
         pub block: Vec<BlockElement>,
@@ -43688,11 +44750,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TableElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub summary: Option<String>,
         pub width: Option<String>,
@@ -43741,17 +44803,17 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct AElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub charset: Option<String>,
         pub type_: Option<String>,
-        pub name: Option<String>,
+        pub name: Option<Token>,
         pub href: Option<String>,
-        pub hreflang: Option<String>,
+        pub hreflang: Option<Token>,
         pub rel: Option<String>,
         pub rev: Option<String>,
         pub accesskey: Option<String>,
@@ -43802,11 +44864,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct BdoElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Dir,
         pub text_before: Option<Text>,
         pub inline: Vec<Mixed<InlineElement>>,
@@ -43845,7 +44907,7 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct BrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
@@ -43884,11 +44946,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct QElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub cite: Option<String>,
         pub text_before: Option<Text>,
@@ -43928,11 +44990,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct ImgElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub src: String,
         pub alt: String,
@@ -43976,13 +45038,13 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct MapElementType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
-        pub id: String,
+        pub id: Token,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub name: Option<String>,
+        pub name: Option<Token>,
         pub content: Vec<MapElementTypeContent>,
     }
     #[derive(Debug)]
@@ -44056,11 +45118,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RubyElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: RubyElementTypeContent,
     }
@@ -44330,7 +45392,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentTypeRefname {}
     impl DeserializeBytes for AncillaryContentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AncillaryContentType" => Ok(Self::AncillaryContentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44356,7 +45421,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentTypeShortname {}
     impl DeserializeBytes for AncillaryContentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x423" => Ok(Self::X423),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44384,7 +45452,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentDescriptionRefname {}
     impl DeserializeBytes for AncillaryContentDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AncillaryContentDescription" => Ok(Self::AncillaryContentDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44410,7 +45481,10 @@ pub mod onix {
     impl WithSerializeToBytes for AncillaryContentDescriptionShortname {}
     impl DeserializeBytes for AncillaryContentDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x424" => Ok(Self::X424),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44436,7 +45510,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberRefname {}
     impl DeserializeBytes for NumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Number" => Ok(Self::Number),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44462,7 +45539,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberShortname {}
     impl DeserializeBytes for NumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b257" => Ok(Self::B257),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44488,7 +45568,10 @@ pub mod onix {
     impl WithSerializeToBytes for MainSubjectRefname {}
     impl DeserializeBytes for MainSubjectRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MainSubject" => Ok(Self::MainSubject),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -44514,7 +45597,10 @@ pub mod onix {
     impl WithSerializeToBytes for MainSubjectShortname {}
     impl DeserializeBytes for MainSubjectShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x425" => Ok(Self::X425),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45336,7 +46422,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeIdentifierRefname {}
     impl DeserializeBytes for SubjectSchemeIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectSchemeIdentifier" => Ok(Self::SubjectSchemeIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45362,7 +46451,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeIdentifierShortname {}
     impl DeserializeBytes for SubjectSchemeIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b067" => Ok(Self::B067),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45388,7 +46480,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeNameRefname {}
     impl DeserializeBytes for SubjectSchemeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectSchemeName" => Ok(Self::SubjectSchemeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45414,7 +46509,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeNameShortname {}
     impl DeserializeBytes for SubjectSchemeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b171" => Ok(Self::B171),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45440,7 +46538,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeVersionRefname {}
     impl DeserializeBytes for SubjectSchemeVersionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectSchemeVersion" => Ok(Self::SubjectSchemeVersion),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45466,7 +46567,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectSchemeVersionShortname {}
     impl DeserializeBytes for SubjectSchemeVersionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b068" => Ok(Self::B068),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45662,7 +46766,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameTypeRefname {}
     impl DeserializeBytes for NameTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NameType" => Ok(Self::NameType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45688,7 +46795,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameTypeShortname {}
     impl DeserializeBytes for NameTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x414" => Ok(Self::X414),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45876,7 +46986,10 @@ pub mod onix {
     impl WithSerializeToBytes for AlternativeNameRefname {}
     impl DeserializeBytes for AlternativeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AlternativeName" => Ok(Self::AlternativeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45902,7 +47015,10 @@ pub mod onix {
     impl WithSerializeToBytes for AlternativeNameShortname {}
     impl DeserializeBytes for AlternativeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"alternativename" => Ok(Self::Alternativename),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45969,7 +47085,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectDateRefname {}
     impl DeserializeBytes for SubjectDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectDate" => Ok(Self::SubjectDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -45995,7 +47114,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectDateShortname {}
     impl DeserializeBytes for SubjectDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"subjectdate" => Ok(Self::Subjectdate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46071,7 +47193,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProfessionalAffiliationRefname {}
     impl DeserializeBytes for ProfessionalAffiliationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProfessionalAffiliation" => Ok(Self::ProfessionalAffiliation),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46097,7 +47222,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProfessionalAffiliationShortname {}
     impl DeserializeBytes for ProfessionalAffiliationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"professionalaffiliation" => Ok(Self::Professionalaffiliation),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46245,7 +47373,10 @@ pub mod onix {
     impl WithSerializeToBytes for MainAudienceRefname {}
     impl DeserializeBytes for MainAudienceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MainAudience" => Ok(Self::MainAudience),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46271,7 +47402,10 @@ pub mod onix {
     impl WithSerializeToBytes for MainAudienceShortname {}
     impl DeserializeBytes for MainAudienceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x583" => Ok(Self::X583),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46501,7 +47635,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeTypeRefname {}
     impl DeserializeBytes for AudienceCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceCodeType" => Ok(Self::AudienceCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46527,7 +47664,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeTypeShortname {}
     impl DeserializeBytes for AudienceCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b204" => Ok(Self::B204),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46553,7 +47693,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeTypeNameRefname {}
     impl DeserializeBytes for AudienceCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceCodeTypeName" => Ok(Self::AudienceCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46579,7 +47722,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeTypeNameShortname {}
     impl DeserializeBytes for AudienceCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b205" => Ok(Self::B205),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46851,7 +47997,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeQualifierRefname {}
     impl DeserializeBytes for AudienceRangeQualifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceRangeQualifier" => Ok(Self::AudienceRangeQualifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46877,7 +48026,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeQualifierShortname {}
     impl DeserializeBytes for AudienceRangeQualifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b074" => Ok(Self::B074),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46945,7 +48097,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangePrecisionRefname {}
     impl DeserializeBytes for AudienceRangePrecisionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceRangePrecision" => Ok(Self::AudienceRangePrecision),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46971,7 +48126,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangePrecisionShortname {}
     impl DeserializeBytes for AudienceRangePrecisionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b075" => Ok(Self::B075),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -46997,7 +48155,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeValueRefname {}
     impl DeserializeBytes for AudienceRangeValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceRangeValue" => Ok(Self::AudienceRangeValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47023,7 +48184,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceRangeValueShortname {}
     impl DeserializeBytes for AudienceRangeValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b076" => Ok(Self::B076),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47153,7 +48317,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexitySchemeIdentifierRefname {}
     impl DeserializeBytes for ComplexitySchemeIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ComplexitySchemeIdentifier" => Ok(Self::ComplexitySchemeIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47179,7 +48346,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexitySchemeIdentifierShortname {}
     impl DeserializeBytes for ComplexitySchemeIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b077" => Ok(Self::B077),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47205,7 +48375,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexityCodeRefname {}
     impl DeserializeBytes for ComplexityCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ComplexityCode" => Ok(Self::ComplexityCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47231,7 +48404,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComplexityCodeShortname {}
     impl DeserializeBytes for ComplexityCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b078" => Ok(Self::B078),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47257,7 +48433,10 @@ pub mod onix {
     impl WithSerializeToBytes for SequenceNumberRefname {}
     impl DeserializeBytes for SequenceNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SequenceNumber" => Ok(Self::SequenceNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47283,7 +48462,10 @@ pub mod onix {
     impl WithSerializeToBytes for SequenceNumberShortname {}
     impl DeserializeBytes for SequenceNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b034" => Ok(Self::B034),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47551,7 +48733,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextTypeRefname {}
     impl DeserializeBytes for TextTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextType" => Ok(Self::TextType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47577,7 +48762,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextTypeShortname {}
     impl DeserializeBytes for TextTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x426" => Ok(Self::X426),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47603,7 +48791,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextRefname {}
     impl DeserializeBytes for TextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Text" => Ok(Self::Text),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47629,7 +48820,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextShortname {}
     impl DeserializeBytes for TextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"d104" => Ok(Self::D104),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47655,7 +48849,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReviewRatingRefname {}
     impl DeserializeBytes for ReviewRatingRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReviewRating" => Ok(Self::ReviewRating),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47681,7 +48878,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReviewRatingShortname {}
     impl DeserializeBytes for ReviewRatingShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"reviewrating" => Ok(Self::Reviewrating),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47856,7 +49056,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextAuthorRefname {}
     impl DeserializeBytes for TextAuthorRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextAuthor" => Ok(Self::TextAuthor),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47882,7 +49085,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextAuthorShortname {}
     impl DeserializeBytes for TextAuthorShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"d107" => Ok(Self::D107),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47908,7 +49114,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceCorporateRefname {}
     impl DeserializeBytes for TextSourceCorporateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextSourceCorporate" => Ok(Self::TextSourceCorporate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47934,7 +49143,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceCorporateShortname {}
     impl DeserializeBytes for TextSourceCorporateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b374" => Ok(Self::B374),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47960,7 +49172,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceDescriptionRefname {}
     impl DeserializeBytes for TextSourceDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextSourceDescription" => Ok(Self::TextSourceDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -47986,7 +49201,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceDescriptionShortname {}
     impl DeserializeBytes for TextSourceDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x557" => Ok(Self::X557),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48012,7 +49230,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceTitleRefname {}
     impl DeserializeBytes for SourceTitleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SourceTitle" => Ok(Self::SourceTitle),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48038,7 +49259,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceTitleShortname {}
     impl DeserializeBytes for SourceTitleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x428" => Ok(Self::X428),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48064,7 +49288,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceLinkRefname {}
     impl DeserializeBytes for TextSourceLinkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextSourceLink" => Ok(Self::TextSourceLink),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48090,7 +49317,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextSourceLinkShortname {}
     impl DeserializeBytes for TextSourceLinkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x581" => Ok(Self::X581),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48116,7 +49346,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDateRefname {}
     impl DeserializeBytes for ContentDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContentDate" => Ok(Self::ContentDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48142,7 +49375,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDateShortname {}
     impl DeserializeBytes for ContentDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contentdate" => Ok(Self::Contentdate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48282,7 +49518,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitedContentTypeRefname {}
     impl DeserializeBytes for CitedContentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CitedContentType" => Ok(Self::CitedContentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48308,7 +49547,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitedContentTypeShortname {}
     impl DeserializeBytes for CitedContentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x430" => Ok(Self::X430),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48374,7 +49616,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceTypeRefname {}
     impl DeserializeBytes for SourceTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SourceType" => Ok(Self::SourceType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48400,7 +49645,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceTypeShortname {}
     impl DeserializeBytes for SourceTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x431" => Ok(Self::X431),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48537,7 +49785,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitationNoteRefname {}
     impl DeserializeBytes for CitationNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CitationNote" => Ok(Self::CitationNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48563,7 +49814,10 @@ pub mod onix {
     impl WithSerializeToBytes for CitationNoteShortname {}
     impl DeserializeBytes for CitationNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x434" => Ok(Self::X434),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48589,7 +49843,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceLinkRefname {}
     impl DeserializeBytes for ResourceLinkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceLink" => Ok(Self::ResourceLink),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48615,7 +49872,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceLinkShortname {}
     impl DeserializeBytes for ResourceLinkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x435" => Ok(Self::X435),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -48983,7 +50243,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceContentTypeRefname {}
     impl DeserializeBytes for ResourceContentTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceContentType" => Ok(Self::ResourceContentType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49009,7 +50272,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceContentTypeShortname {}
     impl DeserializeBytes for ResourceContentTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x436" => Ok(Self::X436),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49095,7 +50361,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceModeRefname {}
     impl DeserializeBytes for ResourceModeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceMode" => Ok(Self::ResourceMode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49121,7 +50390,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceModeShortname {}
     impl DeserializeBytes for ResourceModeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x437" => Ok(Self::X437),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49147,7 +50419,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFeatureRefname {}
     impl DeserializeBytes for ResourceFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFeature" => Ok(Self::ResourceFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49173,7 +50448,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFeatureShortname {}
     impl DeserializeBytes for ResourceFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourcefeature" => Ok(Self::Resourcefeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49357,7 +50635,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionRefname {}
     impl DeserializeBytes for ResourceVersionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceVersion" => Ok(Self::ResourceVersion),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49383,7 +50664,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionShortname {}
     impl DeserializeBytes for ResourceVersionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourceversion" => Ok(Self::Resourceversion),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49503,7 +50787,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeIdentifierRefname {}
     impl DeserializeBytes for PrizeIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeIdentifier" => Ok(Self::PrizeIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49529,7 +50816,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeIdentifierShortname {}
     impl DeserializeBytes for PrizeIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"prizeidentifier" => Ok(Self::Prizeidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49603,7 +50893,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeNameRefname {}
     impl DeserializeBytes for PrizeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeName" => Ok(Self::PrizeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49629,7 +50922,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeNameShortname {}
     impl DeserializeBytes for PrizeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"g126" => Ok(Self::G126),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49655,7 +50951,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeYearRefname {}
     impl DeserializeBytes for PrizeYearRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeYear" => Ok(Self::PrizeYear),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49681,7 +50980,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeYearShortname {}
     impl DeserializeBytes for PrizeYearShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"g127" => Ok(Self::G127),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49707,7 +51009,10 @@ pub mod onix {
     impl WithSerializeToBytes for AwardingBodyRefname {}
     impl DeserializeBytes for AwardingBodyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AwardingBody" => Ok(Self::AwardingBody),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49733,7 +51038,10 @@ pub mod onix {
     impl WithSerializeToBytes for AwardingBodyShortname {}
     impl DeserializeBytes for AwardingBodyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x584" => Ok(Self::X584),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49759,7 +51067,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeCountryRefname {}
     impl DeserializeBytes for PrizeCountryRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeCountry" => Ok(Self::PrizeCountry),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49785,7 +51096,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeCountryShortname {}
     impl DeserializeBytes for PrizeCountryShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"g128" => Ok(Self::G128),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49811,7 +51125,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeRegionRefname {}
     impl DeserializeBytes for PrizeRegionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeRegion" => Ok(Self::PrizeRegion),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49837,7 +51154,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeRegionShortname {}
     impl DeserializeBytes for PrizeRegionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x556" => Ok(Self::X556),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49927,7 +51247,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeCodeRefname {}
     impl DeserializeBytes for PrizeCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeCode" => Ok(Self::PrizeCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49953,7 +51276,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeCodeShortname {}
     impl DeserializeBytes for PrizeCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"g129" => Ok(Self::G129),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -49979,7 +51305,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeStatementRefname {}
     impl DeserializeBytes for PrizeStatementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeStatement" => Ok(Self::PrizeStatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50005,7 +51334,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeStatementShortname {}
     impl DeserializeBytes for PrizeStatementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x503" => Ok(Self::X503),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50031,7 +51363,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeJuryRefname {}
     impl DeserializeBytes for PrizeJuryRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeJury" => Ok(Self::PrizeJury),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50057,7 +51392,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeJuryShortname {}
     impl DeserializeBytes for PrizeJuryShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"g343" => Ok(Self::G343),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50113,7 +51451,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventIdTypeRefname {}
     impl DeserializeBytes for EventIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventIDType" => Ok(Self::EventIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50139,7 +51480,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventIdTypeShortname {}
     impl DeserializeBytes for EventIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x547" => Ok(Self::X547),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50204,7 +51548,10 @@ pub mod onix {
     impl WithSerializeToBytes for OccurrenceDateRefname {}
     impl DeserializeBytes for OccurrenceDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OccurrenceDate" => Ok(Self::OccurrenceDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50230,7 +51577,10 @@ pub mod onix {
     impl WithSerializeToBytes for OccurrenceDateShortname {}
     impl DeserializeBytes for OccurrenceDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"occurrencedate" => Ok(Self::Occurrencedate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50578,7 +51928,10 @@ pub mod onix {
     impl WithSerializeToBytes for PersonNameRefname {}
     impl DeserializeBytes for PersonNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PersonName" => Ok(Self::PersonName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50604,7 +51957,10 @@ pub mod onix {
     impl WithSerializeToBytes for PersonNameShortname {}
     impl DeserializeBytes for PersonNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b036" => Ok(Self::B036),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50630,7 +51986,10 @@ pub mod onix {
     impl WithSerializeToBytes for CorporateNameRefname {}
     impl DeserializeBytes for CorporateNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CorporateName" => Ok(Self::CorporateName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50656,7 +52015,10 @@ pub mod onix {
     impl WithSerializeToBytes for CorporateNameShortname {}
     impl DeserializeBytes for CorporateNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b047" => Ok(Self::B047),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -50994,7 +52356,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteRoleRefname {}
     impl DeserializeBytes for WebsiteRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WebsiteRole" => Ok(Self::WebsiteRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51020,7 +52385,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteRoleShortname {}
     impl DeserializeBytes for WebsiteRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b367" => Ok(Self::B367),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51046,7 +52414,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteDescriptionRefname {}
     impl DeserializeBytes for WebsiteDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WebsiteDescription" => Ok(Self::WebsiteDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51072,7 +52443,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteDescriptionShortname {}
     impl DeserializeBytes for WebsiteDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b294" => Ok(Self::B294),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51098,7 +52472,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteLinkRefname {}
     impl DeserializeBytes for WebsiteLinkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WebsiteLink" => Ok(Self::WebsiteLink),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51124,7 +52501,10 @@ pub mod onix {
     impl WithSerializeToBytes for WebsiteLinkShortname {}
     impl DeserializeBytes for WebsiteLinkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b295" => Ok(Self::B295),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51150,7 +52530,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemRefname {}
     impl DeserializeBytes for TextItemRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextItem" => Ok(Self::TextItem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51176,7 +52559,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemShortname {}
     impl DeserializeBytes for TextItemShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"textitem" => Ok(Self::Textitem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51405,7 +52791,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemRefname {}
     impl DeserializeBytes for AvItemRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AVItem" => Ok(Self::AvItem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51431,7 +52820,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemShortname {}
     impl DeserializeBytes for AvItemShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"avitem" => Ok(Self::Avitem),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51891,7 +53283,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingRoleRefname {}
     impl DeserializeBytes for PublishingRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingRole" => Ok(Self::PublishingRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -51917,7 +53312,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingRoleShortname {}
     impl DeserializeBytes for PublishingRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b291" => Ok(Self::B291),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52045,7 +53443,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingRefname {}
     impl DeserializeBytes for FundingRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Funding" => Ok(Self::Funding),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52071,7 +53472,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingShortname {}
     impl DeserializeBytes for FundingShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"funding" => Ok(Self::Funding),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52151,7 +53555,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightStatementRefname {}
     impl DeserializeBytes for CopyrightStatementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightStatement" => Ok(Self::CopyrightStatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52177,7 +53584,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightStatementShortname {}
     impl DeserializeBytes for CopyrightStatementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"copyrightstatement" => Ok(Self::Copyrightstatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52300,7 +53710,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightStatementTextRefname {}
     impl DeserializeBytes for CopyrightStatementTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightStatementText" => Ok(Self::CopyrightStatementText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52326,7 +53739,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightStatementTextShortname {}
     impl DeserializeBytes for CopyrightStatementTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x588" => Ok(Self::X588),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52548,7 +53964,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactRoleRefname {}
     impl DeserializeBytes for ProductContactRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContactRole" => Ok(Self::ProductContactRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52574,7 +53993,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactRoleShortname {}
     impl DeserializeBytes for ProductContactRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x482" => Ok(Self::X482),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52691,7 +54113,10 @@ pub mod onix {
     impl WithSerializeToBytes for FaxNumberRefname {}
     impl DeserializeBytes for FaxNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FaxNumber" => Ok(Self::FaxNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52717,7 +54142,10 @@ pub mod onix {
     impl WithSerializeToBytes for FaxNumberShortname {}
     impl DeserializeBytes for FaxNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j271" => Ok(Self::J271),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -52978,7 +54406,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingStatusRefname {}
     impl DeserializeBytes for PublishingStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingStatus" => Ok(Self::PublishingStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53004,7 +54435,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingStatusShortname {}
     impl DeserializeBytes for PublishingStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b394" => Ok(Self::B394),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53030,7 +54464,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingStatusNoteRefname {}
     impl DeserializeBytes for PublishingStatusNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingStatusNote" => Ok(Self::PublishingStatusNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53056,7 +54493,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingStatusNoteShortname {}
     impl DeserializeBytes for PublishingStatusNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b395" => Ok(Self::B395),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53244,7 +54684,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDateRoleRefname {}
     impl DeserializeBytes for PublishingDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublishingDateRole" => Ok(Self::PublishingDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53270,7 +54713,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublishingDateRoleShortname {}
     impl DeserializeBytes for PublishingDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x448" => Ok(Self::X448),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53296,7 +54742,10 @@ pub mod onix {
     impl WithSerializeToBytes for DateRefname {}
     impl DeserializeBytes for DateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Date" => Ok(Self::Date),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53322,7 +54771,10 @@ pub mod onix {
     impl WithSerializeToBytes for DateShortname {}
     impl DeserializeBytes for DateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b306" => Ok(Self::B306),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53348,7 +54800,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRightsRefname {}
     impl DeserializeBytes for SalesRightsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesRights" => Ok(Self::SalesRights),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53374,7 +54829,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRightsShortname {}
     impl DeserializeBytes for SalesRightsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"salesrights" => Ok(Self::Salesrights),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53516,7 +54974,10 @@ pub mod onix {
     impl WithSerializeToBytes for RowSalesRightsTypeRefname {}
     impl DeserializeBytes for RowSalesRightsTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ROWSalesRightsType" => Ok(Self::RowSalesRightsType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53542,7 +55003,10 @@ pub mod onix {
     impl WithSerializeToBytes for RowSalesRightsTypeShortname {}
     impl DeserializeBytes for RowSalesRightsTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x456" => Ok(Self::X456),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53652,7 +55116,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkIdTypeRefname {}
     impl DeserializeBytes for WorkIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"WorkIDType" => Ok(Self::WorkIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53678,7 +55145,10 @@ pub mod onix {
     impl WithSerializeToBytes for WorkIdTypeShortname {}
     impl DeserializeBytes for WorkIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b201" => Ok(Self::B201),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53901,7 +55371,10 @@ pub mod onix {
     impl WithSerializeToBytes for CoverResourceRefname {}
     impl DeserializeBytes for CoverResourceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CoverResource" => Ok(Self::CoverResource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53927,7 +55400,10 @@ pub mod onix {
     impl WithSerializeToBytes for CoverResourceShortname {}
     impl DeserializeBytes for CoverResourceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"coverresource" => Ok(Self::Coverresource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -53992,7 +55468,10 @@ pub mod onix {
     impl WithSerializeToBytes for BodyResourceRefname {}
     impl DeserializeBytes for BodyResourceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BodyResource" => Ok(Self::BodyResource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54018,7 +55497,10 @@ pub mod onix {
     impl WithSerializeToBytes for BodyResourceShortname {}
     impl DeserializeBytes for BodyResourceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"bodyresource" => Ok(Self::Bodyresource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54089,7 +55571,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointRefname {}
     impl DeserializeBytes for InsertPointRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InsertPoint" => Ok(Self::InsertPoint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54115,7 +55600,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointShortname {}
     impl DeserializeBytes for InsertPointShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"insertpoint" => Ok(Self::Insertpoint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54241,7 +55729,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertResourceRefname {}
     impl DeserializeBytes for InsertResourceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InsertResource" => Ok(Self::InsertResource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54267,7 +55758,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertResourceShortname {}
     impl DeserializeBytes for InsertResourceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"insertresource" => Ok(Self::Insertresource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54293,7 +55787,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletRefname {}
     impl DeserializeBytes for SalesOutletRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesOutlet" => Ok(Self::SalesOutlet),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54319,7 +55816,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletShortname {}
     impl DeserializeBytes for SalesOutletShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"salesoutlet" => Ok(Self::Salesoutlet),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54856,7 +56356,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionTypeRefname {}
     impl DeserializeBytes for SalesRestrictionTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesRestrictionType" => Ok(Self::SalesRestrictionType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54882,7 +56385,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionTypeShortname {}
     impl DeserializeBytes for SalesRestrictionTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b381" => Ok(Self::B381),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54908,7 +56414,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionNoteRefname {}
     impl DeserializeBytes for SalesRestrictionNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesRestrictionNote" => Ok(Self::SalesRestrictionNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54934,7 +56443,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRestrictionNoteShortname {}
     impl DeserializeBytes for SalesRestrictionNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x453" => Ok(Self::X453),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54960,7 +56472,10 @@ pub mod onix {
     impl WithSerializeToBytes for StartDateRefname {}
     impl DeserializeBytes for StartDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StartDate" => Ok(Self::StartDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -54986,7 +56501,10 @@ pub mod onix {
     impl WithSerializeToBytes for StartDateShortname {}
     impl DeserializeBytes for StartDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b324" => Ok(Self::B324),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55012,7 +56530,10 @@ pub mod onix {
     impl WithSerializeToBytes for EndDateRefname {}
     impl DeserializeBytes for EndDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EndDate" => Ok(Self::EndDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55038,7 +56559,10 @@ pub mod onix {
     impl WithSerializeToBytes for EndDateShortname {}
     impl DeserializeBytes for EndDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b325" => Ok(Self::B325),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55118,7 +56642,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentRoleRefname {}
     impl DeserializeBytes for AgentRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AgentRole" => Ok(Self::AgentRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55144,7 +56671,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentRoleShortname {}
     impl DeserializeBytes for AgentRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j402" => Ok(Self::J402),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55262,7 +56792,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketDateRoleRefname {}
     impl DeserializeBytes for MarketDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MarketDateRole" => Ok(Self::MarketDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55288,7 +56821,10 @@ pub mod onix {
     impl WithSerializeToBytes for MarketDateRoleShortname {}
     impl DeserializeBytes for MarketDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j408" => Ok(Self::J408),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55428,7 +56964,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierRoleRefname {}
     impl DeserializeBytes for SupplierRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierRole" => Ok(Self::SupplierRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55454,7 +56993,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierRoleShortname {}
     impl DeserializeBytes for SupplierRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j292" => Ok(Self::J292),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55625,7 +57167,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactRoleRefname {}
     impl DeserializeBytes for SupplyContactRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyContactRole" => Ok(Self::SupplyContactRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55651,7 +57196,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactRoleShortname {}
     impl DeserializeBytes for SupplyContactRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x537" => Ok(Self::X537),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55834,7 +57382,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeTypeRefname {}
     impl DeserializeBytes for SupplierCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierCodeType" => Ok(Self::SupplierCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55860,7 +57411,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeTypeShortname {}
     impl DeserializeBytes for SupplierCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x458" => Ok(Self::X458),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55886,7 +57440,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeTypeNameRefname {}
     impl DeserializeBytes for SupplierCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierCodeTypeName" => Ok(Self::SupplierCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55912,7 +57469,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeTypeNameShortname {}
     impl DeserializeBytes for SupplierCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x513" => Ok(Self::X513),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55938,7 +57498,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeValueRefname {}
     impl DeserializeBytes for SupplierCodeValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierCodeValue" => Ok(Self::SupplierCodeValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -55964,7 +57527,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierCodeValueShortname {}
     impl DeserializeBytes for SupplierCodeValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x459" => Ok(Self::X459),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56044,7 +57610,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeTypeRefname {}
     impl DeserializeBytes for ReturnsCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReturnsCodeType" => Ok(Self::ReturnsCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56070,7 +57639,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeTypeShortname {}
     impl DeserializeBytes for ReturnsCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j268" => Ok(Self::J268),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56096,7 +57668,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeTypeNameRefname {}
     impl DeserializeBytes for ReturnsCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReturnsCodeTypeName" => Ok(Self::ReturnsCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56122,7 +57697,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeTypeNameShortname {}
     impl DeserializeBytes for ReturnsCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x460" => Ok(Self::X460),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56148,7 +57726,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeRefname {}
     impl DeserializeBytes for ReturnsCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReturnsCode" => Ok(Self::ReturnsCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56174,7 +57755,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsCodeShortname {}
     impl DeserializeBytes for ReturnsCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j269" => Ok(Self::J269),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56200,7 +57784,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsNoteRefname {}
     impl DeserializeBytes for ReturnsNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReturnsNote" => Ok(Self::ReturnsNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56226,7 +57813,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReturnsNoteShortname {}
     impl DeserializeBytes for ReturnsNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x528" => Ok(Self::X528),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56330,7 +57920,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDateRoleRefname {}
     impl DeserializeBytes for SupplyDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyDateRole" => Ok(Self::SupplyDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56356,7 +57949,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyDateRoleShortname {}
     impl DeserializeBytes for SupplyDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x461" => Ok(Self::X461),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56382,7 +57978,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationIdentifierRefname {}
     impl DeserializeBytes for LocationIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LocationIdentifier" => Ok(Self::LocationIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56408,7 +58007,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationIdentifierShortname {}
     impl DeserializeBytes for LocationIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"locationidentifier" => Ok(Self::Locationidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56484,7 +58086,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationNameRefname {}
     impl DeserializeBytes for LocationNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LocationName" => Ok(Self::LocationName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56510,7 +58115,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationNameShortname {}
     impl DeserializeBytes for LocationNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j349" => Ok(Self::J349),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56630,7 +58238,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnOrderDetailRefname {}
     impl DeserializeBytes for OnOrderDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OnOrderDetail" => Ok(Self::OnOrderDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56656,7 +58267,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnOrderDetailShortname {}
     impl DeserializeBytes for OnOrderDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"onorderdetail" => Ok(Self::Onorderdetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56833,7 +58447,10 @@ pub mod onix {
     impl WithSerializeToBytes for VelocityRefname {}
     impl DeserializeBytes for VelocityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Velocity" => Ok(Self::Velocity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56859,7 +58476,10 @@ pub mod onix {
     impl WithSerializeToBytes for VelocityShortname {}
     impl DeserializeBytes for VelocityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"velocity" => Ok(Self::Velocity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -56983,7 +58603,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderQuantityMinimumRefname {}
     impl DeserializeBytes for OrderQuantityMinimumRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OrderQuantityMinimum" => Ok(Self::OrderQuantityMinimum),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57009,7 +58632,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderQuantityMinimumShortname {}
     impl DeserializeBytes for OrderQuantityMinimumShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x532" => Ok(Self::X532),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57035,7 +58661,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderQuantityMultipleRefname {}
     impl DeserializeBytes for OrderQuantityMultipleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OrderQuantityMultiple" => Ok(Self::OrderQuantityMultiple),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57061,7 +58690,10 @@ pub mod onix {
     impl WithSerializeToBytes for OrderQuantityMultipleShortname {}
     impl DeserializeBytes for OrderQuantityMultipleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x533" => Ok(Self::X533),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57155,7 +58787,10 @@ pub mod onix {
     impl WithSerializeToBytes for UnpricedItemTypeRefname {}
     impl DeserializeBytes for UnpricedItemTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"UnpricedItemType" => Ok(Self::UnpricedItemType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57181,7 +58816,10 @@ pub mod onix {
     impl WithSerializeToBytes for UnpricedItemTypeShortname {}
     impl DeserializeBytes for UnpricedItemTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j192" => Ok(Self::J192),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57207,7 +58845,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceRefname {}
     impl DeserializeBytes for PriceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Price" => Ok(Self::Price),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -57233,7 +58874,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceShortname {}
     impl DeserializeBytes for PriceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"price" => Ok(Self::Price),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58142,7 +59786,10 @@ pub mod onix {
     impl WithSerializeToBytes for QuantityRefname {}
     impl DeserializeBytes for QuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Quantity" => Ok(Self::Quantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58168,7 +59815,10 @@ pub mod onix {
     impl WithSerializeToBytes for QuantityShortname {}
     impl DeserializeBytes for QuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x320" => Ok(Self::X320),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58404,7 +60054,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageUnitRefname {}
     impl DeserializeBytes for EpubUsageUnitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubUsageUnit" => Ok(Self::EpubUsageUnit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58430,7 +60083,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubUsageUnitShortname {}
     impl DeserializeBytes for EpubUsageUnitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x321" => Ok(Self::X321),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58522,7 +60178,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionTypeRefname {}
     impl DeserializeBytes for EpubLicenseExpressionTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseExpressionType" => Ok(Self::EpubLicenseExpressionType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58548,7 +60207,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionTypeShortname {}
     impl DeserializeBytes for EpubLicenseExpressionTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x508" => Ok(Self::X508),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58576,7 +60238,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionTypeNameRefname {}
     impl DeserializeBytes for EpubLicenseExpressionTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseExpressionTypeName" => Ok(Self::EpubLicenseExpressionTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58602,7 +60267,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionTypeNameShortname {}
     impl DeserializeBytes for EpubLicenseExpressionTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x509" => Ok(Self::X509),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58630,7 +60298,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionLinkRefname {}
     impl DeserializeBytes for EpubLicenseExpressionLinkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseExpressionLink" => Ok(Self::EpubLicenseExpressionLink),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58656,7 +60327,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseExpressionLinkShortname {}
     impl DeserializeBytes for EpubLicenseExpressionLinkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x510" => Ok(Self::X510),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58724,7 +60398,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseDateRoleRefname {}
     impl DeserializeBytes for EpubLicenseDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EpubLicenseDateRole" => Ok(Self::EpubLicenseDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58750,7 +60427,10 @@ pub mod onix {
     impl WithSerializeToBytes for EpubLicenseDateRoleShortname {}
     impl DeserializeBytes for EpubLicenseDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x585" => Ok(Self::X585),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58818,7 +60498,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfCopiesRefname {}
     impl DeserializeBytes for NumberOfCopiesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NumberOfCopies" => Ok(Self::NumberOfCopies),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58844,7 +60527,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfCopiesShortname {}
     impl DeserializeBytes for NumberOfCopiesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x323" => Ok(Self::X323),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58918,7 +60604,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionTypeRefname {}
     impl DeserializeBytes for CollectionTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionType" => Ok(Self::CollectionType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -58944,7 +60633,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionTypeShortname {}
     impl DeserializeBytes for CollectionTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x329" => Ok(Self::X329),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59076,7 +60768,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionFrequencyRefname {}
     impl DeserializeBytes for CollectionFrequencyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionFrequency" => Ok(Self::CollectionFrequency),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59102,7 +60797,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionFrequencyShortname {}
     impl DeserializeBytes for CollectionFrequencyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x582" => Ok(Self::X582),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59128,7 +60826,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceNameRefname {}
     impl DeserializeBytes for SourceNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SourceName" => Ok(Self::SourceName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59154,7 +60855,10 @@ pub mod onix {
     impl WithSerializeToBytes for SourceNameShortname {}
     impl DeserializeBytes for SourceNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x330" => Ok(Self::X330),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59180,7 +60884,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionIdentifierRefname {}
     impl DeserializeBytes for CollectionIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionIdentifier" => Ok(Self::CollectionIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59206,7 +60913,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionIdentifierShortname {}
     impl DeserializeBytes for CollectionIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"collectionidentifier" => Ok(Self::Collectionidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59324,7 +61034,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceRefname {}
     impl DeserializeBytes for CollectionSequenceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionSequence" => Ok(Self::CollectionSequence),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59350,7 +61063,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceShortname {}
     impl DeserializeBytes for CollectionSequenceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"collectionsequence" => Ok(Self::Collectionsequence),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59576,7 +61292,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleElementLevelRefname {}
     impl DeserializeBytes for TitleElementLevelRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleElementLevel" => Ok(Self::TitleElementLevel),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59602,7 +61321,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleElementLevelShortname {}
     impl DeserializeBytes for TitleElementLevelShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x409" => Ok(Self::X409),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59806,7 +61528,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubtitleRefname {}
     impl DeserializeBytes for SubtitleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Subtitle" => Ok(Self::Subtitle),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -59832,7 +61557,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubtitleShortname {}
     impl DeserializeBytes for SubtitleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b029" => Ok(Self::B029),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60606,7 +62334,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorRoleRefname {}
     impl DeserializeBytes for ContributorRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorRole" => Ok(Self::ContributorRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60632,7 +62363,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorRoleShortname {}
     impl DeserializeBytes for ContributorRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b035" => Ok(Self::B035),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60658,7 +62392,10 @@ pub mod onix {
     impl WithSerializeToBytes for FromLanguageRefname {}
     impl DeserializeBytes for FromLanguageRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FromLanguage" => Ok(Self::FromLanguage),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60684,7 +62421,10 @@ pub mod onix {
     impl WithSerializeToBytes for FromLanguageShortname {}
     impl DeserializeBytes for FromLanguageShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x412" => Ok(Self::X412),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60710,7 +62450,10 @@ pub mod onix {
     impl WithSerializeToBytes for ToLanguageRefname {}
     impl DeserializeBytes for ToLanguageRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ToLanguage" => Ok(Self::ToLanguage),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60736,7 +62479,10 @@ pub mod onix {
     impl WithSerializeToBytes for ToLanguageShortname {}
     impl DeserializeBytes for ToLanguageShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x413" => Ok(Self::X413),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60925,7 +62671,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDateRefname {}
     impl DeserializeBytes for ContributorDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorDate" => Ok(Self::ContributorDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -60951,7 +62700,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDateShortname {}
     impl DeserializeBytes for ContributorDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contributordate" => Ok(Self::Contributordate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61029,7 +62781,10 @@ pub mod onix {
     impl WithSerializeToBytes for BiographicalNoteRefname {}
     impl DeserializeBytes for BiographicalNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BiographicalNote" => Ok(Self::BiographicalNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61055,7 +62810,10 @@ pub mod onix {
     impl WithSerializeToBytes for BiographicalNoteShortname {}
     impl DeserializeBytes for BiographicalNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b044" => Ok(Self::B044),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61081,7 +62839,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDescriptionRefname {}
     impl DeserializeBytes for ContributorDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorDescription" => Ok(Self::ContributorDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61107,7 +62868,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDescriptionShortname {}
     impl DeserializeBytes for ContributorDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b048" => Ok(Self::B048),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61133,7 +62897,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorPlaceRefname {}
     impl DeserializeBytes for ContributorPlaceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorPlace" => Ok(Self::ContributorPlace),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61159,7 +62926,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorPlaceShortname {}
     impl DeserializeBytes for ContributorPlaceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contributorplace" => Ok(Self::Contributorplace),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61548,7 +63318,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionTypeRefname {}
     impl DeserializeBytes for EditionTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EditionType" => Ok(Self::EditionType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61574,7 +63347,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionTypeShortname {}
     impl DeserializeBytes for EditionTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x419" => Ok(Self::X419),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61702,7 +63478,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionStatementRefname {}
     impl DeserializeBytes for EditionStatementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EditionStatement" => Ok(Self::EditionStatement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61728,7 +63507,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionStatementShortname {}
     impl DeserializeBytes for EditionStatementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b058" => Ok(Self::B058),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61880,7 +63662,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleContentsRefname {}
     impl DeserializeBytes for BibleContentsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BibleContents" => Ok(Self::BibleContents),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -61906,7 +63691,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleContentsShortname {}
     impl DeserializeBytes for BibleContentsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b352" => Ok(Self::B352),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62412,7 +64200,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleVersionRefname {}
     impl DeserializeBytes for BibleVersionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BibleVersion" => Ok(Self::BibleVersion),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62438,7 +64229,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleVersionShortname {}
     impl DeserializeBytes for BibleVersionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b353" => Ok(Self::B353),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62548,7 +64342,10 @@ pub mod onix {
     impl WithSerializeToBytes for StudyBibleTypeRefname {}
     impl DeserializeBytes for StudyBibleTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StudyBibleType" => Ok(Self::StudyBibleType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62574,7 +64371,10 @@ pub mod onix {
     impl WithSerializeToBytes for StudyBibleTypeShortname {}
     impl DeserializeBytes for StudyBibleTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b389" => Ok(Self::B389),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62760,7 +64560,10 @@ pub mod onix {
     impl WithSerializeToBytes for BiblePurposeRefname {}
     impl DeserializeBytes for BiblePurposeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BiblePurpose" => Ok(Self::BiblePurpose),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62786,7 +64589,10 @@ pub mod onix {
     impl WithSerializeToBytes for BiblePurposeShortname {}
     impl DeserializeBytes for BiblePurposeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b354" => Ok(Self::B354),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62866,7 +64672,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleTextOrganizationRefname {}
     impl DeserializeBytes for BibleTextOrganizationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BibleTextOrganization" => Ok(Self::BibleTextOrganization),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62892,7 +64701,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleTextOrganizationShortname {}
     impl DeserializeBytes for BibleTextOrganizationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b355" => Ok(Self::B355),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -62978,7 +64790,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleReferenceLocationRefname {}
     impl DeserializeBytes for BibleReferenceLocationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BibleReferenceLocation" => Ok(Self::BibleReferenceLocation),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63004,7 +64819,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleReferenceLocationShortname {}
     impl DeserializeBytes for BibleReferenceLocationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b356" => Ok(Self::B356),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63060,7 +64878,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleTextFeatureRefname {}
     impl DeserializeBytes for BibleTextFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BibleTextFeature" => Ok(Self::BibleTextFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63086,7 +64907,10 @@ pub mod onix {
     impl WithSerializeToBytes for BibleTextFeatureShortname {}
     impl DeserializeBytes for BibleTextFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b357" => Ok(Self::B357),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63112,7 +64936,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextIdentifierRefname {}
     impl DeserializeBytes for ReligiousTextIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousTextIdentifier" => Ok(Self::ReligiousTextIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63138,7 +64965,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextIdentifierShortname {}
     impl DeserializeBytes for ReligiousTextIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b376" => Ok(Self::B376),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63164,7 +64994,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureRefname {}
     impl DeserializeBytes for ReligiousTextFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousTextFeature" => Ok(Self::ReligiousTextFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63190,7 +65023,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureShortname {}
     impl DeserializeBytes for ReligiousTextFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"religioustextfeature" => Ok(Self::Religioustextfeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63402,7 +65238,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentValueRomanRefname {}
     impl DeserializeBytes for ExtentValueRomanRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ExtentValueRoman" => Ok(Self::ExtentValueRoman),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63428,7 +65267,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentValueRomanShortname {}
     impl DeserializeBytes for ExtentValueRomanShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x421" => Ok(Self::X421),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -63456,7 +65298,10 @@ pub mod onix {
     impl WithSerializeToBytes for Dir {}
     impl DeserializeBytes for Dir {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ltr" => Ok(Self::Ltr),
                 b"rtl" => Ok(Self::Rtl),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
@@ -63491,7 +65336,10 @@ pub mod onix {
     impl WithSerializeToBytes for Type {}
     impl DeserializeBytes for Type {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"1" => Ok(Self::_1),
                 b"A" => Ok(Self::A),
                 b"a" => Ok(Self::ALowerCase),
@@ -63667,7 +65515,10 @@ pub mod onix {
     impl WithSerializeToBytes for TFrame {}
     impl DeserializeBytes for TFrame {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"void" => Ok(Self::Void),
                 b"above" => Ok(Self::Above),
                 b"below" => Ok(Self::Below),
@@ -63709,7 +65560,10 @@ pub mod onix {
     impl WithSerializeToBytes for TRules {}
     impl DeserializeBytes for TRules {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"none" => Ok(Self::None),
                 b"groups" => Ok(Self::Groups),
                 b"rows" => Ok(Self::Rows),
@@ -63761,11 +65615,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TbodyElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub align: Option<Align>,
         pub char: Option<String>,
@@ -63865,7 +65719,10 @@ pub mod onix {
     impl WithSerializeToBytes for Shape {}
     impl DeserializeBytes for Shape {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"rect" => Ok(Self::Rect),
                 b"circle" => Ok(Self::Circle),
                 b"poly" => Ok(Self::Poly),
@@ -64014,7 +65871,10 @@ pub mod onix {
     impl WithSerializeToBytes for Ismap {}
     impl DeserializeBytes for Ismap {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ismap" => Ok(Self::Ismap),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -64025,11 +65885,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for Ismap {}
     #[derive(Debug)]
     pub struct AreaElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub shape: Shape,
         pub coords: Option<String>,
@@ -64214,7 +66074,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectHeadingTextRefname {}
     impl DeserializeBytes for SubjectHeadingTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectHeadingText" => Ok(Self::SubjectHeadingText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -64240,7 +66103,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectHeadingTextShortname {}
     impl DeserializeBytes for SubjectHeadingTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b070" => Ok(Self::B070),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65169,7 +67035,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectDateRoleRefname {}
     impl DeserializeBytes for SubjectDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectDateRole" => Ok(Self::SubjectDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65195,7 +67064,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectDateRoleShortname {}
     impl DeserializeBytes for SubjectDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x534" => Ok(Self::X534),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65322,7 +67194,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationRefname {}
     impl DeserializeBytes for AffiliationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Affiliation" => Ok(Self::Affiliation),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65348,7 +67223,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationShortname {}
     impl DeserializeBytes for AffiliationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b046" => Ok(Self::B046),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65426,7 +67304,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceHeadingTextRefname {}
     impl DeserializeBytes for AudienceHeadingTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceHeadingText" => Ok(Self::AudienceHeadingText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65452,7 +67333,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceHeadingTextShortname {}
     impl DeserializeBytes for AudienceHeadingTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x578" => Ok(Self::X578),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65478,7 +67362,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingRefname {}
     impl DeserializeBytes for RatingRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Rating" => Ok(Self::Rating),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65504,7 +67391,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingShortname {}
     impl DeserializeBytes for RatingShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x525" => Ok(Self::X525),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65530,7 +67420,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingLimitRefname {}
     impl DeserializeBytes for RatingLimitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RatingLimit" => Ok(Self::RatingLimit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65556,7 +67449,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingLimitShortname {}
     impl DeserializeBytes for RatingLimitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x526" => Ok(Self::X526),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65582,7 +67478,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingUnitsRefname {}
     impl DeserializeBytes for RatingUnitsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RatingUnits" => Ok(Self::RatingUnits),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65608,7 +67507,10 @@ pub mod onix {
     impl WithSerializeToBytes for RatingUnitsShortname {}
     impl DeserializeBytes for RatingUnitsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x527" => Ok(Self::X527),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65718,7 +67620,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDateRoleRefname {}
     impl DeserializeBytes for ContentDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContentDateRole" => Ok(Self::ContentDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65744,7 +67649,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContentDateRoleShortname {}
     impl DeserializeBytes for ContentDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x429" => Ok(Self::X429),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65963,7 +67871,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFeatureTypeRefname {}
     impl DeserializeBytes for ResourceFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFeatureType" => Ok(Self::ResourceFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -65989,7 +67900,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFeatureTypeShortname {}
     impl DeserializeBytes for ResourceFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x438" => Ok(Self::X438),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66015,7 +67929,10 @@ pub mod onix {
     impl WithSerializeToBytes for FeatureValueRefname {}
     impl DeserializeBytes for FeatureValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FeatureValue" => Ok(Self::FeatureValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66041,7 +67958,10 @@ pub mod onix {
     impl WithSerializeToBytes for FeatureValueShortname {}
     impl DeserializeBytes for FeatureValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x439" => Ok(Self::X439),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66067,7 +67987,10 @@ pub mod onix {
     impl WithSerializeToBytes for FeatureNoteRefname {}
     impl DeserializeBytes for FeatureNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FeatureNote" => Ok(Self::FeatureNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66093,7 +68016,10 @@ pub mod onix {
     impl WithSerializeToBytes for FeatureNoteShortname {}
     impl DeserializeBytes for FeatureNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x440" => Ok(Self::X440),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66161,7 +68087,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFormRefname {}
     impl DeserializeBytes for ResourceFormRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceForm" => Ok(Self::ResourceForm),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66187,7 +68116,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFormShortname {}
     impl DeserializeBytes for ResourceFormShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x441" => Ok(Self::X441),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66213,7 +68145,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionFeatureRefname {}
     impl DeserializeBytes for ResourceVersionFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceVersionFeature" => Ok(Self::ResourceVersionFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66239,7 +68174,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionFeatureShortname {}
     impl DeserializeBytes for ResourceVersionFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourceversionfeature" => Ok(Self::Resourceversionfeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66351,7 +68289,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeIdTypeRefname {}
     impl DeserializeBytes for PrizeIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrizeIDType" => Ok(Self::PrizeIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66377,7 +68318,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrizeIdTypeShortname {}
     impl DeserializeBytes for PrizeIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x589" => Ok(Self::X589),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66478,7 +68422,10 @@ pub mod onix {
     impl WithSerializeToBytes for OccurrenceDateRoleRefname {}
     impl DeserializeBytes for OccurrenceDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OccurrenceDateRole" => Ok(Self::OccurrenceDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66504,7 +68451,10 @@ pub mod onix {
     impl WithSerializeToBytes for OccurrenceDateRoleShortname {}
     impl DeserializeBytes for OccurrenceDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x554" => Ok(Self::X554),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66569,7 +68519,10 @@ pub mod onix {
     impl WithSerializeToBytes for VenueNameRefname {}
     impl DeserializeBytes for VenueNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"VenueName" => Ok(Self::VenueName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66595,7 +68548,10 @@ pub mod onix {
     impl WithSerializeToBytes for VenueNameShortname {}
     impl DeserializeBytes for VenueNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x551" => Ok(Self::X551),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66621,7 +68577,10 @@ pub mod onix {
     impl WithSerializeToBytes for VenueNoteRefname {}
     impl DeserializeBytes for VenueNoteRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"VenueNote" => Ok(Self::VenueNote),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66647,7 +68606,10 @@ pub mod onix {
     impl WithSerializeToBytes for VenueNoteShortname {}
     impl DeserializeBytes for VenueNoteShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x553" => Ok(Self::X553),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66673,7 +68635,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorIdentifierRefname {}
     impl DeserializeBytes for EventSponsorIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventSponsorIdentifier" => Ok(Self::EventSponsorIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66699,7 +68664,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorIdentifierShortname {}
     impl DeserializeBytes for EventSponsorIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"eventsponsoridentifier" => Ok(Self::Eventsponsoridentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66825,7 +68793,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemTypeRefname {}
     impl DeserializeBytes for TextItemTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextItemType" => Ok(Self::TextItemType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66851,7 +68822,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemTypeShortname {}
     impl DeserializeBytes for TextItemTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b290" => Ok(Self::B290),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66877,7 +68851,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemIdentifierRefname {}
     impl DeserializeBytes for TextItemIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextItemIdentifier" => Ok(Self::TextItemIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66903,7 +68880,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemIdentifierShortname {}
     impl DeserializeBytes for TextItemIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"textitemidentifier" => Ok(Self::Textitemidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -66979,7 +68959,10 @@ pub mod onix {
     impl WithSerializeToBytes for PageRunRefname {}
     impl DeserializeBytes for PageRunRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PageRun" => Ok(Self::PageRun),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67005,7 +68988,10 @@ pub mod onix {
     impl WithSerializeToBytes for PageRunShortname {}
     impl DeserializeBytes for PageRunShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"pagerun" => Ok(Self::Pagerun),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67131,7 +69117,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfPagesRefname {}
     impl DeserializeBytes for NumberOfPagesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NumberOfPages" => Ok(Self::NumberOfPages),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67157,7 +69146,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfPagesShortname {}
     impl DeserializeBytes for NumberOfPagesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b061" => Ok(Self::B061),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67231,7 +69223,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemTypeRefname {}
     impl DeserializeBytes for AvItemTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AVItemType" => Ok(Self::AvItemType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67257,7 +69252,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemTypeShortname {}
     impl DeserializeBytes for AvItemTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x540" => Ok(Self::X540),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67283,7 +69281,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemIdentifierRefname {}
     impl DeserializeBytes for AvItemIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AVItemIdentifier" => Ok(Self::AvItemIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67309,7 +69310,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemIdentifierShortname {}
     impl DeserializeBytes for AvItemIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"avitemidentifier" => Ok(Self::Avitemidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67385,7 +69389,10 @@ pub mod onix {
     impl WithSerializeToBytes for TimeRunRefname {}
     impl DeserializeBytes for TimeRunRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TimeRun" => Ok(Self::TimeRun),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67411,7 +69418,10 @@ pub mod onix {
     impl WithSerializeToBytes for TimeRunShortname {}
     impl DeserializeBytes for TimeRunShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"timerun" => Ok(Self::Timerun),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67533,7 +69543,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvDurationRefname {}
     impl DeserializeBytes for AvDurationRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AVDuration" => Ok(Self::AvDuration),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67559,7 +69572,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvDurationShortname {}
     impl DeserializeBytes for AvDurationShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x544" => Ok(Self::X544),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67585,7 +69601,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComponentTypeNameRefname {}
     impl DeserializeBytes for ComponentTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ComponentTypeName" => Ok(Self::ComponentTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67611,7 +69630,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComponentTypeNameShortname {}
     impl DeserializeBytes for ComponentTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b288" => Ok(Self::B288),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67637,7 +69659,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComponentNumberRefname {}
     impl DeserializeBytes for ComponentNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ComponentNumber" => Ok(Self::ComponentNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67663,7 +69688,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComponentNumberShortname {}
     impl DeserializeBytes for ComponentNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b289" => Ok(Self::B289),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67743,7 +69771,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherNameRefname {}
     impl DeserializeBytes for PublisherNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublisherName" => Ok(Self::PublisherName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67769,7 +69800,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherNameShortname {}
     impl DeserializeBytes for PublisherNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b081" => Ok(Self::B081),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67795,7 +69829,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingIdentifierRefname {}
     impl DeserializeBytes for FundingIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FundingIdentifier" => Ok(Self::FundingIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67821,7 +69858,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingIdentifierShortname {}
     impl DeserializeBytes for FundingIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"fundingidentifier" => Ok(Self::Fundingidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67939,7 +69979,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightTypeRefname {}
     impl DeserializeBytes for CopyrightTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightType" => Ok(Self::CopyrightType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -67965,7 +70008,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightTypeShortname {}
     impl DeserializeBytes for CopyrightTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x512" => Ok(Self::X512),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68124,7 +70170,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintRefname {}
     impl DeserializeBytes for ImprintRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Imprint" => Ok(Self::Imprint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68150,7 +70199,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintShortname {}
     impl DeserializeBytes for ImprintShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"imprint" => Ok(Self::Imprint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68316,7 +70368,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactNameRefname {}
     impl DeserializeBytes for ProductContactNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContactName" => Ok(Self::ProductContactName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68342,7 +70397,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactNameShortname {}
     impl DeserializeBytes for ProductContactNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x484" => Ok(Self::X484),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68368,7 +70426,10 @@ pub mod onix {
     impl WithSerializeToBytes for StreetAddressRefname {}
     impl DeserializeBytes for StreetAddressRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StreetAddress" => Ok(Self::StreetAddress),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68394,7 +70455,10 @@ pub mod onix {
     impl WithSerializeToBytes for StreetAddressShortname {}
     impl DeserializeBytes for StreetAddressShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x552" => Ok(Self::X552),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68420,7 +70484,10 @@ pub mod onix {
     impl WithSerializeToBytes for PostalCodeRefname {}
     impl DeserializeBytes for PostalCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PostalCode" => Ok(Self::PostalCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68446,7 +70513,10 @@ pub mod onix {
     impl WithSerializeToBytes for PostalCodeShortname {}
     impl DeserializeBytes for PostalCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x590" => Ok(Self::X590),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68472,7 +70542,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRightsTypeRefname {}
     impl DeserializeBytes for SalesRightsTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesRightsType" => Ok(Self::SalesRightsType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68498,7 +70571,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesRightsTypeShortname {}
     impl DeserializeBytes for SalesRightsTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b089" => Ok(Self::B089),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68524,7 +70600,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameRefname {}
     impl DeserializeBytes for SpecificationBundleNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationBundleName" => Ok(Self::SpecificationBundleName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68550,7 +70629,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameShortname {}
     impl DeserializeBytes for SpecificationBundleNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"specificationbundlename" => Ok(Self::Specificationbundlename),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68761,7 +70843,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationDetailRefname {}
     impl DeserializeBytes for SpecificationDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationDetail" => Ok(Self::SpecificationDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68787,7 +70872,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationDetailShortname {}
     impl DeserializeBytes for SpecificationDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x560" => Ok(Self::X560),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68813,7 +70901,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureRefname {}
     impl DeserializeBytes for SpecificationFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationFeature" => Ok(Self::SpecificationFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -68839,7 +70930,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureShortname {}
     impl DeserializeBytes for SpecificationFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"specificationfeature" => Ok(Self::Specificationfeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69002,7 +71096,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationDescriptionRefname {}
     impl DeserializeBytes for SpecificationDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationDescription" => Ok(Self::SpecificationDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69028,7 +71125,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationDescriptionShortname {}
     impl DeserializeBytes for SpecificationDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x564" => Ok(Self::X564),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69404,7 +71504,7 @@ pub mod onix {
         pub datestamp: Option<String>,
         pub sourcename: Option<String>,
         pub sourcetype: Option<List3>,
-        pub content: String,
+        pub content: Token,
     }
     impl WithSerializer for ResourceFileLinkElementType {
         type Serializer<'x> = quick_xml_serialize::ResourceFileLinkElementTypeSerializer<'x>;
@@ -69556,7 +71656,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointTypeRefname {}
     impl DeserializeBytes for InsertPointTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InsertPointType" => Ok(Self::InsertPointType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69582,7 +71685,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointTypeShortname {}
     impl DeserializeBytes for InsertPointTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x574" => Ok(Self::X574),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69608,7 +71714,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointValueRefname {}
     impl DeserializeBytes for InsertPointValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"InsertPointValue" => Ok(Self::InsertPointValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69634,7 +71743,10 @@ pub mod onix {
     impl WithSerializeToBytes for InsertPointValueShortname {}
     impl DeserializeBytes for InsertPointValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x575" => Ok(Self::X575),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69752,7 +71864,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoSupplementRefname {}
     impl DeserializeBytes for NoSupplementRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoSupplement" => Ok(Self::NoSupplement),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69778,7 +71893,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoSupplementShortname {}
     impl DeserializeBytes for NoSupplementShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x579" => Ok(Self::X579),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69868,7 +71986,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountriesIncludedRefname {}
     impl DeserializeBytes for CountriesIncludedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CountriesIncluded" => Ok(Self::CountriesIncluded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69894,7 +72015,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountriesIncludedShortname {}
     impl DeserializeBytes for CountriesIncludedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x449" => Ok(Self::X449),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -69984,7 +72108,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionsIncludedRefname {}
     impl DeserializeBytes for RegionsIncludedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RegionsIncluded" => Ok(Self::RegionsIncluded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70010,7 +72137,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionsIncludedShortname {}
     impl DeserializeBytes for RegionsIncludedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x450" => Ok(Self::X450),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70036,7 +72166,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionsExcludedRefname {}
     impl DeserializeBytes for RegionsExcludedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"RegionsExcluded" => Ok(Self::RegionsExcluded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70062,7 +72195,10 @@ pub mod onix {
     impl WithSerializeToBytes for RegionsExcludedShortname {}
     impl DeserializeBytes for RegionsExcludedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x452" => Ok(Self::X452),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70088,7 +72224,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountriesExcludedRefname {}
     impl DeserializeBytes for CountriesExcludedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CountriesExcluded" => Ok(Self::CountriesExcluded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70114,7 +72253,10 @@ pub mod onix {
     impl WithSerializeToBytes for CountriesExcludedShortname {}
     impl DeserializeBytes for CountriesExcludedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x451" => Ok(Self::X451),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70192,7 +72334,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentNameRefname {}
     impl DeserializeBytes for AgentNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AgentName" => Ok(Self::AgentName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70218,7 +72363,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentNameShortname {}
     impl DeserializeBytes for AgentNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j401" => Ok(Self::J401),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70298,7 +72446,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierNameRefname {}
     impl DeserializeBytes for SupplierNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierName" => Ok(Self::SupplierName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70324,7 +72475,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierNameShortname {}
     impl DeserializeBytes for SupplierNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j137" => Ok(Self::J137),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70394,7 +72548,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactNameRefname {}
     impl DeserializeBytes for SupplyContactNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyContactName" => Ok(Self::SupplyContactName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70420,7 +72577,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactNameShortname {}
     impl DeserializeBytes for SupplyContactNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x539" => Ok(Self::X539),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70538,7 +72698,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationIdTypeRefname {}
     impl DeserializeBytes for LocationIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LocationIDType" => Ok(Self::LocationIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70564,7 +72727,10 @@ pub mod onix {
     impl WithSerializeToBytes for LocationIdTypeShortname {}
     impl DeserializeBytes for LocationIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j377" => Ok(Self::J377),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70590,7 +72756,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodedRefname {}
     impl DeserializeBytes for StockQuantityCodedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StockQuantityCoded" => Ok(Self::StockQuantityCoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70616,7 +72785,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodedShortname {}
     impl DeserializeBytes for StockQuantityCodedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"stockquantitycoded" => Ok(Self::Stockquantitycoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70943,7 +73115,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnOrderRefname {}
     impl DeserializeBytes for OnOrderRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OnOrder" => Ok(Self::OnOrder),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -70969,7 +73144,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnOrderShortname {}
     impl DeserializeBytes for OnOrderShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j351" => Ok(Self::J351),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71053,7 +73231,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProximityRefname {}
     impl DeserializeBytes for ProximityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Proximity" => Ok(Self::Proximity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71079,7 +73260,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProximityShortname {}
     impl DeserializeBytes for ProximityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x502" => Ok(Self::X502),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71105,7 +73289,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExpectedDateRefname {}
     impl DeserializeBytes for ExpectedDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ExpectedDate" => Ok(Self::ExpectedDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71131,7 +73318,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExpectedDateShortname {}
     impl DeserializeBytes for ExpectedDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j302" => Ok(Self::J302),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71235,7 +73425,10 @@ pub mod onix {
     impl WithSerializeToBytes for VelocityMetricRefname {}
     impl DeserializeBytes for VelocityMetricRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"VelocityMetric" => Ok(Self::VelocityMetric),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71261,7 +73454,10 @@ pub mod onix {
     impl WithSerializeToBytes for VelocityMetricShortname {}
     impl DeserializeBytes for VelocityMetricShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x504" => Ok(Self::X504),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71287,7 +73483,10 @@ pub mod onix {
     impl WithSerializeToBytes for RateRefname {}
     impl DeserializeBytes for RateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Rate" => Ok(Self::Rate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71313,7 +73512,10 @@ pub mod onix {
     impl WithSerializeToBytes for RateShortname {}
     impl DeserializeBytes for RateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x505" => Ok(Self::X505),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71339,7 +73541,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceIdentifierRefname {}
     impl DeserializeBytes for PriceIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceIdentifier" => Ok(Self::PriceIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71365,7 +73570,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceIdentifierShortname {}
     impl DeserializeBytes for PriceIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"priceidentifier" => Ok(Self::Priceidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71439,7 +73647,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceTypeRefname {}
     impl DeserializeBytes for PriceTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceType" => Ok(Self::PriceType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71465,7 +73676,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceTypeShortname {}
     impl DeserializeBytes for PriceTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x462" => Ok(Self::X462),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71633,7 +73847,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceQualifierRefname {}
     impl DeserializeBytes for PriceQualifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceQualifier" => Ok(Self::PriceQualifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71659,7 +73876,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceQualifierShortname {}
     impl DeserializeBytes for PriceQualifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j261" => Ok(Self::J261),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71685,7 +73905,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintRefname {}
     impl DeserializeBytes for PriceConstraintRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConstraint" => Ok(Self::PriceConstraint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71711,7 +73934,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintShortname {}
     impl DeserializeBytes for PriceConstraintShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"priceconstraint" => Ok(Self::Priceconstraint),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71884,7 +74110,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceTypeDescriptionRefname {}
     impl DeserializeBytes for PriceTypeDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceTypeDescription" => Ok(Self::PriceTypeDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71910,7 +74139,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceTypeDescriptionShortname {}
     impl DeserializeBytes for PriceTypeDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j262" => Ok(Self::J262),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71970,7 +74202,10 @@ pub mod onix {
     impl WithSerializeToBytes for PricePerRefname {}
     impl DeserializeBytes for PricePerRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PricePer" => Ok(Self::PricePer),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -71996,7 +74231,10 @@ pub mod onix {
     impl WithSerializeToBytes for PricePerShortname {}
     impl DeserializeBytes for PricePerShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j239" => Ok(Self::J239),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72022,7 +74260,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionRefname {}
     impl DeserializeBytes for PriceConditionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceCondition" => Ok(Self::PriceCondition),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72048,7 +74289,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionShortname {}
     impl DeserializeBytes for PriceConditionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"pricecondition" => Ok(Self::Pricecondition),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72170,7 +74414,10 @@ pub mod onix {
     impl WithSerializeToBytes for MinimumOrderQuantityRefname {}
     impl DeserializeBytes for MinimumOrderQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"MinimumOrderQuantity" => Ok(Self::MinimumOrderQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72196,7 +74443,10 @@ pub mod onix {
     impl WithSerializeToBytes for MinimumOrderQuantityShortname {}
     impl DeserializeBytes for MinimumOrderQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j263" => Ok(Self::J263),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72222,7 +74472,10 @@ pub mod onix {
     impl WithSerializeToBytes for BatchBonusRefname {}
     impl DeserializeBytes for BatchBonusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BatchBonus" => Ok(Self::BatchBonus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72248,7 +74501,10 @@ pub mod onix {
     impl WithSerializeToBytes for BatchBonusShortname {}
     impl DeserializeBytes for BatchBonusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"batchbonus" => Ok(Self::Batchbonus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72374,7 +74630,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodedRefname {}
     impl DeserializeBytes for DiscountCodedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountCoded" => Ok(Self::DiscountCoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72400,7 +74659,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodedShortname {}
     impl DeserializeBytes for DiscountCodedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"discountcoded" => Ok(Self::Discountcoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72583,7 +74845,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountRefname {}
     impl DeserializeBytes for DiscountRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Discount" => Ok(Self::Discount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72609,7 +74874,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountShortname {}
     impl DeserializeBytes for DiscountShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"discount" => Ok(Self::Discount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72797,7 +75065,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceStatusRefname {}
     impl DeserializeBytes for PriceStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceStatus" => Ok(Self::PriceStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72823,7 +75094,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceStatusShortname {}
     impl DeserializeBytes for PriceStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j266" => Ok(Self::J266),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72886,7 +75160,10 @@ pub mod onix {
     impl WithSerializeToBytes for CurrencyCodeRefname {}
     impl DeserializeBytes for CurrencyCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CurrencyCode" => Ok(Self::CurrencyCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72912,7 +75189,10 @@ pub mod onix {
     impl WithSerializeToBytes for CurrencyCodeShortname {}
     impl DeserializeBytes for CurrencyCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j152" => Ok(Self::J152),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72938,7 +75218,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComparisonProductPriceRefname {}
     impl DeserializeBytes for ComparisonProductPriceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ComparisonProductPrice" => Ok(Self::ComparisonProductPrice),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -72964,7 +75247,10 @@ pub mod onix {
     impl WithSerializeToBytes for ComparisonProductPriceShortname {}
     impl DeserializeBytes for ComparisonProductPriceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"comparisonproductprice" => Ok(Self::Comparisonproductprice),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73038,7 +75324,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceDateRefname {}
     impl DeserializeBytes for PriceDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceDate" => Ok(Self::PriceDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73064,7 +75353,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceDateShortname {}
     impl DeserializeBytes for PriceDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"pricedate" => Ok(Self::Pricedate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73190,7 +75482,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfItemsOfThisFormRefname {}
     impl DeserializeBytes for NumberOfItemsOfThisFormRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NumberOfItemsOfThisForm" => Ok(Self::NumberOfItemsOfThisForm),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73216,7 +75511,10 @@ pub mod onix {
     impl WithSerializeToBytes for NumberOfItemsOfThisFormShortname {}
     impl DeserializeBytes for NumberOfItemsOfThisFormShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x322" => Ok(Self::X322),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73242,7 +75540,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionElementLevelRefname {}
     impl DeserializeBytes for CollectionElementLevelRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionElementLevel" => Ok(Self::CollectionElementLevel),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73268,7 +75569,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionElementLevelShortname {}
     impl DeserializeBytes for CollectionElementLevelShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x586" => Ok(Self::X586),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73390,7 +75694,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionIdTypeRefname {}
     impl DeserializeBytes for CollectionIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionIDType" => Ok(Self::CollectionIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73416,7 +75723,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionIdTypeShortname {}
     impl DeserializeBytes for CollectionIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x344" => Ok(Self::X344),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73508,7 +75818,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceTypeRefname {}
     impl DeserializeBytes for CollectionSequenceTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionSequenceType" => Ok(Self::CollectionSequenceType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73534,7 +75847,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceTypeShortname {}
     impl DeserializeBytes for CollectionSequenceTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x479" => Ok(Self::X479),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73562,7 +75878,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceTypeNameRefname {}
     impl DeserializeBytes for CollectionSequenceTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionSequenceTypeName" => Ok(Self::CollectionSequenceTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73588,7 +75907,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceTypeNameShortname {}
     impl DeserializeBytes for CollectionSequenceTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x480" => Ok(Self::X480),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73616,7 +75938,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceNumberRefname {}
     impl DeserializeBytes for CollectionSequenceNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CollectionSequenceNumber" => Ok(Self::CollectionSequenceNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73642,7 +75967,10 @@ pub mod onix {
     impl WithSerializeToBytes for CollectionSequenceNumberShortname {}
     impl DeserializeBytes for CollectionSequenceNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x481" => Ok(Self::X481),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73957,7 +76285,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleTextRefname {}
     impl DeserializeBytes for TitleTextRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleText" => Ok(Self::TitleText),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -73983,7 +76314,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleTextShortname {}
     impl DeserializeBytes for TitleTextShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b203" => Ok(Self::B203),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74164,7 +76498,10 @@ pub mod onix {
     impl WithSerializeToBytes for UnnamedPersonsRefname {}
     impl DeserializeBytes for UnnamedPersonsRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"UnnamedPersons" => Ok(Self::UnnamedPersons),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74190,7 +76527,10 @@ pub mod onix {
     impl WithSerializeToBytes for UnnamedPersonsShortname {}
     impl DeserializeBytes for UnnamedPersonsShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b249" => Ok(Self::B249),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74216,7 +76556,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDateRoleRefname {}
     impl DeserializeBytes for ContributorDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorDateRole" => Ok(Self::ContributorDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74242,7 +76585,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorDateRoleShortname {}
     impl DeserializeBytes for ContributorDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x417" => Ok(Self::X417),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74352,7 +76698,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorPlaceRelatorRefname {}
     impl DeserializeBytes for ContributorPlaceRelatorRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorPlaceRelator" => Ok(Self::ContributorPlaceRelator),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74378,7 +76727,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorPlaceRelatorShortname {}
     impl DeserializeBytes for ContributorPlaceRelatorShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x418" => Ok(Self::X418),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74404,7 +76756,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionNumberRefname {}
     impl DeserializeBytes for EditionNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EditionNumber" => Ok(Self::EditionNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74430,7 +76785,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionNumberShortname {}
     impl DeserializeBytes for EditionNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b057" => Ok(Self::B057),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74456,7 +76814,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionVersionNumberRefname {}
     impl DeserializeBytes for EditionVersionNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EditionVersionNumber" => Ok(Self::EditionVersionNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74482,7 +76843,10 @@ pub mod onix {
     impl WithSerializeToBytes for EditionVersionNumberShortname {}
     impl DeserializeBytes for EditionVersionNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b217" => Ok(Self::B217),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74540,7 +76904,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureTypeRefname {}
     impl DeserializeBytes for ReligiousTextFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousTextFeatureType" => Ok(Self::ReligiousTextFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74566,7 +76933,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureTypeShortname {}
     impl DeserializeBytes for ReligiousTextFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b358" => Ok(Self::B358),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74684,7 +77054,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureCodeRefname {}
     impl DeserializeBytes for ReligiousTextFeatureCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousTextFeatureCode" => Ok(Self::ReligiousTextFeatureCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74710,7 +77083,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureCodeShortname {}
     impl DeserializeBytes for ReligiousTextFeatureCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b359" => Ok(Self::B359),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74738,7 +77114,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureDescriptionRefname {}
     impl DeserializeBytes for ReligiousTextFeatureDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ReligiousTextFeatureDescription" => Ok(Self::ReligiousTextFeatureDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74764,7 +77143,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReligiousTextFeatureDescriptionShortname {}
     impl DeserializeBytes for ReligiousTextFeatureDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b360" => Ok(Self::B360),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74790,7 +77172,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentValueRefname {}
     impl DeserializeBytes for ExtentValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ExtentValue" => Ok(Self::ExtentValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74816,7 +77201,10 @@ pub mod onix {
     impl WithSerializeToBytes for ExtentValueShortname {}
     impl DeserializeBytes for ExtentValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b219" => Ok(Self::B219),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -74827,11 +77215,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for ExtentValueShortname {}
     #[derive(Debug)]
     pub struct ColElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub span: String,
         pub width: Option<String>,
@@ -74880,11 +77268,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct ColgroupElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub span: String,
         pub width: Option<String>,
@@ -74957,7 +77345,10 @@ pub mod onix {
     impl WithSerializeToBytes for Align {}
     impl DeserializeBytes for Align {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"left" => Ok(Self::Left),
                 b"center" => Ok(Self::Center),
                 b"right" => Ok(Self::Right),
@@ -74993,7 +77384,10 @@ pub mod onix {
     impl WithSerializeToBytes for Valign {}
     impl DeserializeBytes for Valign {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"top" => Ok(Self::Top),
                 b"middle" => Ok(Self::Middle),
                 b"bottom" => Ok(Self::Bottom),
@@ -75007,11 +77401,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for Valign {}
     #[derive(Debug)]
     pub struct TrElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub align: Option<Align>,
         pub char: Option<String>,
@@ -75105,7 +77499,10 @@ pub mod onix {
     impl WithSerializeToBytes for Nohref {}
     impl DeserializeBytes for Nohref {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"nohref" => Ok(Self::Nohref),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75116,11 +77513,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for Nohref {}
     #[derive(Debug)]
     pub struct RbElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub content: Vec<RubyContentContent>,
     }
@@ -75195,11 +77592,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RbcElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rb: Vec<RbElementType>,
     }
@@ -75237,11 +77634,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RtcElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rt: Vec<RtElementType>,
     }
@@ -75294,7 +77691,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectCodeRefname {}
     impl DeserializeBytes for SubjectCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SubjectCode" => Ok(Self::SubjectCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75320,7 +77720,10 @@ pub mod onix {
     impl WithSerializeToBytes for SubjectCodeShortname {}
     impl DeserializeBytes for SubjectCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b069" => Ok(Self::B069),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75346,7 +77749,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameIdentifierRefname {}
     impl DeserializeBytes for NameIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NameIdentifier" => Ok(Self::NameIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75372,7 +77778,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameIdentifierShortname {}
     impl DeserializeBytes for NameIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"nameidentifier" => Ok(Self::Nameidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75485,7 +77894,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlesBeforeNamesRefname {}
     impl DeserializeBytes for TitlesBeforeNamesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitlesBeforeNames" => Ok(Self::TitlesBeforeNames),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75511,7 +77923,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlesBeforeNamesShortname {}
     impl DeserializeBytes for TitlesBeforeNamesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b038" => Ok(Self::B038),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75537,7 +77952,10 @@ pub mod onix {
     impl WithSerializeToBytes for NamesBeforeKeyRefname {}
     impl DeserializeBytes for NamesBeforeKeyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NamesBeforeKey" => Ok(Self::NamesBeforeKey),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75563,7 +77981,10 @@ pub mod onix {
     impl WithSerializeToBytes for NamesBeforeKeyShortname {}
     impl DeserializeBytes for NamesBeforeKeyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b039" => Ok(Self::B039),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75589,7 +78010,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrefixToKeyRefname {}
     impl DeserializeBytes for PrefixToKeyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrefixToKey" => Ok(Self::PrefixToKey),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75615,7 +78039,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrefixToKeyShortname {}
     impl DeserializeBytes for PrefixToKeyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b247" => Ok(Self::B247),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75641,7 +78068,10 @@ pub mod onix {
     impl WithSerializeToBytes for KeyNamesRefname {}
     impl DeserializeBytes for KeyNamesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"KeyNames" => Ok(Self::KeyNames),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75667,7 +78097,10 @@ pub mod onix {
     impl WithSerializeToBytes for KeyNamesShortname {}
     impl DeserializeBytes for KeyNamesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b040" => Ok(Self::B040),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75693,7 +78126,10 @@ pub mod onix {
     impl WithSerializeToBytes for NamesAfterKeyRefname {}
     impl DeserializeBytes for NamesAfterKeyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NamesAfterKey" => Ok(Self::NamesAfterKey),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75719,7 +78155,10 @@ pub mod onix {
     impl WithSerializeToBytes for NamesAfterKeyShortname {}
     impl DeserializeBytes for NamesAfterKeyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b041" => Ok(Self::B041),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75745,7 +78184,10 @@ pub mod onix {
     impl WithSerializeToBytes for SuffixToKeyRefname {}
     impl DeserializeBytes for SuffixToKeyRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SuffixToKey" => Ok(Self::SuffixToKey),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75771,7 +78213,10 @@ pub mod onix {
     impl WithSerializeToBytes for SuffixToKeyShortname {}
     impl DeserializeBytes for SuffixToKeyShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b248" => Ok(Self::B248),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75797,7 +78242,10 @@ pub mod onix {
     impl WithSerializeToBytes for LettersAfterNamesRefname {}
     impl DeserializeBytes for LettersAfterNamesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LettersAfterNames" => Ok(Self::LettersAfterNames),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75823,7 +78271,10 @@ pub mod onix {
     impl WithSerializeToBytes for LettersAfterNamesShortname {}
     impl DeserializeBytes for LettersAfterNamesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b042" => Ok(Self::B042),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75849,7 +78300,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlesAfterNamesRefname {}
     impl DeserializeBytes for TitlesAfterNamesRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitlesAfterNames" => Ok(Self::TitlesAfterNames),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75875,7 +78329,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlesAfterNamesShortname {}
     impl DeserializeBytes for TitlesAfterNamesShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b043" => Ok(Self::B043),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75901,7 +78358,10 @@ pub mod onix {
     impl WithSerializeToBytes for CorporateNameInvertedRefname {}
     impl DeserializeBytes for CorporateNameInvertedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CorporateNameInverted" => Ok(Self::CorporateNameInverted),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -75927,7 +78387,10 @@ pub mod onix {
     impl WithSerializeToBytes for CorporateNameInvertedShortname {}
     impl DeserializeBytes for CorporateNameInvertedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x443" => Ok(Self::X443),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76026,7 +78489,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProfessionalPositionRefname {}
     impl DeserializeBytes for ProfessionalPositionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProfessionalPosition" => Ok(Self::ProfessionalPosition),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76052,7 +78518,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProfessionalPositionShortname {}
     impl DeserializeBytes for ProfessionalPositionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b045" => Ok(Self::B045),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76078,7 +78547,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationIdentifierRefname {}
     impl DeserializeBytes for AffiliationIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AffiliationIdentifier" => Ok(Self::AffiliationIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76104,7 +78576,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationIdentifierShortname {}
     impl DeserializeBytes for AffiliationIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"affiliationidentifier" => Ok(Self::Affiliationidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76182,7 +78657,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeValueRefname {}
     impl DeserializeBytes for AudienceCodeValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AudienceCodeValue" => Ok(Self::AudienceCodeValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76208,7 +78686,10 @@ pub mod onix {
     impl WithSerializeToBytes for AudienceCodeValueShortname {}
     impl DeserializeBytes for AudienceCodeValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b206" => Ok(Self::B206),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76234,7 +78715,10 @@ pub mod onix {
     impl WithSerializeToBytes for ListNameRefname {}
     impl DeserializeBytes for ListNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ListName" => Ok(Self::ListName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76260,7 +78744,10 @@ pub mod onix {
     impl WithSerializeToBytes for ListNameShortname {}
     impl DeserializeBytes for ListNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x432" => Ok(Self::X432),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76286,7 +78773,10 @@ pub mod onix {
     impl WithSerializeToBytes for PositionOnListRefname {}
     impl DeserializeBytes for PositionOnListRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PositionOnList" => Ok(Self::PositionOnList),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76312,7 +78802,10 @@ pub mod onix {
     impl WithSerializeToBytes for PositionOnListShortname {}
     impl DeserializeBytes for PositionOnListShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x433" => Ok(Self::X433),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76424,7 +78917,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionFeatureTypeRefname {}
     impl DeserializeBytes for ResourceVersionFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceVersionFeatureType" => Ok(Self::ResourceVersionFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76450,7 +78946,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceVersionFeatureTypeShortname {}
     impl DeserializeBytes for ResourceVersionFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x442" => Ok(Self::X442),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76530,7 +79029,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorIdTypeRefname {}
     impl DeserializeBytes for EventSponsorIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EventSponsorIDType" => Ok(Self::EventSponsorIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76556,7 +79058,10 @@ pub mod onix {
     impl WithSerializeToBytes for EventSponsorIdTypeShortname {}
     impl DeserializeBytes for EventSponsorIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x522" => Ok(Self::X522),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76654,7 +79159,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemIdTypeRefname {}
     impl DeserializeBytes for TextItemIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TextItemIDType" => Ok(Self::TextItemIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76680,7 +79188,10 @@ pub mod onix {
     impl WithSerializeToBytes for TextItemIdTypeShortname {}
     impl DeserializeBytes for TextItemIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b285" => Ok(Self::B285),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76706,7 +79217,10 @@ pub mod onix {
     impl WithSerializeToBytes for FirstPageNumberRefname {}
     impl DeserializeBytes for FirstPageNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FirstPageNumber" => Ok(Self::FirstPageNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76732,7 +79246,10 @@ pub mod onix {
     impl WithSerializeToBytes for FirstPageNumberShortname {}
     impl DeserializeBytes for FirstPageNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b286" => Ok(Self::B286),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76758,7 +79275,10 @@ pub mod onix {
     impl WithSerializeToBytes for LastPageNumberRefname {}
     impl DeserializeBytes for LastPageNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"LastPageNumber" => Ok(Self::LastPageNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76784,7 +79304,10 @@ pub mod onix {
     impl WithSerializeToBytes for LastPageNumberShortname {}
     impl DeserializeBytes for LastPageNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b287" => Ok(Self::B287),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76876,7 +79399,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemIdTypeRefname {}
     impl DeserializeBytes for AvItemIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AVItemIDType" => Ok(Self::AvItemIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76902,7 +79428,10 @@ pub mod onix {
     impl WithSerializeToBytes for AvItemIdTypeShortname {}
     impl DeserializeBytes for AvItemIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x541" => Ok(Self::X541),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76928,7 +79457,10 @@ pub mod onix {
     impl WithSerializeToBytes for StartTimeRefname {}
     impl DeserializeBytes for StartTimeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StartTime" => Ok(Self::StartTime),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76954,7 +79486,10 @@ pub mod onix {
     impl WithSerializeToBytes for StartTimeShortname {}
     impl DeserializeBytes for StartTimeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x542" => Ok(Self::X542),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -76980,7 +79515,10 @@ pub mod onix {
     impl WithSerializeToBytes for EndTimeRefname {}
     impl DeserializeBytes for EndTimeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"EndTime" => Ok(Self::EndTime),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77006,7 +79544,10 @@ pub mod onix {
     impl WithSerializeToBytes for EndTimeShortname {}
     impl DeserializeBytes for EndTimeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x543" => Ok(Self::X543),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77032,7 +79573,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherIdentifierRefname {}
     impl DeserializeBytes for PublisherIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublisherIdentifier" => Ok(Self::PublisherIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77058,7 +79602,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherIdentifierShortname {}
     impl DeserializeBytes for PublisherIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"publisheridentifier" => Ok(Self::Publisheridentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77170,7 +79717,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingIdTypeRefname {}
     impl DeserializeBytes for FundingIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FundingIDType" => Ok(Self::FundingIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77196,7 +79746,10 @@ pub mod onix {
     impl WithSerializeToBytes for FundingIdTypeShortname {}
     impl DeserializeBytes for FundingIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x523" => Ok(Self::X523),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77277,7 +79830,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerRefname {}
     impl DeserializeBytes for CopyrightOwnerRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightOwner" => Ok(Self::CopyrightOwner),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77303,7 +79859,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerShortname {}
     impl DeserializeBytes for CopyrightOwnerShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"copyrightowner" => Ok(Self::Copyrightowner),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77422,7 +79981,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintNameRefname {}
     impl DeserializeBytes for ImprintNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ImprintName" => Ok(Self::ImprintName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77448,7 +80010,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintNameShortname {}
     impl DeserializeBytes for ImprintNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b079" => Ok(Self::B079),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77476,7 +80041,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactIdentifierRefname {}
     impl DeserializeBytes for ProductContactIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContactIdentifier" => Ok(Self::ProductContactIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77504,7 +80072,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactIdentifierShortname {}
     impl DeserializeBytes for ProductContactIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"productcontactidentifier" => Ok(Self::Productcontactidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77584,7 +80155,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameTypeNameRefname {}
     impl DeserializeBytes for SpecificationBundleNameTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationBundleNameTypeName" => Ok(Self::SpecificationBundleNameTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77610,7 +80184,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameTypeNameShortname {}
     impl DeserializeBytes for SpecificationBundleNameTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x558" => Ok(Self::X558),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77638,7 +80215,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameValueRefname {}
     impl DeserializeBytes for SpecificationBundleNameValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationBundleNameValue" => Ok(Self::SpecificationBundleNameValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77664,7 +80244,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationBundleNameValueShortname {}
     impl DeserializeBytes for SpecificationBundleNameValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x559" => Ok(Self::X559),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77758,7 +80341,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureTypeRefname {}
     impl DeserializeBytes for SpecificationFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationFeatureType" => Ok(Self::SpecificationFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77784,7 +80370,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureTypeShortname {}
     impl DeserializeBytes for SpecificationFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x561" => Ok(Self::X561),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77812,7 +80401,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureValueRefname {}
     impl DeserializeBytes for SpecificationFeatureValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationFeatureValue" => Ok(Self::SpecificationFeatureValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77838,7 +80430,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureValueShortname {}
     impl DeserializeBytes for SpecificationFeatureValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x562" => Ok(Self::X562),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77866,7 +80461,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureDescriptionRefname {}
     impl DeserializeBytes for SpecificationFeatureDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SpecificationFeatureDescription" => Ok(Self::SpecificationFeatureDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77892,7 +80490,10 @@ pub mod onix {
     impl WithSerializeToBytes for SpecificationFeatureDescriptionShortname {}
     impl DeserializeBytes for SpecificationFeatureDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x563" => Ok(Self::X563),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77918,7 +80519,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoResourceRefname {}
     impl DeserializeBytes for NoResourceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoResource" => Ok(Self::NoResource),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77944,7 +80548,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoResourceShortname {}
     impl DeserializeBytes for NoResourceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x577" => Ok(Self::X577),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77970,7 +80577,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceIdentifierRefname {}
     impl DeserializeBytes for ResourceIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceIdentifier" => Ok(Self::ResourceIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -77996,7 +80606,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceIdentifierShortname {}
     impl DeserializeBytes for ResourceIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourceidentifier" => Ok(Self::Resourceidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78108,7 +80721,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceRoleRefname {}
     impl DeserializeBytes for ResourceRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceRole" => Ok(Self::ResourceRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78134,7 +80750,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceRoleShortname {}
     impl DeserializeBytes for ResourceRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x566" => Ok(Self::X566),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78300,7 +80919,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDetailRefname {}
     impl DeserializeBytes for ResourceFileDetailRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileDetail" => Ok(Self::ResourceFileDetail),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78326,7 +80948,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDetailShortname {}
     impl DeserializeBytes for ResourceFileDetailShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x567" => Ok(Self::X567),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78352,7 +80977,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureRefname {}
     impl DeserializeBytes for ResourceFileFeatureRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileFeature" => Ok(Self::ResourceFileFeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78378,7 +81006,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureShortname {}
     impl DeserializeBytes for ResourceFileFeatureShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourcefilefeature" => Ok(Self::Resourcefilefeature),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78538,7 +81169,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDescriptionRefname {}
     impl DeserializeBytes for ResourceFileDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileDescription" => Ok(Self::ResourceFileDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78564,7 +81198,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDescriptionShortname {}
     impl DeserializeBytes for ResourceFileDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x571" => Ok(Self::X571),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78592,7 +81229,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileContentDescriptionRefname {}
     impl DeserializeBytes for ResourceFileContentDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileContentDescription" => Ok(Self::ResourceFileContentDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78618,7 +81258,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileContentDescriptionShortname {}
     impl DeserializeBytes for ResourceFileContentDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x576" => Ok(Self::X576),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78644,7 +81287,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileLinkRefname {}
     impl DeserializeBytes for ResourceFileLinkRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileLink" => Ok(Self::ResourceFileLink),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78670,7 +81316,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileLinkShortname {}
     impl DeserializeBytes for ResourceFileLinkShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x572" => Ok(Self::X572),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78696,7 +81345,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDateRefname {}
     impl DeserializeBytes for ResourceFileDateRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileDate" => Ok(Self::ResourceFileDate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78722,7 +81374,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDateShortname {}
     impl DeserializeBytes for ResourceFileDateShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"resourcefiledate" => Ok(Self::Resourcefiledate),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78844,7 +81499,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletNameRefname {}
     impl DeserializeBytes for SalesOutletNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesOutletName" => Ok(Self::SalesOutletName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78870,7 +81528,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletNameShortname {}
     impl DeserializeBytes for SalesOutletNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b382" => Ok(Self::B382),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78896,7 +81557,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentIdentifierRefname {}
     impl DeserializeBytes for AgentIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AgentIdentifier" => Ok(Self::AgentIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78922,7 +81586,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentIdentifierShortname {}
     impl DeserializeBytes for AgentIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"agentidentifier" => Ok(Self::Agentidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -78996,7 +81663,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierIdentifierRefname {}
     impl DeserializeBytes for SupplierIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierIdentifier" => Ok(Self::SupplierIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79022,7 +81692,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierIdentifierShortname {}
     impl DeserializeBytes for SupplierIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplieridentifier" => Ok(Self::Supplieridentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79098,7 +81771,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactIdentifierRefname {}
     impl DeserializeBytes for SupplyContactIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyContactIdentifier" => Ok(Self::SupplyContactIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79124,7 +81800,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactIdentifierShortname {}
     impl DeserializeBytes for SupplyContactIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"supplycontactidentifier" => Ok(Self::Supplycontactidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79238,7 +81917,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeTypeRefname {}
     impl DeserializeBytes for StockQuantityCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StockQuantityCodeType" => Ok(Self::StockQuantityCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79264,7 +81946,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeTypeShortname {}
     impl DeserializeBytes for StockQuantityCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j293" => Ok(Self::J293),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79292,7 +81977,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeTypeNameRefname {}
     impl DeserializeBytes for StockQuantityCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StockQuantityCodeTypeName" => Ok(Self::StockQuantityCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79318,7 +82006,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeTypeNameShortname {}
     impl DeserializeBytes for StockQuantityCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j296" => Ok(Self::J296),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79344,7 +82035,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeRefname {}
     impl DeserializeBytes for StockQuantityCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"StockQuantityCode" => Ok(Self::StockQuantityCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79370,7 +82064,10 @@ pub mod onix {
     impl WithSerializeToBytes for StockQuantityCodeShortname {}
     impl DeserializeBytes for StockQuantityCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j297" => Ok(Self::J297),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79396,7 +82093,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnHandRefname {}
     impl DeserializeBytes for OnHandRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"OnHand" => Ok(Self::OnHand),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79422,7 +82122,10 @@ pub mod onix {
     impl WithSerializeToBytes for OnHandShortname {}
     impl DeserializeBytes for OnHandShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j350" => Ok(Self::J350),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79610,7 +82313,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceIdTypeRefname {}
     impl DeserializeBytes for PriceIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceIDType" => Ok(Self::PriceIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79636,7 +82342,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceIdTypeShortname {}
     impl DeserializeBytes for PriceIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x506" => Ok(Self::X506),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79752,7 +82461,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintTypeRefname {}
     impl DeserializeBytes for PriceConstraintTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConstraintType" => Ok(Self::PriceConstraintType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79778,7 +82490,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintTypeShortname {}
     impl DeserializeBytes for PriceConstraintTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x529" => Ok(Self::X529),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79804,7 +82519,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintStatusRefname {}
     impl DeserializeBytes for PriceConstraintStatusRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConstraintStatus" => Ok(Self::PriceConstraintStatus),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79830,7 +82548,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintStatusShortname {}
     impl DeserializeBytes for PriceConstraintStatusShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x530" => Ok(Self::X530),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79856,7 +82577,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintLimitRefname {}
     impl DeserializeBytes for PriceConstraintLimitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConstraintLimit" => Ok(Self::PriceConstraintLimit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -79882,7 +82606,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintLimitShortname {}
     impl DeserializeBytes for PriceConstraintLimitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"priceconstraintlimit" => Ok(Self::Priceconstraintlimit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80056,7 +82783,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionTypeRefname {}
     impl DeserializeBytes for PriceConditionTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConditionType" => Ok(Self::PriceConditionType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80082,7 +82812,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionTypeShortname {}
     impl DeserializeBytes for PriceConditionTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x463" => Ok(Self::X463),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80108,7 +82841,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionQuantityRefname {}
     impl DeserializeBytes for PriceConditionQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConditionQuantity" => Ok(Self::PriceConditionQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80134,7 +82870,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionQuantityShortname {}
     impl DeserializeBytes for PriceConditionQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"priceconditionquantity" => Ok(Self::Priceconditionquantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80254,7 +82993,10 @@ pub mod onix {
     impl WithSerializeToBytes for BatchQuantityRefname {}
     impl DeserializeBytes for BatchQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"BatchQuantity" => Ok(Self::BatchQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80280,7 +83022,10 @@ pub mod onix {
     impl WithSerializeToBytes for BatchQuantityShortname {}
     impl DeserializeBytes for BatchQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j264" => Ok(Self::J264),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80306,7 +83051,10 @@ pub mod onix {
     impl WithSerializeToBytes for FreeQuantityRefname {}
     impl DeserializeBytes for FreeQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"FreeQuantity" => Ok(Self::FreeQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80332,7 +83080,10 @@ pub mod onix {
     impl WithSerializeToBytes for FreeQuantityShortname {}
     impl DeserializeBytes for FreeQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j265" => Ok(Self::J265),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80424,7 +83175,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeTypeRefname {}
     impl DeserializeBytes for DiscountCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountCodeType" => Ok(Self::DiscountCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80450,7 +83204,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeTypeShortname {}
     impl DeserializeBytes for DiscountCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j363" => Ok(Self::J363),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80476,7 +83233,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeTypeNameRefname {}
     impl DeserializeBytes for DiscountCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountCodeTypeName" => Ok(Self::DiscountCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80502,7 +83262,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeTypeNameShortname {}
     impl DeserializeBytes for DiscountCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j378" => Ok(Self::J378),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80528,7 +83291,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeRefname {}
     impl DeserializeBytes for DiscountCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountCode" => Ok(Self::DiscountCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80554,7 +83320,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountCodeShortname {}
     impl DeserializeBytes for DiscountCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j364" => Ok(Self::J364),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80628,7 +83397,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountTypeRefname {}
     impl DeserializeBytes for DiscountTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountType" => Ok(Self::DiscountType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80654,7 +83426,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountTypeShortname {}
     impl DeserializeBytes for DiscountTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x467" => Ok(Self::X467),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80889,7 +83664,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceAmountRefname {}
     impl DeserializeBytes for PriceAmountRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceAmount" => Ok(Self::PriceAmount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80915,7 +83693,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceAmountShortname {}
     impl DeserializeBytes for PriceAmountShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j151" => Ok(Self::J151),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -80983,7 +83764,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceDateRoleRefname {}
     impl DeserializeBytes for PriceDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceDateRole" => Ok(Self::PriceDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81009,7 +83793,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceDateRoleShortname {}
     impl DeserializeBytes for PriceDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x476" => Ok(Self::X476),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81071,7 +83858,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrintedOnProductRefname {}
     impl DeserializeBytes for PrintedOnProductRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PrintedOnProduct" => Ok(Self::PrintedOnProduct),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81097,7 +83887,10 @@ pub mod onix {
     impl WithSerializeToBytes for PrintedOnProductShortname {}
     impl DeserializeBytes for PrintedOnProductShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x301" => Ok(Self::X301),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81123,7 +83916,10 @@ pub mod onix {
     impl WithSerializeToBytes for PartNumberRefname {}
     impl DeserializeBytes for PartNumberRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PartNumber" => Ok(Self::PartNumber),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81149,7 +83945,10 @@ pub mod onix {
     impl WithSerializeToBytes for PartNumberShortname {}
     impl DeserializeBytes for PartNumberShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x410" => Ok(Self::X410),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81175,7 +83974,10 @@ pub mod onix {
     impl WithSerializeToBytes for YearOfAnnualRefname {}
     impl DeserializeBytes for YearOfAnnualRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"YearOfAnnual" => Ok(Self::YearOfAnnual),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81201,7 +84003,10 @@ pub mod onix {
     impl WithSerializeToBytes for YearOfAnnualShortname {}
     impl DeserializeBytes for YearOfAnnualShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b020" => Ok(Self::B020),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81414,7 +84219,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleWithoutPrefixRefname {}
     impl DeserializeBytes for TitleWithoutPrefixRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitleWithoutPrefix" => Ok(Self::TitleWithoutPrefix),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81440,7 +84248,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitleWithoutPrefixShortname {}
     impl DeserializeBytes for TitleWithoutPrefixShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b031" => Ok(Self::B031),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81488,11 +84299,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct TdElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub abbr: Option<String>,
         pub axis: Option<String>,
@@ -81590,11 +84401,11 @@ pub mod onix {
     }
     #[derive(Debug)]
     pub struct RtElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub rbspan: Option<i32>,
         pub content: Vec<RubyContentContent>,
@@ -81685,7 +84496,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameIdTypeRefname {}
     impl DeserializeBytes for NameIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NameIDType" => Ok(Self::NameIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81711,7 +84525,10 @@ pub mod onix {
     impl WithSerializeToBytes for NameIdTypeShortname {}
     impl DeserializeBytes for NameIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x415" => Ok(Self::X415),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81882,7 +84699,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationIdTypeRefname {}
     impl DeserializeBytes for AffiliationIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AffiliationIDType" => Ok(Self::AffiliationIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81908,7 +84728,10 @@ pub mod onix {
     impl WithSerializeToBytes for AffiliationIdTypeShortname {}
     impl DeserializeBytes for AffiliationIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x580" => Ok(Self::X580),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81934,7 +84757,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorReferenceRefname {}
     impl DeserializeBytes for ContributorReferenceRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ContributorReference" => Ok(Self::ContributorReference),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81960,7 +84786,10 @@ pub mod onix {
     impl WithSerializeToBytes for ContributorReferenceShortname {}
     impl DeserializeBytes for ContributorReferenceShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"contributorreference" => Ok(Self::Contributorreference),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -81986,7 +84815,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherIdTypeRefname {}
     impl DeserializeBytes for PublisherIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PublisherIDType" => Ok(Self::PublisherIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82012,7 +84844,10 @@ pub mod onix {
     impl WithSerializeToBytes for PublisherIdTypeShortname {}
     impl DeserializeBytes for PublisherIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x447" => Ok(Self::X447),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82038,7 +84873,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightYearRefname {}
     impl DeserializeBytes for CopyrightYearRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightYear" => Ok(Self::CopyrightYear),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82064,7 +84902,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightYearShortname {}
     impl DeserializeBytes for CopyrightYearShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b087" => Ok(Self::B087),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82135,7 +84976,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintIdentifierRefname {}
     impl DeserializeBytes for ImprintIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ImprintIdentifier" => Ok(Self::ImprintIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82161,7 +85005,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintIdentifierShortname {}
     impl DeserializeBytes for ImprintIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"imprintidentifier" => Ok(Self::Imprintidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82237,7 +85084,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactIdTypeRefname {}
     impl DeserializeBytes for ProductContactIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ProductContactIDType" => Ok(Self::ProductContactIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82263,7 +85113,10 @@ pub mod onix {
     impl WithSerializeToBytes for ProductContactIdTypeShortname {}
     impl DeserializeBytes for ProductContactIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x483" => Ok(Self::X483),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82325,7 +85178,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceIdTypeRefname {}
     impl DeserializeBytes for ResourceIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceIDType" => Ok(Self::ResourceIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82351,7 +85207,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceIdTypeShortname {}
     impl DeserializeBytes for ResourceIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x565" => Ok(Self::X565),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82443,7 +85302,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureTypeRefname {}
     impl DeserializeBytes for ResourceFileFeatureTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileFeatureType" => Ok(Self::ResourceFileFeatureType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82469,7 +85331,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureTypeShortname {}
     impl DeserializeBytes for ResourceFileFeatureTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x568" => Ok(Self::X568),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82497,7 +85362,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureValueRefname {}
     impl DeserializeBytes for ResourceFileFeatureValueRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileFeatureValue" => Ok(Self::ResourceFileFeatureValue),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82523,7 +85391,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureValueShortname {}
     impl DeserializeBytes for ResourceFileFeatureValueShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x569" => Ok(Self::X569),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82551,7 +85422,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureDescriptionRefname {}
     impl DeserializeBytes for ResourceFileFeatureDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileFeatureDescription" => Ok(Self::ResourceFileFeatureDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82577,7 +85451,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileFeatureDescriptionShortname {}
     impl DeserializeBytes for ResourceFileFeatureDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x570" => Ok(Self::X570),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82645,7 +85522,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDateRoleRefname {}
     impl DeserializeBytes for ResourceFileDateRoleRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ResourceFileDateRole" => Ok(Self::ResourceFileDateRole),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82671,7 +85551,10 @@ pub mod onix {
     impl WithSerializeToBytes for ResourceFileDateRoleShortname {}
     impl DeserializeBytes for ResourceFileDateRoleShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x573" => Ok(Self::X573),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82697,7 +85580,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletIdentifierRefname {}
     impl DeserializeBytes for SalesOutletIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesOutletIdentifier" => Ok(Self::SalesOutletIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82723,7 +85609,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletIdentifierShortname {}
     impl DeserializeBytes for SalesOutletIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"salesoutletidentifier" => Ok(Self::Salesoutletidentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82801,7 +85690,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentIdTypeRefname {}
     impl DeserializeBytes for AgentIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"AgentIDType" => Ok(Self::AgentIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82827,7 +85719,10 @@ pub mod onix {
     impl WithSerializeToBytes for AgentIdTypeShortname {}
     impl DeserializeBytes for AgentIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j400" => Ok(Self::J400),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82853,7 +85748,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierIdTypeRefname {}
     impl DeserializeBytes for SupplierIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplierIDType" => Ok(Self::SupplierIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82879,7 +85777,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplierIdTypeShortname {}
     impl DeserializeBytes for SupplierIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j345" => Ok(Self::J345),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82905,7 +85806,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactIdTypeRefname {}
     impl DeserializeBytes for SupplyContactIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SupplyContactIDType" => Ok(Self::SupplyContactIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82931,7 +85835,10 @@ pub mod onix {
     impl WithSerializeToBytes for SupplyContactIdTypeShortname {}
     impl DeserializeBytes for SupplyContactIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x538" => Ok(Self::X538),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82957,7 +85864,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReservedRefname {}
     impl DeserializeBytes for ReservedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Reserved" => Ok(Self::Reserved),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -82983,7 +85893,10 @@ pub mod onix {
     impl WithSerializeToBytes for ReservedShortname {}
     impl DeserializeBytes for ReservedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x536" => Ok(Self::X536),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83009,7 +85922,10 @@ pub mod onix {
     impl WithSerializeToBytes for CboRefname {}
     impl DeserializeBytes for CboRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CBO" => Ok(Self::Cbo),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83035,7 +85951,10 @@ pub mod onix {
     impl WithSerializeToBytes for CboShortname {}
     impl DeserializeBytes for CboShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j375" => Ok(Self::J375),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83061,7 +85980,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintUnitRefname {}
     impl DeserializeBytes for PriceConstraintUnitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConstraintUnit" => Ok(Self::PriceConstraintUnit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83087,7 +86009,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConstraintUnitShortname {}
     impl DeserializeBytes for PriceConstraintUnitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x531" => Ok(Self::X531),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83175,7 +86100,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionQuantityTypeRefname {}
     impl DeserializeBytes for PriceConditionQuantityTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceConditionQuantityType" => Ok(Self::PriceConditionQuantityType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83201,7 +86129,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceConditionQuantityTypeShortname {}
     impl DeserializeBytes for PriceConditionQuantityTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x464" => Ok(Self::X464),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83279,7 +86210,10 @@ pub mod onix {
     impl WithSerializeToBytes for QuantityUnitRefname {}
     impl DeserializeBytes for QuantityUnitRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"QuantityUnit" => Ok(Self::QuantityUnit),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83305,7 +86239,10 @@ pub mod onix {
     impl WithSerializeToBytes for QuantityUnitShortname {}
     impl DeserializeBytes for QuantityUnitShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x466" => Ok(Self::X466),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83331,7 +86268,10 @@ pub mod onix {
     impl WithSerializeToBytes for ToQuantityRefname {}
     impl DeserializeBytes for ToQuantityRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ToQuantity" => Ok(Self::ToQuantity),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83357,7 +86297,10 @@ pub mod onix {
     impl WithSerializeToBytes for ToQuantityShortname {}
     impl DeserializeBytes for ToQuantityShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x514" => Ok(Self::X514),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83433,7 +86376,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountAmountRefname {}
     impl DeserializeBytes for DiscountAmountRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountAmount" => Ok(Self::DiscountAmount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83459,7 +86405,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountAmountShortname {}
     impl DeserializeBytes for DiscountAmountShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x469" => Ok(Self::X469),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83634,7 +86583,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlePrefixRefname {}
     impl DeserializeBytes for TitlePrefixRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TitlePrefix" => Ok(Self::TitlePrefix),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83660,7 +86612,10 @@ pub mod onix {
     impl WithSerializeToBytes for TitlePrefixShortname {}
     impl DeserializeBytes for TitlePrefixShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b030" => Ok(Self::B030),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83686,7 +86641,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoPrefixRefname {}
     impl DeserializeBytes for NoPrefixRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"NoPrefix" => Ok(Self::NoPrefix),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83712,7 +86670,10 @@ pub mod onix {
     impl WithSerializeToBytes for NoPrefixShortname {}
     impl DeserializeBytes for NoPrefixShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x501" => Ok(Self::X501),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83744,7 +86705,10 @@ pub mod onix {
     impl WithSerializeToBytes for Scope {}
     impl DeserializeBytes for Scope {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"row" => Ok(Self::Row),
                 b"col" => Ok(Self::Col),
                 b"rowgroup" => Ok(Self::Rowgroup),
@@ -83758,11 +86722,11 @@ pub mod onix {
     impl WithDeserializerFromBytes for Scope {}
     #[derive(Debug)]
     pub struct RpElementType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub class: Option<String>,
         pub style: Option<String>,
         pub title: Option<String>,
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub dir: Option<Dir>,
         pub text: Option<Text>,
     }
@@ -83815,7 +86779,10 @@ pub mod onix {
     impl WithSerializeToBytes for PersonNameInvertedRefname {}
     impl DeserializeBytes for PersonNameInvertedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PersonNameInverted" => Ok(Self::PersonNameInverted),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83841,7 +86808,10 @@ pub mod onix {
     impl WithSerializeToBytes for PersonNameInvertedShortname {}
     impl DeserializeBytes for PersonNameInvertedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b037" => Ok(Self::B037),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83869,7 +86839,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerIdentifierRefname {}
     impl DeserializeBytes for CopyrightOwnerIdentifierRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightOwnerIdentifier" => Ok(Self::CopyrightOwnerIdentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83897,7 +86870,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerIdentifierShortname {}
     impl DeserializeBytes for CopyrightOwnerIdentifierShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"copyrightowneridentifier" => Ok(Self::Copyrightowneridentifier),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -83975,7 +86951,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintIdTypeRefname {}
     impl DeserializeBytes for ImprintIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"ImprintIDType" => Ok(Self::ImprintIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84001,7 +86980,10 @@ pub mod onix {
     impl WithSerializeToBytes for ImprintIdTypeShortname {}
     impl DeserializeBytes for ImprintIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x445" => Ok(Self::X445),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84075,7 +87057,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletIdTypeRefname {}
     impl DeserializeBytes for SalesOutletIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"SalesOutletIDType" => Ok(Self::SalesOutletIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84101,7 +87086,10 @@ pub mod onix {
     impl WithSerializeToBytes for SalesOutletIdTypeShortname {}
     impl DeserializeBytes for SalesOutletIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b393" => Ok(Self::B393),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84127,7 +87115,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountPercentRefname {}
     impl DeserializeBytes for DiscountPercentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"DiscountPercent" => Ok(Self::DiscountPercent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84153,7 +87144,10 @@ pub mod onix {
     impl WithSerializeToBytes for DiscountPercentShortname {}
     impl DeserializeBytes for DiscountPercentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"j267" => Ok(Self::J267),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84179,7 +87173,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodedRefname {}
     impl DeserializeBytes for PriceCodedRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceCoded" => Ok(Self::PriceCoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84205,7 +87202,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodedShortname {}
     impl DeserializeBytes for PriceCodedShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"pricecoded" => Ok(Self::Pricecoded),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84386,7 +87386,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxRefname {}
     impl DeserializeBytes for TaxRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"Tax" => Ok(Self::Tax),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84412,7 +87415,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxShortname {}
     impl DeserializeBytes for TaxShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"tax" => Ok(Self::Tax),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84628,7 +87634,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxExemptRefname {}
     impl DeserializeBytes for TaxExemptRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxExempt" => Ok(Self::TaxExempt),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84654,7 +87663,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxExemptShortname {}
     impl DeserializeBytes for TaxExemptShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x546" => Ok(Self::X546),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84680,7 +87692,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerIdTypeRefname {}
     impl DeserializeBytes for CopyrightOwnerIdTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"CopyrightOwnerIDType" => Ok(Self::CopyrightOwnerIdType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84706,7 +87721,10 @@ pub mod onix {
     impl WithSerializeToBytes for CopyrightOwnerIdTypeShortname {}
     impl DeserializeBytes for CopyrightOwnerIdTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"b392" => Ok(Self::B392),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84774,7 +87792,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeTypeRefname {}
     impl DeserializeBytes for PriceCodeTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceCodeType" => Ok(Self::PriceCodeType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84800,7 +87821,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeTypeShortname {}
     impl DeserializeBytes for PriceCodeTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x465" => Ok(Self::X465),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84826,7 +87850,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeTypeNameRefname {}
     impl DeserializeBytes for PriceCodeTypeNameRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceCodeTypeName" => Ok(Self::PriceCodeTypeName),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84852,7 +87879,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeTypeNameShortname {}
     impl DeserializeBytes for PriceCodeTypeNameShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x477" => Ok(Self::X477),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84878,7 +87908,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeRefname {}
     impl DeserializeBytes for PriceCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PriceCode" => Ok(Self::PriceCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84904,7 +87937,10 @@ pub mod onix {
     impl WithSerializeToBytes for PriceCodeShortname {}
     impl DeserializeBytes for PriceCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x468" => Ok(Self::X468),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84930,7 +87966,10 @@ pub mod onix {
     impl WithSerializeToBytes for PricePartDescriptionRefname {}
     impl DeserializeBytes for PricePartDescriptionRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"PricePartDescription" => Ok(Self::PricePartDescription),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -84956,7 +87995,10 @@ pub mod onix {
     impl WithSerializeToBytes for PricePartDescriptionShortname {}
     impl DeserializeBytes for PricePartDescriptionShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x535" => Ok(Self::X535),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85024,7 +88066,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxTypeRefname {}
     impl DeserializeBytes for TaxTypeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxType" => Ok(Self::TaxType),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85050,7 +88095,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxTypeShortname {}
     impl DeserializeBytes for TaxTypeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x470" => Ok(Self::X470),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85132,7 +88180,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxRateCodeRefname {}
     impl DeserializeBytes for TaxRateCodeRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxRateCode" => Ok(Self::TaxRateCode),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85158,7 +88209,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxRateCodeShortname {}
     impl DeserializeBytes for TaxRateCodeShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x471" => Ok(Self::X471),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85407,7 +88461,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxRatePercentRefname {}
     impl DeserializeBytes for TaxRatePercentRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxRatePercent" => Ok(Self::TaxRatePercent),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85433,7 +88490,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxRatePercentShortname {}
     impl DeserializeBytes for TaxRatePercentShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x472" => Ok(Self::X472),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85459,7 +88519,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxableAmountRefname {}
     impl DeserializeBytes for TaxableAmountRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxableAmount" => Ok(Self::TaxableAmount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85485,7 +88548,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxableAmountShortname {}
     impl DeserializeBytes for TaxableAmountShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x473" => Ok(Self::X473),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85511,7 +88577,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxAmountRefname {}
     impl DeserializeBytes for TaxAmountRefname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"TaxAmount" => Ok(Self::TaxAmount),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85537,7 +88606,10 @@ pub mod onix {
     impl WithSerializeToBytes for TaxAmountShortname {}
     impl DeserializeBytes for TaxAmountShortname {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
+            let s = from_utf8(bytes).map_err(Error::from)?;
+            let buffer = whitespace_collapse(s);
+            let s = buffer.as_str();
+            match s.as_bytes() {
                 b"x474" => Ok(Self::X474),
                 x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
                     RawByteStr::from_slice(x),
@@ -85554,7 +88626,7 @@ pub mod onix {
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
                 ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
             },
-            xml::{Mixed, Text},
+            xml::{Mixed, Text, Token},
         };
         #[derive(Debug)]
         pub struct OnixMessageElementTypeDeserializer {
@@ -172006,13 +175078,13 @@ pub mod onix {
             sourcename: Option<String>,
             sourcetype: Option<super::List3>,
             language: Option<super::List74>,
-            content: Option<String>,
+            content: Option<Token>,
             state__: Box<TextSourceLinkElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum TextSourceLinkElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl TextSourceLinkElementTypeDeserializer {
@@ -172083,7 +175155,7 @@ pub mod onix {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -172093,7 +175165,7 @@ pub mod onix {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::TextSourceLinkElementType> {
                 use TextSourceLinkElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -173477,13 +176549,13 @@ pub mod onix {
             sourcename: Option<String>,
             sourcetype: Option<super::List3>,
             language: Option<super::List74>,
-            content: Option<String>,
+            content: Option<Token>,
             state__: Box<ResourceLinkElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum ResourceLinkElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl ResourceLinkElementTypeDeserializer {
@@ -173554,7 +176626,7 @@ pub mod onix {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -173564,7 +176636,7 @@ pub mod onix {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::ResourceLinkElementType> {
                 use ResourceLinkElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -179344,13 +182416,13 @@ pub mod onix {
             sourcename: Option<String>,
             sourcetype: Option<super::List3>,
             language: Option<super::List74>,
-            content: Option<String>,
+            content: Option<Token>,
             state__: Box<WebsiteLinkElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum WebsiteLinkElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl WebsiteLinkElementTypeDeserializer {
@@ -179421,7 +182493,7 @@ pub mod onix {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -179431,7 +182503,7 @@ pub mod onix {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::WebsiteLinkElementType> {
                 use WebsiteLinkElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -197541,13 +200613,13 @@ pub mod onix {
             datestamp: Option<String>,
             sourcename: Option<String>,
             sourcetype: Option<super::List3>,
-            content: Option<String>,
+            content: Option<Token>,
             state__: Box<EpubLicenseExpressionLinkElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum EpubLicenseExpressionLinkElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl EpubLicenseExpressionLinkElementTypeDeserializer {
@@ -197616,7 +200688,7 @@ pub mod onix {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -197626,7 +200698,7 @@ pub mod onix {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::EpubLicenseExpressionLinkElementType> {
                 use EpubLicenseExpressionLinkElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -206325,11 +209397,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct DdElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             content: Vec<super::FlowContent>,
             state__: Box<DdElementTypeDeserializerState>,
@@ -206346,11 +209418,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -206528,11 +209600,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct AbbrElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             text_before: Option<Text>,
             inline: Vec<Mixed<super::InlineElement>>,
@@ -206551,11 +209623,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -206838,11 +209910,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct UlElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             li: Vec<super::DdElementType>,
             state__: Box<UlElementTypeDeserializerState>,
@@ -206859,11 +209931,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -207079,11 +210151,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct OlElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             type_: Option<super::Type>,
             start: Option<i32>,
@@ -207102,11 +210174,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut type_: Option<super::Type> = None;
                 let mut start: Option<i32> = None;
@@ -207338,11 +210410,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct DlElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             content: Vec<super::DlElementTypeContent>,
             state__: Box<DlElementTypeDeserializerState>,
@@ -207359,11 +210431,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -207832,11 +210904,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct HrElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             state__: Box<HrElementTypeDeserializerState>,
         }
@@ -207850,11 +210922,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -207957,11 +211029,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct PreElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             content: Vec<super::PreContentContent>,
             state__: Box<PreElementTypeDeserializerState>,
@@ -207978,11 +211050,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -208161,11 +211233,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct BlockquoteElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             cite: Option<String>,
             block: Vec<super::BlockElement>,
@@ -208183,11 +211255,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut cite: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -208402,11 +211474,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct TableElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             summary: Option<String>,
             width: Option<String>,
@@ -208438,11 +211510,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut summary: Option<String> = None;
                 let mut width: Option<String> = None;
@@ -209010,17 +212082,17 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct AElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             charset: Option<String>,
             type_: Option<String>,
-            name: Option<String>,
+            name: Option<Token>,
             href: Option<String>,
-            hreflang: Option<String>,
+            hreflang: Option<Token>,
             rel: Option<String>,
             rev: Option<String>,
             accesskey: Option<String>,
@@ -209044,17 +212116,17 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut charset: Option<String> = None;
                 let mut type_: Option<String> = None;
-                let mut name: Option<String> = None;
+                let mut name: Option<Token> = None;
                 let mut href: Option<String> = None;
-                let mut hreflang: Option<String> = None;
+                let mut hreflang: Option<Token> = None;
                 let mut rel: Option<String> = None;
                 let mut rev: Option<String> = None;
                 let mut accesskey: Option<String> = None;
@@ -209327,11 +212399,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct BdoElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: super::Dir,
             text_before: Option<Text>,
             inline: Vec<Mixed<super::InlineElement>>,
@@ -209350,11 +212422,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -209637,7 +212709,7 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct BrElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
@@ -209653,7 +212725,7 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
@@ -209744,11 +212816,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct QElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             cite: Option<String>,
             text_before: Option<Text>,
@@ -209768,11 +212840,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut cite: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -210060,11 +213132,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct ImgElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             src: String,
             alt: String,
@@ -210085,11 +213157,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut src: Option<String> = None;
                 let mut alt: Option<String> = None;
@@ -210248,13 +213320,13 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct MapElementTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
-            id: String,
+            id: Token,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            name: Option<String>,
+            name: Option<Token>,
             content: Vec<super::MapElementTypeContent>,
             state__: Box<MapElementTypeDeserializerState>,
         }
@@ -210270,13 +213342,13 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut name: Option<String> = None;
+                let mut name: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -210775,11 +213847,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RubyElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             content: Option<super::RubyElementTypeContent>,
             state__: Box<RubyElementTypeDeserializerState>,
@@ -210796,11 +213868,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -247094,11 +250166,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct TbodyElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             align: Option<super::Align>,
             char: Option<String>,
@@ -247119,11 +250191,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut align: Option<super::Align> = None;
                 let mut char: Option<String> = None;
@@ -249451,11 +252523,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct AreaElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             shape: super::Shape,
             coords: Option<String>,
@@ -249474,11 +252546,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut shape: Option<super::Shape> = None;
                 let mut coords: Option<String> = None;
@@ -262347,13 +265419,13 @@ pub mod onix {
             datestamp: Option<String>,
             sourcename: Option<String>,
             sourcetype: Option<super::List3>,
-            content: Option<String>,
+            content: Option<Token>,
             state__: Box<ResourceFileLinkElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum ResourceFileLinkElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl ResourceFileLinkElementTypeDeserializer {
@@ -262418,7 +265490,7 @@ pub mod onix {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -262428,7 +265500,7 @@ pub mod onix {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::ResourceFileLinkElementType> {
                 use ResourceFileLinkElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -272112,11 +275184,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct ColElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             span: String,
             width: Option<String>,
@@ -272136,11 +275208,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut span: Option<String> = None;
                 let mut width: Option<String> = None;
@@ -272291,11 +275363,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct ColgroupElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             span: String,
             width: Option<String>,
@@ -272318,11 +275390,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut span: Option<String> = None;
                 let mut width: Option<String> = None;
@@ -272575,11 +275647,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct TrElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             align: Option<super::Align>,
             char: Option<String>,
@@ -272600,11 +275672,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut align: Option<super::Align> = None;
                 let mut char: Option<String> = None;
@@ -273105,11 +276177,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RbElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             content: Vec<super::RubyContentContent>,
             state__: Box<RbElementTypeDeserializerState>,
@@ -273126,11 +276198,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -273609,11 +276681,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RbcElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             rb: Vec<super::RbElementType>,
             state__: Box<RbcElementTypeDeserializerState>,
@@ -273630,11 +276702,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -273850,11 +276922,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RtcElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             rt: Vec<super::RtElementType>,
             state__: Box<RtcElementTypeDeserializerState>,
@@ -273871,11 +276943,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -282163,11 +285235,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct TdElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             abbr: Option<String>,
             axis: Option<String>,
@@ -282194,11 +285266,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut abbr: Option<String> = None;
                 let mut axis: Option<String> = None;
@@ -283076,11 +286148,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RtElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             rbspan: Option<i32>,
             content: Vec<super::RubyContentContent>,
@@ -283098,11 +286170,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 let mut rbspan: Option<i32> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -286378,11 +289450,11 @@ pub mod onix {
         }
         #[derive(Debug)]
         pub struct RpElementTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             class: Option<String>,
             style: Option<String>,
             title: Option<String>,
-            lang: Option<String>,
+            lang: Option<Token>,
             dir: Option<super::Dir>,
             text: Option<Text>,
             state__: Box<RpElementTypeDeserializerState>,
@@ -286399,11 +289471,11 @@ pub mod onix {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut class: Option<String> = None;
                 let mut style: Option<String> = None;
                 let mut title: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut dir: Option<super::Dir> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -289295,7 +292367,7 @@ pub mod onix {
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer, WithSerializer,
             },
-            xml::{Mixed, Text},
+            xml::{Mixed, Text, Token},
         };
         #[derive(Debug)]
         pub struct OnixMessageElementTypeSerializer<'ser> {
@@ -320021,7 +323093,7 @@ pub mod onix {
         #[derive(Debug)]
         pub(super) enum TextSourceLinkElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -320621,7 +323693,7 @@ pub mod onix {
         #[derive(Debug)]
         pub(super) enum ResourceLinkElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -323158,7 +326230,7 @@ pub mod onix {
         #[derive(Debug)]
         pub(super) enum WebsiteLinkElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -330373,7 +333445,7 @@ pub mod onix {
         #[derive(Debug)]
         pub(super) enum EpubLicenseExpressionLinkElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -354210,7 +357282,7 @@ pub mod onix {
         #[derive(Debug)]
         pub(super) enum ResourceFileLinkElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -364678,12 +367750,15 @@ pub mod onix {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
-        WithDeserializerFromBytes, WithSerializeToBytes,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
+            WithDeserializerFromBytes, WithSerializeToBytes,
+        },
+        xml::Token,
     };
     #[derive(Debug, Default)]
-    pub struct Entities(pub Vec<String>);
+    pub struct Entities(pub Vec<Entity>);
     impl SerializeBytes for Entities {
         fn serialize_bytes(
             &self,
@@ -364711,4 +367786,5 @@ pub mod xs {
         }
     }
     impl WithDeserializerFromBytes for Entities {}
+    pub type Entity = Token;
 }
