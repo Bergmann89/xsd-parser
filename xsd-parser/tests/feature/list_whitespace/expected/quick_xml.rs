@@ -3,6 +3,7 @@ use xsd_parser_types::{
     quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, WithDeserializer, WithDeserializerFromBytes,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -19,7 +20,7 @@ impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
 }
 #[derive(Debug, Default)]
-pub struct NmtokensType(pub Vec<String>);
+pub struct NmtokensType(pub Vec<NmtokenType>);
 impl DeserializeBytes for NmtokensType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         Ok(Self(helper.deserialize_list(bytes)?))
@@ -27,7 +28,7 @@ impl DeserializeBytes for NmtokensType {
 }
 impl WithDeserializerFromBytes for NmtokensType {}
 #[derive(Debug, Default)]
-pub struct IdrefsType(pub Vec<String>);
+pub struct IdrefsType(pub Vec<IdrefType>);
 impl DeserializeBytes for IdrefsType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         Ok(Self(helper.deserialize_list(bytes)?))
@@ -42,6 +43,8 @@ impl DeserializeBytes for IntListType {
     }
 }
 impl WithDeserializerFromBytes for IntListType {}
+pub type NmtokenType = Token;
+pub type IdrefType = Token;
 pub type IntType = i32;
 pub mod quick_xml_deserialize {
     use core::mem::replace;

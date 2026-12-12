@@ -1,6 +1,7 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -13,7 +14,7 @@ pub const PREFIX_TNS: NamespacePrefix = NamespacePrefix::new_const(b"tns");
 pub type SomeDetails = WithFirstDataType;
 #[derive(Debug)]
 pub struct WithFirstDataType {
-    pub create_date: Option<String>,
+    pub create_date: Option<Token>,
     pub first_info: Option<DataType>,
 }
 impl WithSerializer for WithFirstDataType {
@@ -45,7 +46,7 @@ impl WithDeserializer for WithFirstDataType {
 }
 #[derive(Debug)]
 pub struct DataType {
-    pub create_date: Option<String>,
+    pub create_date: Option<Token>,
 }
 impl WithSerializer for DataType {
     type Serializer<'x> = quick_xml_serialize::DataTypeSerializer<'x>;
@@ -109,21 +110,24 @@ impl WithDeserializer for WithAttrType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-        DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-        ErrorKind, Event, RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
+            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
+            ErrorKind, Event, RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct WithFirstDataTypeDeserializer {
-        create_date: Option<String>,
+        create_date: Option<Token>,
         first_info: Option<super::DataType>,
         state__: Box<WithFirstDataTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum WithFirstDataTypeDeserializerState {
         Init__,
-        CreateDate(Option<<String as WithDeserializer>::Deserializer>),
+        CreateDate(Option<<Token as WithDeserializer>::Deserializer>),
         FirstInfo(Option<<super::DataType as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
@@ -160,7 +164,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_create_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_create_date(&mut self, value: Token) -> Result<(), Error> {
             if self.create_date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"createDate",
@@ -181,7 +185,7 @@ pub mod quick_xml_deserialize {
         fn handle_create_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<WithFirstDataTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use WithFirstDataTypeDeserializerState as S;
@@ -375,13 +379,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DataTypeDeserializer {
-        create_date: Option<String>,
+        create_date: Option<Token>,
         state__: Box<DataTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum DataTypeDeserializerState {
         Init__,
-        CreateDate(Option<<String as WithDeserializer>::Deserializer>),
+        CreateDate(Option<<Token as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -413,7 +417,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_create_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_create_date(&mut self, value: Token) -> Result<(), Error> {
             if self.create_date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"createDate",
@@ -425,7 +429,7 @@ pub mod quick_xml_deserialize {
         fn handle_create_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<DataTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DataTypeDeserializerState as S;
@@ -680,9 +684,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct WithFirstDataTypeSerializer<'ser> {
@@ -695,7 +702,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum WithFirstDataTypeSerializerState<'ser> {
         Init__,
-        CreateDate(IterSerializer<'ser, Option<&'ser String>, String>),
+        CreateDate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         FirstInfo(IterSerializer<'ser, Option<&'ser super::DataType>, super::DataType>),
         End__,
         Done__,
@@ -793,7 +800,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum DataTypeSerializerState<'ser> {
         Init__,
-        CreateDate(IterSerializer<'ser, Option<&'ser String>, String>),
+        CreateDate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         End__,
         Done__,
         Phantom__(&'ser ()),

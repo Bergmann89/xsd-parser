@@ -1,6 +1,7 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -199,8 +200,8 @@ impl WithDeserializer for DocumentContextParameterType {
 }
 #[derive(Debug)]
 pub struct IdType {
-    pub scheme_id: Option<String>,
-    pub content: String,
+    pub scheme_id: Option<Token>,
+    pub content: Token,
 }
 impl WithSerializer for IdType {
     type Serializer<'x> = quick_xml_serialize::IdTypeSerializer<'x>;
@@ -231,7 +232,7 @@ impl WithDeserializer for IdType {
 }
 #[derive(Debug)]
 pub struct DocumentCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for DocumentCodeType {
     type Serializer<'x> = quick_xml_serialize::DocumentCodeTypeSerializer<'x>;
@@ -536,7 +537,7 @@ impl WithDeserializer for TextType {
 }
 #[derive(Debug)]
 pub struct CodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for CodeType {
     type Serializer<'x> = quick_xml_serialize::CodeTypeSerializer<'x>;
@@ -667,7 +668,7 @@ impl WithDeserializer for SupplyChainEventType {
 }
 #[derive(Debug)]
 pub struct CurrencyCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for CurrencyCodeType {
     type Serializer<'x> = quick_xml_serialize::CurrencyCodeTypeSerializer<'x>;
@@ -1102,7 +1103,7 @@ impl WithDeserializer for FormattedDateTimeType {
 }
 #[derive(Debug)]
 pub struct PaymentMeansCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for PaymentMeansCodeType {
     type Serializer<'x> = quick_xml_serialize::PaymentMeansCodeTypeSerializer<'x>;
@@ -1200,7 +1201,7 @@ impl WithDeserializer for CreditorFinancialAccountType {
 }
 #[derive(Debug)]
 pub struct AmountType {
-    pub currency_id: Option<String>,
+    pub currency_id: Option<Token>,
     pub content: f64,
 }
 impl WithSerializer for AmountType {
@@ -1232,7 +1233,7 @@ impl WithDeserializer for AmountType {
 }
 #[derive(Debug)]
 pub struct TaxTypeCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for TaxTypeCodeType {
     type Serializer<'x> = quick_xml_serialize::TaxTypeCodeTypeSerializer<'x>;
@@ -1263,7 +1264,7 @@ impl WithDeserializer for TaxTypeCodeType {
 }
 #[derive(Debug)]
 pub struct TaxCategoryCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for TaxCategoryCodeType {
     type Serializer<'x> = quick_xml_serialize::TaxCategoryCodeTypeSerializer<'x>;
@@ -1294,7 +1295,7 @@ impl WithDeserializer for TaxCategoryCodeType {
 }
 #[derive(Debug)]
 pub struct TimeReferenceCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for TimeReferenceCodeType {
     type Serializer<'x> = quick_xml_serialize::TimeReferenceCodeTypeSerializer<'x>;
@@ -1418,7 +1419,7 @@ impl WithDeserializer for IndicatorTypeContent {
 }
 #[derive(Debug)]
 pub struct AllowanceChargeReasonCodeType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for AllowanceChargeReasonCodeType {
     type Serializer<'x> = quick_xml_serialize::AllowanceChargeReasonCodeTypeSerializer<'x>;
@@ -1453,7 +1454,7 @@ impl WithDeserializer for AllowanceChargeReasonCodeType {
 }
 #[derive(Debug)]
 pub struct CountryIdType {
-    pub content: String,
+    pub content: Token,
 }
 impl WithSerializer for CountryIdType {
     type Serializer<'x> = quick_xml_serialize::CountryIdTypeSerializer<'x>;
@@ -1511,10 +1512,13 @@ impl WithDeserializer for FormattedDateTimeTypeDateTimeStringType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-        DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-        ErrorKind, Event, RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
+            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
+            ErrorKind, Event, RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CrossIndustryInvoiceTypeDeserializer {
@@ -3235,14 +3239,14 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct IdTypeDeserializer {
-        scheme_id: Option<String>,
-        content: Option<String>,
+        scheme_id: Option<Token>,
+        content: Option<Token>,
         state__: Box<IdTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum IdTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl IdTypeDeserializer {
@@ -3250,7 +3254,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut scheme_id: Option<String> = None;
+            let mut scheme_id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3278,7 +3282,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -3288,7 +3292,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::IdType> {
             use IdTypeDeserializerState as S;
             let DeserializerOutput {
@@ -3365,13 +3369,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DocumentCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<DocumentCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum DocumentCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl DocumentCodeTypeDeserializer {
@@ -3398,7 +3402,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -3408,7 +3412,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::DocumentCodeType> {
             use DocumentCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -6568,13 +6572,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct CodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<CodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum CodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl CodeTypeDeserializer {
@@ -6601,7 +6605,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -6611,7 +6615,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::CodeType> {
             use CodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -7840,13 +7844,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct CurrencyCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<CurrencyCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum CurrencyCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl CurrencyCodeTypeDeserializer {
@@ -7873,7 +7877,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -7883,7 +7887,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::CurrencyCodeType> {
             use CurrencyCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -12763,13 +12767,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct PaymentMeansCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<PaymentMeansCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum PaymentMeansCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl PaymentMeansCodeTypeDeserializer {
@@ -12796,7 +12800,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -12806,7 +12810,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::PaymentMeansCodeType> {
             use PaymentMeansCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -13332,7 +13336,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct AmountTypeDeserializer {
-        currency_id: Option<String>,
+        currency_id: Option<Token>,
         content: Option<f64>,
         state__: Box<AmountTypeDeserializerState>,
     }
@@ -13347,7 +13351,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut currency_id: Option<String> = None;
+            let mut currency_id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -13462,13 +13466,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TaxTypeCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<TaxTypeCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum TaxTypeCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl TaxTypeCodeTypeDeserializer {
@@ -13495,7 +13499,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -13505,7 +13509,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::TaxTypeCodeType> {
             use TaxTypeCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -13587,13 +13591,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TaxCategoryCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<TaxCategoryCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum TaxCategoryCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl TaxCategoryCodeTypeDeserializer {
@@ -13620,7 +13624,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -13630,7 +13634,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::TaxCategoryCodeType> {
             use TaxCategoryCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -13712,13 +13716,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TimeReferenceCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<TimeReferenceCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum TimeReferenceCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl TimeReferenceCodeTypeDeserializer {
@@ -13745,7 +13749,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -13755,7 +13759,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::TimeReferenceCodeType> {
             use TimeReferenceCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -14298,13 +14302,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct AllowanceChargeReasonCodeTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<AllowanceChargeReasonCodeTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum AllowanceChargeReasonCodeTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl AllowanceChargeReasonCodeTypeDeserializer {
@@ -14331,7 +14335,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -14341,7 +14345,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::AllowanceChargeReasonCodeType> {
             use AllowanceChargeReasonCodeTypeDeserializerState as S;
             let DeserializerOutput {
@@ -14425,13 +14429,13 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct CountryIdTypeDeserializer {
-        content: Option<String>,
+        content: Option<Token>,
         state__: Box<CountryIdTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum CountryIdTypeDeserializerState {
         Init__,
-        Content__(<String as WithDeserializer>::Deserializer),
+        Content__(<Token as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl CountryIdTypeDeserializer {
@@ -14458,7 +14462,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_content(&mut self, value: String) -> Result<(), Error> {
+        fn store_content(&mut self, value: Token) -> Result<(), Error> {
             if self.content.is_some() {
                 Err(ErrorKind::DuplicateContent)?;
             }
@@ -14468,7 +14472,7 @@ pub mod quick_xml_deserialize {
         fn handle_content<'de>(
             mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
         ) -> DeserializerResult<'de, super::CountryIdType> {
             use CountryIdTypeDeserializerState as S;
             let DeserializerOutput {
@@ -14688,9 +14692,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CrossIndustryInvoiceTypeSerializer<'ser> {
@@ -15161,7 +15168,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum IdTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -15239,7 +15246,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum DocumentCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -15904,7 +15911,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -16379,7 +16386,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CurrencyCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -17826,7 +17833,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum PaymentMeansCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -18175,7 +18182,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TaxTypeCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -18252,7 +18259,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TaxCategoryCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -18329,7 +18336,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TimeReferenceCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -18613,7 +18620,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum AllowanceChargeReasonCodeTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),
@@ -18691,7 +18698,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CountryIdTypeSerializerState<'ser> {
         Init__,
-        Content__(<String as WithSerializer>::Serializer<'ser>),
+        Content__(<Token as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,
         Phantom__(&'ser ()),

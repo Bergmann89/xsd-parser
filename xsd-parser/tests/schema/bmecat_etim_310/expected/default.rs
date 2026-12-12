@@ -1,3 +1,4 @@
+use xsd_parser_types::xml::Token;
 pub type BmecatElement = BmecatElementType;
 #[derive(Debug)]
 pub struct BmecatElementType {
@@ -111,7 +112,7 @@ pub struct DtMlstring {
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
     pub type_: CatalogDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -348,8 +349,8 @@ pub struct UdxProduct {
     pub udx_edxf_description_very_short: Vec<DtMlstring>,
     pub udx_edxf_brand_name: Option<String>,
     pub udx_edxf_tender_text: Vec<DtMlstring>,
-    pub udx_edxf_valid_from: Option<String>,
-    pub udx_edxf_expiration_date: Option<String>,
+    pub udx_edxf_valid_from: Option<Token>,
+    pub udx_edxf_expiration_date: Option<Token>,
     pub udx_edxf_discount_group: Option<UdxEdxfDiscountGroupElementType>,
     pub udx_edxf_bonus_group_supplier: Option<String>,
     pub udx_edxf_pkwiu: Option<String>,
@@ -949,7 +950,7 @@ pub enum DtPunit {
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -975,7 +976,7 @@ pub enum UdxEdxfDiscountGroupElementTypeContent {
 #[derive(Debug)]
 pub struct UdxEdxfDeclarationElementType {
     pub type_: String,
-    pub date: Option<String>,
+    pub date: Option<Token>,
     pub content: String,
 }
 #[derive(Debug)]
@@ -1004,7 +1005,7 @@ pub struct UdxEdxfProductLogisticDetailsElementType {
 }
 #[derive(Debug)]
 pub struct UdxEdxfReachElementType {
-    pub udx_edxf_reach_listdate: Option<String>,
+    pub udx_edxf_reach_listdate: Option<Token>,
     pub udx_edxf_reach_info: String,
 }
 #[derive(Debug)]

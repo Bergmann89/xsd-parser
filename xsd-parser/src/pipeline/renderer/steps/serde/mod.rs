@@ -9,8 +9,11 @@ use std::str::FromStr;
 
 use proc_macro2::TokenStream;
 
-use crate::models::{code::IdentPath, data::ComplexDataContent, meta::MetaTypes};
-use crate::TypeIdent;
+use crate::models::{
+    code::IdentPath,
+    data::ComplexDataContent,
+    meta::{BuildInMeta, MetaTypeVariant, MetaTypes},
+};
 
 pub use self::quick_xml::SerdeQuickXmlTypesRenderStep;
 pub use self::serde_xml_rs_v7::SerdeXmlRsV7TypesRenderStep;
@@ -22,10 +25,20 @@ use super::super::Context;
 impl ComplexDataContent<'_> {
     fn is_empty_string_content(&self, types: &MetaTypes) -> bool {
         if let Some(ident) = &self.simple_type {
-            if let Some(ident) = types.get_resolved_ident(ident) {
-                if ident.matches(&TypeIdent::STRING) {
+            match types.get_variant(ident) {
+                Some(MetaTypeVariant::BuildIn(BuildInMeta::String)) => return true,
+                Some(MetaTypeVariant::Custom(custom))
+                    if matches!(
+                        custom.include(),
+                        Some(
+                            "::xsd_parser_types::xml::NormalizedString"
+                                | "::xsd_parser_types::xml::Token"
+                        )
+                    ) =>
+                {
                     return true;
                 }
+                _ => (),
             }
         }
 

@@ -1,5 +1,5 @@
 pub mod cdf {
-    use xsd_parser_types::xml::{AnyAttributes, AnyElement, Mixed, Text};
+    use xsd_parser_types::xml::{AnyAttributes, AnyElement, Mixed, Text, Token};
     /// This is the root element of the XCCDF document; it
     ///must appear exactly once. It encloses the entire benchmark, and contains both
     ///descriptive information and structural information. Note that the order of
@@ -13,10 +13,10 @@ pub mod cdf {
     pub struct BenchmarkElementType {
         ///Unique xccdf:Benchmark
         ///identifier.
-        pub id: String,
+        pub id: Token,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///True if xccdf:Benchmark has already
         ///undergone the resolution process.
         pub resolved: bool,
@@ -27,8 +27,8 @@ pub mod cdf {
         ///URL of a supplementary stylesheet or schema
         ///extension that can be used to verify conformance to the named
         ///style.
-        pub style_href: Option<String>,
-        pub lang: Option<String>,
+        pub style_href: Option<Token>,
+        pub lang: Option<Token>,
         pub content: Vec<BenchmarkElementTypeContent>,
     }
     #[derive(Debug)]
@@ -121,7 +121,7 @@ pub mod cdf {
     pub struct StatusElementType {
         ///The date the parent element achieved
         ///the indicated status.
-        pub date: Option<String>,
+        pub date: Option<Token>,
         pub content: StatusType,
     }
     ///Data type element for the xccdf:dc-status element, which
@@ -135,7 +135,7 @@ pub mod cdf {
     ///attribute for controlling inheritance.
     #[derive(Debug)]
     pub struct TextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub content: String,
@@ -144,7 +144,7 @@ pub mod cdf {
     ///and an @xml:lang attribute.
     #[derive(Debug)]
     pub struct HtmlTextWithSubType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub content: Vec<HtmlTextWithSubTypeContentType>,
@@ -159,9 +159,9 @@ pub mod cdf {
     pub struct NoticeType {
         ///The unique identifier for this
         ///xccdf:notice.
-        pub id: Option<String>,
-        pub base: Option<String>,
-        pub lang: Option<String>,
+        pub id: Option<Token>,
+        pub base: Option<Token>,
+        pub lang: Option<Token>,
         pub text_before: Option<Text>,
         pub any: Vec<Mixed<AnyElement>>,
     }
@@ -176,7 +176,7 @@ pub mod cdf {
     pub struct ReferenceType {
         ///A URL pointing to the referenced
         ///resource.
-        pub href: Option<String>,
+        pub href: Option<Token>,
         ///Used to manage inheritance
         ///processing.
         pub override_: Option<bool>,
@@ -191,7 +191,7 @@ pub mod cdf {
     pub struct PlainTextType {
         ///The unique identifier for this
         ///xccdf:plain-text element.
-        pub id: String,
+        pub id: Token,
         pub content: String,
     }
     /// Data type for xccdf:platform elements that do
@@ -215,10 +215,10 @@ pub mod cdf {
     pub struct VersionType {
         ///The time that this version of the
         ///associated element was completed.
-        pub time: Option<String>,
+        pub time: Option<Token>,
         ///A URI indicating a location where updates
         ///to the associated element may be obtained.
-        pub update: Option<String>,
+        pub update: Option<Token>,
         pub content: String,
     }
     /// Data type that supports inclusion of metadata about a
@@ -239,7 +239,7 @@ pub mod cdf {
     pub struct ModelElementType {
         ///A URI designating a scoring
         ///model.
-        pub system: String,
+        pub system: Token,
         ///Parameters provided as input to the
         ///designated scoring model.
         pub param: Vec<ParamType>,
@@ -254,7 +254,7 @@ pub mod cdf {
     pub struct ProfileType {
         ///Unique identifier for this
         ///xccdf:Profile.
-        pub id: String,
+        pub id: Token,
         ///Whether or not products should prohibit changes to
         ///this xccdf:Profile.
         pub prohibit_changes: bool,
@@ -264,14 +264,14 @@ pub mod cdf {
         ///Tag identifier to specify which
         ///xccdf:profile-note element from an xccdf:Rule should be
         ///associated with this xccdf:Profile.
-        pub note_tag: Option<String>,
+        pub note_tag: Option<Token>,
         ///The id of an xccdf:Profile on which to base
         ///this xccdf:Profile.
-        pub extends: Option<String>,
-        pub base: Option<String>,
+        pub extends: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         pub content: Vec<ProfileTypeContent>,
     }
     /// Data type for the xccdf:Profile element, which
@@ -345,12 +345,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -358,13 +358,13 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///The unique identifier for this element.
-        pub id: String,
+        pub id: Token,
         ///The data type of the xccdf:Value. A
         ///tool may choose any convenient form to store an xccdf:Value
         ///element’s xccdf:value element, but the @type attribute conveys
@@ -533,12 +533,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -546,11 +546,11 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///If true, this
         ///xccdf:Group/xccdf:Rule is selected to be processed as
         ///part of the xccdf:Benchmark when it is applied to a target
@@ -569,7 +569,7 @@ pub mod cdf {
         pub weight: f64,
         ///Unique element identifier; used by other
         ///elements to refer to this element.
-        pub id: String,
+        pub id: Token,
         pub content: Vec<GroupTypeContent>,
     }
     /// Data type for the xccdf:Group element. A
@@ -673,12 +673,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -686,11 +686,11 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///If true, this
         ///xccdf:Group/xccdf:Rule is selected to be processed as
         ///part of the xccdf:Benchmark when it is applied to a target
@@ -709,7 +709,7 @@ pub mod cdf {
         pub weight: f64,
         ///Unique element identifier used by other
         ///elements to refer to this element.
-        pub id: String,
+        pub id: Token,
         ///The xccdf:Rule element’s role in
         ///scoring and reporting.
         pub role: RoleEnumType,
@@ -862,12 +862,12 @@ pub mod cdf {
     pub struct TestResultType {
         ///Unique identifier for this
         ///element.
-        pub id: String,
+        pub id: Token,
         ///Time when testing began.
-        pub start_time: Option<String>,
+        pub start_time: Option<Token>,
         ///Time when testing was completed and the results
         ///recorded.
-        pub end_time: String,
+        pub end_time: Token,
         ///Name of the benchmark consumer program that
         ///generated this xccdf:TestResult element; should be either a CPE name or
         ///a CPE applicability language expression.
@@ -877,7 +877,7 @@ pub mod cdf {
         pub version: Option<String>,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         pub content: Vec<TestResultTypeContent>,
     }
     /// Data type for the xccdf:TestResult element,
@@ -1017,7 +1017,7 @@ pub mod cdf {
     pub struct SubType {
         ///The id value of another XCCDF
         ///element
-        pub idref: String,
+        pub idref: Token,
         ///Dictates the nature of the content inserted
         ///under text substitution processing.
         pub use_: SubUseEnumType,
@@ -1041,14 +1041,14 @@ pub mod cdf {
     pub struct ParamType {
         ///The name associated with the contained
         ///value.
-        pub name: String,
+        pub name: Token,
         pub content: String,
     }
     /// Type for a string with embedded xccdf:Value
     ///substitutions and an @override attribute to help manage inheritance.
     #[derive(Debug)]
     pub struct TextWithSubType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub text_before: Option<Text>,
@@ -1084,7 +1084,7 @@ pub mod cdf {
         ///The @id value of an xccdf:Rule or
         ///xccdf:Group, or the @cluster-id value of one or more xccdf:Rule
         ///or xccdf:Group elements.
-        pub idref: String,
+        pub idref: Token,
         ///The new value for the indicated item's @selected
         ///property.
         pub selected: bool,
@@ -1103,7 +1103,7 @@ pub mod cdf {
     pub struct ProfileSetComplexValueType {
         ///The @id value of an xccdf:Value or
         ///the @cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         ///A single item in the list of values.
         pub item: Vec<String>,
     }
@@ -1116,7 +1116,7 @@ pub mod cdf {
     pub struct ProfileSetValueType {
         ///The @id value of an xccdf:Value or
         ///the @cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         pub content: String,
     }
     /// Type for the xccdf:refine-value element in an
@@ -1127,7 +1127,7 @@ pub mod cdf {
     pub struct ProfileRefineValueType {
         ///The @id value of an xccdf:Value or the
         ///@cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         ///Holds a selector value corresponding to the value
         ///of a @selector property in an xccdf:Value element's child properties.
         ///Properties with a matching @selector are considered active and all other
@@ -1163,7 +1163,7 @@ pub mod cdf {
         ///The @id value of an xccdf:Rule or
         ///xccdf:Group, or the @cluster-id value of one or more xccdf:Rule
         ///or xccdf:Group elements.
-        pub idref: String,
+        pub idref: Token,
         ///The new value for the identified element's @weight
         ///property.
         pub weight: Option<f64>,
@@ -1243,7 +1243,7 @@ pub mod cdf {
     ///user.
     #[derive(Debug)]
     pub struct WarningType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         ///A hint as to the nature of the
@@ -1353,7 +1353,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct UriRefType {
         ///A URI.
-        pub uri: String,
+        pub uri: Token,
     }
     /// Data type for elements contain list of references to
     ///other XCCDF elements
@@ -1369,7 +1369,7 @@ pub mod cdf {
     pub struct IdrefType {
         ///The id value of another XCCDF
         ///element
-        pub idref: String,
+        pub idref: Token,
     }
     ///Allowed checking and scoring roles for an
     ///xccdf:Rule.
@@ -1417,7 +1417,7 @@ pub mod cdf {
     pub struct IdentType {
         ///Denotes the organization or naming scheme
         ///that assigned the identifier.
-        pub system: String,
+        pub system: Token,
         pub any_attribute: AnyAttributes,
         pub content: String,
     }
@@ -1430,9 +1430,9 @@ pub mod cdf {
     ///text may include XHTML mark-up as well as xccdf:sub elements.
     #[derive(Debug)]
     pub struct ProfileNoteType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///The identifier of this note.
-        pub tag: String,
+        pub tag: Token,
         pub content: Vec<ProfileNoteTypeContent>,
     }
     /// Type for an xccdf:profile-note within an
@@ -1458,12 +1458,12 @@ pub mod cdf {
     ///explanatory text about the fix procedures.
     #[derive(Debug)]
     pub struct FixTextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         ///A reference to the @id of an
         ///xccdf:fix element.
-        pub fixref: Option<String>,
+        pub fixref: Option<Token>,
         ///True if a reboot is known to be required
         ///and false otherwise.
         pub reboot: bool,
@@ -1490,7 +1490,7 @@ pub mod cdf {
         ///@id but different values for their other attributes. It is used primarily to
         ///allow xccdf:fixtext elements to be associated with one or more
         ///xccdf:fix elements
-        pub id: Option<String>,
+        pub id: Option<Token>,
         ///True if a reboot is known to be required and false
         ///otherwise.
         pub reboot: bool,
@@ -1509,14 +1509,14 @@ pub mod cdf {
         ///specification defines several general-purpose URNs that may be used for this,
         ///and tool vendors and system providers may define and use target-specific
         ///URNs.
-        pub system: Option<String>,
+        pub system: Option<Token>,
         ///In case different fix scripts or procedures are
         ///required for different target platform types (e.g., different patches for
         ///Windows Vista and Windows 7), this attribute allows a CPE name or CPE
         ///applicability language expression to be associated with an xccdf:fix
         ///element. This should appear on an xccdf:fix when the content applies to
         ///only one platform out of several to which the xccdf:Rule could apply.
-        pub platform: Option<String>,
+        pub platform: Option<Token>,
         pub content: Vec<FixTypeContent>,
     }
     /// Data type for the xccdf:fix element. The body
@@ -1545,13 +1545,13 @@ pub mod cdf {
         ///The URI for a checking system. If the checking
         ///system uses XML namespaces, then the system attribute for the system should be
         ///its namespace.
-        pub system: String,
+        pub system: Token,
         ///If set to true, the final result of the
         ///xccdf:check is negated according to the truth table given below.
         pub negate: bool,
         ///Unique identifier for this element. Optional, but
         ///must be globally unique if present.
-        pub id: Option<String>,
+        pub id: Option<Token>,
         ///This may be referenced from xccdf:Profile
         ///selection elements or used during manual tailoring to refine the application of
         ///the xccdf:Rule. If no selector values are specified for a given
@@ -1573,7 +1573,7 @@ pub mod cdf {
         ///xccdf:check-content-ref is used, the xccdf:Rule produces a
         ///separate xccdf:rule-result for each check.
         pub multi_check: bool,
-        pub base: Option<String>,
+        pub base: Option<Token>,
         ///Identifies a value to be retrieved from the
         ///checking system during testing of a target system. This element's body must
         ///be empty within an xccdf:check. After the associated check results
@@ -1645,10 +1645,10 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct BenchmarkReferenceType {
         ///The URI of the xccdf:Benchmark document.
-        pub href: String,
+        pub href: Token,
         ///The value of that xccdf:Benchmark element's
         ///@id attribute.
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     ///Type for the xccdf:tailoring element within an
     ///xccdf:TestResult. This element is used to indicate the identity and location
@@ -1657,16 +1657,16 @@ pub mod cdf {
     pub struct TailoringReferenceType {
         ///The URI of the xccdf:Tailoring file's
         ///location.
-        pub href: String,
+        pub href: Token,
         ///The xccdf:Tailoring element's @id value.
-        pub id: String,
+        pub id: Token,
         ///The value of the xccdf:Tailoring element's
         ///xccdf:version property.
         pub version: String,
         ///The value of the @time attribute in the
         ///xccdf:Tailoring element's xccdf:version
         ///property.
-        pub time: String,
+        pub time: Token,
     }
     ///Type for an xccdf:identity element in an
     ///xccdf:TestResult. It contains information about the system identity or user
@@ -1706,7 +1706,7 @@ pub mod cdf {
         ///information is expressed. If the identifying language uses XML namespaces, then
         ///the @system attribute for the language should be its
         ///namespace.
-        pub system: String,
+        pub system: Token,
         ///Points to the external resource (e.g., a file) that
         ///contains the identifying information.
         pub href: String,
@@ -1724,7 +1724,7 @@ pub mod cdf {
         ///The value of the @id property of an
         ///xccdf:Rule. This xccdf:rule-result reflects the result of
         ///applying this xccdf:Rule to a target or target component.
-        pub idref: String,
+        pub idref: Token,
         ///The value of the @role property of the referenced
         ///xccdf:Rule.
         pub role: Option<RoleEnumType>,
@@ -1733,7 +1733,7 @@ pub mod cdf {
         pub severity: Option<SeverityEnumType>,
         ///Time when application of this instance of the
         ///referenced xccdf:Rule was completed.
-        pub time: Option<String>,
+        pub time: Option<Token>,
         ///The value of the @version property of the
         ///referenced xccdf:Rule.
         pub version: Option<String>,
@@ -1795,7 +1795,7 @@ pub mod cdf {
     pub struct ScoreType {
         ///A URI indicating the scoring model used to
         ///create this score.
-        pub system: Option<String>,
+        pub system: Option<Token>,
         ///The maximum possible score value that could
         ///have been achieved under the named scoring system.
         pub maximum: Option<f64>,
@@ -1956,7 +1956,7 @@ pub mod cdf {
     pub struct CheckExportType {
         ///The id of the xccdf:Value element to
         ///export.
-        pub value_id: String,
+        pub value_id: Token,
         ///An identifier indicating some structure in the
         ///checking system into which the identified xccdf:Value element's
         ///properties will be mapped.
@@ -1970,7 +1970,7 @@ pub mod cdf {
     pub struct CheckContentRefType {
         ///Identifies the referenced document containing
         ///checking instructions.
-        pub href: String,
+        pub href: Token,
         ///Identifies a particular part or element of the
         ///referenced check document.
         pub name: Option<String>,
@@ -2016,7 +2016,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct FactType {
         ///A URI that indicates the name of the fact.
-        pub name: String,
+        pub name: Token,
         ///The data type of the fact value.
         pub type_: ValueTypeType,
         pub content: String,
@@ -2079,7 +2079,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct OverrideType {
         ///When the override was applied.
-        pub time: String,
+        pub time: Token,
         ///Name or other identification for the human
         ///principal authorizing the override.
         pub authority: String,
@@ -2136,6 +2136,7 @@ pub mod cdf {
     }
 }
 pub mod cpe {
+    use xsd_parser_types::xml::{NormalizedString, Token};
     #[derive(Debug)]
     pub struct PlatformSpecificationType {
         pub platform: Vec<PlatformType>,
@@ -2145,7 +2146,7 @@ pub mod cpe {
         ///A locally unique name for the platform. There is no defined
         ///format for this id; however, it must be unique within the containing CPE Applicability
         ///Language document.
-        pub id: String,
+        pub id: Token,
         ///A human-readable title for a platform. To support uses intended for
         ///multiple languages, the title element supports the ‘xml:lang’ attribute. At most one title
         ///element can appear for each language.
@@ -2162,7 +2163,7 @@ pub mod cpe {
     ///with an element's string content.
     #[derive(Debug)]
     pub struct TextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub content: String,
     }
     ///The logical-test element appears as a child of a platform element, and may
@@ -2202,8 +2203,8 @@ pub mod cpe {
     ///result.
     #[derive(Debug)]
     pub struct CpeFactRefType {
-        pub description: Option<String>,
-        pub name: String,
+        pub description: Option<NormalizedString>,
+        pub name: NamePatternType,
     }
     ///A reference to a check that always evaluates to a TRUE, FALSE, or ERROR
     ///result.
@@ -2216,13 +2217,20 @@ pub mod cpe {
     ///content in which the check identifier is defined.
     #[derive(Debug)]
     pub struct CheckFactRefType {
-        pub description: Option<String>,
-        pub system: String,
-        pub href: String,
-        pub id_ref: String,
+        pub description: Option<NormalizedString>,
+        pub system: Token,
+        pub href: Token,
+        pub id_ref: Token,
+    }
+    #[derive(Debug)]
+    pub enum NamePatternType {
+        Token(Token),
+        String(String),
     }
 }
 pub mod xs {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct EntitiesType(pub Vec<String>);
+    pub struct EntitiesType(pub Vec<EntityType>);
+    pub type EntityType = Token;
 }

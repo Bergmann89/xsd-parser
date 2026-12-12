@@ -26,7 +26,7 @@ use xsd_parser::models::data::{
     ComplexData, ConfigValue, DataType, DataTypeVariant, Occurs, PathData, ReferenceData,
 };
 use xsd_parser::models::meta::{CustomMeta, MetaType, ReferenceMeta};
-use xsd_parser::models::schema::MaxOccurs;
+use xsd_parser::models::schema::{MaxOccurs, SchemaId};
 use xsd_parser::pipeline::generator::{
     Context as GeneratorContext, Error as GeneratorError, ValueGeneratorMode,
 };
@@ -97,6 +97,15 @@ fn main() -> Result<(), Error> {
         (
             IdentQuadruple::from((IdentType::Type, "xs:QName")),
             MetaType::from(CustomMeta::new("QName").include_from("crate::models::schema::QName")),
+        ),
+        (
+            IdentQuadruple::from((IdentType::Type, "xs:normalizedString"))
+                .with_schema(SchemaId::UNKNOWN),
+            MetaType::from(ReferenceMeta::new(TypeIdent::STRING)),
+        ),
+        (
+            IdentQuadruple::from((IdentType::Type, "xs:token")).with_schema(SchemaId::UNKNOWN),
+            MetaType::from(ReferenceMeta::new(TypeIdent::STRING)),
         ),
         (
             IdentQuadruple::from((IdentType::Element, "xs:appinfo")),

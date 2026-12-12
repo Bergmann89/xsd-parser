@@ -632,8 +632,9 @@ pub struct DeserializeStrError<E> {
 impl DeserializeBytes for bool {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let _helper = helper;
+        let trimmed = crate::xml::trim_xml_whitespace_bytes(bytes);
 
-        match bytes {
+        match trimmed {
             b"TRUE" | b"True" | b"true" | b"YES" | b"Yes" | b"yes" | b"1" => Ok(true),
             b"FALSE" | b"False" | b"false" | b"NO" | b"No" | b"no" | b"0" => Ok(false),
             _ => Err(ErrorKind::UnknownOrInvalidValue(bytes.to_owned().into()).into()),
@@ -644,7 +645,8 @@ impl DeserializeBytes for bool {
 impl WithDeserializerFromBytes for bool {}
 
 /// Marker trait used to automatically implement [`DeserializeBytes`] for any
-/// type that implements [`FromStr`].
+/// type that implements [`FromStr`]. Leading and trailing XML whitespace is
+/// trimmed before [`FromStr::from_str`] is called.
 pub trait DeserializeBytesFromStr: FromStr {
     /// Parses a value from its XML string representation.
     ///
@@ -679,12 +681,27 @@ where
 
     fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
+        let trimmed = crate::xml::trim_xml_whitespace(s);
 
-        X::deserialize_from_str(s)
+        X::deserialize_from_str(trimmed)
     }
 }
 
-impl DeserializeBytesFromStr for String {}
+impl DeserializeBytes for String {
+    fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+
+        Self::deserialize_str(helper, s)
+    }
+
+    fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
+        let _helper = helper;
+
+        Ok(s.to_owned())
+    }
+}
+
+impl WithDeserializerFromBytes for String {}
 
 impl DeserializeBytesFromStr for u8 {}
 impl DeserializeBytesFromStr for u16 {}
@@ -868,7 +885,7 @@ where
     }
 
     fn finish(self, helper: &mut DeserializeHelper) -> Result<T, Error> {
-        T::deserialize_bytes(helper, self.data.as_bytes().trim_ascii())
+        T::deserialize_bytes(helper, self.data.as_bytes())
     }
 }
 

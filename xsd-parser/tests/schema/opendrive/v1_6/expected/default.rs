@@ -1,6 +1,6 @@
 use core::fmt::Debug;
 use xsd_parser_types::{
-    xml::{Base64String, HexString},
+    xml::{Base64String, HexString, NormalizedString, Token},
     AsAny,
 };
 pub type OpenDrive = OpenDriveXElementType;
@@ -1267,51 +1267,51 @@ pub struct TRoadObjectsObjectLaneValidityXType {
 }
 impl OpenDriveElementXTypeTrait for TRoadObjectsObjectLaneValidityXType {}
 #[derive(Debug, Default)]
-pub struct EntitiesXType(pub Vec<String>);
-pub type EntityXType = String;
-pub type IdXType = String;
-pub type IdrefXType = String;
+pub struct EntitiesXType(pub Vec<EntityXType>);
+pub type EntityXType = Token;
+pub type IdXType = Token;
+pub type IdrefXType = Token;
 #[derive(Debug, Default)]
-pub struct IdrefsXType(pub Vec<String>);
-pub type NcNameXType = String;
-pub type NmtokenXType = String;
+pub struct IdrefsXType(pub Vec<IdrefXType>);
+pub type NcNameXType = Token;
+pub type NmtokenXType = Token;
 #[derive(Debug, Default)]
-pub struct NmtokensXType(pub Vec<String>);
-pub type NotationXType = String;
-pub type NameXType = String;
-pub type QNameXType = String;
+pub struct NmtokensXType(pub Vec<NmtokenXType>);
+pub type NotationXType = Token;
+pub type NameXType = Token;
+pub type QNameXType = Token;
 pub type AnySimpleTypeXType = String;
 #[derive(Debug)]
 pub struct AnyTypeXType;
-pub type AnyUriXType = String;
+pub type AnyUriXType = Token;
 pub type Base64BinaryXType = Base64String;
 pub type BooleanXType = bool;
 pub type ByteXType = i8;
-pub type DateXType = String;
-pub type DateTimeXType = String;
+pub type DateXType = Token;
+pub type DateTimeXType = Token;
 pub type DecimalXType = f64;
 pub type DoubleXType = f64;
-pub type DurationXType = String;
+pub type DurationXType = Token;
 pub type FloatXType = f32;
-pub type GDayXType = String;
-pub type GMonthXType = String;
-pub type GMonthDayXType = String;
-pub type GYearXType = String;
-pub type GYearMonthXType = String;
+pub type GDayXType = Token;
+pub type GMonthXType = Token;
+pub type GMonthDayXType = Token;
+pub type GYearXType = Token;
+pub type GYearMonthXType = Token;
 pub type HexBinaryXType = HexString;
 pub type IntXType = i32;
 pub type IntegerXType = i32;
-pub type LanguageXType = String;
+pub type LanguageXType = Token;
 pub type LongXType = i64;
 pub type NegativeIntegerXType = isize;
 pub type NonNegativeIntegerXType = usize;
 pub type NonPositiveIntegerXType = isize;
-pub type NormalizedStringXType = String;
+pub type NormalizedStringXType = NormalizedString;
 pub type PositiveIntegerXType = usize;
 pub type ShortXType = i16;
 pub type StringXType = String;
-pub type TimeXType = String;
-pub type TokenXType = String;
+pub type TimeXType = Token;
+pub type TokenXType = Token;
 pub type UnsignedByteXType = u8;
 pub type UnsignedIntXType = u32;
 pub type UnsignedLongXType = u64;

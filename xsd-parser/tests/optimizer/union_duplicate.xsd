@@ -4,6 +4,6 @@
     targetNamespace="http://example.com">
 
     <xs:simpleType name="MyUnion">
-        <xs:union memberTypes="xs:language xs:string" />
+        <xs:union memberTypes="xs:language xs:token xs:string" />
     </xs:simpleType>
 </xs:schema>

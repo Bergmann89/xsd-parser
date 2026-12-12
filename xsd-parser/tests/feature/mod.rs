@@ -132,5 +132,6 @@ mod unknown_element_in_sequence;
 mod unknown_element_in_wildcard;
 mod unknown_element_models;
 mod vec_occurrence_bounds;
+mod whitespace_normalizing_types;
 mod with_namespace_trait;
 mod xsd_string;

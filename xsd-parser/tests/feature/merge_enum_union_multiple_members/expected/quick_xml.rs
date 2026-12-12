@@ -1,4 +1,4 @@
-use core::{ops::Deref, str::from_utf8};
+use core::ops::Deref;
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_types::{
@@ -132,9 +132,8 @@ impl SerializeBytes for Alpha2Type {
 impl WithSerializeToBytes for Alpha2Type {}
 impl DeserializeBytes for Alpha2Type {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
+        Self::validate_str(&inner).map_err(|error| (bytes, error))?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
@@ -183,9 +182,8 @@ impl SerializeBytes for Alpha3Type {
 impl WithSerializeToBytes for Alpha3Type {}
 impl DeserializeBytes for Alpha3Type {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
+        Self::validate_str(&inner).map_err(|error| (bytes, error))?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }

@@ -4,7 +4,6 @@ use proc_macro2::Literal;
 use quote::format_ident;
 
 use crate::{
-    config::GeneratorFlags,
     models::{
         data::{ConstrainsData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue},
         meta::{BuildInMeta, EnumerationMeta, EnumerationMetaVariant, MetaTypeVariant, MetaTypes},
@@ -26,10 +25,9 @@ impl<'types> EnumerationData<'types> {
         let type_ident = ctx.current_type_ref().path.ident().clone();
         let trait_impls = ctx.make_trait_impls()?;
 
-        let simple_base_type = ctx
-            .check_generator_flags(GeneratorFlags::ADVANCED_ENUMS)
-            .then_some(())
-            .and_then(|()| meta.base.as_ident())
+        let simple_base_type = meta
+            .base
+            .as_ident()
             .and_then(|base| ctx.types.get_simple_enum_base_type(base));
 
         let variants = meta
@@ -90,7 +88,22 @@ impl EnumerationMetaVariant {
                         .format_variant_ident(&self.ident.name, self.display_name.as_deref())
                 };
 
-                let s_name = self.ident.name.to_string();
+                let raw_value = self.ident.name.as_str();
+                let s_name = simple_base
+                    .and_then(|base| types.get_variant(base))
+                    .and_then(|variant| match variant {
+                        MetaTypeVariant::Custom(custom) => match custom.include() {
+                            Some("::xsd_parser_types::xml::Token") => {
+                                Some(xsd_parser_types::quick_xml::whitespace_collapse(raw_value))
+                            }
+                            Some("::xsd_parser_types::xml::NormalizedString") => {
+                                Some(xsd_parser_types::quick_xml::whitespace_replace(raw_value))
+                            }
+                            _ => None,
+                        },
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| raw_value.to_owned());
                 let b_name = Literal::byte_string(s_name.as_bytes());
                 let target_type = type_ref.map(|x| x.path.clone());
                 let extra_attributes = Vec::new();
@@ -154,9 +167,8 @@ impl MetaTypes {
     fn get_simple_enum_base_type(&self, ident: &TypeIdent) -> Option<TypeIdent> {
         match self.get_variant(ident)? {
             MetaTypeVariant::BuildIn(BuildInMeta::String) => Some(TypeIdent::STR),
-            MetaTypeVariant::BuildIn(_)
-            | MetaTypeVariant::Custom(_)
-            | MetaTypeVariant::SimpleType(_) => Some(ident.clone()),
+            MetaTypeVariant::BuildIn(_) | MetaTypeVariant::Custom(_) => Some(ident.clone()),
+            MetaTypeVariant::SimpleType(x) => self.get_simple_enum_base_type(&x.base),
             MetaTypeVariant::Enumeration(x) => {
                 let base = x.base.as_ident()?;
                 self.get_simple_enum_base_type(base)

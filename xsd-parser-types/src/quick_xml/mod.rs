@@ -54,12 +54,13 @@ pub use self::reader::XmlReaderAsync;
 /// Helper method to replace whitespaces in a string value.
 #[must_use]
 pub fn whitespace_replace(s: &str) -> String {
-    s.replace(['\t', '\n', '\r'], " ")
+    crate::xml::replace_xml_whitespace(s).into_owned()
 }
 
 /// Helper method to collapse whitespaces in a string value.
+#[must_use]
 pub fn whitespace_collapse(s: &str) -> String {
-    RX_WHITESPACE_COLLAPSE.replace_all(s, " ").trim().to_owned()
+    crate::xml::collapse_xml_whitespace(s).into_owned()
 }
 
 /// Helper method the get the total number of digits for a decimal string value.
@@ -70,6 +71,7 @@ pub fn whitespace_collapse(s: &str) -> String {
 /// not a valid decimal value, or [`ValidateError::TotalDigits`] if it exceeds
 /// the `expected` amount or total digits.
 pub fn total_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
+    let s = crate::xml::trim_xml_whitespace(s);
     let m = RX_DECIMAL
         .captures(s)
         .ok_or(ValidateError::InvalidDecimalValue)?;
@@ -95,6 +97,7 @@ pub fn total_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
 /// not a valid decimal value, or [`ValidateError::FractionDigits`] if it exceeds
 /// the `expected` amount or fraction digits.
 pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
+    let s = crate::xml::trim_xml_whitespace(s);
     let m = RX_DECIMAL
         .captures(s)
         .ok_or(ValidateError::InvalidDecimalValue)?;
@@ -110,4 +113,3 @@ pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
 
 static RX_DECIMAL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^-?([0-9]+)(?:\.([0-9]*))?$").unwrap());
-static RX_WHITESPACE_COLLAPSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());

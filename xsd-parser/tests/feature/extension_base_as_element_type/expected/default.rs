@@ -1,12 +1,13 @@
+use xsd_parser_types::xml::Token;
 pub type SomeDetails = WithFirstDataType;
 #[derive(Debug)]
 pub struct WithFirstDataType {
-    pub create_date: Option<String>,
+    pub create_date: Option<Token>,
     pub first_info: Option<DataType>,
 }
 #[derive(Debug)]
 pub struct DataType {
-    pub create_date: Option<String>,
+    pub create_date: Option<Token>,
 }
 pub type Other = WithAttrType;
 #[derive(Debug)]

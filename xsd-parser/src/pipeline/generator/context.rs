@@ -213,38 +213,36 @@ impl<'a, 'types> Context<'a, 'types> {
 
         macro_rules! build_in {
             ($ty:ty) => {
-                if let Ok(val) = value.parse::<$ty>() {
-                    return Ok(Box::new(if mode == ValueGeneratorMode::Literal {
-                        let val = Literal::byte_string(value.as_bytes());
-
-                        quote!(#val)
-                    } else {
-                        quote!(#val)
-                    }));
+                if let Ok(val) = value.trim_matches([' ', '\t', '\r', '\n']).parse::<$ty>() {
+                    return Ok(Box::new(quote!(#val)));
                 }
             };
         }
 
         match (mode, &ty.variant) {
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U8)) => build_in!(u8),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U16)) => build_in!(u16),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U32)) => build_in!(u32),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U64)) => build_in!(u64),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::U128)) => build_in!(u128),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::Usize)) => build_in!(usize),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U8)) => build_in!(u8),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U16)) => build_in!(u16),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U32)) => build_in!(u32),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U64)) => build_in!(u64),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::U128)) => build_in!(u128),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Usize)) => build_in!(usize),
 
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I8)) => build_in!(i8),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I16)) => build_in!(i16),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I32)) => build_in!(i32),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I64)) => build_in!(i64),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::I128)) => build_in!(i128),
-            (_, MetaTypeVariant::BuildIn(BuildInMeta::Isize)) => build_in!(isize),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I8)) => build_in!(i8),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I16)) => build_in!(i16),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I32)) => build_in!(i32),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I64)) => build_in!(i64),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::I128)) => build_in!(i128),
+            (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Isize)) => build_in!(isize),
 
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::F32)) => build_in!(f32),
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::F64)) => build_in!(f64),
 
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Bool)) => {
-                match value.to_ascii_lowercase().as_str() {
+                match value
+                    .trim_matches([' ', '\t', '\r', '\n'])
+                    .to_ascii_lowercase()
+                    .as_str()
+                {
                     "true" | "yes" | "1" => return Ok(Box::new(quote!(true))),
                     "false" | "no" | "0" => return Ok(Box::new(quote!(false))),
                     _ => (),
@@ -281,9 +279,33 @@ impl<'a, 'types> Context<'a, 'types> {
 
             (mode, MetaTypeVariant::Enumeration(ei)) => {
                 let target_type = type_ref.path.clone();
+                let enum_base_norm = ei
+                    .base
+                    .as_ident()
+                    .and_then(|base| self.types.get_variant(base))
+                    .and_then(|v| match v {
+                        MetaTypeVariant::Custom(c) => match c.include() {
+                            Some("::xsd_parser_types::xml::Token") => Some(
+                                xsd_parser_types::quick_xml::whitespace_collapse
+                                    as fn(&str) -> String,
+                            ),
+                            Some("::xsd_parser_types::xml::NormalizedString") => Some(
+                                xsd_parser_types::quick_xml::whitespace_replace
+                                    as fn(&str) -> String,
+                            ),
+                            _ => None,
+                        },
+                        _ => None,
+                    });
+                let norm_value = enum_base_norm.map(|f| f(value));
 
                 for var in &*ei.variants {
-                    if var.type_.is_none() && var.ident.name.as_str() == value {
+                    if var.type_.is_none()
+                        && (var.ident.name.as_str() == value
+                            || norm_value.as_deref().is_some_and(|nv| {
+                                enum_base_norm.is_some_and(|f| f(var.ident.name.as_str()) == nv)
+                            }))
+                    {
                         let variant_ident = self
                             .types
                             .naming

@@ -14,12 +14,12 @@ pub struct Accidental {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 #[derive(Debug)]
@@ -31,14 +31,14 @@ pub struct AccidentalMark {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 #[derive(Debug)]
@@ -48,11 +48,11 @@ pub struct AccidentalText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -61,11 +61,11 @@ pub struct AccidentalText {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 #[derive(Debug)]
@@ -130,14 +130,14 @@ pub struct AccordionRegistration {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccordionRegistrationContent,
 }
 #[derive(Debug)]
@@ -168,8 +168,8 @@ pub struct Arpeggiate {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Arrow {
@@ -177,13 +177,13 @@ pub struct Arrow {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ArrowContent>,
 }
 #[derive(Debug)]
@@ -221,7 +221,7 @@ pub enum ArrowStyle {
 }
 #[derive(Debug)]
 pub struct Articulations {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ArticulationsContent>,
 }
 #[derive(Debug)]
@@ -247,8 +247,8 @@ pub enum ArticulationsContent {
 #[derive(Debug)]
 pub struct Assess {
     pub type_: YesNo,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Attributes {
@@ -302,16 +302,16 @@ pub enum BarStyle {
 }
 #[derive(Debug)]
 pub struct BarStyleColor {
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BarStyle,
 }
 #[derive(Debug)]
 pub struct Barline {
     pub location: RightLeftMiddle,
-    pub segno_attr: ::core::option::Option<::std::string::String>,
-    pub coda_attr: ::core::option::Option<::std::string::String>,
+    pub segno_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub coda_attr: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub divisions: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BarlineContent,
 }
 #[derive(Debug)]
@@ -329,7 +329,7 @@ pub struct BarlineContent {
 #[derive(Debug)]
 pub struct Barre {
     pub type_: StartStop,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Bass {
@@ -344,16 +344,16 @@ pub struct BassContent {
 }
 #[derive(Debug)]
 pub struct BassStep {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: Step,
 }
 #[derive(Debug)]
@@ -361,8 +361,8 @@ pub struct Beam {
     pub number: ::core::num::NonZeroUsize,
     pub repeater: ::core::option::Option<YesNo>,
     pub fan: ::core::option::Option<Fan>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: BeamValue,
 }
 pub type BeamLevel = ::core::num::NonZeroUsize;
@@ -431,11 +431,11 @@ pub struct Bend {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub accelerate: ::core::option::Option<YesNo>,
     pub beats: ::core::option::Option<::core::primitive::f64>,
     pub first_beat: ::core::option::Option<::core::primitive::f64>,
@@ -456,9 +456,9 @@ pub enum BendShape {
 }
 #[derive(Debug)]
 pub struct Bookmark {
-    pub id: ::std::string::String,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub element: ::core::option::Option<::std::string::String>,
+    pub id: ::xsd_parser_types::xml::Token,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub element: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub position: ::core::option::Option<::core::num::NonZeroUsize>,
 }
 #[derive(Debug)]
@@ -474,8 +474,8 @@ pub struct Bracket {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct BreathMark {
@@ -483,11 +483,11 @@ pub struct BreathMark {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: BreathMarkValue,
 }
@@ -504,11 +504,11 @@ pub struct Caesura {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: CaesuraValue,
 }
@@ -546,13 +546,13 @@ pub struct Clef {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ClefContent,
 }
 #[derive(Debug)]
@@ -577,22 +577,22 @@ pub struct Coda {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
-pub type Color = ::std::string::String;
-pub type CommaSeparatedText = ::std::string::String;
+pub type Color = ::xsd_parser_types::xml::Token;
+pub type CommaSeparatedText = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Credit {
     pub page: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<CreditContent>,
 }
 #[derive(Debug)]
@@ -624,8 +624,8 @@ pub struct Dashes {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Defaults {
@@ -661,11 +661,11 @@ pub struct DegreeAlter {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub plus_minus: ::core::option::Option<YesNo>,
     pub content: ::core::primitive::f64,
 }
@@ -679,16 +679,16 @@ pub enum DegreeSymbolValue {
 }
 #[derive(Debug)]
 pub struct DegreeType {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: DegreeTypeValue,
 }
 #[derive(Debug)]
@@ -700,16 +700,16 @@ pub enum DegreeTypeValue {
 #[derive(Debug)]
 pub struct DegreeValue {
     pub symbol: ::core::option::Option<DegreeSymbolValue>,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::core::num::NonZeroUsize,
 }
 #[derive(Debug)]
@@ -717,7 +717,7 @@ pub struct Direction {
     pub placement: ::core::option::Option<AboveBelow>,
     pub directive: ::core::option::Option<YesNo>,
     pub system: ::core::option::Option<SystemRelationNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: DirectionContent,
 }
 #[derive(Debug)]
@@ -733,7 +733,7 @@ pub struct DirectionContent {
 }
 #[derive(Debug)]
 pub struct DirectionType {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<DirectionTypeContent>,
 }
 #[derive(Debug)]
@@ -765,10 +765,10 @@ pub enum DirectionTypeContent {
 }
 #[derive(Debug)]
 pub struct Distance {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::core::primitive::f64,
 }
-pub type DistanceType = ::std::string::String;
+pub type DistanceType = ::xsd_parser_types::xml::Token;
 pub type Divisions = ::core::primitive::f64;
 #[derive(Debug)]
 pub struct Double {
@@ -780,11 +780,11 @@ pub struct Dynamics {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub placement: ::core::option::Option<AboveBelow>,
@@ -792,7 +792,7 @@ pub struct Dynamics {
     pub overline: ::core::option::Option<::num::BigUint>,
     pub line_through: ::core::option::Option<::num::BigUint>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<DynamicsContent>,
 }
 #[derive(Debug)]
@@ -827,7 +827,7 @@ pub enum DynamicsContent {
 }
 #[derive(Debug)]
 pub struct Effect {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: EffectValue,
 }
 #[derive(Debug)]
@@ -851,19 +851,19 @@ pub enum EffectValue {
 }
 #[derive(Debug)]
 pub struct Elision {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct Empty;
 #[derive(Debug)]
 pub struct EmptyFont {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
@@ -879,11 +879,11 @@ pub struct EmptyLine {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
 }
 #[derive(Debug)]
@@ -892,11 +892,11 @@ pub struct EmptyPlacement {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
 }
 #[derive(Debug)]
@@ -905,13 +905,13 @@ pub struct EmptyPlacementSmufl {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct EmptyPrintObjectStyleAlign {
@@ -920,11 +920,11 @@ pub struct EmptyPrintObjectStyleAlign {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
 }
@@ -934,11 +934,11 @@ pub struct EmptyPrintStyle {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct EmptyPrintStyleAlign {
@@ -946,11 +946,11 @@ pub struct EmptyPrintStyleAlign {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
 }
@@ -960,14 +960,14 @@ pub struct EmptyPrintStyleAlignId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct EmptyTrillSound {
@@ -975,11 +975,11 @@ pub struct EmptyTrillSound {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -1013,7 +1013,7 @@ pub struct Encoding {
 }
 #[derive(Debug)]
 pub enum EncodingContent {
-    EncodingDate(::std::string::String),
+    EncodingDate(::xsd_parser_types::xml::Token),
     Encoder(TypedText),
     Software(::std::string::String),
     EncodingDescription(::std::string::String),
@@ -1021,25 +1021,25 @@ pub enum EncodingContent {
 }
 #[derive(Debug)]
 pub struct Ending {
-    pub number: ::std::string::String,
+    pub number: ::xsd_parser_types::xml::Token,
     pub type_: StartStopDiscontinue,
     pub print_object: ::core::option::Option<YesNo>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub system: ::core::option::Option<SystemRelationNumber>,
     pub end_length: ::core::option::Option<::core::primitive::f64>,
     pub text_x: ::core::option::Option<::core::primitive::f64>,
     pub text_y: ::core::option::Option<::core::primitive::f64>,
     pub content: ::std::string::String,
 }
-pub type EndingNumber = ::std::string::String;
+pub type EndingNumber = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Extend {
     pub type_: ::core::option::Option<StartStopContinue>,
@@ -1047,7 +1047,7 @@ pub struct Extend {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum Fan {
@@ -1057,7 +1057,7 @@ pub enum Fan {
 }
 #[derive(Debug)]
 pub struct Feature {
-    pub type_: ::core::option::Option<::std::string::String>,
+    pub type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -1067,12 +1067,12 @@ pub struct Fermata {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FermataShape,
 }
 #[derive(Debug)]
@@ -1106,11 +1106,11 @@ pub struct FiguredBass {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub placement: ::core::option::Option<AboveBelow>,
@@ -1119,7 +1119,7 @@ pub struct FiguredBass {
     pub print_spacing: ::core::option::Option<YesNo>,
     pub print_lyric: ::core::option::Option<YesNo>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FiguredBassContent,
 }
 #[derive(Debug)]
@@ -1137,21 +1137,21 @@ pub struct Fingering {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct FirstFret {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub location: ::core::option::Option<LeftRight>,
     pub content: ::core::num::NonZeroUsize,
 }
-pub type FontFamily = ::std::string::String;
+pub type FontFamily = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub enum FontSize {
     F64(::core::primitive::f64),
@@ -1176,7 +1176,7 @@ pub enum FontWeight {
 #[derive(Debug)]
 pub struct ForPart {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ForPartContent,
 }
 #[derive(Debug)]
@@ -1191,11 +1191,11 @@ pub struct FormattedSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -1206,7 +1206,7 @@ pub struct FormattedSymbol {
     pub line_height: ::core::option::Option<NumberOrNormal>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub content: ::std::string::String,
+    pub content: ::xsd_parser_types::xml::Token,
 }
 #[derive(Debug)]
 pub struct FormattedSymbolId {
@@ -1215,11 +1215,11 @@ pub struct FormattedSymbolId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -1230,8 +1230,8 @@ pub struct FormattedSymbolId {
     pub line_height: ::core::option::Option<NumberOrNormal>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub content: ::std::string::String,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub content: ::xsd_parser_types::xml::Token,
 }
 #[derive(Debug)]
 pub struct FormattedText {
@@ -1240,11 +1240,11 @@ pub struct FormattedText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -1253,7 +1253,7 @@ pub struct FormattedText {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
@@ -1266,11 +1266,11 @@ pub struct FormattedTextId {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub underline: ::core::option::Option<::num::BigUint>,
@@ -1279,11 +1279,11 @@ pub struct FormattedTextId {
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
     pub line_height: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub space: ::core::option::Option<xml::Space>,
     pub dir: ::core::option::Option<TextDirection>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -1304,13 +1304,13 @@ pub struct Frame {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<ValignImage>,
     pub height: ::core::option::Option<::core::primitive::f64>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub unplayed: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub unplayed: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: FrameContent,
 }
 #[derive(Debug)]
@@ -1333,16 +1333,16 @@ pub struct FrameNoteContent {
 }
 #[derive(Debug)]
 pub struct Fret {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 #[derive(Debug)]
 pub struct Glass {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GlassValue,
 }
 #[derive(Debug)]
@@ -1362,20 +1362,20 @@ pub struct Glissando {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct Glyph {
-    pub type_: ::std::string::String,
-    pub content: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
+    pub content: ::xsd_parser_types::xml::Token,
 }
-pub type GlyphType = ::std::string::String;
+pub type GlyphType = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Grace {
     pub steal_time_previous: ::core::option::Option<::core::primitive::f64>,
@@ -1385,7 +1385,7 @@ pub struct Grace {
 }
 #[derive(Debug)]
 pub struct GroupBarline {
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupBarlineValue,
 }
 #[derive(Debug)]
@@ -1400,11 +1400,11 @@ pub struct GroupName {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub content: ::std::string::String,
 }
@@ -1414,7 +1414,7 @@ pub struct GroupSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupSymbolValue,
 }
 #[derive(Debug)]
@@ -1428,9 +1428,9 @@ pub enum GroupSymbolValue {
 #[derive(Debug)]
 pub struct Grouping {
     pub type_: StartStopSingle,
-    pub number: ::std::string::String,
-    pub member_of: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub member_of: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupingContent,
 }
 #[derive(Debug)]
@@ -1445,11 +1445,11 @@ pub struct HammerOnPullOff {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -1459,11 +1459,11 @@ pub struct Handbell {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HandbellValue,
 }
@@ -1506,11 +1506,11 @@ pub struct HarmonMute {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HarmonMuteContent,
 }
@@ -1525,11 +1525,11 @@ pub struct Harmonic {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::vec::Vec<HarmonicContent>,
 }
@@ -1551,14 +1551,14 @@ pub struct Harmony {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub system: ::core::option::Option<SystemRelationNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<HarmonyContent>,
 }
 #[derive(Debug)]
@@ -1583,11 +1583,11 @@ pub struct HarmonyAlter {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub location: ::core::option::Option<LeftRight>,
     pub content: ::core::primitive::f64,
 }
@@ -1609,14 +1609,14 @@ pub struct HarpPedals {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: HarpPedalsContent,
 }
 #[derive(Debug)]
@@ -1629,11 +1629,11 @@ pub struct HeelToe {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub substitution: ::core::option::Option<YesNo>,
 }
@@ -1643,11 +1643,11 @@ pub struct Hole {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: HoleContent,
 }
@@ -1681,11 +1681,11 @@ pub struct HorizontalTurn {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -1711,8 +1711,8 @@ pub struct IdentificationContent {
 }
 #[derive(Debug)]
 pub struct Image {
-    pub source: ::std::string::String,
-    pub type_: ::std::string::String,
+    pub source: ::xsd_parser_types::xml::Token,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub height: ::core::option::Option<::core::primitive::f64>,
     pub width: ::core::option::Option<::core::primitive::f64>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
@@ -1721,15 +1721,15 @@ pub struct Image {
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<ValignImage>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Instrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
 }
 #[derive(Debug)]
 pub struct InstrumentChange {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<InstrumentChangeContent>,
 }
 #[derive(Debug)]
@@ -1741,7 +1741,7 @@ pub enum InstrumentChangeContent {
 }
 #[derive(Debug)]
 pub struct InstrumentLink {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
 }
 #[derive(Debug)]
 pub struct Interchangeable {
@@ -1757,16 +1757,16 @@ pub enum InterchangeableContent {
 }
 #[derive(Debug)]
 pub struct Inversion {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 #[derive(Debug)]
@@ -1776,13 +1776,13 @@ pub struct Key {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<KeyContent>,
 }
 #[derive(Debug)]
@@ -1797,7 +1797,7 @@ pub enum KeyContent {
 }
 #[derive(Debug)]
 pub struct KeyAccidental {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: AccidentalValue,
 }
 #[derive(Debug)]
@@ -1809,7 +1809,7 @@ pub struct KeyOctave {
 #[derive(Debug)]
 pub struct Kind {
     pub use_symbols: ::core::option::Option<YesNo>,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub stack_degrees: ::core::option::Option<YesNo>,
     pub parentheses_degrees: ::core::option::Option<YesNo>,
     pub bracket_degrees: ::core::option::Option<YesNo>,
@@ -1817,11 +1817,11 @@ pub struct Kind {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub content: KindValue,
@@ -1886,7 +1886,7 @@ pub struct Level {
 pub struct LineDetail {
     pub line: ::core::num::NonZeroUsize,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub line_type: ::core::option::Option<LineType>,
     pub print_object: ::core::option::Option<YesNo>,
 }
@@ -1918,20 +1918,20 @@ pub enum LineType {
 }
 #[derive(Debug)]
 pub struct LineWidth {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::core::primitive::f64,
 }
-pub type LineWidthType = ::std::string::String;
+pub type LineWidthType = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Link {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub element: ::core::option::Option<::std::string::String>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub element: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub position: ::core::option::Option<::core::num::NonZeroUsize>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
@@ -1960,18 +1960,18 @@ pub enum ListeningContent {
 }
 #[derive(Debug)]
 pub struct Lyric {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub time_only: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<LyricContent>,
 }
 #[derive(Debug)]
@@ -1989,18 +1989,18 @@ pub enum LyricContent {
 }
 #[derive(Debug)]
 pub struct LyricFont {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
 }
 #[derive(Debug)]
 pub struct LyricLanguage {
-    pub number: ::core::option::Option<::std::string::String>,
-    pub name: ::core::option::Option<::std::string::String>,
-    pub lang: ::std::string::String,
+    pub number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub name: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub lang: xml::Lang,
 }
 #[derive(Debug)]
 pub enum MarginType {
@@ -2026,11 +2026,11 @@ pub struct MeasureNumbering {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub content: MeasureNumberingValue,
@@ -2050,12 +2050,12 @@ pub struct MeasureRepeat {
 #[derive(Debug)]
 pub struct MeasureStyle {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MeasureStyleContent,
 }
 #[derive(Debug)]
@@ -2065,10 +2065,10 @@ pub enum MeasureStyleContent {
     BeatRepeat(BeatRepeat),
     Slash(Slash),
 }
-pub type MeasureText = ::std::string::String;
+pub type MeasureText = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Membrane {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MembraneValue,
 }
 #[derive(Debug)]
@@ -2093,7 +2093,7 @@ pub enum MembraneValue {
 }
 #[derive(Debug)]
 pub struct Metal {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: MetalValue,
 }
 #[derive(Debug)]
@@ -2137,17 +2137,17 @@ pub struct Metronome {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub print_object: ::core::option::Option<YesNo>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<MetronomeContent>,
 }
 #[derive(Debug)]
@@ -2201,12 +2201,12 @@ pub type Midi16384 = ::core::num::NonZeroUsize;
 #[derive(Debug)]
 pub struct MidiDevice {
     pub port: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct MidiInstrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: MidiInstrumentContent,
 }
 #[derive(Debug)]
@@ -2232,7 +2232,7 @@ pub struct MiscellaneousContent {
 }
 #[derive(Debug)]
 pub struct MiscellaneousField {
-    pub name: ::std::string::String,
+    pub name: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 pub type Mode = ::std::string::String;
@@ -2242,11 +2242,11 @@ pub struct Mordent {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
@@ -2301,14 +2301,14 @@ pub struct NonArpeggiate {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 pub type NonNegativeDecimal = ::core::primitive::f64;
 #[derive(Debug)]
 pub struct Notations {
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<NotationsContent>,
 }
 #[derive(Debug)]
@@ -2336,11 +2336,11 @@ pub struct Note {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
     pub print_dot: ::core::option::Option<YesNo>,
     pub print_spacing: ::core::option::Option<YesNo>,
@@ -2350,9 +2350,9 @@ pub struct Note {
     pub end_dynamics: ::core::option::Option<::core::primitive::f64>,
     pub attack: ::core::option::Option<::core::primitive::f64>,
     pub release: ::core::option::Option<::core::primitive::f64>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub pizzicato: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<NoteContent>,
 }
 #[derive(Debug)]
@@ -2421,12 +2421,12 @@ pub enum NoteTypeValue {
 pub struct Notehead {
     pub filled: ::core::option::Option<YesNo>,
     pub parentheses: ::core::option::Option<YesNo>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: NoteheadValue,
 }
 #[derive(Debug)]
@@ -2506,16 +2506,16 @@ pub enum NumeralMode {
 }
 #[derive(Debug)]
 pub struct NumeralRoot {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::core::num::NonZeroUsize,
 }
 pub type NumeralValue = ::core::num::NonZeroUsize;
@@ -2531,12 +2531,12 @@ pub struct OctaveShift {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Offset {
@@ -2550,16 +2550,16 @@ pub enum OnOff {
 }
 #[derive(Debug)]
 pub struct Opus {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
 }
 #[derive(Debug)]
 pub struct Ornaments {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<OrnamentsContent>,
 }
 #[derive(Debug)]
@@ -2583,7 +2583,7 @@ pub enum OrnamentsContent {
 }
 #[derive(Debug)]
 pub struct OtherAppearance {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -2593,22 +2593,22 @@ pub struct OtherDirection {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct OtherListening {
-    pub type_: ::std::string::String,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub type_: ::xsd_parser_types::xml::Token,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -2620,14 +2620,14 @@ pub struct OtherNotation {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -2636,23 +2636,23 @@ pub struct OtherPlacementText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct OtherPlay {
-    pub type_: ::std::string::String,
+    pub type_: ::xsd_parser_types::xml::Token,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct OtherText {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -2695,7 +2695,7 @@ pub struct PartClefContent {
 #[derive(Debug)]
 pub struct PartGroup {
     pub type_: StartStop,
-    pub number: ::std::string::String,
+    pub number: ::xsd_parser_types::xml::Token,
     pub content: PartGroupContent,
 }
 #[derive(Debug)]
@@ -2712,10 +2712,10 @@ pub struct PartGroupContent {
 }
 #[derive(Debug)]
 pub struct PartLink {
-    pub href: ::std::string::String,
+    pub href: ::xsd_parser_types::xml::Token,
     pub type_: ::core::option::Option<xlink::Type>,
-    pub role: ::core::option::Option<::std::string::String>,
-    pub title: ::core::option::Option<::std::string::String>,
+    pub role: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub title: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub show: xlink::Show,
     pub actuate: xlink::Actuate,
     pub content: PartLinkContent,
@@ -2740,11 +2740,11 @@ pub struct PartName {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub print_object: ::core::option::Option<YesNo>,
     pub justify: ::core::option::Option<LeftCenterRight>,
     pub content: ::std::string::String,
@@ -2757,7 +2757,7 @@ pub struct PartSymbol {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: GroupSymbolValue,
 }
 #[derive(Debug)]
@@ -2782,14 +2782,14 @@ pub struct Pedal {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct PedalTuning {
@@ -2812,7 +2812,7 @@ pub enum PedalType {
 }
 #[derive(Debug)]
 pub struct PerMinute {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
@@ -2825,15 +2825,15 @@ pub struct Percussion {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub enclosure: ::core::option::Option<EnclosureShape>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PercussionContent,
 }
 #[derive(Debug)]
@@ -2862,7 +2862,7 @@ pub struct PitchContent {
 }
 #[derive(Debug)]
 pub struct Pitched {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PitchedValue,
 }
 #[derive(Debug)]
@@ -2885,17 +2885,17 @@ pub struct PlacementText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct Play {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<PlayContent>,
 }
 #[derive(Debug)]
@@ -2907,7 +2907,7 @@ pub enum PlayContent {
 }
 #[derive(Debug)]
 pub struct Player {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: PlayerContent,
 }
 #[derive(Debug)]
@@ -2929,14 +2929,14 @@ pub struct PrincipalVoice {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -2952,8 +2952,8 @@ pub struct Print {
     pub new_system: ::core::option::Option<YesNo>,
     pub new_page: ::core::option::Option<YesNo>,
     pub blank_page: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub page_number: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub page_number: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: PrintContent,
 }
 #[derive(Debug)]
@@ -3004,16 +3004,16 @@ pub struct RootContent {
 }
 #[derive(Debug)]
 pub struct RootStep {
-    pub text: ::core::option::Option<::std::string::String>,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: Step,
 }
 pub type RotationDegrees = ::core::primitive::f64;
@@ -3028,7 +3028,7 @@ pub struct ScalingContent {
 }
 #[derive(Debug)]
 pub struct Scordatura {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ScordaturaContent,
 }
 #[derive(Debug)]
@@ -3037,7 +3037,7 @@ pub struct ScordaturaContent {
 }
 #[derive(Debug)]
 pub struct ScoreInstrument {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScoreInstrumentContent>,
 }
 #[derive(Debug)]
@@ -3051,7 +3051,7 @@ pub enum ScoreInstrumentContent {
 }
 #[derive(Debug)]
 pub struct ScorePart {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScorePartContent>,
 }
 #[derive(Debug)]
@@ -3071,7 +3071,7 @@ pub enum ScorePartContent {
 pub type ScorePartwiseElement = ScorePartwiseElementType;
 #[derive(Debug)]
 pub struct ScorePartwiseElementType {
-    pub version: ::std::string::String,
+    pub version: ::xsd_parser_types::xml::Token,
     pub content: ScorePartwiseElementTypeContent,
 }
 #[derive(Debug)]
@@ -3088,7 +3088,7 @@ pub struct ScorePartwiseElementTypeContent {
 pub type ScoreTimewiseElement = ScoreTimewiseElementType;
 #[derive(Debug)]
 pub struct ScoreTimewiseElementType {
-    pub version: ::std::string::String,
+    pub version: ::xsd_parser_types::xml::Token,
     pub content: ScoreTimewiseElementTypeContent,
 }
 #[derive(Debug)]
@@ -3108,15 +3108,15 @@ pub struct Segno {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum SemiPitched {
@@ -3163,16 +3163,16 @@ pub struct Slide {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub accelerate: ::core::option::Option<YesNo>,
     pub beats: ::core::option::Option<::core::primitive::f64>,
     pub first_beat: ::core::option::Option<::core::primitive::f64>,
     pub last_beat: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -3194,36 +3194,36 @@ pub struct Slur {
     pub bezier_y2: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
-pub type SmuflAccidentalGlyphName = ::std::string::String;
-pub type SmuflCodaGlyphName = ::std::string::String;
-pub type SmuflGlyphName = ::std::string::String;
-pub type SmuflLyricsGlyphName = ::std::string::String;
-pub type SmuflPictogramGlyphName = ::std::string::String;
-pub type SmuflSegnoGlyphName = ::std::string::String;
-pub type SmuflWavyLineGlyphName = ::std::string::String;
+pub type SmuflAccidentalGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflCodaGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflLyricsGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflPictogramGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflSegnoGlyphName = ::xsd_parser_types::xml::Token;
+pub type SmuflWavyLineGlyphName = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct Sound {
     pub tempo: ::core::option::Option<::core::primitive::f64>,
     pub dynamics: ::core::option::Option<::core::primitive::f64>,
     pub dacapo: ::core::option::Option<YesNo>,
-    pub segno: ::core::option::Option<::std::string::String>,
-    pub dalsegno: ::core::option::Option<::std::string::String>,
-    pub coda: ::core::option::Option<::std::string::String>,
-    pub tocoda: ::core::option::Option<::std::string::String>,
+    pub segno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub dalsegno: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub coda: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub tocoda: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub divisions: ::core::option::Option<::core::primitive::f64>,
     pub forward_repeat: ::core::option::Option<YesNo>,
-    pub fine: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub fine: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub pizzicato: ::core::option::Option<YesNo>,
     pub pan: ::core::option::Option<::core::primitive::f64>,
     pub elevation: ::core::option::Option<::core::primitive::f64>,
     pub damper_pedal: ::core::option::Option<YesNoNumber>,
     pub soft_pedal: ::core::option::Option<YesNoNumber>,
     pub sostenuto_pedal: ::core::option::Option<YesNoNumber>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<SoundContent>,
 }
 #[derive(Debug)]
@@ -3259,14 +3259,14 @@ pub struct StaffDivide {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum StaffDivideSymbol {
@@ -3352,7 +3352,7 @@ pub struct Stem {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: StemValue,
 }
 #[derive(Debug)]
@@ -3418,11 +3418,11 @@ pub struct String {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::core::num::NonZeroUsize,
 }
@@ -3433,14 +3433,14 @@ pub struct StringMute {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 pub type StringNumber = ::core::num::NonZeroUsize;
 #[derive(Debug)]
@@ -3449,11 +3449,11 @@ pub struct StrongAccent {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub type_: UpDown,
 }
@@ -3463,19 +3463,19 @@ pub struct StyleText {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct Supports {
     pub type_: YesNo,
-    pub element: ::std::string::String,
-    pub attribute: ::core::option::Option<::std::string::String>,
-    pub value: ::core::option::Option<::std::string::String>,
+    pub element: ::xsd_parser_types::xml::Token,
+    pub attribute: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub value: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Swing {
@@ -3508,8 +3508,8 @@ pub enum SymbolSize {
 pub struct Sync {
     pub type_: SyncType,
     pub latency: ::core::option::Option<::num::BigUint>,
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum SyncType {
@@ -3565,11 +3565,11 @@ pub struct Tap {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
     pub content: ::std::string::String,
 }
@@ -3580,7 +3580,7 @@ pub enum TapHand {
 }
 #[derive(Debug)]
 pub struct Technical {
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<TechnicalContent>,
 }
 #[derive(Debug)]
@@ -3627,24 +3627,24 @@ pub enum TextDirection {
 }
 #[derive(Debug)]
 pub struct TextElementData {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub underline: ::core::option::Option<::num::BigUint>,
     pub overline: ::core::option::Option<::num::BigUint>,
     pub line_through: ::core::option::Option<::num::BigUint>,
     pub rotation: ::core::option::Option<::core::primitive::f64>,
     pub letter_spacing: ::core::option::Option<NumberOrNormal>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub dir: ::core::option::Option<TextDirection>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct Tie {
     pub type_: StartStop,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct Tied {
@@ -3665,8 +3665,8 @@ pub struct Tied {
     pub bezier_y2: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset: ::core::option::Option<::core::primitive::f64>,
     pub bezier_offset2: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum TiedType {
@@ -3684,15 +3684,15 @@ pub struct Time {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub halign: ::core::option::Option<LeftCenterRight>,
     pub valign: ::core::option::Option<Valign>,
     pub print_object: ::core::option::Option<YesNo>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<TimeContent>,
 }
 #[derive(Debug)]
@@ -3713,7 +3713,7 @@ pub struct TimeModificationContent {
     pub normal_type: ::core::option::Option<NoteTypeValue>,
     pub normal_dot: ::std::vec::Vec<Empty>,
 }
-pub type TimeOnly = ::std::string::String;
+pub type TimeOnly = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub enum TimeRelation {
     Parentheses,
@@ -3742,7 +3742,7 @@ pub enum TimeSymbol {
 }
 #[derive(Debug)]
 pub struct Timpani {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum TipDirection {
@@ -3763,7 +3763,7 @@ pub enum TopBottom {
 #[derive(Debug)]
 pub struct Transpose {
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: TransposeContent,
 }
 #[derive(Debug)]
@@ -3780,13 +3780,13 @@ pub struct Tremolo {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigInt,
 }
 pub type TremoloMarks = ::num::BigInt;
@@ -3817,7 +3817,7 @@ pub struct Tuplet {
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: TupletContent,
 }
 #[derive(Debug)]
@@ -3827,19 +3827,19 @@ pub struct TupletContent {
 }
 #[derive(Debug)]
 pub struct TupletDot {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct TupletNumber {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::num::BigUint,
 }
 #[derive(Debug)]
@@ -3854,11 +3854,11 @@ pub struct TupletPortionContent {
 }
 #[derive(Debug)]
 pub struct TupletType {
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: NoteTypeValue,
 }
 #[derive(Debug)]
@@ -3869,7 +3869,7 @@ pub enum TwoNoteTurn {
 }
 #[derive(Debug)]
 pub struct TypedText {
-    pub type_: ::core::option::Option<::std::string::String>,
+    pub type_: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
@@ -3922,20 +3922,20 @@ pub struct VirtualInstrumentContent {
 }
 #[derive(Debug)]
 pub struct Wait {
-    pub player: ::core::option::Option<::std::string::String>,
-    pub time_only: ::core::option::Option<::std::string::String>,
+    pub player: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub time_only: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub struct WavyLine {
     pub type_: StartStopContinue,
     pub number: ::core::option::Option<::core::num::NonZeroUsize>,
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
     pub placement: ::core::option::Option<AboveBelow>,
-    pub color: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub start_note: ::core::option::Option<StartNote>,
     pub trill_step: ::core::option::Option<TrillStep>,
     pub two_note_turn: ::core::option::Option<TwoNoteTurn>,
@@ -3957,8 +3957,8 @@ pub struct Wedge {
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
 }
 #[derive(Debug)]
 pub enum WedgeType {
@@ -3977,7 +3977,7 @@ pub enum Winged {
 }
 #[derive(Debug)]
 pub struct Wood {
-    pub smufl: ::core::option::Option<::std::string::String>,
+    pub smufl: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: WoodValue,
 }
 #[derive(Debug)]
@@ -4025,24 +4025,24 @@ pub enum YesNoNumber {
     No,
     F64(::core::primitive::f64),
 }
-pub type YyyyMmDd = ::std::string::String;
+pub type YyyyMmDd = ::xsd_parser_types::xml::Token;
 #[derive(Debug)]
 pub struct AttributesDirectiveElementType {
     pub default_x: ::core::option::Option<::core::primitive::f64>,
     pub default_y: ::core::option::Option<::core::primitive::f64>,
     pub relative_x: ::core::option::Option<::core::primitive::f64>,
     pub relative_y: ::core::option::Option<::core::primitive::f64>,
-    pub font_family: ::core::option::Option<::std::string::String>,
+    pub font_family: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub font_style: ::core::option::Option<FontStyle>,
     pub font_size: ::core::option::Option<FontSize>,
     pub font_weight: ::core::option::Option<FontWeight>,
-    pub color: ::core::option::Option<::std::string::String>,
-    pub lang: ::core::option::Option<::std::string::String>,
+    pub color: ::core::option::Option<::xsd_parser_types::xml::Token>,
+    pub lang: ::core::option::Option<xml::Lang>,
     pub content: ::std::string::String,
 }
 #[derive(Debug)]
 pub struct ScorePartwisePartElementType {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ScorePartwisePartElementTypeContent,
 }
 #[derive(Debug)]
@@ -4051,12 +4051,12 @@ pub struct ScorePartwisePartElementTypeContent {
 }
 #[derive(Debug)]
 pub struct ScoreTimewiseMeasureElementType {
-    pub number: ::std::string::String,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub implicit: ::core::option::Option<YesNo>,
     pub non_controlling: ::core::option::Option<YesNo>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ScoreTimewiseMeasureElementTypeContent,
 }
 #[derive(Debug)]
@@ -4065,12 +4065,12 @@ pub struct ScoreTimewiseMeasureElementTypeContent {
 }
 #[derive(Debug)]
 pub struct ScorePartwisePartMeasureElementType {
-    pub number: ::std::string::String,
-    pub text: ::core::option::Option<::std::string::String>,
+    pub number: ::xsd_parser_types::xml::Token,
+    pub text: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub implicit: ::core::option::Option<YesNo>,
     pub non_controlling: ::core::option::Option<YesNo>,
     pub width: ::core::option::Option<::core::primitive::f64>,
-    pub id: ::core::option::Option<::std::string::String>,
+    pub id: ::core::option::Option<::xsd_parser_types::xml::Token>,
     pub content: ::std::vec::Vec<ScorePartwisePartMeasureElementTypeContent>,
 }
 #[derive(Debug)]
@@ -4092,7 +4092,7 @@ pub enum ScorePartwisePartMeasureElementTypeContent {
 }
 #[derive(Debug)]
 pub struct ScoreTimewiseMeasurePartElementType {
-    pub id: ::std::string::String,
+    pub id: ::xsd_parser_types::xml::Token,
     pub content: ::std::vec::Vec<ScoreTimewiseMeasurePartElementTypeContent>,
 }
 #[derive(Debug)]
@@ -4120,8 +4120,8 @@ pub mod xlink {
         Other,
         None,
     }
-    pub type Href = ::std::string::String;
-    pub type Role = ::std::string::String;
+    pub type Href = ::xsd_parser_types::xml::Token;
+    pub type Role = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub enum Show {
         New,
@@ -4130,16 +4130,20 @@ pub mod xlink {
         Other,
         None,
     }
-    pub type Title = ::std::string::String;
+    pub type Title = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub enum Type {
         Simple,
     }
 }
 pub mod xml {
-    pub type Base = ::std::string::String;
-    pub type Id = ::std::string::String;
-    pub type Lang = ::std::string::String;
+    pub type Base = ::xsd_parser_types::xml::Token;
+    pub type Id = ::xsd_parser_types::xml::Token;
+    #[derive(Debug)]
+    pub enum Lang {
+        Token(::xsd_parser_types::xml::Token),
+        String(::std::string::String),
+    }
     #[derive(Debug)]
     pub enum Space {
         Default,
@@ -4148,53 +4152,53 @@ pub mod xml {
 }
 pub mod xs {
     #[derive(Debug, Default)]
-    pub struct Entities(pub ::std::vec::Vec<::std::string::String>);
-    pub type Entity = ::std::string::String;
-    pub type Id = ::std::string::String;
-    pub type Idref = ::std::string::String;
+    pub struct Entities(pub ::std::vec::Vec<Entity>);
+    pub type Entity = ::xsd_parser_types::xml::Token;
+    pub type Id = ::xsd_parser_types::xml::Token;
+    pub type Idref = ::xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct Idrefs(pub ::std::vec::Vec<::std::string::String>);
-    pub type NcName = ::std::string::String;
-    pub type Nmtoken = ::std::string::String;
+    pub struct Idrefs(pub ::std::vec::Vec<Idref>);
+    pub type NcName = ::xsd_parser_types::xml::Token;
+    pub type Nmtoken = ::xsd_parser_types::xml::Token;
     #[derive(Debug, Default)]
-    pub struct Nmtokens(pub ::std::vec::Vec<::std::string::String>);
-    pub type Notation = ::std::string::String;
-    pub type Name = ::std::string::String;
-    pub type QName = ::std::string::String;
+    pub struct Nmtokens(pub ::std::vec::Vec<Nmtoken>);
+    pub type Notation = ::xsd_parser_types::xml::Token;
+    pub type Name = ::xsd_parser_types::xml::Token;
+    pub type QName = ::xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct AnySimpleType {
         pub type_: ::core::option::Option<::std::string::String>,
         pub content: ::std::string::String,
     }
-    pub type AnyUri = ::std::string::String;
+    pub type AnyUri = ::xsd_parser_types::xml::Token;
     pub type Base64Binary = ::xsd_parser_types::xml::Base64String;
     pub type Boolean = ::core::primitive::bool;
     pub type Byte = ::core::primitive::i8;
-    pub type Date = ::std::string::String;
-    pub type DateTime = ::std::string::String;
+    pub type Date = ::xsd_parser_types::xml::Token;
+    pub type DateTime = ::xsd_parser_types::xml::Token;
     pub type Decimal = ::core::primitive::f64;
     pub type Double = ::core::primitive::f64;
-    pub type Duration = ::std::string::String;
+    pub type Duration = ::xsd_parser_types::xml::Token;
     pub type Float = ::core::primitive::f32;
-    pub type GDay = ::std::string::String;
-    pub type GMonth = ::std::string::String;
-    pub type GMonthDay = ::std::string::String;
-    pub type GYear = ::std::string::String;
-    pub type GYearMonth = ::std::string::String;
+    pub type GDay = ::xsd_parser_types::xml::Token;
+    pub type GMonth = ::xsd_parser_types::xml::Token;
+    pub type GMonthDay = ::xsd_parser_types::xml::Token;
+    pub type GYear = ::xsd_parser_types::xml::Token;
+    pub type GYearMonth = ::xsd_parser_types::xml::Token;
     pub type HexBinary = ::xsd_parser_types::xml::HexString;
     pub type Int = ::core::primitive::i32;
     pub type Integer = ::num::BigInt;
-    pub type Language = ::std::string::String;
+    pub type Language = ::xsd_parser_types::xml::Token;
     pub type Long = ::core::primitive::i64;
     pub type NegativeInteger = ::core::num::NonZeroIsize;
     pub type NonNegativeInteger = ::num::BigUint;
     pub type NonPositiveInteger = ::num::BigInt;
-    pub type NormalizedString = ::std::string::String;
+    pub type NormalizedString = ::xsd_parser_types::xml::NormalizedString;
     pub type PositiveInteger = ::core::num::NonZeroUsize;
     pub type Short = ::core::primitive::i16;
     pub type String = ::std::string::String;
-    pub type Time = ::std::string::String;
-    pub type Token = ::std::string::String;
+    pub type Time = ::xsd_parser_types::xml::Token;
+    pub type Token = ::xsd_parser_types::xml::Token;
     pub type UnsignedByte = ::core::primitive::u8;
     pub type UnsignedInt = ::core::primitive::u32;
     pub type UnsignedLong = ::core::primitive::u64;

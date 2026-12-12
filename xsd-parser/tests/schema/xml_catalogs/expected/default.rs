@@ -1,7 +1,8 @@
 pub mod er {
+    use xsd_parser_types::xml::Token;
     #[derive(Debug)]
     pub struct CatalogType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub prefer: Option<SystemOrPublicType>,
         pub content: Vec<CatalogTypeContent>,
     }
@@ -24,28 +25,28 @@ pub mod er {
     #[derive(Debug)]
     pub struct DelegatePublicType {
         pub public_id_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     pub type DelegatePublic = DelegatePublicType;
     #[derive(Debug)]
     pub struct DelegateSystemType {
         pub system_id_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     pub type DelegateSystem = DelegateSystemType;
     #[derive(Debug)]
     pub struct DelegateUriType {
         pub uri_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     pub type DelegateUri = DelegateUriType;
     #[derive(Debug)]
     pub struct GroupType {
         pub prefer: Option<SystemOrPublicType>,
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub content: Vec<GroupTypeContent>,
     }
     #[derive(Debug)]
@@ -65,8 +66,8 @@ pub mod er {
     pub type Group = GroupType;
     #[derive(Debug)]
     pub struct NextCatalogType {
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     pub type NextCatalog = NextCatalogType;
     pub type PartialPublicIdentifierType = String;
@@ -74,8 +75,8 @@ pub mod er {
     #[derive(Debug)]
     pub struct PublicType {
         pub public_id: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     pub type Public = PublicType;
     pub type PublicIdentifierType = String;
@@ -83,21 +84,21 @@ pub mod er {
     pub struct RewriteSystemType {
         pub system_id_start_string: String,
         pub rewrite_prefix: String,
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type RewriteSystem = RewriteSystemType;
     #[derive(Debug)]
     pub struct RewriteUriType {
         pub uri_start_string: String,
         pub rewrite_prefix: String,
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     pub type RewriteUri = RewriteUriType;
     #[derive(Debug)]
     pub struct SystemType {
         pub system_id: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     pub type System = SystemType;
     #[derive(Debug)]
@@ -108,69 +109,69 @@ pub mod er {
     #[derive(Debug)]
     pub struct SystemSuffixType {
         pub system_id_suffix: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     pub type SystemSuffix = SystemSuffixType;
     #[derive(Debug)]
     pub struct UriType {
-        pub name: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub name: Token,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     pub type Uri = UriType;
     #[derive(Debug)]
     pub struct UriSuffixType {
         pub uri_suffix: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     pub type UriSuffix = UriSuffixType;
 }
 pub mod xs {
-    use xsd_parser_types::xml::{Base64String, HexString};
+    use xsd_parser_types::xml::{Base64String, HexString, NormalizedString, Token};
     #[derive(Debug, Default)]
-    pub struct EntitiesType(pub Vec<String>);
-    pub type EntityType = String;
-    pub type IdType = String;
-    pub type IdrefType = String;
+    pub struct EntitiesType(pub Vec<EntityType>);
+    pub type EntityType = Token;
+    pub type IdType = Token;
+    pub type IdrefType = Token;
     pub type IdrefsType = EntitiesType;
-    pub type NcNameType = String;
-    pub type NmtokenType = String;
+    pub type NcNameType = Token;
+    pub type NmtokenType = Token;
     pub type NmtokensType = EntitiesType;
-    pub type NotationType = String;
-    pub type NameType = String;
-    pub type QNameType = String;
+    pub type NotationType = Token;
+    pub type NameType = Token;
+    pub type QNameType = Token;
     pub type AnySimpleType = String;
-    pub type AnyUriType = String;
+    pub type AnyUriType = Token;
     pub type Base64BinaryType = Base64String;
     pub type BooleanType = bool;
     pub type ByteType = i8;
-    pub type DateType = String;
-    pub type DateTimeType = String;
+    pub type DateType = Token;
+    pub type DateTimeType = Token;
     pub type DecimalType = f64;
     pub type DoubleType = f64;
-    pub type DurationType = String;
+    pub type DurationType = Token;
     pub type FloatType = f32;
-    pub type GDayType = String;
-    pub type GMonthType = String;
-    pub type GMonthDayType = String;
-    pub type GYearType = String;
-    pub type GYearMonthType = String;
+    pub type GDayType = Token;
+    pub type GMonthType = Token;
+    pub type GMonthDayType = Token;
+    pub type GYearType = Token;
+    pub type GYearMonthType = Token;
     pub type HexBinaryType = HexString;
     pub type IntType = i32;
     pub type IntegerType = i32;
-    pub type LanguageType = String;
+    pub type LanguageType = Token;
     pub type LongType = i64;
     pub type NegativeIntegerType = isize;
     pub type NonNegativeIntegerType = usize;
     pub type NonPositiveIntegerType = isize;
-    pub type NormalizedStringType = String;
+    pub type NormalizedStringType = NormalizedString;
     pub type PositiveIntegerType = usize;
     pub type ShortType = i16;
     pub type StringType = String;
-    pub type TimeType = String;
-    pub type TokenType = String;
+    pub type TimeType = Token;
+    pub type TokenType = Token;
     pub type UnsignedByteType = u8;
     pub type UnsignedIntType = u32;
     pub type UnsignedLongType = u64;

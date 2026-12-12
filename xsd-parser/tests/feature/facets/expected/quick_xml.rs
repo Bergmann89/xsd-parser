@@ -137,6 +137,8 @@ impl WithSerializeToBytes for NegativeDecimalType {}
 impl DeserializeBytes for NegativeDecimalType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = f64::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -195,6 +197,8 @@ impl WithSerializeToBytes for PositiveDecimalType {}
 impl DeserializeBytes for PositiveDecimalType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = f64::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -261,9 +265,9 @@ impl DeserializeBytes for RestrictedStringType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
         let buffer = whitespace_collapse(s);
-        let s = buffer.trim();
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
+        let s = buffer.as_str();
         let inner = String::deserialize_str(helper, s)?;
+        Self::validate_str(&inner).map_err(|error| (bytes, error))?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }

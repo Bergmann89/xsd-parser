@@ -6,7 +6,7 @@ use std::ops::Not;
 use proc_macro2::{Ident as Ident2, Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use crate::config::TypedefMode;
+use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
     data::{
         ComplexBase, ComplexData, ComplexDataAttribute, ComplexDataContent, ComplexDataElement,
@@ -15,8 +15,8 @@ use crate::models::{
         PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
     },
     meta::{
-        ComplexMeta, DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant,
-        ElementMode, MetaTypeVariant, MetaTypes, WhiteSpace,
+        BuildInMeta, ComplexMeta, DeriveRelationship, ElementMeta, ElementMetaFlags,
+        ElementMetaVariant, ElementMode, MetaTypeVariant, MetaTypes, WhiteSpace,
     },
     schema::{xs::Use, MaxOccurs, NamespaceId},
     IdentType, TypeIdent,
@@ -794,9 +794,22 @@ impl ReferenceData<'_> {
     }
 }
 
+fn is_str_deref_type(types: &MetaTypes, ident: &TypeIdent) -> bool {
+    match types.get_variant(ident) {
+        Some(MetaTypeVariant::BuildIn(BuildInMeta::String)) => true,
+        Some(MetaTypeVariant::Custom(custom)) => matches!(
+            custom.include(),
+            Some("::xsd_parser_types::xml::NormalizedString" | "::xsd_parser_types::xml::Token")
+        ),
+        Some(MetaTypeVariant::SimpleType(x)) => is_str_deref_type(types, &x.base),
+        _ => false,
+    }
+}
+
 /* EnumerationData */
 
 impl EnumerationData<'_> {
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn render_deserializer(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             type_ident,
@@ -805,15 +818,32 @@ impl EnumerationData<'_> {
             ..
         } = self;
 
+        let advanced_enums = ctx.check_generator_flags(GeneratorFlags::ADVANCED_ENUMS);
+        let base_is_str_deref = self
+            .meta
+            .base
+            .as_ident()
+            .is_some_and(|base| is_str_deref_type(&ctx.types.meta, base));
+
         let mut others = Vec::new();
-        let validation = self.constrains.render_validation(ctx);
         let variants_matcher = variants
             .iter()
             .filter_map(|v| v.render_deserializer_variant_matcher(ctx, &mut others))
             .collect::<Vec<_>>();
+        let resolved_base = simple_base_type
+            .as_ref()
+            .map(|base| ctx.resolve_type_for_module(base));
+        let mut local_consts = Vec::new();
         let variants_simple = variants
             .iter()
-            .filter_map(EnumerationDataVariant::render_deserializer_variant_simple)
+            .filter_map(|v| {
+                v.render_deserializer_variant_simple(
+                    ctx,
+                    advanced_enums,
+                    resolved_base.as_ref(),
+                    &mut local_consts,
+                )
+            })
             .collect::<Vec<_>>();
 
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
@@ -831,15 +861,35 @@ impl EnumerationData<'_> {
 
         let other = Self::render_deserializer_other(ctx, &others);
 
+        let defer_validate_str = variants_matcher.is_empty()
+            && !variants_simple.is_empty()
+            && base_is_str_deref
+            && others.is_empty();
+
+        let (pre_validation, has_str_s) = if defer_validate_str {
+            let ws = self.constrains.render_whitespace_only(ctx);
+            let has_s = ws.is_some();
+            (ws, has_s)
+        } else {
+            let val = self.constrains.render_validation(ctx);
+            let has_s = val.is_some();
+            (val, has_s)
+        };
+
+        let post_validate_str =
+            (defer_validate_str && self.constrains.meta.need_string_validation()).then(|| {
+                quote! {
+                    Self::validate_str(&value).map_err(|error| (bytes, error))?;
+                }
+            });
+
         let simple = variants_simple
             .is_empty()
             .not()
             .then_some(())
-            .and(simple_base_type.as_ref())
+            .and(resolved_base.as_ref())
             .map(|base| {
-                let base = ctx.resolve_type_for_module(base);
-
-                let deserialize = if validation.is_some() {
+                let deserialize = if has_str_s {
                     quote!(#base::deserialize_str(helper, s))
                 } else {
                     quote!(#base::deserialize_bytes(helper, x))
@@ -847,6 +897,7 @@ impl EnumerationData<'_> {
 
                 quote! {
                     if let Ok(value) = #deserialize {
+                        #post_validate_str
                         #( #variants_simple )*
                     }
                 }
@@ -857,6 +908,16 @@ impl EnumerationData<'_> {
                 let x = bytes;
                 #simple
                 #other
+            }
+        } else if self.constrains.meta.whitespace != WhiteSpace::Preserve {
+            quote! {
+                match s.as_bytes() {
+                    #( #variants_matcher )*
+                    x => {
+                        #simple
+                        #other
+                    }
+                }
             }
         } else {
             quote! {
@@ -876,7 +937,8 @@ impl EnumerationData<'_> {
                     helper: &mut #deserialize_helper,
                     bytes: &[#u8_],
                 ) -> #result<Self, #error> {
-                    #validation
+                    #( #local_consts )*
+                    #pre_validation
 
                     #body
                 }
@@ -976,22 +1038,45 @@ impl EnumerationDataVariant<'_> {
         }
     }
 
-    fn render_deserializer_variant_simple(&self) -> Option<TokenStream> {
+    fn render_deserializer_variant_simple(
+        &self,
+        ctx: &Context<'_, '_>,
+        advanced_enums: bool,
+        resolved_base: Option<&TokenStream>,
+        local_consts: &mut Vec<TokenStream>,
+    ) -> Option<TokenStream> {
         let Self { variant_ident, .. } = self;
 
         match &self.value {
-            EnumerationVariantValue::None => None,
-            EnumerationVariantValue::ByteLiteral(_, _) => None,
-            EnumerationVariantValue::Constant(ident, _) => Some(quote! {
-                if value == *Self::#ident {
-                    return Ok(Self::#variant_ident);
+            EnumerationVariantValue::None | EnumerationVariantValue::ByteLiteral(_, _) => None,
+            EnumerationVariantValue::Constant(ident, renderer) => {
+                if advanced_enums {
+                    Some(quote! {
+                        if value == *Self::#ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
+                } else {
+                    let base = resolved_base?;
+                    let value = renderer.render(ctx);
+
+                    local_consts.push(quote! {
+                        const #ident: #base = #value;
+                    });
+
+                    Some(quote! {
+                        if value == #ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
                 }
-            }),
+            }
         }
     }
 }
 
 impl SimpleData<'_> {
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn render_deserializer(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             occurs,
@@ -1001,6 +1086,7 @@ impl SimpleData<'_> {
         } = self;
 
         let target_type = ctx.resolve_type_for_module(target_type);
+        let base_is_str_deref = is_str_deref_type(&ctx.types.meta, &self.meta.base);
 
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
         let result = resolve_build_in!(ctx, "::core::result::Result");
@@ -1015,26 +1101,85 @@ impl SimpleData<'_> {
             "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
         );
 
-        let validation = self.constrains.render_validation(ctx);
+        let need_str_val = self.constrains.meta.need_string_validation();
 
-        let body = match (validation.is_some(), occurs) {
-            (true, Occurs::Single) => {
+        let body = match occurs {
+            Occurs::Single if base_is_str_deref => {
+                let ws = self.constrains.render_whitespace_only(ctx);
+                let deserialize = if ws.is_some() {
+                    quote! {
+                        let inner = #target_type::deserialize_str(helper, s)?;
+                    }
+                } else {
+                    quote! {
+                        let inner = #target_type::deserialize_bytes(helper, bytes)?;
+                    }
+                };
+                let validate_inner = need_str_val.then(|| {
+                    quote! {
+                        Self::validate_str(&inner).map_err(|error| (bytes, error))?;
+                    }
+                });
+
                 quote! {
-                    let inner = #target_type::deserialize_str(helper, s)?;
+                    #ws
+                    #deserialize
+                    #validate_inner
                 }
             }
-            (false, Occurs::Single) => {
-                quote! {
-                    let inner = #target_type::deserialize_bytes(helper, bytes)?;
+            Occurs::Single => {
+                let ws = self.constrains.render_whitespace(ctx).or_else(|| {
+                    need_str_val.then(|| {
+                        let whitespace_collapse = resolve_ident!(
+                            ctx,
+                            "::xsd_parser_types::quick_xml::whitespace_collapse"
+                        );
+
+                        quote! {
+                            let buffer = #whitespace_collapse(s);
+                            let s = buffer.as_str();
+                        }
+                    })
+                });
+                let validate_str = self.constrains.render_validate_str();
+
+                if ws.is_some() || validate_str.is_some() {
+                    let from_utf8 = resolve_ident!(ctx, "::core::str::from_utf8");
+
+                    quote! {
+                        let s = #from_utf8(bytes).map_err(#error::from)?;
+                        #ws
+                        #validate_str
+                        let inner = #target_type::deserialize_str(helper, s)?;
+                    }
+                } else {
+                    quote! {
+                        let inner = #target_type::deserialize_bytes(helper, bytes)?;
+                    }
                 }
             }
-            (false, Occurs::DynamicList) => {
-                quote! {
-                    let inner = helper.deserialize_list(bytes)?;
+            Occurs::DynamicList => {
+                if need_str_val {
+                    let from_utf8 = resolve_ident!(ctx, "::core::str::from_utf8");
+                    let whitespace_collapse =
+                        resolve_ident!(ctx, "::xsd_parser_types::quick_xml::whitespace_collapse");
+                    let validate_str = self.constrains.render_validate_str();
+
+                    quote! {
+                        let s = #from_utf8(bytes).map_err(#error::from)?;
+                        let buffer = #whitespace_collapse(s);
+                        let s = buffer.as_str();
+                        #validate_str
+                        let inner = helper.deserialize_list(s.as_bytes())?;
+                    }
+                } else {
+                    quote! {
+                        let inner = helper.deserialize_list(bytes)?;
+                    }
                 }
             }
-            (need_str, occurs) => {
-                unreachable!("Invalid (`need_str`, `occurs`) combination: ({need_str}, {occurs:?})")
+            occurs => {
+                unreachable!("Invalid `occurs` for simple type: {occurs:?}")
             }
         };
 
@@ -1044,8 +1189,6 @@ impl SimpleData<'_> {
                     helper: &mut #deserialize_helper,
                     bytes: &[#u8_],
                 ) -> #result<Self, #error> {
-                    #validation
-
                     #body
 
                     Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -1061,6 +1204,18 @@ impl SimpleData<'_> {
 /* ConstrainsData */
 
 impl ConstrainsData<'_> {
+    fn render_whitespace_only(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+        let whitespace = self.render_whitespace(ctx)?;
+        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let from_utf8 = resolve_ident!(ctx, "::core::str::from_utf8");
+
+        Some(quote! {
+            let s = #from_utf8(bytes).map_err(#error::from)?;
+
+            #whitespace
+        })
+    }
+
     fn render_validation(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         let whitespace = self.render_whitespace(ctx);
         let validate_str = self.render_validate_str();
@@ -1098,7 +1253,7 @@ impl ConstrainsData<'_> {
 
                 Some(quote! {
                     let buffer = #whitespace_collapse(s);
-                    let s = buffer.trim();
+                    let s = buffer.as_str();
                 })
             }
         }

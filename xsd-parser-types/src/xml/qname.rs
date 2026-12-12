@@ -168,7 +168,10 @@ impl WithSerializeToBytes for QName {}
 #[cfg(feature = "quick-xml")]
 impl DeserializeBytes for QName {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        Ok(Self::from_helper(helper, bytes))
+        Ok(Self::from_helper(
+            helper,
+            crate::xml::trim_xml_whitespace_bytes(bytes),
+        ))
     }
 }
 

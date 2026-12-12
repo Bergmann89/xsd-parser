@@ -7,7 +7,10 @@ pub const PREFIX_XS: NamespacePrefix = NamespacePrefix::new_const(b"xs");
 pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub mod annotations {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::{
+        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        xml::Token,
+    };
     pub type Annotations = AnnotationsXElementType;
     #[derive(Debug)]
     pub struct AnnotationsXElementType {
@@ -50,7 +53,7 @@ pub mod annotations {
     #[derive(Debug)]
     pub struct AnnotationsPageXElementType {
         pub page_id: u32,
-        pub file_loc: String,
+        pub file_loc: Token,
     }
     impl WithSerializer for AnnotationsPageXElementType {
         type Serializer<'x> = quick_xml_serialize::AnnotationsPageXElementTypeSerializer<'x>;
@@ -88,10 +91,13 @@ pub mod annotations {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct AnnotationsXElementTypeDeserializer {
@@ -273,13 +279,13 @@ pub mod annotations {
         #[derive(Debug)]
         pub struct AnnotationsPageXElementTypeDeserializer {
             page_id: u32,
-            file_loc: Option<String>,
+            file_loc: Option<Token>,
             state__: Box<AnnotationsPageXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum AnnotationsPageXElementTypeDeserializerState {
             Init__,
-            FileLoc(Option<<String as WithDeserializer>::Deserializer>),
+            FileLoc(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -320,7 +326,7 @@ pub mod annotations {
                 }
                 Ok(())
             }
-            fn store_file_loc(&mut self, value: String) -> Result<(), Error> {
+            fn store_file_loc(&mut self, value: Token) -> Result<(), Error> {
                 if self.file_loc.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"FileLoc",
@@ -332,7 +338,7 @@ pub mod annotations {
             fn handle_file_loc<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<AnnotationsPageXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use AnnotationsPageXElementTypeDeserializerState as S;
@@ -470,9 +476,12 @@ pub mod annotations {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct AnnotationsXElementTypeSerializer<'ser> {
@@ -564,7 +573,7 @@ pub mod annotations {
         #[derive(Debug)]
         pub(super) enum AnnotationsPageXElementTypeSerializerState<'ser> {
             Init__,
-            FileLoc(<String as WithSerializer>::Serializer<'ser>),
+            FileLoc(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -634,10 +643,13 @@ pub mod annotations {
 }
 pub mod annotion {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     pub type PageAnnot = PageAnnotXElementType;
     #[derive(Debug)]
@@ -681,7 +693,7 @@ pub mod annotion {
         pub id: u32,
         pub type_: PageAnnotAnnotTypeXType,
         pub creator: String,
-        pub last_mod_date: String,
+        pub last_mod_date: Token,
         pub visible: bool,
         pub subtype: Option<String>,
         pub print: bool,
@@ -884,10 +896,13 @@ pub mod annotion {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-            ErrorKind, Event, RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
+                DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
+                ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct PageAnnotXElementTypeDeserializer {
@@ -1084,7 +1099,7 @@ pub mod annotion {
             id: u32,
             type_: super::PageAnnotAnnotTypeXType,
             creator: String,
-            last_mod_date: String,
+            last_mod_date: Token,
             visible: bool,
             subtype: Option<String>,
             print: bool,
@@ -1121,7 +1136,7 @@ pub mod annotion {
                 let mut id: Option<u32> = None;
                 let mut type_: Option<super::PageAnnotAnnotTypeXType> = None;
                 let mut creator: Option<String> = None;
-                let mut last_mod_date: Option<String> = None;
+                let mut last_mod_date: Option<Token> = None;
                 let mut visible: Option<bool> = None;
                 let mut subtype: Option<String> = None;
                 let mut print: Option<bool> = None;
@@ -2524,7 +2539,10 @@ pub mod annotion {
     }
 }
 pub mod attachments {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::{
+        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        xml::Token,
+    };
     pub type Attachments = AttachmentsXElementType;
     #[derive(Debug)]
     pub struct AttachmentsXElementType {
@@ -2566,15 +2584,15 @@ pub mod attachments {
     }
     #[derive(Debug)]
     pub struct CtAttachmentXType {
-        pub id: String,
+        pub id: Token,
         pub name: String,
         pub format: Option<String>,
-        pub creation_date: Option<String>,
-        pub mod_date: Option<String>,
+        pub creation_date: Option<Token>,
+        pub mod_date: Option<Token>,
         pub size: Option<f64>,
         pub visible: bool,
         pub usage: String,
-        pub file_loc: String,
+        pub file_loc: Token,
     }
     impl CtAttachmentXType {
         #[must_use]
@@ -2620,10 +2638,13 @@ pub mod attachments {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct AttachmentsXElementTypeDeserializer {
@@ -2805,21 +2826,21 @@ pub mod attachments {
         }
         #[derive(Debug)]
         pub struct CtAttachmentXTypeDeserializer {
-            id: String,
+            id: Token,
             name: String,
             format: Option<String>,
-            creation_date: Option<String>,
-            mod_date: Option<String>,
+            creation_date: Option<Token>,
+            mod_date: Option<Token>,
             size: Option<f64>,
             visible: bool,
             usage: String,
-            file_loc: Option<String>,
+            file_loc: Option<Token>,
             state__: Box<CtAttachmentXTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum CtAttachmentXTypeDeserializerState {
             Init__,
-            FileLoc(Option<<String as WithDeserializer>::Deserializer>),
+            FileLoc(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -2828,11 +2849,11 @@ pub mod attachments {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut name: Option<String> = None;
                 let mut format: Option<String> = None;
-                let mut creation_date: Option<String> = None;
-                let mut mod_date: Option<String> = None;
+                let mut creation_date: Option<Token> = None;
+                let mut mod_date: Option<Token> = None;
                 let mut size: Option<f64> = None;
                 let mut visible: Option<bool> = None;
                 let mut usage: Option<String> = None;
@@ -2909,7 +2930,7 @@ pub mod attachments {
                 }
                 Ok(())
             }
-            fn store_file_loc(&mut self, value: String) -> Result<(), Error> {
+            fn store_file_loc(&mut self, value: Token) -> Result<(), Error> {
                 if self.file_loc.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"FileLoc",
@@ -2921,7 +2942,7 @@ pub mod attachments {
             fn handle_file_loc<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CtAttachmentXTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtAttachmentXTypeDeserializerState as S;
@@ -3064,9 +3085,12 @@ pub mod attachments {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct AttachmentsXElementTypeSerializer<'ser> {
@@ -3158,7 +3182,7 @@ pub mod attachments {
         #[derive(Debug)]
         pub(super) enum CtAttachmentXTypeSerializerState<'ser> {
             Init__,
-            FileLoc(<String as WithSerializer>::Serializer<'ser>),
+            FileLoc(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -3237,7 +3261,10 @@ pub mod attachments {
     }
 }
 pub mod custom_tags {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::{
+        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        xml::Token,
+    };
     pub type CustomTags = CustomTagsXElementType;
     #[derive(Debug)]
     pub struct CustomTagsXElementType {
@@ -3278,8 +3305,8 @@ pub mod custom_tags {
     #[derive(Debug)]
     pub struct CustomTagsCustomTagXElementType {
         pub name_space: String,
-        pub schema_loc: Option<String>,
-        pub file_loc: String,
+        pub schema_loc: Option<Token>,
+        pub file_loc: Token,
     }
     impl WithSerializer for CustomTagsCustomTagXElementType {
         type Serializer<'x> = quick_xml_serialize::CustomTagsCustomTagXElementTypeSerializer<'x>;
@@ -3319,10 +3346,13 @@ pub mod custom_tags {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CustomTagsXElementTypeDeserializer {
@@ -3508,15 +3538,15 @@ pub mod custom_tags {
         #[derive(Debug)]
         pub struct CustomTagsCustomTagXElementTypeDeserializer {
             name_space: String,
-            schema_loc: Option<String>,
-            file_loc: Option<String>,
+            schema_loc: Option<Token>,
+            file_loc: Option<Token>,
             state__: Box<CustomTagsCustomTagXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum CustomTagsCustomTagXElementTypeDeserializerState {
             Init__,
-            SchemaLoc(Option<<String as WithDeserializer>::Deserializer>),
-            FileLoc(Option<<String as WithDeserializer>::Deserializer>),
+            SchemaLoc(Option<<Token as WithDeserializer>::Deserializer>),
+            FileLoc(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -3562,7 +3592,7 @@ pub mod custom_tags {
                 }
                 Ok(())
             }
-            fn store_schema_loc(&mut self, value: String) -> Result<(), Error> {
+            fn store_schema_loc(&mut self, value: Token) -> Result<(), Error> {
                 if self.schema_loc.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"SchemaLoc",
@@ -3571,7 +3601,7 @@ pub mod custom_tags {
                 self.schema_loc = Some(value);
                 Ok(())
             }
-            fn store_file_loc(&mut self, value: String) -> Result<(), Error> {
+            fn store_file_loc(&mut self, value: Token) -> Result<(), Error> {
                 if self.file_loc.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"FileLoc",
@@ -3583,7 +3613,7 @@ pub mod custom_tags {
             fn handle_schema_loc<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CustomTagsCustomTagXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CustomTagsCustomTagXElementTypeDeserializerState as S;
@@ -3616,7 +3646,7 @@ pub mod custom_tags {
             fn handle_file_loc<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CustomTagsCustomTagXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CustomTagsCustomTagXElementTypeDeserializerState as S;
@@ -3784,9 +3814,12 @@ pub mod custom_tags {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CustomTagsXElementTypeSerializer<'ser> {
@@ -3882,8 +3915,8 @@ pub mod custom_tags {
         #[derive(Debug)]
         pub(super) enum CustomTagsCustomTagXElementTypeSerializerState<'ser> {
             Init__,
-            SchemaLoc(IterSerializer<'ser, Option<&'ser String>, String>),
-            FileLoc(<String as WithSerializer>::Serializer<'ser>),
+            SchemaLoc(IterSerializer<'ser, Option<&'ser Token>, Token>),
+            FileLoc(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -3982,7 +4015,7 @@ pub mod definition {
             SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
             WithSerializeToBytes, WithSerializer,
         },
-        xml::AnyElement,
+        xml::{AnyElement, Token},
     };
     #[derive(Debug)]
     pub struct CtActionXType {
@@ -4182,7 +4215,7 @@ pub mod definition {
     pub type StArrayXType = String;
     pub type StBoxXType = String;
     pub type StIdXType = u32;
-    pub type StLocXType = String;
+    pub type StLocXType = Token;
     pub type StPosXType = String;
     pub type StRefIdXType = u32;
     #[derive(Debug)]
@@ -4298,7 +4331,7 @@ pub mod definition {
     }
     #[derive(Debug)]
     pub struct CtActionGotoAxElementType {
-        pub attach_id: String,
+        pub attach_id: Token,
         pub new_window: bool,
     }
     impl CtActionGotoAxElementType {
@@ -4770,7 +4803,7 @@ pub mod definition {
                 DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
                 Error, ErrorKind, Event, RawByteStr, WithDeserializer,
             },
-            xml::AnyElement,
+            xml::{AnyElement, Token},
         };
         #[derive(Debug)]
         pub struct CtActionXTypeDeserializer {
@@ -6750,7 +6783,7 @@ pub mod definition {
         }
         #[derive(Debug)]
         pub struct CtActionGotoAxElementTypeDeserializer {
-            attach_id: String,
+            attach_id: Token,
             new_window: bool,
             state__: Box<CtActionGotoAxElementTypeDeserializerState>,
         }
@@ -6764,7 +6797,7 @@ pub mod definition {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut attach_id: Option<String> = None;
+                let mut attach_id: Option<Token> = None;
                 let mut new_window: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -9764,10 +9797,13 @@ pub mod definition {
 }
 pub mod document {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CtBookmarkXType {
@@ -9986,10 +10022,10 @@ pub mod document {
         pub actions: Option<super::page::CtGraphicUnitActionsXElementType>,
         pub v_preferences: Option<CtVPreferencesXType>,
         pub bookmarks: Option<DocumentBookmarksXElementType>,
-        pub annotations: Option<String>,
-        pub custom_tags: Option<String>,
-        pub attachments: Option<String>,
-        pub extensions: Option<String>,
+        pub annotations: Option<Token>,
+        pub custom_tags: Option<Token>,
+        pub attachments: Option<Token>,
+        pub extensions: Option<Token>,
     }
     impl WithSerializer for DocumentXElementType {
         type Serializer<'x> = quick_xml_serialize::DocumentXElementTypeSerializer<'x>;
@@ -10072,8 +10108,8 @@ pub mod document {
     }
     #[derive(Debug)]
     pub struct CtPermissionValidPeriodXElementType {
-        pub start_date: Option<String>,
-        pub end_date: Option<String>,
+        pub start_date: Option<Token>,
+        pub end_date: Option<Token>,
     }
     impl WithSerializer for CtPermissionValidPeriodXElementType {
         type Serializer<'x> =
@@ -10258,8 +10294,8 @@ pub mod document {
     pub struct DocumentCommonDataXElementType {
         pub max_unit_id: u32,
         pub page_area: super::definition::CtPageAreaXType,
-        pub public_res: Vec<String>,
-        pub document_res: Vec<String>,
+        pub public_res: Vec<Token>,
+        pub document_res: Vec<Token>,
         pub template_page: Vec<DocumentCommonDataTemplatePageXElementType>,
         pub default_cs: Option<u32>,
     }
@@ -10419,10 +10455,10 @@ pub mod document {
     }
     #[derive(Debug)]
     pub struct DocumentCommonDataTemplatePageXElementType {
-        pub id: String,
+        pub id: Token,
         pub name: Option<String>,
         pub z_order: Option<DocumentCommonDataTemplatePageZOrderXType>,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     impl WithSerializer for DocumentCommonDataTemplatePageXElementType {
         type Serializer<'x> =
@@ -10455,7 +10491,7 @@ pub mod document {
     #[derive(Debug)]
     pub struct DocumentPagesPageXElementType {
         pub id: u32,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     impl WithSerializer for DocumentPagesPageXElementType {
         type Serializer<'x> = quick_xml_serialize::DocumentPagesPageXElementTypeSerializer<'x>;
@@ -10524,10 +10560,13 @@ pub mod document {
     impl WithDeserializerFromBytes for DocumentCommonDataTemplatePageZOrderXType {}
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtBookmarkXTypeDeserializer {
@@ -12786,15 +12825,15 @@ pub mod document {
             actions: Option<super::super::page::CtGraphicUnitActionsXElementType>,
             v_preferences: Option<super::CtVPreferencesXType>,
             bookmarks: Option<super::DocumentBookmarksXElementType>,
-            annotations: Option<String>,
-            custom_tags: Option<String>,
-            attachments: Option<String>,
-            extensions: Option<String>,
+            annotations: Option<Token>,
+            custom_tags: Option<Token>,
+            attachments: Option<Token>,
+            extensions: Option<Token>,
             state__: Box<DocumentXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum DocumentXElementTypeDeserializerState {
-            Init__ , CommonData (Option << super :: DocumentCommonDataXElementType as WithDeserializer > :: Deserializer >) , Pages (Option << super :: DocumentPagesXElementType as WithDeserializer > :: Deserializer >) , Outlines (Option << super :: DocumentOutlinesXElementType as WithDeserializer > :: Deserializer >) , Permissions (Option << super :: CtPermissionXType as WithDeserializer > :: Deserializer >) , Actions (Option << super :: super :: page :: CtGraphicUnitActionsXElementType as WithDeserializer > :: Deserializer >) , VPreferences (Option << super :: CtVPreferencesXType as WithDeserializer > :: Deserializer >) , Bookmarks (Option << super :: DocumentBookmarksXElementType as WithDeserializer > :: Deserializer >) , Annotations (Option << String as WithDeserializer > :: Deserializer >) , CustomTags (Option << String as WithDeserializer > :: Deserializer >) , Attachments (Option << String as WithDeserializer > :: Deserializer >) , Extensions (Option << String as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
+            Init__ , CommonData (Option << super :: DocumentCommonDataXElementType as WithDeserializer > :: Deserializer >) , Pages (Option << super :: DocumentPagesXElementType as WithDeserializer > :: Deserializer >) , Outlines (Option << super :: DocumentOutlinesXElementType as WithDeserializer > :: Deserializer >) , Permissions (Option << super :: CtPermissionXType as WithDeserializer > :: Deserializer >) , Actions (Option << super :: super :: page :: CtGraphicUnitActionsXElementType as WithDeserializer > :: Deserializer >) , VPreferences (Option << super :: CtVPreferencesXType as WithDeserializer > :: Deserializer >) , Bookmarks (Option << super :: DocumentBookmarksXElementType as WithDeserializer > :: Deserializer >) , Annotations (Option << Token as WithDeserializer > :: Deserializer >) , CustomTags (Option << Token as WithDeserializer > :: Deserializer >) , Attachments (Option << Token as WithDeserializer > :: Deserializer >) , Extensions (Option << Token as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
         impl DocumentXElementTypeDeserializer {
             fn from_bytes_start(
                 helper: &mut DeserializeHelper,
@@ -12944,7 +12983,7 @@ pub mod document {
                 self.bookmarks = Some(value);
                 Ok(())
             }
-            fn store_annotations(&mut self, value: String) -> Result<(), Error> {
+            fn store_annotations(&mut self, value: Token) -> Result<(), Error> {
                 if self.annotations.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"Annotations",
@@ -12953,7 +12992,7 @@ pub mod document {
                 self.annotations = Some(value);
                 Ok(())
             }
-            fn store_custom_tags(&mut self, value: String) -> Result<(), Error> {
+            fn store_custom_tags(&mut self, value: Token) -> Result<(), Error> {
                 if self.custom_tags.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"CustomTags",
@@ -12962,7 +13001,7 @@ pub mod document {
                 self.custom_tags = Some(value);
                 Ok(())
             }
-            fn store_attachments(&mut self, value: String) -> Result<(), Error> {
+            fn store_attachments(&mut self, value: Token) -> Result<(), Error> {
                 if self.attachments.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"Attachments",
@@ -12971,7 +13010,7 @@ pub mod document {
                 self.attachments = Some(value);
                 Ok(())
             }
-            fn store_extensions(&mut self, value: String) -> Result<(), Error> {
+            fn store_extensions(&mut self, value: Token) -> Result<(), Error> {
                 if self.extensions.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"Extensions",
@@ -13225,7 +13264,7 @@ pub mod document {
             fn handle_annotations<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentXElementTypeDeserializerState as S;
@@ -13258,7 +13297,7 @@ pub mod document {
             fn handle_custom_tags<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentXElementTypeDeserializerState as S;
@@ -13291,7 +13330,7 @@ pub mod document {
             fn handle_attachments<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentXElementTypeDeserializerState as S;
@@ -13324,7 +13363,7 @@ pub mod document {
             fn handle_extensions<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentXElementTypeDeserializerState as S;
@@ -13848,8 +13887,8 @@ pub mod document {
         }
         #[derive(Debug)]
         pub struct CtPermissionValidPeriodXElementTypeDeserializer {
-            start_date: Option<String>,
-            end_date: Option<String>,
+            start_date: Option<Token>,
+            end_date: Option<Token>,
             state__: Box<CtPermissionValidPeriodXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -13862,8 +13901,8 @@ pub mod document {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut start_date: Option<String> = None;
-                let mut end_date: Option<String> = None;
+                let mut start_date: Option<Token> = None;
+                let mut end_date: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -13941,15 +13980,15 @@ pub mod document {
         pub struct DocumentCommonDataXElementTypeDeserializer {
             max_unit_id: Option<u32>,
             page_area: Option<super::super::definition::CtPageAreaXType>,
-            public_res: Vec<String>,
-            document_res: Vec<String>,
+            public_res: Vec<Token>,
+            document_res: Vec<Token>,
             template_page: Vec<super::DocumentCommonDataTemplatePageXElementType>,
             default_cs: Option<u32>,
             state__: Box<DocumentCommonDataXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum DocumentCommonDataXElementTypeDeserializerState {
-            Init__ , MaxUnitId (Option << u32 as WithDeserializer > :: Deserializer >) , PageArea (Option << super :: super :: definition :: CtPageAreaXType as WithDeserializer > :: Deserializer >) , PublicRes (Option << String as WithDeserializer > :: Deserializer >) , DocumentRes (Option << String as WithDeserializer > :: Deserializer >) , TemplatePage (Option << super :: DocumentCommonDataTemplatePageXElementType as WithDeserializer > :: Deserializer >) , DefaultCs (Option << u32 as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
+            Init__ , MaxUnitId (Option << u32 as WithDeserializer > :: Deserializer >) , PageArea (Option << super :: super :: definition :: CtPageAreaXType as WithDeserializer > :: Deserializer >) , PublicRes (Option << Token as WithDeserializer > :: Deserializer >) , DocumentRes (Option << Token as WithDeserializer > :: Deserializer >) , TemplatePage (Option << super :: DocumentCommonDataTemplatePageXElementType as WithDeserializer > :: Deserializer >) , DefaultCs (Option << u32 as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
         impl DocumentCommonDataXElementTypeDeserializer {
             fn from_bytes_start(
                 helper: &mut DeserializeHelper,
@@ -14019,11 +14058,11 @@ pub mod document {
                 self.page_area = Some(value);
                 Ok(())
             }
-            fn store_public_res(&mut self, value: String) -> Result<(), Error> {
+            fn store_public_res(&mut self, value: Token) -> Result<(), Error> {
                 self.public_res.push(value);
                 Ok(())
             }
-            fn store_document_res(&mut self, value: String) -> Result<(), Error> {
+            fn store_document_res(&mut self, value: Token) -> Result<(), Error> {
                 self.document_res.push(value);
                 Ok(())
             }
@@ -14120,7 +14159,7 @@ pub mod document {
             fn handle_public_res<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentCommonDataXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentCommonDataXElementTypeDeserializerState as S;
@@ -14153,7 +14192,7 @@ pub mod document {
             fn handle_document_res<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocumentCommonDataXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocumentCommonDataXElementTypeDeserializerState as S;
@@ -15073,10 +15112,10 @@ pub mod document {
         }
         #[derive(Debug)]
         pub struct DocumentCommonDataTemplatePageXElementTypeDeserializer {
-            id: String,
+            id: Token,
             name: Option<String>,
             z_order: Option<super::DocumentCommonDataTemplatePageZOrderXType>,
-            base_loc: String,
+            base_loc: Token,
             state__: Box<DocumentCommonDataTemplatePageXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -15089,10 +15128,10 @@ pub mod document {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut name: Option<String> = None;
                 let mut z_order: Option<super::DocumentCommonDataTemplatePageZOrderXType> = None;
-                let mut base_loc: Option<String> = None;
+                let mut base_loc: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -15188,7 +15227,7 @@ pub mod document {
         #[derive(Debug)]
         pub struct DocumentPagesPageXElementTypeDeserializer {
             id: u32,
-            base_loc: String,
+            base_loc: Token,
             state__: Box<DocumentPagesPageXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -15202,7 +15241,7 @@ pub mod document {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut id: Option<u32> = None;
-                let mut base_loc: Option<String> = None;
+                let mut base_loc: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -15279,9 +15318,12 @@ pub mod document {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtBookmarkXTypeSerializer<'ser> {
@@ -15999,10 +16041,10 @@ pub mod document {
                     super::DocumentBookmarksXElementType,
                 >,
             ),
-            Annotations(IterSerializer<'ser, Option<&'ser String>, String>),
-            CustomTags(IterSerializer<'ser, Option<&'ser String>, String>),
-            Attachments(IterSerializer<'ser, Option<&'ser String>, String>),
-            Extensions(IterSerializer<'ser, Option<&'ser String>, String>),
+            Annotations(IterSerializer<'ser, Option<&'ser Token>, Token>),
+            CustomTags(IterSerializer<'ser, Option<&'ser Token>, Token>),
+            Attachments(IterSerializer<'ser, Option<&'ser Token>, Token>),
+            Extensions(IterSerializer<'ser, Option<&'ser Token>, Token>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -16376,8 +16418,8 @@ pub mod document {
             PageArea(
                 <super::super::definition::CtPageAreaXType as WithSerializer>::Serializer<'ser>,
             ),
-            PublicRes(IterSerializer<'ser, &'ser [String], String>),
-            DocumentRes(IterSerializer<'ser, &'ser [String], String>),
+            PublicRes(IterSerializer<'ser, &'ser [Token], Token>),
+            DocumentRes(IterSerializer<'ser, &'ser [Token], Token>),
             TemplatePage(
                 IterSerializer<
                     'ser,
@@ -16917,14 +16959,14 @@ pub mod document {
 pub mod extensions {
     use xsd_parser_types::{
         quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
-        xml::AnyElement,
+        xml::{AnyElement, Token},
     };
     #[derive(Debug)]
     pub struct CtExtensionXType {
         pub app_name: String,
         pub company: Option<String>,
         pub app_version: Option<String>,
-        pub date: Option<String>,
+        pub date: Option<Token>,
         pub ref_id: u32,
         pub content: Vec<CtExtensionXTypeContent>,
     }
@@ -16932,7 +16974,7 @@ pub mod extensions {
     pub enum CtExtensionXTypeContent {
         Property(CtExtensionPropertyXElementType),
         Data(AnyElement),
-        ExtendData(String),
+        ExtendData(Token),
     }
     impl WithSerializer for CtExtensionXType {
         type Serializer<'x> = quick_xml_serialize::CtExtensionXTypeSerializer<'x>;
@@ -17087,14 +17129,14 @@ pub mod extensions {
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
                 ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
             },
-            xml::AnyElement,
+            xml::{AnyElement, Token},
         };
         #[derive(Debug)]
         pub struct CtExtensionXTypeDeserializer {
             app_name: String,
             company: Option<String>,
             app_version: Option<String>,
-            date: Option<String>,
+            date: Option<Token>,
             ref_id: u32,
             content: Vec<super::CtExtensionXTypeContent>,
             state__: Box<CtExtensionXTypeDeserializerState>,
@@ -17114,7 +17156,7 @@ pub mod extensions {
                 let mut app_name: Option<String> = None;
                 let mut company: Option<String> = None;
                 let mut app_version: Option<String> = None;
-                let mut date: Option<String> = None;
+                let mut date: Option<Token> = None;
                 let mut ref_id: Option<u32> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -17307,9 +17349,9 @@ pub mod extensions {
                 Option<<AnyElement as WithDeserializer>::Deserializer>,
             ),
             ExtendData(
-                Option<String>,
-                Option<<String as WithDeserializer>::Deserializer>,
-                Option<<String as WithDeserializer>::Deserializer>,
+                Option<Token>,
+                Option<<Token as WithDeserializer>::Deserializer>,
+                Option<<Token as WithDeserializer>::Deserializer>,
             ),
             Done__(super::CtExtensionXTypeContent),
             Unknown__,
@@ -17342,7 +17384,7 @@ pub mod extensions {
                         helper.resolve_element_local_name(x.name(), &super::super::NS_UNNAMED_5),
                         Some(b"ExtendData")
                     ) {
-                        let output = <String as WithDeserializer>::init(helper, event)?;
+                        let output = <Token as WithDeserializer>::init(helper, event)?;
                         return self.handle_extend_data(helper, Default::default(), None, output);
                     }
                 }
@@ -17406,7 +17448,7 @@ pub mod extensions {
                 *values = Some(value);
                 Ok(())
             }
-            fn store_extend_data(values: &mut Option<String>, value: String) -> Result<(), Error> {
+            fn store_extend_data(values: &mut Option<Token>, value: Token) -> Result<(), Error> {
                 if values.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"ExtendData",
@@ -17488,9 +17530,9 @@ pub mod extensions {
             fn handle_extend_data<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                mut values: Option<String>,
-                fallback: Option<<String as WithDeserializer>::Deserializer>,
-                output: DeserializerOutput<'de, String>,
+                mut values: Option<Token>,
+                fallback: Option<<Token as WithDeserializer>::Deserializer>,
+                output: DeserializerOutput<'de, Token>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtExtensionXTypeContentDeserializerState as S;
                 let DeserializerOutput {
@@ -18019,7 +18061,7 @@ pub mod extensions {
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer, WithSerializer,
             },
-            xml::AnyElement,
+            xml::{AnyElement, Token},
         };
         #[derive(Debug)]
         pub struct CtExtensionXTypeSerializer<'ser> {
@@ -18116,7 +18158,7 @@ pub mod extensions {
             Init__,
             Property(<super::CtExtensionPropertyXElementType as WithSerializer>::Serializer<'ser>),
             Data(<AnyElement as WithSerializer>::Serializer<'ser>),
-            ExtendData(<String as WithSerializer>::Serializer<'ser>),
+            ExtendData(<Token as WithSerializer>::Serializer<'ser>),
             Done__,
             Phantom__(&'ser ()),
         }
@@ -18361,10 +18403,13 @@ pub mod extensions {
 }
 pub mod ofd {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CtDocInfoXType {
@@ -18374,9 +18419,9 @@ pub mod ofd {
         pub subject: Option<String>,
         pub abstract_: Option<String>,
         pub creation_date: Option<String>,
-        pub mod_date: Option<String>,
+        pub mod_date: Option<Token>,
         pub doc_usage: Option<String>,
-        pub cover: Option<String>,
+        pub cover: Option<Token>,
         pub keywords: Option<CtDocInfoKeywordsXElementType>,
         pub creator: Option<String>,
         pub creator_version: Option<String>,
@@ -18552,9 +18597,9 @@ pub mod ofd {
     #[derive(Debug)]
     pub struct OfdDocBodyXElementType {
         pub doc_info: CtDocInfoXType,
-        pub doc_root: String,
+        pub doc_root: Token,
         pub versions: Option<OfdDocBodyVersionsXElementType>,
-        pub signatures: Option<String>,
+        pub signatures: Option<Token>,
     }
     impl WithSerializer for OfdDocBodyXElementType {
         type Serializer<'x> = quick_xml_serialize::OfdDocBodyXElementTypeSerializer<'x>;
@@ -18630,10 +18675,10 @@ pub mod ofd {
     }
     #[derive(Debug)]
     pub struct OfdDocBodyVersionsVersionXElementType {
-        pub id: String,
+        pub id: Token,
         pub index: i32,
         pub current: bool,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     impl OfdDocBodyVersionsVersionXElementType {
         #[must_use]
@@ -18671,10 +18716,13 @@ pub mod ofd {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtDocInfoXTypeDeserializer {
@@ -18684,9 +18732,9 @@ pub mod ofd {
             subject: Option<String>,
             abstract_: Option<String>,
             creation_date: Option<String>,
-            mod_date: Option<String>,
+            mod_date: Option<Token>,
             doc_usage: Option<String>,
-            cover: Option<String>,
+            cover: Option<Token>,
             keywords: Option<super::CtDocInfoKeywordsXElementType>,
             creator: Option<String>,
             creator_version: Option<String>,
@@ -18702,9 +18750,9 @@ pub mod ofd {
             Subject(Option<<String as WithDeserializer>::Deserializer>),
             Abstract(Option<<String as WithDeserializer>::Deserializer>),
             CreationDate(Option<<String as WithDeserializer>::Deserializer>),
-            ModDate(Option<<String as WithDeserializer>::Deserializer>),
+            ModDate(Option<<Token as WithDeserializer>::Deserializer>),
             DocUsage(Option<<String as WithDeserializer>::Deserializer>),
-            Cover(Option<<String as WithDeserializer>::Deserializer>),
+            Cover(Option<<Token as WithDeserializer>::Deserializer>),
             Keywords(
                 Option<<super::CtDocInfoKeywordsXElementType as WithDeserializer>::Deserializer>,
             ),
@@ -18846,7 +18894,7 @@ pub mod ofd {
                 self.creation_date = Some(value);
                 Ok(())
             }
-            fn store_mod_date(&mut self, value: String) -> Result<(), Error> {
+            fn store_mod_date(&mut self, value: Token) -> Result<(), Error> {
                 if self.mod_date.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"ModDate",
@@ -18864,7 +18912,7 @@ pub mod ofd {
                 self.doc_usage = Some(value);
                 Ok(())
             }
-            fn store_cover(&mut self, value: String) -> Result<(), Error> {
+            fn store_cover(&mut self, value: Token) -> Result<(), Error> {
                 if self.cover.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"Cover",
@@ -19120,7 +19168,7 @@ pub mod ofd {
             fn handle_mod_date<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CtDocInfoXTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtDocInfoXTypeDeserializerState as S;
@@ -19186,7 +19234,7 @@ pub mod ofd {
             fn handle_cover<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CtDocInfoXTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtDocInfoXTypeDeserializerState as S;
@@ -20402,20 +20450,20 @@ pub mod ofd {
         #[derive(Debug)]
         pub struct OfdDocBodyXElementTypeDeserializer {
             doc_info: Option<super::CtDocInfoXType>,
-            doc_root: Option<String>,
+            doc_root: Option<Token>,
             versions: Option<super::OfdDocBodyVersionsXElementType>,
-            signatures: Option<String>,
+            signatures: Option<Token>,
             state__: Box<OfdDocBodyXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum OfdDocBodyXElementTypeDeserializerState {
             Init__,
             DocInfo(Option<<super::CtDocInfoXType as WithDeserializer>::Deserializer>),
-            DocRoot(Option<<String as WithDeserializer>::Deserializer>),
+            DocRoot(Option<<Token as WithDeserializer>::Deserializer>),
             Versions(
                 Option<<super::OfdDocBodyVersionsXElementType as WithDeserializer>::Deserializer>,
             ),
-            Signatures(Option<<String as WithDeserializer>::Deserializer>),
+            Signatures(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -20468,7 +20516,7 @@ pub mod ofd {
                 self.doc_info = Some(value);
                 Ok(())
             }
-            fn store_doc_root(&mut self, value: String) -> Result<(), Error> {
+            fn store_doc_root(&mut self, value: Token) -> Result<(), Error> {
                 if self.doc_root.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"DocRoot",
@@ -20489,7 +20537,7 @@ pub mod ofd {
                 self.versions = Some(value);
                 Ok(())
             }
-            fn store_signatures(&mut self, value: String) -> Result<(), Error> {
+            fn store_signatures(&mut self, value: Token) -> Result<(), Error> {
                 if self.signatures.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"Signatures",
@@ -20538,7 +20586,7 @@ pub mod ofd {
             fn handle_doc_root<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<OfdDocBodyXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use OfdDocBodyXElementTypeDeserializerState as S;
@@ -20608,7 +20656,7 @@ pub mod ofd {
             fn handle_signatures<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<OfdDocBodyXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use OfdDocBodyXElementTypeDeserializerState as S;
@@ -21017,10 +21065,10 @@ pub mod ofd {
         }
         #[derive(Debug)]
         pub struct OfdDocBodyVersionsVersionXElementTypeDeserializer {
-            id: String,
+            id: Token,
             index: i32,
             current: bool,
-            base_loc: String,
+            base_loc: Token,
             state__: Box<OfdDocBodyVersionsVersionXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -21033,10 +21081,10 @@ pub mod ofd {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut index: Option<i32> = None;
                 let mut current: Option<bool> = None;
-                let mut base_loc: Option<String> = None;
+                let mut base_loc: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -21131,9 +21179,12 @@ pub mod ofd {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtDocInfoXTypeSerializer<'ser> {
@@ -21152,9 +21203,9 @@ pub mod ofd {
             Subject(IterSerializer<'ser, Option<&'ser String>, String>),
             Abstract(IterSerializer<'ser, Option<&'ser String>, String>),
             CreationDate(IterSerializer<'ser, Option<&'ser String>, String>),
-            ModDate(IterSerializer<'ser, Option<&'ser String>, String>),
+            ModDate(IterSerializer<'ser, Option<&'ser Token>, Token>),
             DocUsage(IterSerializer<'ser, Option<&'ser String>, String>),
-            Cover(IterSerializer<'ser, Option<&'ser String>, String>),
+            Cover(IterSerializer<'ser, Option<&'ser Token>, Token>),
             Keywords(
                 IterSerializer<
                     'ser,
@@ -21706,7 +21757,7 @@ pub mod ofd {
         pub(super) enum OfdDocBodyXElementTypeSerializerState<'ser> {
             Init__,
             DocInfo(<super::CtDocInfoXType as WithSerializer>::Serializer<'ser>),
-            DocRoot(<String as WithSerializer>::Serializer<'ser>),
+            DocRoot(<Token as WithSerializer>::Serializer<'ser>),
             Versions(
                 IterSerializer<
                     'ser,
@@ -21714,7 +21765,7 @@ pub mod ofd {
                     super::OfdDocBodyVersionsXElementType,
                 >,
             ),
-            Signatures(IterSerializer<'ser, Option<&'ser String>, String>),
+            Signatures(IterSerializer<'ser, Option<&'ser Token>, Token>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -21984,10 +22035,13 @@ pub mod ofd {
 }
 pub mod page {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CtAxialShdXType {
@@ -22989,7 +23043,7 @@ pub mod page {
     #[derive(Debug)]
     pub struct PageXElementType {
         pub template: Vec<PageTemplateXElementType>,
-        pub page_res: Vec<String>,
+        pub page_res: Vec<Token>,
         pub area: Option<super::definition::CtPageAreaXType>,
         pub content: Option<PageContentXElementType>,
         pub actions: Option<CtGraphicUnitActionsXElementType>,
@@ -23081,15 +23135,28 @@ pub mod page {
     impl WithSerializeToBytes for CtAxialShdExtendXType {}
     impl DeserializeBytes for CtAxialShdExtendXType {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
-                b"0" => Ok(Self::_0),
-                b"1" => Ok(Self::_1),
-                b"2" => Ok(Self::_2),
-                b"3" => Ok(Self::_3),
-                x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                    RawByteStr::from_slice(x),
-                ))),
+            const VALUE_0: i32 = 0i32;
+            const VALUE_1: i32 = 1i32;
+            const VALUE_2: i32 = 2i32;
+            const VALUE_3: i32 = 3i32;
+            let x = bytes;
+            if let Ok(value) = i32::deserialize_bytes(helper, x) {
+                if value == VALUE_0 {
+                    return Ok(Self::_0);
+                }
+                if value == VALUE_1 {
+                    return Ok(Self::_1);
+                }
+                if value == VALUE_2 {
+                    return Ok(Self::_2);
+                }
+                if value == VALUE_3 {
+                    return Ok(Self::_3);
+                }
             }
+            Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+                RawByteStr::from_slice(x),
+            )))
         }
     }
     impl WithDeserializerFromBytes for CtAxialShdExtendXType {}
@@ -24119,22 +24186,56 @@ pub mod page {
     impl WithSerializeToBytes for CtTextWeightXType {}
     impl DeserializeBytes for CtTextWeightXType {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
-                b"0" => Ok(Self::_0),
-                b"100" => Ok(Self::_100),
-                b"200" => Ok(Self::_200),
-                b"300" => Ok(Self::_300),
-                b"400" => Ok(Self::_400),
-                b"500" => Ok(Self::_500),
-                b"600" => Ok(Self::_600),
-                b"700" => Ok(Self::_700),
-                b"800" => Ok(Self::_800),
-                b"900" => Ok(Self::_900),
-                b"1000" => Ok(Self::_1000),
-                x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                    RawByteStr::from_slice(x),
-                ))),
+            const VALUE_0: i32 = 0i32;
+            const VALUE_100: i32 = 100i32;
+            const VALUE_200: i32 = 200i32;
+            const VALUE_300: i32 = 300i32;
+            const VALUE_400: i32 = 400i32;
+            const VALUE_500: i32 = 500i32;
+            const VALUE_600: i32 = 600i32;
+            const VALUE_700: i32 = 700i32;
+            const VALUE_800: i32 = 800i32;
+            const VALUE_900: i32 = 900i32;
+            const VALUE_1000: i32 = 1000i32;
+            let x = bytes;
+            if let Ok(value) = i32::deserialize_bytes(helper, x) {
+                if value == VALUE_0 {
+                    return Ok(Self::_0);
+                }
+                if value == VALUE_100 {
+                    return Ok(Self::_100);
+                }
+                if value == VALUE_200 {
+                    return Ok(Self::_200);
+                }
+                if value == VALUE_300 {
+                    return Ok(Self::_300);
+                }
+                if value == VALUE_400 {
+                    return Ok(Self::_400);
+                }
+                if value == VALUE_500 {
+                    return Ok(Self::_500);
+                }
+                if value == VALUE_600 {
+                    return Ok(Self::_600);
+                }
+                if value == VALUE_700 {
+                    return Ok(Self::_700);
+                }
+                if value == VALUE_800 {
+                    return Ok(Self::_800);
+                }
+                if value == VALUE_900 {
+                    return Ok(Self::_900);
+                }
+                if value == VALUE_1000 {
+                    return Ok(Self::_1000);
+                }
             }
+            Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+                RawByteStr::from_slice(x),
+            )))
         }
     }
     impl WithDeserializerFromBytes for CtTextWeightXType {}
@@ -24325,14 +24426,24 @@ pub mod page {
     impl WithSerializeToBytes for CtGouraudShdPointEdgeFlagXType {}
     impl DeserializeBytes for CtGouraudShdPointEdgeFlagXType {
         fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-            match bytes {
-                b"0" => Ok(Self::_0),
-                b"1" => Ok(Self::_1),
-                b"2" => Ok(Self::_2),
-                x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                    RawByteStr::from_slice(x),
-                ))),
+            const VALUE_0: i32 = 0i32;
+            const VALUE_1: i32 = 1i32;
+            const VALUE_2: i32 = 2i32;
+            let x = bytes;
+            if let Ok(value) = i32::deserialize_bytes(helper, x) {
+                if value == VALUE_0 {
+                    return Ok(Self::_0);
+                }
+                if value == VALUE_1 {
+                    return Ok(Self::_1);
+                }
+                if value == VALUE_2 {
+                    return Ok(Self::_2);
+                }
             }
+            Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+                RawByteStr::from_slice(x),
+            )))
         }
     }
     impl WithDeserializerFromBytes for CtGouraudShdPointEdgeFlagXType {}
@@ -24416,10 +24527,13 @@ pub mod page {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-            ErrorKind, Event, QName, RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
+                DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
+                ElementHandlerOutput, Error, ErrorKind, Event, QName, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtAxialShdXTypeDeserializer {
@@ -30399,7 +30513,7 @@ pub mod page {
         #[derive(Debug)]
         pub struct PageXElementTypeDeserializer {
             template: Vec<super::PageTemplateXElementType>,
-            page_res: Vec<String>,
+            page_res: Vec<Token>,
             area: Option<super::super::definition::CtPageAreaXType>,
             content: Option<super::PageContentXElementType>,
             actions: Option<super::CtGraphicUnitActionsXElementType>,
@@ -30409,7 +30523,7 @@ pub mod page {
         enum PageXElementTypeDeserializerState {
             Init__,
             Template(Option<<super::PageTemplateXElementType as WithDeserializer>::Deserializer>),
-            PageRes(Option<<String as WithDeserializer>::Deserializer>),
+            PageRes(Option<<Token as WithDeserializer>::Deserializer>),
             Area(
                 Option<
                     <super::super::definition::CtPageAreaXType as WithDeserializer>::Deserializer,
@@ -30471,7 +30585,7 @@ pub mod page {
                 self.template.push(value);
                 Ok(())
             }
-            fn store_page_res(&mut self, value: String) -> Result<(), Error> {
+            fn store_page_res(&mut self, value: Token) -> Result<(), Error> {
                 self.page_res.push(value);
                 Ok(())
             }
@@ -30545,7 +30659,7 @@ pub mod page {
             fn handle_page_res<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<PageXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use PageXElementTypeDeserializerState as S;
@@ -36800,9 +36914,12 @@ pub mod page {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer, XsiTypeSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer, XsiTypeSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtAxialShdXTypeSerializer<'ser> {
@@ -38821,7 +38938,7 @@ pub mod page {
                     super::PageTemplateXElementType,
                 >,
             ),
-            PageRes(IterSerializer<'ser, &'ser [String], String>),
+            PageRes(IterSerializer<'ser, &'ser [Token], Token>),
             Area(
                 IterSerializer<
                     'ser,
@@ -41073,16 +41190,19 @@ pub mod page {
 }
 pub mod res {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CtColorSpaceXType {
         pub type_: CtColorSpaceTypeXType,
         pub bits_per_component: i32,
-        pub profile: Option<String>,
+        pub profile: Option<Token>,
         pub palette: Option<CtColorSpacePaletteXElementType>,
     }
     impl CtColorSpaceXType {
@@ -41198,7 +41318,7 @@ pub mod res {
         pub bold: bool,
         pub serif: bool,
         pub fixed_width: bool,
-        pub font_file: Option<String>,
+        pub font_file: Option<Token>,
     }
     impl CtFontXType {
         #[must_use]
@@ -41258,7 +41378,7 @@ pub mod res {
     pub struct CtMultiMediaXType {
         pub type_: CtMultiMediaTypeXType,
         pub format: Option<String>,
-        pub media_file: String,
+        pub media_file: Token,
     }
     impl WithSerializer for CtMultiMediaXType {
         type Serializer<'x> = quick_xml_serialize::CtMultiMediaXTypeSerializer<'x>;
@@ -41335,7 +41455,7 @@ pub mod res {
     pub type Res = ResXElementType;
     #[derive(Debug)]
     pub struct ResXElementType {
-        pub base_loc: String,
+        pub base_loc: Token,
         pub content: Vec<ResXElementTypeContent>,
     }
     #[derive(Debug)]
@@ -41743,7 +41863,7 @@ pub mod res {
     pub struct ResColorSpacesColorSpaceXElementType {
         pub type_: CtColorSpaceTypeXType,
         pub bits_per_component: i32,
-        pub profile: Option<String>,
+        pub profile: Option<Token>,
         pub id: u32,
         pub palette: Option<CtColorSpacePaletteXElementType>,
     }
@@ -41851,7 +41971,7 @@ pub mod res {
         pub serif: bool,
         pub fixed_width: bool,
         pub id: u32,
-        pub font_file: Option<String>,
+        pub font_file: Option<Token>,
     }
     impl ResFontsFontXElementType {
         #[must_use]
@@ -41914,7 +42034,7 @@ pub mod res {
         pub type_: CtMultiMediaTypeXType,
         pub format: Option<String>,
         pub id: u32,
-        pub media_file: String,
+        pub media_file: Token,
     }
     impl WithSerializer for ResMultiMediasMultiMediaXElementType {
         type Serializer<'x> =
@@ -41983,16 +42103,19 @@ pub mod res {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtColorSpaceXTypeDeserializer {
             type_: super::CtColorSpaceTypeXType,
             bits_per_component: i32,
-            profile: Option<String>,
+            profile: Option<Token>,
             palette: Option<super::CtColorSpacePaletteXElementType>,
             state__: Box<CtColorSpaceXTypeDeserializerState>,
         }
@@ -42012,7 +42135,7 @@ pub mod res {
             ) -> Result<Self, Error> {
                 let mut type_: Option<super::CtColorSpaceTypeXType> = None;
                 let mut bits_per_component: Option<i32> = None;
-                let mut profile: Option<String> = None;
+                let mut profile: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -42552,13 +42675,13 @@ pub mod res {
             bold: bool,
             serif: bool,
             fixed_width: bool,
-            font_file: Option<String>,
+            font_file: Option<Token>,
             state__: Box<CtFontXTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum CtFontXTypeDeserializerState {
             Init__,
-            FontFile(Option<<String as WithDeserializer>::Deserializer>),
+            FontFile(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -42643,7 +42766,7 @@ pub mod res {
                 }
                 Ok(())
             }
-            fn store_font_file(&mut self, value: String) -> Result<(), Error> {
+            fn store_font_file(&mut self, value: Token) -> Result<(), Error> {
                 if self.font_file.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"FontFile",
@@ -42655,7 +42778,7 @@ pub mod res {
             fn handle_font_file<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CtFontXTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtFontXTypeDeserializerState as S;
@@ -42792,13 +42915,13 @@ pub mod res {
         pub struct CtMultiMediaXTypeDeserializer {
             type_: super::CtMultiMediaTypeXType,
             format: Option<String>,
-            media_file: Option<String>,
+            media_file: Option<Token>,
             state__: Box<CtMultiMediaXTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum CtMultiMediaXTypeDeserializerState {
             Init__,
-            MediaFile(Option<<String as WithDeserializer>::Deserializer>),
+            MediaFile(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -42846,7 +42969,7 @@ pub mod res {
                 }
                 Ok(())
             }
-            fn store_media_file(&mut self, value: String) -> Result<(), Error> {
+            fn store_media_file(&mut self, value: Token) -> Result<(), Error> {
                 if self.media_file.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"MediaFile",
@@ -42858,7 +42981,7 @@ pub mod res {
             fn handle_media_file<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<CtMultiMediaXTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use CtMultiMediaXTypeDeserializerState as S;
@@ -43361,7 +43484,7 @@ pub mod res {
         }
         #[derive(Debug)]
         pub struct ResXElementTypeDeserializer {
-            base_loc: String,
+            base_loc: Token,
             content: Vec<super::ResXElementTypeContent>,
             state__: Box<ResXElementTypeDeserializerState>,
         }
@@ -43377,7 +43500,7 @@ pub mod res {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut base_loc: Option<String> = None;
+                let mut base_loc: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -45297,7 +45420,7 @@ pub mod res {
         pub struct ResColorSpacesColorSpaceXElementTypeDeserializer {
             type_: super::CtColorSpaceTypeXType,
             bits_per_component: i32,
-            profile: Option<String>,
+            profile: Option<Token>,
             id: u32,
             palette: Option<super::CtColorSpacePaletteXElementType>,
             state__: Box<ResColorSpacesColorSpaceXElementTypeDeserializerState>,
@@ -45318,7 +45441,7 @@ pub mod res {
             ) -> Result<Self, Error> {
                 let mut type_: Option<super::CtColorSpaceTypeXType> = None;
                 let mut bits_per_component: Option<i32> = None;
-                let mut profile: Option<String> = None;
+                let mut profile: Option<Token> = None;
                 let mut id: Option<u32> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -45887,13 +46010,13 @@ pub mod res {
             serif: bool,
             fixed_width: bool,
             id: u32,
-            font_file: Option<String>,
+            font_file: Option<Token>,
             state__: Box<ResFontsFontXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum ResFontsFontXElementTypeDeserializerState {
             Init__,
-            FontFile(Option<<String as WithDeserializer>::Deserializer>),
+            FontFile(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -45986,7 +46109,7 @@ pub mod res {
                 }
                 Ok(())
             }
-            fn store_font_file(&mut self, value: String) -> Result<(), Error> {
+            fn store_font_file(&mut self, value: Token) -> Result<(), Error> {
                 if self.font_file.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"FontFile",
@@ -45998,7 +46121,7 @@ pub mod res {
             fn handle_font_file<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<ResFontsFontXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use ResFontsFontXElementTypeDeserializerState as S;
@@ -46142,13 +46265,13 @@ pub mod res {
             type_: super::CtMultiMediaTypeXType,
             format: Option<String>,
             id: u32,
-            media_file: Option<String>,
+            media_file: Option<Token>,
             state__: Box<ResMultiMediasMultiMediaXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum ResMultiMediasMultiMediaXElementTypeDeserializerState {
             Init__,
-            MediaFile(Option<<String as WithDeserializer>::Deserializer>),
+            MediaFile(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -46205,7 +46328,7 @@ pub mod res {
                 }
                 Ok(())
             }
-            fn store_media_file(&mut self, value: String) -> Result<(), Error> {
+            fn store_media_file(&mut self, value: Token) -> Result<(), Error> {
                 if self.media_file.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"MediaFile",
@@ -46217,7 +46340,7 @@ pub mod res {
             fn handle_media_file<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<ResMultiMediasMultiMediaXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use ResMultiMediasMultiMediaXElementTypeDeserializerState as S;
@@ -46738,9 +46861,12 @@ pub mod res {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CtColorSpaceXTypeSerializer<'ser> {
@@ -46973,7 +47099,7 @@ pub mod res {
         #[derive(Debug)]
         pub(super) enum CtFontXTypeSerializerState<'ser> {
             Init__,
-            FontFile(IterSerializer<'ser, Option<&'ser String>, String>),
+            FontFile(IterSerializer<'ser, Option<&'ser Token>, Token>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -47065,7 +47191,7 @@ pub mod res {
         #[derive(Debug)]
         pub(super) enum CtMultiMediaXTypeSerializerState<'ser> {
             Init__,
-            MediaFile(<String as WithSerializer>::Serializer<'ser>),
+            MediaFile(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -48149,7 +48275,7 @@ pub mod res {
         #[derive(Debug)]
         pub(super) enum ResFontsFontXElementTypeSerializerState<'ser> {
             Init__,
-            FontFile(IterSerializer<'ser, Option<&'ser String>, String>),
+            FontFile(IterSerializer<'ser, Option<&'ser Token>, Token>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -48243,7 +48369,7 @@ pub mod res {
         #[derive(Debug)]
         pub(super) enum ResMultiMediasMultiMediaXElementTypeSerializerState<'ser> {
             Init__,
-            MediaFile(<String as WithSerializer>::Serializer<'ser>),
+            MediaFile(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -48374,13 +48500,13 @@ pub mod signature {
             SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
             WithSerializeToBytes, WithSerializer,
         },
-        xml::Base64String,
+        xml::{Base64String, Token},
     };
     pub type Sianature = SianatureXElementType;
     #[derive(Debug)]
     pub struct SianatureXElementType {
         pub siqned_info: SianatureSiqnedInfoXElementType,
-        pub signed_value: String,
+        pub signed_value: Token,
     }
     impl WithSerializer for SianatureXElementType {
         type Serializer<'x> = quick_xml_serialize::SianatureXElementTypeSerializer<'x>;
@@ -48534,7 +48660,7 @@ pub mod signature {
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoStampAnnotXElementType {
-        pub id: String,
+        pub id: Token,
         pub page_ref: u32,
         pub boundary: String,
         pub clip: Option<String>,
@@ -48569,7 +48695,7 @@ pub mod signature {
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoSealXElementType {
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     impl WithSerializer for SianatureSiqnedInfoSealXElementType {
         type Serializer<'x> =
@@ -48629,7 +48755,7 @@ pub mod signature {
     impl WithDeserializerFromBytes for SianatureSiqnedInfoReferencesCheckMethodXType {}
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoReferencesReferenceXElementType {
-        pub file_ref: String,
+        pub file_ref: Token,
         pub check_value: Base64String,
     }
     impl WithSerializer for SianatureSiqnedInfoReferencesReferenceXElementType {
@@ -48668,12 +48794,12 @@ pub mod signature {
                 DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
                 Error, ErrorKind, Event, RawByteStr, WithDeserializer,
             },
-            xml::Base64String,
+            xml::{Base64String, Token},
         };
         #[derive(Debug)]
         pub struct SianatureXElementTypeDeserializer {
             siqned_info: Option<super::SianatureSiqnedInfoXElementType>,
-            signed_value: Option<String>,
+            signed_value: Option<Token>,
             state__: Box<SianatureXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -48682,7 +48808,7 @@ pub mod signature {
             SiqnedInfo(
                 Option<<super::SianatureSiqnedInfoXElementType as WithDeserializer>::Deserializer>,
             ),
-            SignedValue(Option<<String as WithDeserializer>::Deserializer>),
+            SignedValue(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -48730,7 +48856,7 @@ pub mod signature {
                 self.siqned_info = Some(value);
                 Ok(())
             }
-            fn store_signed_value(&mut self, value: String) -> Result<(), Error> {
+            fn store_signed_value(&mut self, value: Token) -> Result<(), Error> {
                 if self.signed_value.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"SignedValue",
@@ -48779,7 +48905,7 @@ pub mod signature {
             fn handle_signed_value<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<SianatureXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use SianatureXElementTypeDeserializerState as S;
@@ -49836,7 +49962,7 @@ pub mod signature {
         }
         #[derive(Debug)]
         pub struct SianatureSiqnedInfoStampAnnotXElementTypeDeserializer {
-            id: String,
+            id: Token,
             page_ref: u32,
             boundary: String,
             clip: Option<String>,
@@ -49852,7 +49978,7 @@ pub mod signature {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut page_ref: Option<u32> = None;
                 let mut boundary: Option<String> = None;
                 let mut clip: Option<String> = None;
@@ -49951,13 +50077,13 @@ pub mod signature {
         }
         #[derive(Debug)]
         pub struct SianatureSiqnedInfoSealXElementTypeDeserializer {
-            base_loc: Option<String>,
+            base_loc: Option<Token>,
             state__: Box<SianatureSiqnedInfoSealXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum SianatureSiqnedInfoSealXElementTypeDeserializerState {
             Init__,
-            BaseLoc(Option<<String as WithDeserializer>::Deserializer>),
+            BaseLoc(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -49989,7 +50115,7 @@ pub mod signature {
                 }
                 Ok(())
             }
-            fn store_base_loc(&mut self, value: String) -> Result<(), Error> {
+            fn store_base_loc(&mut self, value: Token) -> Result<(), Error> {
                 if self.base_loc.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"BaseLoc",
@@ -50001,7 +50127,7 @@ pub mod signature {
             fn handle_base_loc<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<SianatureSiqnedInfoSealXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use SianatureSiqnedInfoSealXElementTypeDeserializerState as S;
@@ -50138,7 +50264,7 @@ pub mod signature {
         }
         #[derive(Debug)]
         pub struct SianatureSiqnedInfoReferencesReferenceXElementTypeDeserializer {
-            file_ref: String,
+            file_ref: Token,
             check_value: Option<Base64String>,
             state__: Box<SianatureSiqnedInfoReferencesReferenceXElementTypeDeserializerState>,
         }
@@ -50154,7 +50280,7 @@ pub mod signature {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut file_ref: Option<String> = None;
+                let mut file_ref: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -50349,7 +50475,7 @@ pub mod signature {
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer, WithSerializer,
             },
-            xml::Base64String,
+            xml::{Base64String, Token},
         };
         #[derive(Debug)]
         pub struct SianatureXElementTypeSerializer<'ser> {
@@ -50365,7 +50491,7 @@ pub mod signature {
             SiqnedInfo(
                 <super::SianatureSiqnedInfoXElementType as WithSerializer>::Serializer<'ser>,
             ),
-            SignedValue(<String as WithSerializer>::Serializer<'ser>),
+            SignedValue(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -50749,7 +50875,7 @@ pub mod signature {
         #[derive(Debug)]
         pub(super) enum SianatureSiqnedInfoSealXElementTypeSerializerState<'ser> {
             Init__,
-            BaseLoc(<String as WithSerializer>::Serializer<'ser>),
+            BaseLoc(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -50865,15 +50991,18 @@ pub mod signature {
 }
 pub mod signatures {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     pub type Siqnatures = SiqnaturesXElementType;
     #[derive(Debug)]
     pub struct SiqnaturesXElementType {
-        pub max_sign_id: Option<String>,
+        pub max_sign_id: Option<Token>,
         pub signature: Vec<SiqnaturesSignatureXElementType>,
     }
     impl WithSerializer for SiqnaturesXElementType {
@@ -50910,9 +51039,9 @@ pub mod signatures {
     }
     #[derive(Debug)]
     pub struct SiqnaturesSignatureXElementType {
-        pub id: String,
+        pub id: Token,
         pub type_: SiqnaturesSignatureTypeXType,
-        pub base_loc: String,
+        pub base_loc: Token,
     }
     impl SiqnaturesSignatureXElementType {
         #[must_use]
@@ -50987,21 +51116,24 @@ pub mod signatures {
     impl WithDeserializerFromBytes for SiqnaturesSignatureTypeXType {}
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct SiqnaturesXElementTypeDeserializer {
-            max_sign_id: Option<String>,
+            max_sign_id: Option<Token>,
             signature: Vec<super::SiqnaturesSignatureXElementType>,
             state__: Box<SiqnaturesXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum SiqnaturesXElementTypeDeserializerState {
             Init__,
-            MaxSignId(Option<<String as WithDeserializer>::Deserializer>),
+            MaxSignId(Option<<Token as WithDeserializer>::Deserializer>),
             Signature(
                 Option<<super::SiqnaturesSignatureXElementType as WithDeserializer>::Deserializer>,
             ),
@@ -51040,7 +51172,7 @@ pub mod signatures {
                 }
                 Ok(())
             }
-            fn store_max_sign_id(&mut self, value: String) -> Result<(), Error> {
+            fn store_max_sign_id(&mut self, value: Token) -> Result<(), Error> {
                 if self.max_sign_id.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"MaxSignId",
@@ -51059,7 +51191,7 @@ pub mod signatures {
             fn handle_max_sign_id<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<SiqnaturesXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use SiqnaturesXElementTypeDeserializerState as S;
@@ -51253,9 +51385,9 @@ pub mod signatures {
         }
         #[derive(Debug)]
         pub struct SiqnaturesSignatureXElementTypeDeserializer {
-            id: String,
+            id: Token,
             type_: super::SiqnaturesSignatureTypeXType,
-            base_loc: String,
+            base_loc: Token,
             state__: Box<SiqnaturesSignatureXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -51268,9 +51400,9 @@ pub mod signatures {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut type_: Option<super::SiqnaturesSignatureTypeXType> = None;
-                let mut base_loc: Option<String> = None;
+                let mut base_loc: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -51355,9 +51487,12 @@ pub mod signatures {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct SiqnaturesXElementTypeSerializer<'ser> {
@@ -51370,7 +51505,7 @@ pub mod signatures {
         #[derive(Debug)]
         pub(super) enum SiqnaturesXElementTypeSerializerState<'ser> {
             Init__,
-            MaxSignId(IterSerializer<'ser, Option<&'ser String>, String>),
+            MaxSignId(IterSerializer<'ser, Option<&'ser Token>, Token>),
             Signature(
                 IterSerializer<
                     'ser,
@@ -51524,16 +51659,19 @@ pub mod signatures {
     }
 }
 pub mod version {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::{
+        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        xml::Token,
+    };
     pub type DocVersion = DocVersionXElementType;
     #[derive(Debug)]
     pub struct DocVersionXElementType {
-        pub id: String,
+        pub id: Token,
         pub version: Option<String>,
         pub name: Option<String>,
-        pub creation_date: Option<String>,
+        pub creation_date: Option<Token>,
         pub file_list: DocVersionFileListXElementType,
-        pub doc_root: String,
+        pub doc_root: Token,
     }
     impl WithSerializer for DocVersionXElementType {
         type Serializer<'x> = quick_xml_serialize::DocVersionXElementTypeSerializer<'x>;
@@ -51609,8 +51747,8 @@ pub mod version {
     }
     #[derive(Debug)]
     pub struct DocVersionFileListFileXElementType {
-        pub id: String,
-        pub content: String,
+        pub id: Token,
+        pub content: Token,
     }
     impl WithSerializer for DocVersionFileListFileXElementType {
         type Serializer<'x> = quick_xml_serialize::DocVersionFileListFileXElementTypeSerializer<'x>;
@@ -51640,19 +51778,22 @@ pub mod version {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-            ErrorKind, Event, RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
+                DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
+                ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct DocVersionXElementTypeDeserializer {
-            id: String,
+            id: Token,
             version: Option<String>,
             name: Option<String>,
-            creation_date: Option<String>,
+            creation_date: Option<Token>,
             file_list: Option<super::DocVersionFileListXElementType>,
-            doc_root: Option<String>,
+            doc_root: Option<Token>,
             state__: Box<DocVersionXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -51661,7 +51802,7 @@ pub mod version {
             FileList(
                 Option<<super::DocVersionFileListXElementType as WithDeserializer>::Deserializer>,
             ),
-            DocRoot(Option<<String as WithDeserializer>::Deserializer>),
+            DocRoot(Option<<Token as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -51670,10 +51811,10 @@ pub mod version {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut version: Option<String> = None;
                 let mut name: Option<String> = None;
-                let mut creation_date: Option<String> = None;
+                let mut creation_date: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -51739,7 +51880,7 @@ pub mod version {
                 self.file_list = Some(value);
                 Ok(())
             }
-            fn store_doc_root(&mut self, value: String) -> Result<(), Error> {
+            fn store_doc_root(&mut self, value: Token) -> Result<(), Error> {
                 if self.doc_root.is_some() {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                         b"DocRoot",
@@ -51788,7 +51929,7 @@ pub mod version {
             fn handle_doc_root<'de>(
                 &mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
                 fallback: &mut Option<DocVersionXElementTypeDeserializerState>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 use DocVersionXElementTypeDeserializerState as S;
@@ -52151,14 +52292,14 @@ pub mod version {
         }
         #[derive(Debug)]
         pub struct DocVersionFileListFileXElementTypeDeserializer {
-            id: String,
-            content: Option<String>,
+            id: Token,
+            content: Option<Token>,
             state__: Box<DocVersionFileListFileXElementTypeDeserializerState>,
         }
         #[derive(Debug)]
         enum DocVersionFileListFileXElementTypeDeserializerState {
             Init__,
-            Content__(<String as WithDeserializer>::Deserializer),
+            Content__(<Token as WithDeserializer>::Deserializer),
             Unknown__,
         }
         impl DocVersionFileListFileXElementTypeDeserializer {
@@ -52166,7 +52307,7 @@ pub mod version {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -52197,7 +52338,7 @@ pub mod version {
                 }
                 Ok(())
             }
-            fn store_content(&mut self, value: String) -> Result<(), Error> {
+            fn store_content(&mut self, value: Token) -> Result<(), Error> {
                 if self.content.is_some() {
                     Err(ErrorKind::DuplicateContent)?;
                 }
@@ -52207,7 +52348,7 @@ pub mod version {
             fn handle_content<'de>(
                 mut self,
                 helper: &mut DeserializeHelper,
-                output: DeserializerOutput<'de, String>,
+                output: DeserializerOutput<'de, Token>,
             ) -> DeserializerResult<'de, super::DocVersionFileListFileXElementType> {
                 use DocVersionFileListFileXElementTypeDeserializerState as S;
                 let DeserializerOutput {
@@ -52292,9 +52433,12 @@ pub mod version {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
-            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-            Serializer, WithSerializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
+                SerializeHelper, Serializer, WithSerializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct DocVersionXElementTypeSerializer<'ser> {
@@ -52308,7 +52452,7 @@ pub mod version {
         pub(super) enum DocVersionXElementTypeSerializerState<'ser> {
             Init__,
             FileList(<super::DocVersionFileListXElementType as WithSerializer>::Serializer<'ser>),
-            DocRoot(<String as WithSerializer>::Serializer<'ser>),
+            DocRoot(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -52490,7 +52634,7 @@ pub mod version {
         #[derive(Debug)]
         pub(super) enum DocVersionFileListFileXElementTypeSerializerState<'ser> {
             Init__,
-            Content__(<String as WithSerializer>::Serializer<'ser>),
+            Content__(<Token as WithSerializer>::Serializer<'ser>),
             End__,
             Done__,
             Phantom__(&'ser ()),
@@ -52570,10 +52714,10 @@ pub mod xs {
             SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
             WithSerializer,
         },
-        xml::{Base64String, HexString},
+        xml::{Base64String, HexString, NormalizedString, Token},
     };
     #[derive(Debug, Default)]
-    pub struct EntitiesXType(pub Vec<String>);
+    pub struct EntitiesXType(pub Vec<EntityXType>);
     impl SerializeBytes for EntitiesXType {
         fn serialize_bytes(
             &self,
@@ -52601,16 +52745,16 @@ pub mod xs {
         }
     }
     impl WithDeserializerFromBytes for EntitiesXType {}
-    pub type EntityXType = String;
-    pub type IdXType = String;
-    pub type IdrefXType = String;
+    pub type EntityXType = Token;
+    pub type IdXType = Token;
+    pub type IdrefXType = Token;
     pub type IdrefsXType = EntitiesXType;
-    pub type NcNameXType = String;
-    pub type NmtokenXType = String;
+    pub type NcNameXType = Token;
+    pub type NmtokenXType = Token;
     pub type NmtokensXType = EntitiesXType;
-    pub type NotationXType = String;
-    pub type NameXType = String;
-    pub type QNameXType = String;
+    pub type NotationXType = Token;
+    pub type NameXType = Token;
+    pub type QNameXType = Token;
     #[derive(Debug)]
     pub struct AnySimpleTypeXType {
         pub type_: Option<String>,
@@ -52648,35 +52792,35 @@ pub mod xs {
     impl WithDeserializer for AnySimpleTypeXType {
         type Deserializer = quick_xml_deserialize::AnySimpleTypeXTypeDeserializer;
     }
-    pub type AnyUriXType = String;
+    pub type AnyUriXType = Token;
     pub type Base64BinaryXType = Base64String;
     pub type BooleanXType = bool;
     pub type ByteXType = i8;
-    pub type DateXType = String;
-    pub type DateTimeXType = String;
+    pub type DateXType = Token;
+    pub type DateTimeXType = Token;
     pub type DecimalXType = f64;
     pub type DoubleXType = f64;
-    pub type DurationXType = String;
+    pub type DurationXType = Token;
     pub type FloatXType = f32;
-    pub type GDayXType = String;
-    pub type GMonthXType = String;
-    pub type GMonthDayXType = String;
-    pub type GYearXType = String;
-    pub type GYearMonthXType = String;
+    pub type GDayXType = Token;
+    pub type GMonthXType = Token;
+    pub type GMonthDayXType = Token;
+    pub type GYearXType = Token;
+    pub type GYearMonthXType = Token;
     pub type HexBinaryXType = HexString;
     pub type IntXType = i32;
     pub type IntegerXType = BigInt;
-    pub type LanguageXType = String;
+    pub type LanguageXType = Token;
     pub type LongXType = i64;
     pub type NegativeIntegerXType = NonZeroIsize;
     pub type NonNegativeIntegerXType = BigUint;
     pub type NonPositiveIntegerXType = BigInt;
-    pub type NormalizedStringXType = String;
+    pub type NormalizedStringXType = NormalizedString;
     pub type PositiveIntegerXType = NonZeroUsize;
     pub type ShortXType = i16;
     pub type StringXType = String;
-    pub type TimeXType = String;
-    pub type TokenXType = String;
+    pub type TimeXType = Token;
+    pub type TokenXType = Token;
     pub type UnsignedByteXType = u8;
     pub type UnsignedIntXType = u32;
     pub type UnsignedLongXType = u64;

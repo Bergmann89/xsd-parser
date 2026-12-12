@@ -78,7 +78,8 @@ impl SerializeBytes for HexString {
 #[cfg(feature = "quick-xml")]
 impl DeserializeBytes for HexString {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let inner = String::deserialize_bytes(helper, bytes)?;
+        let inner =
+            String::deserialize_bytes(helper, crate::xml::trim_xml_whitespace_bytes(bytes))?;
         Ok(Self(inner))
     }
 }
@@ -121,7 +122,8 @@ impl SerializeBytes for HexBinary {
 #[cfg(feature = "quick-xml")]
 impl DeserializeBytes for HexBinary {
     fn deserialize_bytes(_helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let inner = const_hex::decode(bytes).map_err(Error::custom)?;
+        let inner = const_hex::decode(crate::xml::trim_xml_whitespace_bytes(bytes))
+            .map_err(Error::custom)?;
         Ok(Self(inner))
     }
 }
