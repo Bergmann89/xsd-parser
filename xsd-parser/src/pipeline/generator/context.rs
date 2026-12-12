@@ -244,9 +244,9 @@ impl<'a, 'types> Context<'a, 'types> {
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::F64)) => build_in!(f64),
 
             (C | V, MetaTypeVariant::BuildIn(BuildInMeta::Bool)) => {
-                match value.to_ascii_lowercase().as_str() {
-                    "true" | "yes" | "1" => return Ok(Box::new(quote!(true))),
-                    "false" | "no" | "0" => return Ok(Box::new(quote!(false))),
+                match value.trim_matches([' ', '\t', '\r', '\n']) {
+                    "true" | "1" => return Ok(Box::new(quote!(true))),
+                    "false" | "0" => return Ok(Box::new(quote!(false))),
                     _ => (),
                 }
             }

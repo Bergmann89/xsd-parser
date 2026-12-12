@@ -9,9 +9,9 @@ use crate::traits::WithNamespace;
 
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
-    CollectNamespaces, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-    DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind, SerializeHelper,
-    Serializer, WithDeserializer, WithSerializer,
+    CollectNamespaces, DeserializeBytes, DeserializeHelper, Deserializer, DeserializerArtifact,
+    DeserializerEvent, DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind,
+    SerializeHelper, Serializer, WithDeserializer, WithSerializer,
 };
 
 /// Implements a nillable XML element.
@@ -313,10 +313,8 @@ where
             if matches!(
                 helper.resolve_attrib_local_name(attrib.key, &Namespace::XSI),
                 Some(b"nil")
-            ) && matches!(
-                &*attrib.value,
-                "TRUE" | "True" | "true" | "YES" | "Yes" | "yes" | "1"
-            ) {
+            ) && bool::deserialize_str(helper, &attrib.value)?
+            {
                 let artifact = if matches!(&event, Event::Empty(_)) {
                     DeserializerArtifact::Data(Nillable(None))
                 } else {
