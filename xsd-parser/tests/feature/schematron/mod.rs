@@ -11,6 +11,10 @@ use xsd_parser::models::schema::sch::{PatternContent, RuleContent, SchemaContent
 use xsd_parser::models::schema::{SchematronId, SchematronInfo};
 use xsd_parser::pipeline::parser::Error;
 use xsd_parser::{Parser, Schemas};
+use xsd_parser_types::quick_xml::ErrorKind as XmlErrorKind;
+
+const ISO: &str = "http://purl.oclc.org/dsdl/schematron";
+const RESOLVE: &str = "tests/feature/schematron/resolve";
 
 const FACTUR_X_SCHEMAS: [&str; 5] = [
     "tests/schema/factur_x/schema/0 1.09.2 MINIMUM/FACTUR-X_MINIMUM.sch",
@@ -36,7 +40,9 @@ fn factur_x_schematron_deserializes() -> Result<(), Box<dyn StdError>> {
         .finish();
 
     for (_, info) in schemas.schematrons() {
-        let schema = &info.schema;
+        let Some(schema) = info.root.as_schema() else {
+            continue;
+        };
 
         xslt2 += usize::from(schema.query_binding.as_deref() == Some("xslt2"));
 
@@ -199,7 +205,7 @@ fn files_load_two() -> Result<(), Box<dyn StdError>> {
 }
 
 #[test]
-fn files_stop_at_an_unsupported_one() {
+fn files_load_with_their_includes() {
     let result = Parser::new()
         .with_default_resolver()
         .add_schematron_from_files([
@@ -207,15 +213,13 @@ fn files_stop_at_an_unsupported_one() {
             "tests/feature/schematron/include_schema.sch",
         ]);
 
-    let Err(Error::UnsupportedSchematron {
-        location,
-        construct,
-    }) = result
-    else {
-        panic!("expected UnsupportedSchematron, got {result:?}");
+    let Ok(parser) = result else {
+        panic!("expected to load, got {result:?}");
     };
-    assert_eq!(construct, "include");
-    assert!(location.is_some_and(|url| url.path().ends_with("include_schema.sch")));
+    assert_eq!(
+        names(&parser.finish()),
+        [Some("schema"), Some("include_schema"), Some("other")]
+    );
 }
 
 #[test]
@@ -282,27 +286,75 @@ fn a_location_loaded_as_xsd_is_read_again_as_schematron() {
 }
 
 #[test]
-fn only_the_schematron_schema_element_loads() {
-    let iso = "http://purl.oclc.org/dsdl/schematron";
-    let rows = [
-        (format!(r#"<schema xmlns="{iso}"/>"#), true),
-        (format!(r#"<sch:schema xmlns:sch="{iso}"/>"#), true),
-        ("<schema/>".to_owned(), false),
-        (r#"<schema xmlns="urn:other"/>"#.to_owned(), false),
-        (format!(r#"<sch:pattern xmlns:sch="{iso}"/>"#), false),
+fn every_include_root_loads() {
+    let roots = [
+        ("schema", "Schema"),
+        ("pattern", "Pattern"),
+        ("rule context=\"r\"", "Rule"),
+        ("phase id=\"p\"", "Phase"),
+        ("diagnostics", "Diagnostics"),
+        ("diagnostic id=\"d\"", "Diagnostic"),
+        ("properties", "Properties"),
+        ("property id=\"p\"", "Property"),
+        ("let name=\"a\" value=\"1\"", "Let"),
+        ("ns prefix=\"a\" uri=\"urn:a\"", "Ns"),
+        ("title", "Title"),
+        ("p", "P"),
+        ("param name=\"a\" value=\"1\"", "Param"),
+        ("active pattern=\"p\"", "Active"),
+        ("assert test=\"1\"", "Assert"),
+        ("report test=\"1\"", "Report"),
+        ("extends rule=\"r\"", "Extends"),
     ];
 
-    for (text, loads) in rows {
-        match Parser::new().add_schematron_from_str(&text) {
-            Ok(_) => assert!(loads, "{text}"),
-            Err(Error::XmlError(_)) => assert!(!loads, "{text}"),
-            Err(error) => panic!("{text}: expected an XML error, got {error:?}"),
-        }
+    for (root, variant) in roots {
+        let text = format!(r#"<sch:{root} xmlns:sch="{ISO}"/>"#);
+
+        assert_eq!(root_variant(&text), variant, "{text}");
+    }
+
+    let text = format!(
+        "<?xml version=\"1.0\"?><!-- c --><?pi x?>\n  <rule xmlns=\"{ISO}\" context=\"r\"/>"
+    );
+    assert_eq!(root_variant(&text), "Rule", "{text}");
+
+    for text in [
+        "<schema/>".to_owned(),
+        r#"<schema xmlns="urn:other"/>"#.to_owned(),
+        r#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>"#.to_owned(),
+        format!(r#"<sch:unknown xmlns:sch="{ISO}"/>"#),
+    ] {
+        let result = Parser::new().add_schematron_from_str(&text);
+
+        assert!(
+            matches!(&result, Err(Error::XmlError(e)) if matches!(e.error.kind, XmlErrorKind::UnexpectedEvent(_))),
+            "{text}: {result:?}"
+        );
     }
 }
 
 #[test]
-fn include_is_unsupported() {
+fn included_files_load_once_each() {
+    for (path, count) in [
+        ("cycle_a.sch", 2),
+        ("self.sch", 1),
+        ("back_a.sch", 2),
+        ("cen/root.sch", 4),
+        ("nested/root.sch", 3),
+        ("twice/root.sch", 2),
+        ("ext_cycle.sch", 3),
+        ("mixed_ext.sch", 2),
+    ] {
+        assert_eq!(
+            load(&format!("{RESOLVE}/{path}")).schematrons().count(),
+            count,
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn include_loads_at_each_site() {
     for name in [
         "include_schema",
         "include_pattern",
@@ -310,55 +362,133 @@ fn include_is_unsupported() {
         "include_phase",
         "include_diagnostics",
     ] {
-        let result = Parser::new()
-            .with_default_resolver()
-            .add_schematron_from_file(format!("tests/feature/schematron/{name}.sch"));
+        let schemas = load(&format!("tests/feature/schematron/{name}.sch"));
+        let (other, _) = find(&schemas, "other.sch");
+        let (_, info) = find(&schemas, &format!("{name}.sch"));
 
-        let Err(Error::UnsupportedSchematron {
-            location,
-            construct,
-        }) = result
-        else {
-            panic!("{name}: expected UnsupportedSchematron, got {result:?}");
-        };
-        assert_eq!(construct, "include", "{name}");
-        assert!(location.is_some(), "{name}");
+        assert_eq!(schemas.schematrons().count(), 2, "{name}");
+        assert_eq!(info.dependencies.get("other.sch"), Some(&other), "{name}");
     }
 }
 
 #[test]
-fn unsupported_constructs_in_a_string_have_no_location() -> Result<(), Box<dyn StdError>> {
-    for (name, expected) in [
-        ("include_schema", "include"),
-        ("extends_href", "extends href"),
-    ] {
-        let text = read_to_string(format!("tests/feature/schematron/{name}.sch"))?;
+fn extends_href_loads() {
+    let schemas = load("tests/feature/schematron/extends_href.sch");
+    let (other, _) = find(&schemas, "other.sch");
+    let (_, info) = find(&schemas, "extends_href.sch");
 
-        let result = Parser::new().add_schematron_from_str(&text);
-
-        let Err(Error::UnsupportedSchematron {
-            location,
-            construct,
-        }) = result
-        else {
-            panic!("{name}: expected UnsupportedSchematron, got {result:?}");
-        };
-        assert_eq!((location, construct), (None, expected), "{name}");
-    }
-
-    Ok(())
+    assert_eq!(schemas.schematrons().count(), 2);
+    assert_eq!(info.dependencies.get("other.sch"), Some(&other));
 }
 
 #[test]
-fn extends_href_is_unsupported() {
+fn the_same_file_included_twice_and_loaded_top_level_is_one_id() {
+    let dir = "tests/feature/schematron";
     let result = Parser::new()
         .with_default_resolver()
-        .add_schematron_from_file("tests/feature/schematron/extends_href.sch");
-
-    let Err(Error::UnsupportedSchematron { construct, .. }) = result else {
-        panic!("expected UnsupportedSchematron, got {result:?}");
+        .add_schematron_from_files([
+            format!("{dir}/include_schema.sch"),
+            format!("{dir}/include_pattern.sch"),
+            format!("{dir}/other.sch"),
+        ]);
+    let Ok(parser) = result else {
+        panic!("expected to load, got {result:?}");
     };
-    assert_eq!(construct, "extends href");
+    let schemas = parser.finish();
+    let (other, _) = find(&schemas, "other.sch");
+
+    assert_eq!(schemas.schematrons().count(), 3);
+    for name in ["include_schema", "include_pattern"] {
+        let (_, info) = find(&schemas, &format!("{name}.sch"));
+
+        assert_eq!(info.dependencies.get("other.sch"), Some(&other), "{name}");
+    }
+}
+
+#[test]
+fn cyclic_includes_point_back() {
+    let schemas = load(&format!("{RESOLVE}/cycle_a.sch"));
+    let (a, info_a) = find(&schemas, "cycle_a.sch");
+    let (b, info_b) = find(&schemas, "cycle_b.sch");
+
+    assert_eq!(info_a.dependencies.get("cycle_b.sch"), Some(&b));
+    assert_eq!(info_b.dependencies.get("cycle_a.sch#p"), Some(&a));
+
+    let schemas = load(&format!("{RESOLVE}/self.sch"));
+    let (id, info) = find(&schemas, "self.sch");
+
+    assert_eq!(info.dependencies.get("self.sch#p"), Some(&id));
+
+    let schemas = load(&format!("{RESOLVE}/mixed_ext.sch"));
+    let (a, _) = find(&schemas, "mixed_a.sch");
+    let (_, info) = find(&schemas, "mixed_ext.sch");
+
+    assert_eq!(info.dependencies.get("mixed_a.sch#r1"), Some(&a));
+}
+
+#[test]
+fn a_cen_shaped_schema_loads_its_fragments() {
+    let schemas = load(&format!("{RESOLVE}/cen/root.sch"));
+    let (_, root) = find(&schemas, "cen/root.sch");
+
+    assert_eq!(root.dependencies.len(), 3);
+    for (href, suffix) in [
+        ("abstract/a.sch", "cen/abstract/a.sch"),
+        ("rules/r.sch", "cen/rules/r.sch"),
+        ("codes/d.sch", "cen/codes/d.sch"),
+    ] {
+        let (id, _) = find(&schemas, suffix);
+
+        assert_eq!(root.dependencies.get(href), Some(&id), "{href}");
+    }
+}
+
+#[test]
+fn nested_relative_includes_resolve_against_the_including_file() {
+    let schemas = load(&format!("{RESOLVE}/nested/root.sch"));
+    let (leaf, _) = find(&schemas, "nested/leaf.sch");
+    let (_, mid) = find(&schemas, "nested/sub/mid.sch");
+
+    assert_eq!(mid.dependencies.get("../leaf.sch"), Some(&leaf));
+}
+
+#[test]
+fn one_file_under_two_hrefs_is_one_id() {
+    let schemas = load(&format!("{RESOLVE}/twice/root.sch"));
+    let (lib, _) = find(&schemas, "twice/lib.sch");
+    let (_, root) = find(&schemas, "twice/root.sch");
+
+    assert_eq!(root.dependencies.len(), 2);
+    assert_eq!(root.dependencies.get("lib.sch"), Some(&lib));
+    assert_eq!(root.dependencies.get("./lib.sch"), Some(&lib));
+}
+
+#[test]
+fn a_relative_include_from_a_string_does_not_resolve() -> Result<(), Box<dyn StdError>> {
+    let text = read_to_string("tests/feature/schematron/include_schema.sch")?;
+    let result = Parser::new()
+        .with_default_resolver()
+        .add_schematron_from_str(&text);
+
+    assert!(
+        matches!(result, Err(Error::UnableToResolve(_))),
+        "{result:?}"
+    );
+
+    let other =
+        Url::from_file_path(Path::new("tests/feature/schematron/other.sch").canonicalize()?)
+            .map_err(|()| "the path is not absolute")?;
+    let text = text.replace("other.sch", other.as_str());
+    let result = Parser::new()
+        .with_default_resolver()
+        .add_schematron_from_str(&text);
+
+    let Ok(parser) = result else {
+        panic!("expected to load, got {result:?}");
+    };
+    assert_eq!(parser.finish().schematrons().count(), 2);
+
+    Ok(())
 }
 
 #[test]
@@ -373,6 +503,48 @@ fn extends_rule_loads() -> Result<(), Box<dyn StdError>> {
     Ok(())
 }
 
+/// Loads the Schematron file at `path` with its includes.
+fn load(path: &str) -> Schemas {
+    let result = Parser::new()
+        .with_default_resolver()
+        .add_schematron_from_file(path);
+
+    let Ok(parser) = result else {
+        panic!("{path}: expected to load, got {result:?}");
+    };
+
+    parser.finish()
+}
+
+/// The id and the info of the loaded file whose location ends with `suffix`.
+fn find<'a>(schemas: &'a Schemas, suffix: &str) -> (SchematronId, &'a SchematronInfo) {
+    let found = schemas.schematrons().find(|(_, info)| {
+        info.location
+            .as_ref()
+            .is_some_and(|x| x.path().ends_with(suffix))
+    });
+    let Some((id, info)) = found else {
+        panic!("no loaded file ends with {suffix}");
+    };
+
+    (*id, info)
+}
+
+/// The name of the `SchematronRoot` variant that `text` loads as.
+fn root_variant(text: &str) -> String {
+    let result = Parser::new().add_schematron_from_str(text);
+    let Ok(parser) = result else {
+        panic!("{text}: expected to load, got {result:?}");
+    };
+    let schemas = parser.finish();
+    let Some((_, info)) = schemas.schematrons().next() else {
+        panic!("{text}: no file loaded");
+    };
+    let debug = format!("{:?}", info.root);
+
+    debug.split('(').next().unwrap_or_default().to_owned()
+}
+
 fn names(schemas: &Schemas) -> Vec<Option<&str>> {
     schemas
         .schematrons()
@@ -381,7 +553,11 @@ fn names(schemas: &Schemas) -> Vec<Option<&str>> {
 }
 
 fn count_patterns(info: &SchematronInfo) -> usize {
-    info.schema
+    let Some(schema) = info.root.as_schema() else {
+        return 0;
+    };
+
+    schema
         .content
         .iter()
         .filter(|item| matches!(item, SchemaContent::Pattern(_)))

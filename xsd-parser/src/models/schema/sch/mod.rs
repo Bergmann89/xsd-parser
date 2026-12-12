@@ -35,7 +35,8 @@
 //!     </schema>"#,
 //! )?.finish();
 //! let (_, info) = schemas.schematrons().next().ok_or("no schema")?;
-//! let rules = info.schema.rule_set(&NoFunctions, false)?;
+//! let schema = info.root.as_schema().ok_or("no schema")?;
+//! let rules = schema.rule_set(&NoFunctions, false)?;
 //!
 //! let mut reader = Reader::from_str(r#"<doc><line price="1"/><line price="0"/></doc>"#);
 //! let mut stream = RuleStream::new(&rules, None, Vec::<RuleResult>::new());

@@ -33,12 +33,12 @@ pub fn rule_set(
             .with_default_resolver()
             .add_schematron_from_file(path)?
             .finish();
-        let (_, info) = schemas
+        let schema = schemas
             .schematrons()
-            .next()
+            .find_map(|(_, info)| info.root.as_schema())
             .context("The file holds no Schematron schema")?;
 
-        Ok(info.schema.rule_set(functions, accumulators)?)
+        Ok(schema.rule_set(functions, accumulators)?)
     };
 
     compile().map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))

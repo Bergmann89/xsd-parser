@@ -538,13 +538,6 @@ where
             ParserError::InvalidFilePath(path) => {
                 Self::ParserError(ParserError::InvalidFilePath(path))
             }
-            ParserError::UnsupportedSchematron {
-                location,
-                construct,
-            } => Self::ParserError(ParserError::UnsupportedSchematron {
-                location,
-                construct,
-            }),
             ParserError::MismatchingTargetNamespace {
                 location,
                 found,

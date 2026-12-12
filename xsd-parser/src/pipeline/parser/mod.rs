@@ -35,19 +35,21 @@ use url::Url;
 
 use xsd_parser_types::misc::{Namespace, NamespacePrefix};
 use xsd_parser_types::quick_xml::{
-    DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, RawByteStr, SliceReader,
-    XmlReader, XmlReaderSync,
+    DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, SliceReader, XmlReader,
+    XmlReaderSync,
 };
 
 use crate::models::schema::{
     sch::{
-        DiagnosticsContent, PatternContent, PhaseContent, RuleContent, Schema as SchematronSchema,
-        SchemaContent as SchematronContent, NS_SCH,
+        Diagnostics, DiagnosticsContent, Pattern, PatternContent, Phase, PhaseContent, Rule,
+        RuleContent, SchemaContent as SchematronContent, NS_SCH,
     },
     xs::{Import, Schema, SchemaContent},
     NamespaceId, NamespaceInfo, Schemas,
 };
-use crate::models::schema::{Dependency, SchemaId, SchemaInfo, SchematronId, SchematronInfo};
+use crate::models::schema::{
+    Dependency, SchemaId, SchemaInfo, SchematronId, SchematronInfo, SchematronRoot,
+};
 use crate::pipeline::parser::resolver::ResolveRequestType;
 
 pub use self::error::{Error, XmlErrorWithLocation};
@@ -102,9 +104,11 @@ enum ParserEntry {
         dependencies: BTreeMap<String, Dependency<TempSchemaId>>,
     },
     Schematron {
+        id: TempSchemaId,
         name: Option<String>,
         location: Option<Url>,
-        schema: SchematronSchema,
+        root: SchematronRoot,
+        dependencies: BTreeMap<String, TempSchemaId>,
     },
 }
 
@@ -114,6 +118,7 @@ struct SchemasBuilder {
     entries: Vec<ParserEntry>,
 
     id_cache: HashMap<TempSchemaId, SchemaId>,
+    schematron_id_cache: HashMap<TempSchemaId, SchematronId>,
     prefix_cache: HashMap<Option<Namespace>, PrefixEntry>,
     location_cache: HashMap<(SchemaKind, Url), CacheEntry>,
 
@@ -211,6 +216,7 @@ impl<TResolver> Parser<TResolver> {
             entries: self.entries,
 
             id_cache: HashMap::new(),
+            schematron_id_cache: HashMap::new(),
             prefix_cache: HashMap::new(),
             location_cache: self.cache,
 
@@ -482,10 +488,12 @@ where
         name: Option<String>,
         schematron: &str,
     ) -> Result<Self, Error<TResolver::Error>> {
-        let schema = SchemaReader::read_schematron(SliceReader::new(schematron))
+        let root = SchemaReader::read_schematron(SliceReader::new(schematron))
             .map_err(XmlErrorWithLocation::from)?;
+        let id = self.temp_schema_id();
 
-        self.add_schematron(name, None, schema)?;
+        self.add_schematron(id, name, None, root);
+        self.resolve_pending()?;
 
         Ok(self)
     }
@@ -529,10 +537,12 @@ where
         name: Option<String>,
         reader: R,
     ) -> Result<Self, Error<TResolver::Error>> {
-        let schema = SchemaReader::read_schematron(IoReader::new(reader))
+        let root = SchemaReader::read_schematron(IoReader::new(reader))
             .map_err(XmlErrorWithLocation::from)?;
+        let id = self.temp_schema_id();
 
-        self.add_schematron(name, None, schema)?;
+        self.add_schematron(id, name, None, root);
+        self.resolve_pending()?;
 
         Ok(self)
     }
@@ -602,24 +612,37 @@ where
 
     fn add_schematron(
         &mut self,
+        id: TempSchemaId,
         name: Option<String>,
         location: Option<Url>,
-        schema: SchematronSchema,
-    ) -> Result<(), Error<TResolver::Error>> {
-        if let Some(construct) = unsupported_schematron(&schema) {
-            return Err(Error::UnsupportedSchematron {
-                location,
-                construct,
-            });
+        root: SchematronRoot,
+    ) {
+        let mut dependencies = BTreeMap::new();
+
+        if self.resolve_includes {
+            let mut hrefs = Vec::new();
+            collect_hrefs(&root, &mut hrefs);
+
+            for href in hrefs {
+                let (target, _fragment) = href.split_once('#').unwrap_or((href, ""));
+                if target.is_empty() || dependencies.contains_key(href) {
+                    continue;
+                }
+
+                let req = include_req(target, None, location.as_ref());
+                let dependency = self.add_pending(SchemaKind::Schematron, req);
+
+                dependencies.insert(href.to_owned(), dependency);
+            }
         }
 
         self.entries.push(ParserEntry::Schematron {
+            id,
             name,
             location,
-            schema,
+            root,
+            dependencies,
         });
-
-        Ok(())
     }
 
     fn temp_schema_id(&mut self) -> TempSchemaId {
@@ -680,7 +703,7 @@ where
         let (declared_ns, target_ns) = match kind {
             SchemaKind::Xsd => self.load_xsd(id, name, &key.1, &req, buffer)?,
             SchemaKind::Schematron => {
-                self.load_schematron(name, &key.1, buffer)?;
+                self.load_schematron(id, name, &key.1, buffer)?;
 
                 (None, None)
             }
@@ -703,18 +726,21 @@ where
     /// Parses the Schematron schema from `buffer` and adds it.
     fn load_schematron(
         &mut self,
+        id: TempSchemaId,
         name: Option<String>,
         location: &Url,
         buffer: TResolver::Buffer,
     ) -> Result<(), Error<TResolver::Error>> {
-        let schema = SchemaReader::read_schematron(IoReader::new(buffer)).map_err(|error| {
+        let root = SchemaReader::read_schematron(IoReader::new(buffer)).map_err(|error| {
             XmlErrorWithLocation {
                 error,
                 location: Some(location.clone()),
             }
         })?;
 
-        self.add_schematron(name, Some(location.clone()), schema)
+        self.add_schematron(id, name, Some(location.clone()), root);
+
+        Ok(())
     }
 
     /// Parses the XML schema from `buffer`, adds it and returns its declared and
@@ -852,7 +878,7 @@ type DeclaredAndTargetNs = (Option<Namespace>, Option<Namespace>);
 struct SchemaReader<R> {
     inner: R,
     namespaces: Namespaces,
-    root_name: Option<(Namespace, String)>,
+    peeked: Option<Event<'static>>,
 }
 
 type Namespaces = BTreeMap<Option<Namespace>, Vec<NamespacePrefix>>;
@@ -862,31 +888,73 @@ impl<R> SchemaReader<R> {
         Self {
             inner,
             namespaces: BTreeMap::new(),
-            root_name: None,
+            peeked: None,
         }
     }
 
-    /// Reads a Schematron schema; the root element must be the Schematron `schema` element.
-    fn read_schematron<'a>(reader: R) -> Result<SchematronSchema, QuickXmlError>
+    /// Reads a Schematron file; the root element is any element an `include` can target.
+    fn read_schematron<'a>(reader: R) -> Result<SchematronRoot, QuickXmlError>
     where
         R: XmlReaderSync<'a>,
     {
-        let mut reader = Self::new(reader).with_error_info();
-        let schema = SchematronSchema::deserialize(&mut reader)?;
-        reader.into_inner().check_schematron_root()?;
+        let mut reader = Self::new(reader);
+        let start = reader.peek_root()?;
+        let (ns, local) = root_name(&start)?;
+        let mut reader = reader.with_error_info();
 
-        Ok(schema)
+        let root = if ns == NS_SCH {
+            match local.as_str() {
+                "schema" => SchematronRoot::Schema(DeserializeSync::deserialize(&mut reader)?),
+                "pattern" => SchematronRoot::Pattern(DeserializeSync::deserialize(&mut reader)?),
+                "rule" => SchematronRoot::Rule(DeserializeSync::deserialize(&mut reader)?),
+                "phase" => SchematronRoot::Phase(DeserializeSync::deserialize(&mut reader)?),
+                "diagnostics" => {
+                    SchematronRoot::Diagnostics(DeserializeSync::deserialize(&mut reader)?)
+                }
+                "diagnostic" => {
+                    SchematronRoot::Diagnostic(DeserializeSync::deserialize(&mut reader)?)
+                }
+                "properties" => {
+                    SchematronRoot::Properties(DeserializeSync::deserialize(&mut reader)?)
+                }
+                "property" => SchematronRoot::Property(DeserializeSync::deserialize(&mut reader)?),
+                "let" => SchematronRoot::Let(DeserializeSync::deserialize(&mut reader)?),
+                "ns" => SchematronRoot::Ns(DeserializeSync::deserialize(&mut reader)?),
+                "title" => SchematronRoot::Title(DeserializeSync::deserialize(&mut reader)?),
+                "p" => SchematronRoot::P(DeserializeSync::deserialize(&mut reader)?),
+                "param" => SchematronRoot::Param(DeserializeSync::deserialize(&mut reader)?),
+                "active" => SchematronRoot::Active(DeserializeSync::deserialize(&mut reader)?),
+                "assert" => SchematronRoot::Assert(DeserializeSync::deserialize(&mut reader)?),
+                "report" => SchematronRoot::Report(DeserializeSync::deserialize(&mut reader)?),
+                "extends" => SchematronRoot::Extends(DeserializeSync::deserialize(&mut reader)?),
+                _ => return Err(ErrorKind::UnexpectedEvent(Event::Start(start)).into()),
+            }
+        } else {
+            return Err(ErrorKind::UnexpectedEvent(Event::Start(start)).into());
+        };
+
+        Ok(root)
     }
 
-    /// Fails if the root element read so far is not the Schematron `schema` element.
-    fn check_schematron_root(&self) -> Result<(), QuickXmlError> {
-        if matches!(&self.root_name, Some((ns, local)) if *ns == NS_SCH && local == "schema") {
-            return Ok(());
+    /// Reads up to the first start tag, which `read_event` then returns first.
+    fn peek_root<'a>(&mut self) -> Result<BytesStart<'static>, QuickXmlError>
+    where
+        R: XmlReaderSync<'a>,
+    {
+        loop {
+            let event = self.read_event()?.into_owned();
+
+            match &event {
+                Event::Start(x) | Event::Empty(x) => {
+                    let start = x.clone();
+                    self.peeked = Some(event);
+
+                    return Ok(start);
+                }
+                Event::Eof => return Err(ErrorKind::UnexpectedEvent(event).into()),
+                _ => (),
+            }
         }
-
-        let name = format!("{{{NS_SCH}}}schema");
-
-        Err(ErrorKind::MissingElement(RawByteStr::from_slice(name.as_bytes())).into())
     }
 }
 
@@ -904,13 +972,13 @@ where
     R: XmlReaderSync<'a>,
 {
     fn read_event(&mut self) -> Result<Event<'a>, QuickXmlError> {
+        if let Some(event) = self.peeked.take() {
+            return Ok(event);
+        }
+
         let event = self.inner.read_event()?;
 
         if let Event::Start(x) | Event::Empty(x) = &event {
-            if self.root_name.is_none() {
-                self.root_name = Some(root_name(x)?);
-            }
-
             for a in x.attributes() {
                 let a = a?;
                 if matches!(a.key.prefix(), Some(x) if x.as_ref() == "xmlns") {
@@ -954,44 +1022,63 @@ fn root_name(x: &BytesStart<'_>) -> Result<(Namespace, String), QuickXmlError> {
     Ok((Namespace::EMPTY, local))
 }
 
-fn unsupported_schematron(schema: &SchematronSchema) -> Option<&'static str> {
-    let has_include = schema.content.iter().any(|item| match item {
-        SchematronContent::Include(_) => true,
-        SchematronContent::Phase(x) => x
-            .content
-            .iter()
-            .any(|x| matches!(x, PhaseContent::Include(_))),
-        SchematronContent::Diagnostics(x) => x
-            .content
-            .iter()
-            .any(|x| matches!(x, DiagnosticsContent::Include(_))),
-        SchematronContent::Pattern(x) => x.content.iter().any(|x| match x {
-            PatternContent::Include(_) => true,
-            PatternContent::Rule(x) => x
-                .content
-                .iter()
-                .any(|x| matches!(x, RuleContent::Include(_))),
-            _ => false,
-        }),
-        _ => false,
-    });
-
-    if has_include {
-        return Some("include");
+/// Collects the `href` of every `include` and `extends` of `root`.
+fn collect_hrefs<'a>(root: &'a SchematronRoot, hrefs: &mut Vec<&'a str>) {
+    match root {
+        SchematronRoot::Schema(x) => {
+            for item in &x.content {
+                match item {
+                    SchematronContent::Include(x) => hrefs.push(&x.href),
+                    SchematronContent::Phase(x) => collect_phase_hrefs(x, hrefs),
+                    SchematronContent::Pattern(x) => collect_pattern_hrefs(x, hrefs),
+                    SchematronContent::Diagnostics(x) => collect_diagnostics_hrefs(x, hrefs),
+                    _ => (),
+                }
+            }
+        }
+        SchematronRoot::Pattern(x) => collect_pattern_hrefs(x, hrefs),
+        SchematronRoot::Rule(x) => collect_rule_hrefs(x, hrefs),
+        SchematronRoot::Phase(x) => collect_phase_hrefs(x, hrefs),
+        SchematronRoot::Diagnostics(x) => collect_diagnostics_hrefs(x, hrefs),
+        SchematronRoot::Extends(x) => hrefs.extend(x.href.as_deref()),
+        _ => (),
     }
+}
 
-    let has_extends_href = schema.content.iter().any(|item| match item {
-        SchematronContent::Pattern(x) => x.content.iter().any(|x| match x {
-            PatternContent::Rule(x) => x
-                .content
-                .iter()
-                .any(|x| matches!(x, RuleContent::Extends(x) if x.href.is_some())),
-            _ => false,
-        }),
-        _ => false,
-    });
+fn collect_phase_hrefs<'a>(phase: &'a Phase, hrefs: &mut Vec<&'a str>) {
+    for item in &phase.content {
+        if let PhaseContent::Include(x) = item {
+            hrefs.push(&x.href);
+        }
+    }
+}
 
-    has_extends_href.then_some("extends href")
+fn collect_pattern_hrefs<'a>(pattern: &'a Pattern, hrefs: &mut Vec<&'a str>) {
+    for item in &pattern.content {
+        match item {
+            PatternContent::Include(x) => hrefs.push(&x.href),
+            PatternContent::Rule(x) => collect_rule_hrefs(x, hrefs),
+            _ => (),
+        }
+    }
+}
+
+fn collect_rule_hrefs<'a>(rule: &'a Rule, hrefs: &mut Vec<&'a str>) {
+    for item in &rule.content {
+        match item {
+            RuleContent::Include(x) => hrefs.push(&x.href),
+            RuleContent::Extends(x) => hrefs.extend(x.href.as_deref()),
+            _ => (),
+        }
+    }
+}
+
+fn collect_diagnostics_hrefs<'a>(diagnostics: &'a Diagnostics, hrefs: &mut Vec<&'a str>) {
+    for item in &diagnostics.content {
+        if let DiagnosticsContent::Include(x) = item {
+            hrefs.push(&x.href);
+        }
+    }
 }
 
 impl SchemasBuilder {
@@ -1019,18 +1106,25 @@ impl SchemasBuilder {
                     self.add_schema(id, target_ns, name, location, schema, dependencies);
                 }
                 ParserEntry::Schematron {
+                    id: _,
                     name,
                     location,
-                    schema,
+                    root,
+                    dependencies,
                 } => {
                     let id = SchematronId(self.schemas.schematrons.len());
+                    let dependencies = dependencies
+                        .into_iter()
+                        .filter_map(|(href, id)| Some((href, *self.schematron_id_cache.get(&id)?)))
+                        .collect();
 
                     self.schemas.schematrons.insert(
                         id,
                         SchematronInfo {
                             name,
                             location,
-                            schema,
+                            root,
+                            dependencies,
                         },
                     );
                 }
@@ -1043,7 +1137,33 @@ impl SchemasBuilder {
     }
 
     fn build_id_cache(&mut self) {
+        let mut next_schematron_id = 0;
+
         for entry in &self.entries {
+            if let ParserEntry::Schematron {
+                id: temp_id,
+                location,
+                ..
+            } = entry
+            {
+                let id = SchematronId(next_schematron_id);
+                next_schematron_id += 1;
+                self.schematron_id_cache.insert(*temp_id, id);
+
+                if let Some(alternative_ids) = location
+                    .as_ref()
+                    .and_then(|x| {
+                        self.location_cache
+                            .get(&(SchemaKind::Schematron, x.clone()))
+                    })
+                    .and_then(|x| x.ids.get(&None))
+                {
+                    for temp_id in alternative_ids {
+                        self.schematron_id_cache.insert(*temp_id, id);
+                    }
+                }
+            }
+
             if let ParserEntry::Schema {
                 id: temp_id,
                 location,

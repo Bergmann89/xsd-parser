@@ -134,9 +134,12 @@ pub(crate) fn load_schematron(path: &Path) -> Result<Schema, Box<dyn Error>> {
 /// The only Schematron schema of the parser.
 fn first_schema<T>(parser: Parser<T>) -> Result<Schema, Box<dyn Error>> {
     let schemas = parser.finish();
-    let (_, info) = schemas.schematrons().next().ok_or("no Schematron schema")?;
+    let schema = schemas
+        .schematrons()
+        .find_map(|(_, info)| info.root.as_schema())
+        .ok_or("no Schematron schema")?;
 
-    Ok(info.schema.clone())
+    Ok(schema.clone())
 }
 
 fn escape(value: &str) -> String {

@@ -18,7 +18,10 @@ use url::Url;
 
 use xsd_parser_types::misc::{Namespace, NamespacePrefix};
 
-use self::sch::Schema as SchematronSchema;
+use self::sch::{
+    Active, Assert, Diagnostic, Diagnostics, Extends, Let, Ns, Param, Pattern, Phase, Properties,
+    Property, Report, Rule, Schema as SchematronSchema, Title, P,
+};
 use self::xs::Schema;
 
 pub use xsd_parser_types::xml::QName;
@@ -94,8 +97,81 @@ pub struct SchematronInfo {
     /// Location the Schematron schema was load from.
     pub location: Option<Url>,
 
-    /// The actual Schematron schema data.
-    pub schema: SchematronSchema,
+    /// The root element of the loaded file.
+    pub root: SchematronRoot,
+
+    /// Files this file includes or extends, mapping each `href` as written
+    /// (with its fragment) to the ID of the loaded file.
+    pub dependencies: BTreeMap<String, SchematronId>,
+}
+
+/// The root element of a loaded Schematron file.
+///
+/// A file is a whole `schema` or a fragment that another file includes, so
+/// every element that can be the target of an `include` is a possible root.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum SchematronRoot {
+    /// A `schema` element.
+    Schema(SchematronSchema),
+
+    /// A `pattern` element.
+    Pattern(Pattern),
+
+    /// A `rule` element.
+    Rule(Rule),
+
+    /// A `phase` element.
+    Phase(Phase),
+
+    /// A `diagnostics` element.
+    Diagnostics(Diagnostics),
+
+    /// A `diagnostic` element.
+    Diagnostic(Diagnostic),
+
+    /// A `properties` element.
+    Properties(Properties),
+
+    /// A `property` element.
+    Property(Property),
+
+    /// A `let` element.
+    Let(Let),
+
+    /// A `ns` element.
+    Ns(Ns),
+
+    /// A `title` element.
+    Title(Title),
+
+    /// A `p` element.
+    P(P),
+
+    /// A `param` element.
+    Param(Param),
+
+    /// An `active` element.
+    Active(Active),
+
+    /// An `assert` element.
+    Assert(Assert),
+
+    /// A `report` element.
+    Report(Report),
+
+    /// An `extends` element.
+    Extends(Extends),
+}
+
+impl SchematronRoot {
+    /// The `schema` of the file, or `None` if the file holds a fragment.
+    #[must_use]
+    pub fn as_schema(&self) -> Option<&SchematronSchema> {
+        match self {
+            Self::Schema(schema) => Some(schema),
+            _ => None,
+        }
+    }
 }
 
 /// Represents the different types of dependencies a schema can have on another schema.
