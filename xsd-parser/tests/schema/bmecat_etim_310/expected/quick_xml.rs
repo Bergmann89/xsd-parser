@@ -6,6 +6,7 @@ use xsd_parser_types::{
         SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -578,7 +579,7 @@ impl WithDeserializer for DtMlstring {
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
     pub type_: CatalogDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -1418,8 +1419,8 @@ pub struct UdxProduct {
     pub udx_edxf_description_very_short: Vec<DtMlstring>,
     pub udx_edxf_brand_name: Option<String>,
     pub udx_edxf_tender_text: Vec<DtMlstring>,
-    pub udx_edxf_valid_from: Option<String>,
-    pub udx_edxf_expiration_date: Option<String>,
+    pub udx_edxf_valid_from: Option<Token>,
+    pub udx_edxf_expiration_date: Option<Token>,
     pub udx_edxf_discount_group: Option<UdxEdxfDiscountGroupElementType>,
     pub udx_edxf_bonus_group_supplier: Option<String>,
     pub udx_edxf_pkwiu: Option<String>,
@@ -3432,7 +3433,7 @@ impl WithDeserializerFromBytes for DtPunit {}
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -3561,7 +3562,7 @@ impl WithDeserializer for UdxEdxfDiscountGroupElementTypeContent {
 #[derive(Debug)]
 pub struct UdxEdxfDeclarationElementType {
     pub type_: String,
-    pub date: Option<String>,
+    pub date: Option<Token>,
     pub content: String,
 }
 impl WithSerializer for UdxEdxfDeclarationElementType {
@@ -3749,7 +3750,7 @@ impl WithDeserializer for UdxEdxfProductLogisticDetailsElementType {
 }
 #[derive(Debug)]
 pub struct UdxEdxfReachElementType {
-    pub udx_edxf_reach_listdate: Option<String>,
+    pub udx_edxf_reach_listdate: Option<Token>,
     pub udx_edxf_reach_info: String,
 }
 impl WithSerializer for UdxEdxfReachElementType {
@@ -4220,10 +4221,13 @@ impl WithDeserializer for UdxEdxfSurchargeElementTypeContent {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-        DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-        ErrorKind, Event, RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
+            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
+            ErrorKind, Event, RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeDeserializer {
@@ -9997,7 +10001,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct CatalogDatetimeElementTypeDeserializer {
         type_: super::CatalogDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         time: Option<String>,
         timezone: Option<String>,
         state__: Box<CatalogDatetimeElementTypeDeserializerState>,
@@ -10005,7 +10009,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum CatalogDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Time(Option<<String as WithDeserializer>::Deserializer>),
         Timezone(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
@@ -10052,7 +10056,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -10078,7 +10082,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<CatalogDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use CatalogDatetimeElementTypeDeserializerState as S;
@@ -13864,8 +13868,8 @@ pub mod quick_xml_deserialize {
         udx_edxf_description_very_short: Vec<super::DtMlstring>,
         udx_edxf_brand_name: Option<String>,
         udx_edxf_tender_text: Vec<super::DtMlstring>,
-        udx_edxf_valid_from: Option<String>,
-        udx_edxf_expiration_date: Option<String>,
+        udx_edxf_valid_from: Option<Token>,
+        udx_edxf_expiration_date: Option<Token>,
         udx_edxf_discount_group: Option<super::UdxEdxfDiscountGroupElementType>,
         udx_edxf_bonus_group_supplier: Option<String>,
         udx_edxf_pkwiu: Option<String>,
@@ -13886,7 +13890,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     enum UdxProductDeserializerState {
-        Init__ , UdxEdxfManufacturerAcronym (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDescriptionVeryShort (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfBrandName (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfTenderText (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfValidFrom (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfExpirationDate (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDiscountGroup (Option << super :: UdxEdxfDiscountGroupElementType as WithDeserializer > :: Deserializer >) , UdxEdxfBonusGroupSupplier (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfPkwiu (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDeclaration (Option << super :: UdxEdxfDeclarationElementType as WithDeserializer > :: Deserializer >) , UdxEdxfAdditionalFactors (Option << super :: UdxEdxfAdditionalFactorsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductToStock (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfProductSeries (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfProductVariation (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfAtReverseChargeInfo (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchNumbers (Option << super :: UdxEdxfCountryBranchNumbersElementType as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchSupplierIds (Option << super :: UdxEdxfCountryBranchSupplierIdsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfPackingUnits (Option << super :: UdxEdxfPackingUnitsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductLogisticDetails (Option << super :: UdxEdxfProductLogisticDetailsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfReach (Option << super :: UdxEdxfReachElementType as WithDeserializer > :: Deserializer >) , UdxEdxfSurchargeList (Option << super :: UdxEdxfSurchargeListElementType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
+        Init__ , UdxEdxfManufacturerAcronym (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDescriptionVeryShort (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfBrandName (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfTenderText (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfValidFrom (Option << Token as WithDeserializer > :: Deserializer >) , UdxEdxfExpirationDate (Option << Token as WithDeserializer > :: Deserializer >) , UdxEdxfDiscountGroup (Option << super :: UdxEdxfDiscountGroupElementType as WithDeserializer > :: Deserializer >) , UdxEdxfBonusGroupSupplier (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfPkwiu (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDeclaration (Option << super :: UdxEdxfDeclarationElementType as WithDeserializer > :: Deserializer >) , UdxEdxfAdditionalFactors (Option << super :: UdxEdxfAdditionalFactorsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductToStock (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfProductSeries (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfProductVariation (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfAtReverseChargeInfo (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchNumbers (Option << super :: UdxEdxfCountryBranchNumbersElementType as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchSupplierIds (Option << super :: UdxEdxfCountryBranchSupplierIdsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfPackingUnits (Option << super :: UdxEdxfPackingUnitsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductLogisticDetails (Option << super :: UdxEdxfProductLogisticDetailsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfReach (Option << super :: UdxEdxfReachElementType as WithDeserializer > :: Deserializer >) , UdxEdxfSurchargeList (Option << super :: UdxEdxfSurchargeListElementType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
     impl UdxProductDeserializer {
         fn from_bytes_start(
             helper: &mut DeserializeHelper,
@@ -14024,7 +14028,7 @@ pub mod quick_xml_deserialize {
             self.udx_edxf_tender_text.push(value);
             Ok(())
         }
-        fn store_udx_edxf_valid_from(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_valid_from(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_valid_from.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.VALID_FROM",
@@ -14033,7 +14037,7 @@ pub mod quick_xml_deserialize {
             self.udx_edxf_valid_from = Some(value);
             Ok(())
         }
-        fn store_udx_edxf_expiration_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_expiration_date(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_expiration_date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.EXPIRATION_DATE",
@@ -14327,7 +14331,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_valid_from<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxProductDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxProductDeserializerState as S;
@@ -14360,7 +14364,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_expiration_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxProductDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxProductDeserializerState as S;
@@ -18160,7 +18164,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ProductPriceDetailsDatetimeElementTypeDeserializer {
         type_: super::ProductPriceDetailsDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         time: Option<String>,
         timezone: Option<String>,
         state__: Box<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
@@ -18168,7 +18172,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum ProductPriceDetailsDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Time(Option<<String as WithDeserializer>::Deserializer>),
         Timezone(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
@@ -18215,7 +18219,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -18241,7 +18245,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ProductPriceDetailsDatetimeElementTypeDeserializerState as S;
@@ -19574,7 +19578,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct UdxEdxfDeclarationElementTypeDeserializer {
         type_: String,
-        date: Option<String>,
+        date: Option<Token>,
         content: Option<String>,
         state__: Box<UdxEdxfDeclarationElementTypeDeserializerState>,
     }
@@ -19590,7 +19594,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut type_: Option<String> = None;
-            let mut date: Option<String> = None;
+            let mut date: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -20908,14 +20912,14 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct UdxEdxfReachElementTypeDeserializer {
-        udx_edxf_reach_listdate: Option<String>,
+        udx_edxf_reach_listdate: Option<Token>,
         udx_edxf_reach_info: Option<String>,
         state__: Box<UdxEdxfReachElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum UdxEdxfReachElementTypeDeserializerState {
         Init__,
-        UdxEdxfReachListdate(Option<<String as WithDeserializer>::Deserializer>),
+        UdxEdxfReachListdate(Option<<Token as WithDeserializer>::Deserializer>),
         UdxEdxfReachInfo(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
@@ -20952,7 +20956,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_udx_edxf_reach_listdate(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_reach_listdate(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_reach_listdate.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.REACH.LISTDATE",
@@ -20973,7 +20977,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_reach_listdate<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxEdxfReachElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxEdxfReachElementTypeDeserializerState as S;
@@ -24474,9 +24478,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeSerializer<'ser> {
@@ -26062,7 +26069,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CatalogDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         Time(IterSerializer<'ser, Option<&'ser String>, String>),
         Timezone(IterSerializer<'ser, Option<&'ser String>, String>),
         End__,
@@ -27249,8 +27256,8 @@ pub mod quick_xml_serialize {
         ),
         UdxEdxfBrandName(IterSerializer<'ser, Option<&'ser String>, String>),
         UdxEdxfTenderText(IterSerializer<'ser, &'ser [super::DtMlstring], super::DtMlstring>),
-        UdxEdxfValidFrom(IterSerializer<'ser, Option<&'ser String>, String>),
-        UdxEdxfExpirationDate(IterSerializer<'ser, Option<&'ser String>, String>),
+        UdxEdxfValidFrom(IterSerializer<'ser, Option<&'ser Token>, Token>),
+        UdxEdxfExpirationDate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         UdxEdxfDiscountGroup(
             IterSerializer<
                 'ser,
@@ -28638,7 +28645,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum ProductPriceDetailsDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         Time(IterSerializer<'ser, Option<&'ser String>, String>),
         Timezone(IterSerializer<'ser, Option<&'ser String>, String>),
         End__,
@@ -29341,7 +29348,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum UdxEdxfReachElementTypeSerializerState<'ser> {
         Init__,
-        UdxEdxfReachListdate(IterSerializer<'ser, Option<&'ser String>, String>),
+        UdxEdxfReachListdate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         UdxEdxfReachInfo(<String as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,

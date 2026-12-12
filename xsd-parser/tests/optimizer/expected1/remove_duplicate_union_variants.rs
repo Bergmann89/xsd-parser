@@ -1,4 +1,8 @@
+use xsd_parser_types::xml::Token;
 pub enum MyUnionType {
     Language(LanguageType),
+    String(StringType),
 }
-pub type LanguageType = String;
+pub type LanguageType = TokenType;
+pub type StringType = String;
+pub type TokenType = Token;

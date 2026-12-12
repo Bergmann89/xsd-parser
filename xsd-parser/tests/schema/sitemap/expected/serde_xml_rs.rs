@@ -1,5 +1,6 @@
 use core::ops::{Deref, DerefMut};
 use serde::{Deserialize, Serialize};
+use xsd_parser_types::xml::Token;
 pub type Urlset = UrlsetType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct UrlsetType {
@@ -9,9 +10,9 @@ pub struct UrlsetType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct TUrlType {
     #[serde(rename = "loc")]
-    pub loc: String,
+    pub loc: Token,
     #[serde(default, rename = "lastmod")]
-    pub lastmod: Option<String>,
+    pub lastmod: Option<Token>,
     #[serde(default, rename = "changefreq")]
     pub changefreq: Option<TChangeFreqType>,
     #[serde(default, rename = "priority")]

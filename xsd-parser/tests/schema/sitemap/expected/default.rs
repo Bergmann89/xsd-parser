@@ -1,3 +1,4 @@
+use xsd_parser_types::xml::Token;
 pub type Urlset = UrlsetType;
 #[derive(Debug)]
 pub struct UrlsetType {
@@ -5,8 +6,8 @@ pub struct UrlsetType {
 }
 #[derive(Debug)]
 pub struct TUrlType {
-    pub loc: String,
-    pub lastmod: Option<String>,
+    pub loc: Token,
+    pub lastmod: Option<Token>,
     pub changefreq: Option<TChangeFreqType>,
     pub priority: Option<f64>,
 }

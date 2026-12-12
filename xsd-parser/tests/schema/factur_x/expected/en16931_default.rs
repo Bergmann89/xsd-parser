@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::Base64String;
+use xsd_parser_types::xml::{Base64String, Token};
 pub type CrossIndustryInvoice = CrossIndustryInvoiceType;
 #[derive(Debug)]
 pub struct CrossIndustryInvoiceType {
@@ -31,12 +31,12 @@ pub struct DocumentContextParameterType {
 }
 #[derive(Debug)]
 pub struct IdType {
-    pub scheme_id: Option<String>,
-    pub content: String,
+    pub scheme_id: Option<Token>,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DocumentCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DateTimeType {
@@ -106,9 +106,9 @@ pub struct TextType {
 }
 #[derive(Debug)]
 pub struct CodeType {
-    pub list_id: Option<String>,
-    pub list_version_id: Option<String>,
-    pub content: String,
+    pub list_id: Option<Token>,
+    pub list_version_id: Option<Token>,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DocumentLineDocumentType {
@@ -180,7 +180,7 @@ pub struct SupplyChainEventType {
 }
 #[derive(Debug)]
 pub struct CurrencyCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct TradeSettlementPaymentMeansType {
@@ -261,7 +261,7 @@ pub struct TradePriceType {
 }
 #[derive(Debug)]
 pub struct QuantityType {
-    pub unit_code: Option<String>,
+    pub unit_code: Option<Token>,
     pub content: f64,
 }
 #[derive(Debug)]
@@ -301,13 +301,13 @@ pub struct TaxRegistrationType {
 }
 #[derive(Debug)]
 pub struct BinaryObjectType {
-    pub mime_code: String,
+    pub mime_code: Token,
     pub filename: String,
     pub content: Base64String,
 }
 #[derive(Debug)]
 pub struct ReferenceCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct FormattedDateTimeType {
@@ -315,7 +315,7 @@ pub struct FormattedDateTimeType {
 }
 #[derive(Debug)]
 pub struct PaymentMeansCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct TradeSettlementFinancialCardType {
@@ -338,16 +338,16 @@ pub struct CreditorFinancialInstitutionType {
 }
 #[derive(Debug)]
 pub struct AmountType {
-    pub currency_id: Option<String>,
+    pub currency_id: Option<Token>,
     pub content: f64,
 }
 #[derive(Debug)]
 pub struct TaxTypeCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct TaxCategoryCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct DateType {
@@ -359,7 +359,7 @@ pub enum DateTypeContent {
 }
 #[derive(Debug)]
 pub struct TimeReferenceCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct PercentType {
@@ -375,11 +375,11 @@ pub enum IndicatorTypeContent {
 }
 #[derive(Debug)]
 pub struct AllowanceChargeReasonCodeType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct CountryIdType {
-    pub content: String,
+    pub content: Token,
 }
 #[derive(Debug)]
 pub struct FormattedDateTimeTypeDateTimeStringType {

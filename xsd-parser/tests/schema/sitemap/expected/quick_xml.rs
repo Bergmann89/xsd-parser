@@ -6,6 +6,7 @@ use xsd_parser_types::{
         SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -49,8 +50,8 @@ impl WithDeserializer for UrlsetType {
 }
 #[derive(Debug)]
 pub struct TUrlType {
-    pub loc: String,
-    pub lastmod: Option<String>,
+    pub loc: Token,
+    pub lastmod: Option<Token>,
     pub changefreq: Option<TChangeFreqType>,
     pub priority: Option<f64>,
 }
@@ -124,10 +125,13 @@ impl DeserializeBytes for TChangeFreqType {
 impl WithDeserializerFromBytes for TChangeFreqType {}
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-        DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
+            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
+            RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct UrlsetTypeDeserializer {
@@ -311,8 +315,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TUrlTypeDeserializer {
-        loc: Option<String>,
-        lastmod: Option<String>,
+        loc: Option<Token>,
+        lastmod: Option<Token>,
         changefreq: Option<super::TChangeFreqType>,
         priority: Option<f64>,
         state__: Box<TUrlTypeDeserializerState>,
@@ -320,8 +324,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum TUrlTypeDeserializerState {
         Init__,
-        Loc(Option<<String as WithDeserializer>::Deserializer>),
-        Lastmod(Option<<String as WithDeserializer>::Deserializer>),
+        Loc(Option<<Token as WithDeserializer>::Deserializer>),
+        Lastmod(Option<<Token as WithDeserializer>::Deserializer>),
         Changefreq(Option<<super::TChangeFreqType as WithDeserializer>::Deserializer>),
         Priority(Option<<f64 as WithDeserializer>::Deserializer>),
         Done__,
@@ -365,14 +369,14 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_loc(&mut self, value: String) -> Result<(), Error> {
+        fn store_loc(&mut self, value: Token) -> Result<(), Error> {
             if self.loc.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"loc")))?;
             }
             self.loc = Some(value);
             Ok(())
         }
-        fn store_lastmod(&mut self, value: String) -> Result<(), Error> {
+        fn store_lastmod(&mut self, value: Token) -> Result<(), Error> {
             if self.lastmod.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"lastmod",
@@ -402,7 +406,7 @@ pub mod quick_xml_deserialize {
         fn handle_loc<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<TUrlTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use TUrlTypeDeserializerState as S;
@@ -439,7 +443,7 @@ pub mod quick_xml_deserialize {
         fn handle_lastmod<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<TUrlTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use TUrlTypeDeserializerState as S;
@@ -721,9 +725,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct UrlsetTypeSerializer<'ser> {
@@ -805,8 +812,8 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TUrlTypeSerializerState<'ser> {
         Init__,
-        Loc(<String as WithSerializer>::Serializer<'ser>),
-        Lastmod(IterSerializer<'ser, Option<&'ser String>, String>),
+        Loc(<Token as WithSerializer>::Serializer<'ser>),
+        Lastmod(IterSerializer<'ser, Option<&'ser Token>, Token>),
         Changefreq(
             IterSerializer<'ser, Option<&'ser super::TChangeFreqType>, super::TChangeFreqType>,
         ),

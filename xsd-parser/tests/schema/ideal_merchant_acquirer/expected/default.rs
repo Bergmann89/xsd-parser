@@ -1,20 +1,20 @@
-use xsd_parser_types::xml::Base64String;
+use xsd_parser_types::xml::{Base64String, Token};
 pub type DirectoryReq = DirectoryReqType;
 #[derive(Debug)]
 pub struct DirectoryReqType {
     pub version: String,
-    pub create_date_timestamp: String,
+    pub create_date_timestamp: Token,
     pub merchant: DirectoryReqMerchantType,
     pub signature: SignatureType,
 }
 #[derive(Debug)]
 pub struct DirectoryReqMerchantType {
-    pub merchant_id: String,
+    pub merchant_id: Token,
     pub sub_id: usize,
 }
 #[derive(Debug)]
 pub struct SignatureType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub signed_info: SignedInfoType,
     pub signature_value: SignatureValueType,
     pub key_info: Option<KeyInfoType>,
@@ -22,19 +22,19 @@ pub struct SignatureType {
 }
 #[derive(Debug)]
 pub struct SignedInfoType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub canonicalization_method: CanonicalizationMethodType,
     pub signature_method: SignatureMethodType,
     pub reference: Vec<ReferenceType>,
 }
 #[derive(Debug)]
 pub struct SignatureValueType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Base64String,
 }
 #[derive(Debug)]
 pub struct KeyInfoType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<KeyInfoTypeContent>,
 }
 #[derive(Debug)]
@@ -49,24 +49,24 @@ pub enum KeyInfoTypeContent {
 }
 #[derive(Debug)]
 pub struct ObjectType {
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub mime_type: Option<String>,
-    pub encoding: Option<String>,
+    pub encoding: Option<Token>,
 }
 #[derive(Debug)]
 pub struct CanonicalizationMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 #[derive(Debug)]
 pub struct SignatureMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub hmac_output_length: Option<i32>,
 }
 #[derive(Debug)]
 pub struct ReferenceType {
-    pub id: Option<String>,
-    pub uri: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub uri: Option<Token>,
+    pub type_: Option<Token>,
     pub transforms: Option<TransformsType>,
     pub digest_method: DigestMethodType,
     pub digest_value: Base64String,
@@ -82,8 +82,8 @@ pub enum KeyValueTypeContent {
 }
 #[derive(Debug)]
 pub struct RetrievalMethodType {
-    pub uri: Option<String>,
-    pub type_: Option<String>,
+    pub uri: Option<Token>,
+    pub type_: Option<Token>,
     pub transforms: Option<TransformsType>,
 }
 #[derive(Debug)]
@@ -117,7 +117,7 @@ pub struct TransformsType {
 }
 #[derive(Debug)]
 pub struct DigestMethodType {
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 #[derive(Debug)]
 pub struct DsaKeyValueType {
@@ -155,7 +155,7 @@ pub struct PgpDataContent25Type {
 }
 #[derive(Debug)]
 pub struct TransformType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub content: Vec<TransformTypeContent>,
 }
 #[derive(Debug)]

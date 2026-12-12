@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xsd_parser_types::xml::Base64String;
+use xsd_parser_types::xml::{Base64String, Token};
 pub type DirectoryReq = DirectoryReqType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DirectoryReqType {
     #[serde(rename = "@version")]
     pub version: String,
     #[serde(rename = "createDateTimestamp")]
-    pub create_date_timestamp: String,
+    pub create_date_timestamp: Token,
     #[serde(rename = "Merchant")]
     pub merchant: DirectoryReqMerchantType,
     #[serde(rename = "Signature")]
@@ -15,14 +15,14 @@ pub struct DirectoryReqType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DirectoryReqMerchantType {
     #[serde(rename = "merchantID")]
-    pub merchant_id: String,
+    pub merchant_id: Token,
     #[serde(rename = "subID")]
     pub sub_id: usize,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct SignatureType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(rename = "SignedInfo")]
     pub signed_info: SignedInfoType,
     #[serde(rename = "SignatureValue")]
@@ -35,7 +35,7 @@ pub struct SignatureType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct SignedInfoType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(rename = "CanonicalizationMethod")]
     pub canonicalization_method: CanonicalizationMethodType,
     #[serde(rename = "SignatureMethod")]
@@ -46,14 +46,14 @@ pub struct SignedInfoType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct SignatureValueType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(rename = "$text")]
     pub content: Base64String,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct KeyInfoType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(rename = "$value")]
     pub content: Vec<KeyInfoTypeContent>,
 }
@@ -77,32 +77,32 @@ pub enum KeyInfoTypeContent {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ObjectType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(default, rename = "@MimeType")]
     pub mime_type: Option<String>,
     #[serde(default, rename = "@Encoding")]
-    pub encoding: Option<String>,
+    pub encoding: Option<Token>,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct CanonicalizationMethodType {
     #[serde(rename = "@Algorithm")]
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct SignatureMethodType {
     #[serde(rename = "@Algorithm")]
-    pub algorithm: String,
+    pub algorithm: Token,
     #[serde(default, rename = "HMACOutputLength")]
     pub hmac_output_length: Option<i32>,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ReferenceType {
     #[serde(default, rename = "@Id")]
-    pub id: Option<String>,
+    pub id: Option<Token>,
     #[serde(default, rename = "@URI")]
-    pub uri: Option<String>,
+    pub uri: Option<Token>,
     #[serde(default, rename = "@Type")]
-    pub type_: Option<String>,
+    pub type_: Option<Token>,
     #[serde(default, rename = "Transforms")]
     pub transforms: Option<TransformsType>,
     #[serde(rename = "DigestMethod")]
@@ -125,9 +125,9 @@ pub enum KeyValueTypeContent {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct RetrievalMethodType {
     #[serde(default, rename = "@URI")]
-    pub uri: Option<String>,
+    pub uri: Option<Token>,
     #[serde(default, rename = "@Type")]
-    pub type_: Option<String>,
+    pub type_: Option<Token>,
     #[serde(default, rename = "Transforms")]
     pub transforms: Option<TransformsType>,
 }
@@ -179,7 +179,7 @@ pub struct TransformsType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DigestMethodType {
     #[serde(rename = "@Algorithm")]
-    pub algorithm: String,
+    pub algorithm: Token,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DsaKeyValueType {
@@ -215,7 +215,7 @@ pub struct X509IssuerSerialType {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct TransformType {
     #[serde(rename = "@Algorithm")]
-    pub algorithm: String,
+    pub algorithm: Token,
     #[serde(default, rename = "$value")]
     pub content: Vec<TransformTypeContent>,
 }

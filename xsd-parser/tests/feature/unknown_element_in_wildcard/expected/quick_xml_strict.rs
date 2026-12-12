@@ -1,4 +1,4 @@
-use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer, xml::Token};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -22,7 +22,7 @@ impl WithDeserializer for TransformsType {
 }
 #[derive(Debug)]
 pub struct TransformType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub content: Vec<TransformTypeContent>,
 }
 #[derive(Debug)]
@@ -53,10 +53,13 @@ impl WithDeserializer for SignedInfoType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-        DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
+            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
+            RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct ReferenceTypeDeserializer {
@@ -589,7 +592,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TransformTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         content: Vec<super::TransformTypeContent>,
         state__: Box<TransformTypeDeserializerState>,
     }
@@ -605,7 +608,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(

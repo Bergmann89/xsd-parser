@@ -6,7 +6,7 @@ use xsd_parser_types::{
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
-    xml::{Base64String, HexString},
+    xml::{Base64String, HexString, NormalizedString, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -81,7 +81,7 @@ impl WithDeserializer for SimpleContentType {
     type Deserializer = quick_xml_deserialize::SimpleContentTypeDeserializer;
 }
 #[derive(Debug, Default)]
-pub struct EntitiesType(pub Vec<String>);
+pub struct EntitiesType(pub Vec<EntityType>);
 impl SerializeBytes for EntitiesType {
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
         if self.0.is_empty() {
@@ -106,11 +106,11 @@ impl DeserializeBytes for EntitiesType {
     }
 }
 impl WithDeserializerFromBytes for EntitiesType {}
-pub type EntityType = String;
-pub type IdType = String;
-pub type IdrefType = String;
+pub type EntityType = Token;
+pub type IdType = Token;
+pub type IdrefType = Token;
 #[derive(Debug, Default)]
-pub struct IdrefsType(pub Vec<String>);
+pub struct IdrefsType(pub Vec<IdrefType>);
 impl SerializeBytes for IdrefsType {
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
         if self.0.is_empty() {
@@ -135,10 +135,10 @@ impl DeserializeBytes for IdrefsType {
     }
 }
 impl WithDeserializerFromBytes for IdrefsType {}
-pub type NcNameType = String;
-pub type NmtokenType = String;
+pub type NcNameType = Token;
+pub type NmtokenType = Token;
 #[derive(Debug, Default)]
-pub struct NmtokensType(pub Vec<String>);
+pub struct NmtokensType(pub Vec<NmtokenType>);
 impl SerializeBytes for NmtokensType {
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
         if self.0.is_empty() {
@@ -163,9 +163,9 @@ impl DeserializeBytes for NmtokensType {
     }
 }
 impl WithDeserializerFromBytes for NmtokensType {}
-pub type NotationType = String;
-pub type NameType = String;
-pub type QNameType = String;
+pub type NotationType = Token;
+pub type NameType = Token;
+pub type QNameType = Token;
 pub type AnySimpleType = String;
 #[derive(Debug)]
 pub struct AnyType;
@@ -196,35 +196,35 @@ impl WithSerializer for AnyType {
 impl WithDeserializer for AnyType {
     type Deserializer = quick_xml_deserialize::AnyTypeDeserializer;
 }
-pub type AnyUriType = String;
+pub type AnyUriType = Token;
 pub type Base64BinaryType = Base64String;
 pub type BooleanType = bool;
 pub type ByteType = i8;
-pub type DateType = String;
-pub type DateTimeType = String;
+pub type DateType = Token;
+pub type DateTimeType = Token;
 pub type DecimalType = f64;
 pub type DoubleType = f64;
-pub type DurationType = String;
+pub type DurationType = Token;
 pub type FloatType = f32;
-pub type GDayType = String;
-pub type GMonthType = String;
-pub type GMonthDayType = String;
-pub type GYearType = String;
-pub type GYearMonthType = String;
+pub type GDayType = Token;
+pub type GMonthType = Token;
+pub type GMonthDayType = Token;
+pub type GYearType = Token;
+pub type GYearMonthType = Token;
 pub type HexBinaryType = HexString;
 pub type IntType = i32;
 pub type IntegerType = i32;
-pub type LanguageType = String;
+pub type LanguageType = Token;
 pub type LongType = i64;
 pub type NegativeIntegerType = isize;
 pub type NonNegativeIntegerType = usize;
 pub type NonPositiveIntegerType = isize;
-pub type NormalizedStringType = String;
+pub type NormalizedStringType = NormalizedString;
 pub type PositiveIntegerType = usize;
 pub type ShortType = i16;
 pub type StringType = String;
-pub type TimeType = String;
-pub type TokenType = String;
+pub type TimeType = Token;
+pub type TokenType = Token;
 pub type UnsignedByteType = u8;
 pub type UnsignedIntType = u32;
 pub type UnsignedLongType = u64;

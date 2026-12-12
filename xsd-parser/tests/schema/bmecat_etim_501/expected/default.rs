@@ -1,3 +1,4 @@
+use xsd_parser_types::xml::Token;
 pub type BmecatElement = BmecatElementType;
 #[derive(Debug)]
 pub struct BmecatElementType {
@@ -122,7 +123,7 @@ pub struct DtMlstring {
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
     pub type_: CatalogDatetimeType,
-    pub date: String,
+    pub date: Token,
 }
 #[derive(Debug)]
 pub enum DtCurrencies {
@@ -1077,7 +1078,7 @@ pub enum DtUnit {
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
-    pub date: String,
+    pub date: Token,
 }
 #[derive(Debug)]
 pub struct ProductPriceElementType {

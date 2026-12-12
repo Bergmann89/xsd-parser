@@ -5,7 +5,7 @@ use xsd_parser_types::{
         DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, ValidateError,
         WithDeserializer, WithDeserializerFromBytes,
     },
-    xml::{AnyAttributes, AnyElement, Mixed, Text},
+    xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -14,16 +14,16 @@ pub type Schema = SchemaElementType;
 #[derive(Debug)]
 pub struct SchemaElementType {
     pub any_attribute: AnyAttributes,
-    pub target_namespace: Option<String>,
-    pub version: Option<String>,
+    pub target_namespace: Option<Token>,
+    pub version: Option<Token>,
     pub final_default: FullDerivationSetType,
     pub block_default: BlockSetType,
     pub attribute_form_default: FormChoiceType,
     pub element_form_default: FormChoiceType,
-    pub default_attributes: Option<String>,
+    pub default_attributes: Option<Token>,
     pub xpath_default_namespace: XpathDefaultNamespaceType,
-    pub id: Option<String>,
-    pub lang: Option<String>,
+    pub id: Option<Token>,
+    pub lang: Option<Lang>,
     pub content: Vec<SchemaElementTypeContent>,
 }
 #[derive(Debug)]
@@ -61,7 +61,7 @@ impl SchemaElementType {
     }
     #[must_use]
     pub fn default_xpath_default_namespace() -> XpathDefaultNamespaceType {
-        XpathDefaultNamespaceType::String(String::from("##local"))
+        XpathDefaultNamespaceType::Token(Token::new_const("##local"))
     }
 }
 impl WithDeserializer for SchemaElementType {
@@ -125,19 +125,26 @@ pub enum FormChoiceType {
 }
 impl DeserializeBytes for FormChoiceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"qualified" => Ok(Self::Qualified),
-            b"unqualified" => Ok(Self::Unqualified),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_QUALIFIED: Token = Token::new_const("qualified");
+        const VALUE_UNQUALIFIED: Token = Token::new_const("unqualified");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_QUALIFIED {
+                return Ok(Self::Qualified);
+            }
+            if value == VALUE_UNQUALIFIED {
+                return Ok(Self::Unqualified);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for FormChoiceType {}
 #[derive(Debug)]
 pub enum XpathDefaultNamespaceType {
-    String(String),
+    Token(Token),
     DefaultNamespace,
     TargetNamespace,
     Local,
@@ -148,16 +155,36 @@ impl DeserializeBytes for XpathDefaultNamespaceType {
             b"##defaultNamespace" => Ok(Self::DefaultNamespace),
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
 impl WithDeserializerFromBytes for XpathDefaultNamespaceType {}
 #[derive(Debug)]
+pub enum Lang {
+    Token(Token),
+    String(String),
+}
+impl DeserializeBytes for Lang {
+    fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let mut errors = Vec::new();
+        match Token::deserialize_bytes(helper, bytes) {
+            Ok(value) => return Ok(Self::Token(value)),
+            Err(error) => errors.push(Box::new(error)),
+        }
+        match String::deserialize_bytes(helper, bytes) {
+            Ok(value) => return Ok(Self::String(value)),
+            Err(error) => errors.push(Box::new(error)),
+        }
+        Err(Error::from(ErrorKind::InvalidUnion(errors.into())))
+    }
+}
+impl WithDeserializerFromBytes for Lang {}
+#[derive(Debug)]
 pub struct IncludeElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub schema_location: String,
+    pub id: Option<Token>,
+    pub schema_location: Token,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for IncludeElementType {
@@ -166,9 +193,9 @@ impl WithDeserializer for IncludeElementType {
 #[derive(Debug)]
 pub struct ImportElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub namespace: Option<String>,
-    pub schema_location: Option<String>,
+    pub id: Option<Token>,
+    pub namespace: Option<Token>,
+    pub schema_location: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for ImportElementType {
@@ -177,8 +204,8 @@ impl WithDeserializer for ImportElementType {
 #[derive(Debug)]
 pub struct RedefineElementType {
     pub any_attribute: AnyAttributes,
-    pub schema_location: String,
-    pub id: Option<String>,
+    pub schema_location: Token,
+    pub id: Option<Token>,
     pub content: Vec<RedefineElementTypeContent>,
 }
 #[derive(Debug)]
@@ -198,8 +225,8 @@ impl WithDeserializer for RedefineElementTypeContent {
 #[derive(Debug)]
 pub struct OverrideElementType {
     pub any_attribute: AnyAttributes,
-    pub schema_location: String,
-    pub id: Option<String>,
+    pub schema_location: Token,
+    pub id: Option<Token>,
     pub content: Vec<OverrideElementTypeContent>,
 }
 #[derive(Debug)]
@@ -222,7 +249,7 @@ impl WithDeserializer for OverrideElementTypeContent {
 #[derive(Debug)]
 pub struct AnnotationElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<AnnotationElementTypeContent>,
 }
 #[derive(Debug)]
@@ -239,7 +266,7 @@ impl WithDeserializer for AnnotationElementTypeContent {
 #[derive(Debug)]
 pub struct DefaultOpenContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub applies_to_empty: bool,
     pub mode: DefaultOpenContentModeType,
     pub annotation: Option<AnnotationElementType>,
@@ -261,10 +288,10 @@ impl WithDeserializer for DefaultOpenContentElementType {
 #[derive(Debug)]
 pub struct SimpleBaseTypeDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub final_: Option<SimpleDerivationSetType>,
     ///Can be restricted to required or forbidden
-    pub name: Option<String>,
+    pub name: Option<Token>,
     pub content: Vec<SimpleBaseTypeDynContent>,
 }
 #[derive(Debug)]
@@ -283,9 +310,9 @@ impl WithDeserializer for SimpleBaseTypeDynContent {
 #[derive(Debug)]
 pub struct ComplexBaseTypeDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     ///Will be restricted to required or prohibited
-    pub name: Option<String>,
+    pub name: Option<Token>,
     ///Not allowed if simpleContent child is chosen.
     ///May be overridden by setting on complexContent child.
     pub mixed: Option<bool>,
@@ -336,9 +363,9 @@ impl WithDeserializer for ComplexBaseTypeDynContent {
 #[derive(Debug)]
 pub struct GroupDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
     pub min_occurs: usize,
     pub max_occurs: AllNniType,
     pub content: Vec<GroupDynContent>,
@@ -381,9 +408,9 @@ impl WithDeserializer for GroupDynContent {
 #[derive(Debug)]
 pub struct AttributeGroupDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
     pub content: Vec<AttributeGroupDynContent>,
 }
 ///for element, group and attributeGroup,
@@ -414,10 +441,10 @@ impl WithDeserializer for AttributeGroupDynContent {
 #[derive(Debug)]
 pub struct ElementDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub type_: Option<Token>,
     pub substitution_group: Option<EntitiesType>,
     pub min_occurs: usize,
     pub max_occurs: AllNniType,
@@ -428,7 +455,7 @@ pub struct ElementDyn {
     pub final_: Option<DerivationSetType>,
     pub block: Option<BlockSetType>,
     pub form: Option<FormChoiceType>,
-    pub target_namespace: Option<String>,
+    pub target_namespace: Option<Token>,
     pub content: Vec<ElementDynContent>,
 }
 ///The element element can be used either
@@ -476,15 +503,15 @@ impl WithDeserializer for ElementDynContent {
 #[derive(Debug)]
 pub struct AttributeType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub type_: Option<Token>,
     pub use_: AttributeUseType,
     pub default: Option<String>,
     pub fixed: Option<String>,
     pub form: Option<FormChoiceType>,
-    pub target_namespace: Option<String>,
+    pub target_namespace: Option<Token>,
     pub inheritable: Option<bool>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Option<SimpleBaseTypeDyn>,
@@ -501,10 +528,10 @@ impl WithDeserializer for AttributeType {
 #[derive(Debug)]
 pub struct NotationElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: String,
-    pub public: Option<String>,
-    pub system: Option<String>,
+    pub id: Option<Token>,
+    pub name: Token,
+    pub public: Option<Token>,
+    pub system: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for NotationElementType {
@@ -513,7 +540,7 @@ impl WithDeserializer for NotationElementType {
 pub type BlockSetItemType = DerivationControlType;
 #[derive(Debug)]
 pub struct AppinfoElementType {
-    pub source: Option<String>,
+    pub source: Option<Token>,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub content: Vec<AppinfoElementTypeContent>,
@@ -530,8 +557,8 @@ impl WithDeserializer for AppinfoElementTypeContent {
 }
 #[derive(Debug)]
 pub struct DocumentationElementType {
-    pub source: Option<String>,
-    pub lang: Option<String>,
+    pub source: Option<Token>,
+    pub lang: Option<Lang>,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub content: Vec<DocumentationElementTypeContent>,
@@ -553,20 +580,27 @@ pub enum DefaultOpenContentModeType {
 }
 impl DeserializeBytes for DefaultOpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"interleave" => Ok(Self::Interleave),
-            b"suffix" => Ok(Self::Suffix),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_INTERLEAVE: Token = Token::new_const("interleave");
+        const VALUE_SUFFIX: Token = Token::new_const("suffix");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_INTERLEAVE {
+                return Ok(Self::Interleave);
+            }
+            if value == VALUE_SUFFIX {
+                return Ok(Self::Suffix);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for DefaultOpenContentModeType {}
 #[derive(Debug)]
 pub struct WildcardType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -605,8 +639,8 @@ impl WithDeserializerFromBytes for SimpleDerivationSetType {}
 #[derive(Debug)]
 pub struct RestrictionElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: Option<String>,
+    pub id: Option<Token>,
+    pub base: Option<Token>,
     pub content: Vec<RestrictionElementTypeContent>,
 }
 ///base attribute and simpleType child are mutually
@@ -629,8 +663,8 @@ impl WithDeserializer for RestrictionElementTypeContent {
 #[derive(Debug)]
 pub struct ListElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub item_type: Option<String>,
+    pub id: Option<Token>,
+    pub item_type: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Option<Box<SimpleBaseTypeDyn>>,
 }
@@ -642,7 +676,7 @@ impl WithDeserializer for ListElementType {
 #[derive(Debug)]
 pub struct UnionElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub member_types: Option<EntitiesType>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Vec<SimpleBaseTypeDyn>,
@@ -672,7 +706,7 @@ impl WithDeserializerFromBytes for DerivationSetType {}
 #[derive(Debug)]
 pub struct SimpleContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<SimpleContentElementTypeContent>,
 }
 #[derive(Debug)]
@@ -690,7 +724,7 @@ impl WithDeserializer for SimpleContentElementTypeContent {
 #[derive(Debug)]
 pub struct ComplexContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     ///Overrides any setting on complexType parent.
     pub mixed: Option<bool>,
     pub content: Vec<ComplexContentElementTypeContent>,
@@ -710,7 +744,7 @@ impl WithDeserializer for ComplexContentElementTypeContent {
 #[derive(Debug)]
 pub struct OpenContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub mode: OpenContentModeType,
     pub annotation: Option<AnnotationElementType>,
     pub any: Option<WildcardType>,
@@ -727,7 +761,7 @@ impl WithDeserializer for OpenContentElementType {
 #[derive(Debug)]
 pub struct AnyAttributeElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -746,7 +780,7 @@ impl WithDeserializer for AnyAttributeElementType {
 #[derive(Debug)]
 pub struct AssertionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub test: Option<String>,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub annotation: Option<AnnotationElementType>,
@@ -773,7 +807,7 @@ impl WithDeserializerFromBytes for AllNniType {}
 #[derive(Debug)]
 pub struct AnyElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -800,7 +834,7 @@ impl WithDeserializer for AnyElementType {
     type Deserializer = quick_xml_deserialize::AnyElementTypeDeserializer;
 }
 #[derive(Debug, Default)]
-pub struct EntitiesType(pub Vec<String>);
+pub struct EntitiesType(pub Vec<EntityType>);
 impl DeserializeBytes for EntitiesType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         Ok(Self(helper.deserialize_list(bytes)?))
@@ -811,9 +845,9 @@ impl WithDeserializerFromBytes for EntitiesType {}
 #[derive(Debug)]
 pub struct AltType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub test: Option<String>,
-    pub type_: Option<String>,
+    pub type_: Option<Token>,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub content: Vec<AltTypeContent>,
 }
@@ -833,9 +867,9 @@ impl WithDeserializer for AltTypeContent {
 #[derive(Debug)]
 pub struct KeybaseType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
     pub content: Option<KeybaseContentType>,
 }
 impl WithDeserializer for KeybaseType {
@@ -844,10 +878,10 @@ impl WithDeserializer for KeybaseType {
 #[derive(Debug)]
 pub struct KeyrefElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub refer: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub refer: Option<Token>,
     pub content: Option<KeybaseContentType>,
 }
 impl WithDeserializer for KeyrefElementType {
@@ -861,14 +895,24 @@ pub enum AttributeUseType {
 }
 impl DeserializeBytes for AttributeUseType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"prohibited" => Ok(Self::Prohibited),
-            b"optional" => Ok(Self::Optional),
-            b"required" => Ok(Self::Required),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_PROHIBITED: Token = Token::new_const("prohibited");
+        const VALUE_OPTIONAL: Token = Token::new_const("optional");
+        const VALUE_REQUIRED: Token = Token::new_const("required");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_PROHIBITED {
+                return Ok(Self::Prohibited);
+            }
+            if value == VALUE_OPTIONAL {
+                return Ok(Self::Optional);
+            }
+            if value == VALUE_REQUIRED {
+                return Ok(Self::Required);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for AttributeUseType {}
@@ -883,16 +927,32 @@ pub enum DerivationControlType {
 }
 impl DeserializeBytes for DerivationControlType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"substitution" => Ok(Self::Substitution),
-            b"extension" => Ok(Self::Extension),
-            b"restriction" => Ok(Self::Restriction),
-            b"list" => Ok(Self::List),
-            b"union" => Ok(Self::Union),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_SUBSTITUTION: Token = Token::new_const("substitution");
+        const VALUE_EXTENSION: Token = Token::new_const("extension");
+        const VALUE_RESTRICTION: Token = Token::new_const("restriction");
+        const VALUE_LIST: Token = Token::new_const("list");
+        const VALUE_UNION: Token = Token::new_const("union");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_SUBSTITUTION {
+                return Ok(Self::Substitution);
+            }
+            if value == VALUE_EXTENSION {
+                return Ok(Self::Extension);
+            }
+            if value == VALUE_RESTRICTION {
+                return Ok(Self::Restriction);
+            }
+            if value == VALUE_LIST {
+                return Ok(Self::List);
+            }
+            if value == VALUE_UNION {
+                return Ok(Self::Union);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for DerivationControlType {}
@@ -965,14 +1025,24 @@ pub enum ProcessContentsType {
 }
 impl DeserializeBytes for ProcessContentsType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"skip" => Ok(Self::Skip),
-            b"lax" => Ok(Self::Lax),
-            b"strict" => Ok(Self::Strict),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_SKIP: Token = Token::new_const("skip");
+        const VALUE_LAX: Token = Token::new_const("lax");
+        const VALUE_STRICT: Token = Token::new_const("strict");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_SKIP {
+                return Ok(Self::Skip);
+            }
+            if value == VALUE_LAX {
+                return Ok(Self::Lax);
+            }
+            if value == VALUE_STRICT {
+                return Ok(Self::Strict);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for ProcessContentsType {}
@@ -1003,8 +1073,8 @@ impl WithDeserializer for Facet {
 #[derive(Debug)]
 pub struct RestrictionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: String,
+    pub id: Option<Token>,
+    pub base: Token,
     pub content: Vec<RestrictionTypeContent>,
 }
 #[derive(Debug)]
@@ -1032,8 +1102,8 @@ impl WithDeserializer for RestrictionTypeContent {
 #[derive(Debug)]
 pub struct ExtensionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: String,
+    pub id: Option<Token>,
+    pub base: Token,
     pub content: Vec<ExtensionTypeContent>,
 }
 #[derive(Debug)]
@@ -1063,14 +1133,24 @@ pub enum OpenContentModeType {
 }
 impl DeserializeBytes for OpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
-            b"none" => Ok(Self::None),
-            b"interleave" => Ok(Self::Interleave),
-            b"suffix" => Ok(Self::Suffix),
-            x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
-                RawByteStr::from_slice(x),
-            ))),
+        const VALUE_NONE: Token = Token::new_const("none");
+        const VALUE_INTERLEAVE: Token = Token::new_const("interleave");
+        const VALUE_SUFFIX: Token = Token::new_const("suffix");
+        let x = bytes;
+        if let Ok(value) = Token::deserialize_bytes(helper, x) {
+            if value == VALUE_NONE {
+                return Ok(Self::None);
+            }
+            if value == VALUE_INTERLEAVE {
+                return Ok(Self::Interleave);
+            }
+            if value == VALUE_SUFFIX {
+                return Ok(Self::Suffix);
+            }
         }
+        Err(Error::from(ErrorKind::UnknownOrInvalidValue(
+            RawByteStr::from_slice(x),
+        )))
     }
 }
 impl WithDeserializerFromBytes for OpenContentModeType {}
@@ -1092,11 +1172,12 @@ impl DeserializeBytes for QnameListType {
     }
 }
 impl WithDeserializerFromBytes for QnameListType {}
+pub type EntityType = Token;
 #[derive(Debug)]
 pub struct FieldElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub xpath: String,
+    pub id: Option<Token>,
+    pub xpath: Token,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub annotation: Option<AnnotationElementType>,
 }
@@ -1123,7 +1204,7 @@ impl DeserializeBytes for BasicNamespaceListType {
 impl WithDeserializerFromBytes for BasicNamespaceListType {}
 #[derive(Debug)]
 pub enum BasicNamespaceListItemType {
-    String(String),
+    Token(Token),
     TargetNamespace,
     Local,
 }
@@ -1132,7 +1213,7 @@ impl DeserializeBytes for BasicNamespaceListItemType {
         match bytes {
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
@@ -1140,7 +1221,7 @@ impl WithDeserializerFromBytes for BasicNamespaceListItemType {}
 #[derive(Debug)]
 pub struct FacetType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub value: String,
     pub fixed: bool,
     pub annotation: Option<AnnotationElementType>,
@@ -1156,21 +1237,21 @@ impl WithDeserializer for FacetType {
 }
 #[derive(Debug)]
 pub enum QnameListAItemType {
-    String(String),
+    Token(Token),
     Defined,
 }
 impl DeserializeBytes for QnameListAItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         match bytes {
             b"##defined" => Ok(Self::Defined),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
 impl WithDeserializerFromBytes for QnameListAItemType {}
 #[derive(Debug)]
 pub enum QnameListItemType {
-    String(String),
+    Token(Token),
     Defined,
     DefinedSibling,
 }
@@ -1179,7 +1260,7 @@ impl DeserializeBytes for QnameListItemType {
         match bytes {
             b"##defined" => Ok(Self::Defined),
             b"##definedSibling" => Ok(Self::DefinedSibling),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
@@ -1192,21 +1273,21 @@ pub mod quick_xml_deserialize {
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
         },
-        xml::{AnyAttributes, AnyElement, Mixed, Text},
+        xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
     #[derive(Debug)]
     pub struct SchemaElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        target_namespace: Option<String>,
-        version: Option<String>,
+        target_namespace: Option<Token>,
+        version: Option<Token>,
         final_default: super::FullDerivationSetType,
         block_default: super::BlockSetType,
         attribute_form_default: super::FormChoiceType,
         element_form_default: super::FormChoiceType,
-        default_attributes: Option<String>,
+        default_attributes: Option<Token>,
         xpath_default_namespace: super::XpathDefaultNamespaceType,
-        id: Option<String>,
-        lang: Option<String>,
+        id: Option<Token>,
+        lang: Option<super::Lang>,
         content: Vec<super::SchemaElementTypeContent>,
         state__: Box<SchemaElementTypeDeserializerState>,
     }
@@ -1223,16 +1304,16 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut target_namespace: Option<String> = None;
-            let mut version: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
+            let mut version: Option<Token> = None;
             let mut final_default: Option<super::FullDerivationSetType> = None;
             let mut block_default: Option<super::BlockSetType> = None;
             let mut attribute_form_default: Option<super::FormChoiceType> = None;
             let mut element_form_default: Option<super::FormChoiceType> = None;
-            let mut default_attributes: Option<String> = None;
+            let mut default_attributes: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
-            let mut id: Option<String> = None;
-            let mut lang: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut lang: Option<super::Lang> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2801,8 +2882,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct IncludeElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        schema_location: String,
+        id: Option<Token>,
+        schema_location: Token,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<IncludeElementTypeDeserializerState>,
     }
@@ -2819,8 +2900,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut schema_location: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut schema_location: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3007,9 +3088,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ImportElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        namespace: Option<String>,
-        schema_location: Option<String>,
+        id: Option<Token>,
+        namespace: Option<Token>,
+        schema_location: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<ImportElementTypeDeserializerState>,
     }
@@ -3026,9 +3107,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut namespace: Option<String> = None;
-            let mut schema_location: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut namespace: Option<Token> = None;
+            let mut schema_location: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3221,8 +3302,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RedefineElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        schema_location: String,
-        id: Option<String>,
+        schema_location: Token,
+        id: Option<Token>,
         content: Vec<super::RedefineElementTypeContent>,
         state__: Box<RedefineElementTypeDeserializerState>,
     }
@@ -3239,8 +3320,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut schema_location: Option<String> = None;
-            let mut id: Option<String> = None;
+            let mut schema_location: Option<Token> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3974,8 +4055,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct OverrideElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        schema_location: String,
-        id: Option<String>,
+        schema_location: Token,
+        id: Option<Token>,
         content: Vec<super::OverrideElementTypeContent>,
         state__: Box<OverrideElementTypeDeserializerState>,
     }
@@ -3992,8 +4073,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut schema_location: Option<String> = None;
-            let mut id: Option<String> = None;
+            let mut schema_location: Option<Token> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -5007,7 +5088,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnnotationElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         content: Vec<super::AnnotationElementTypeContent>,
         state__: Box<AnnotationElementTypeDeserializerState>,
     }
@@ -5024,7 +5105,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -5473,7 +5554,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct DefaultOpenContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         applies_to_empty: bool,
         mode: super::DefaultOpenContentModeType,
         annotation: Option<super::AnnotationElementType>,
@@ -5494,7 +5575,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut applies_to_empty: Option<bool> = None;
             let mut mode: Option<super::DefaultOpenContentModeType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -5768,9 +5849,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct SimpleBaseTypeDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         final_: Option<super::SimpleDerivationSetType>,
-        name: Option<String>,
+        name: Option<Token>,
         content: Vec<super::SimpleBaseTypeDynContent>,
         state__: Box<SimpleBaseTypeDynDeserializerState>,
     }
@@ -5787,9 +5868,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut final_: Option<super::SimpleDerivationSetType> = None;
-            let mut name: Option<String> = None;
+            let mut name: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -6438,8 +6519,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ComplexBaseTypeDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
         mixed: Option<bool>,
         abstract_: bool,
         final_: Option<super::DerivationSetType>,
@@ -6461,8 +6542,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
             let mut mixed: Option<bool> = None;
             let mut abstract_: Option<bool> = None;
             let mut final_: Option<super::DerivationSetType> = None;
@@ -7892,9 +7973,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct GroupDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
         min_occurs: usize,
         max_occurs: super::AllNniType,
         content: Vec<super::GroupDynContent>,
@@ -7913,9 +7994,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             let mut min_occurs: Option<usize> = None;
             let mut max_occurs: Option<super::AllNniType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -8835,9 +8916,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AttributeGroupDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
         content: Vec<super::AttributeGroupDynContent>,
         state__: Box<AttributeGroupDynDeserializerState>,
     }
@@ -8854,9 +8935,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9502,10 +9583,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ElementDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        type_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        type_: Option<Token>,
         substitution_group: Option<super::EntitiesType>,
         min_occurs: usize,
         max_occurs: super::AllNniType,
@@ -9516,7 +9597,7 @@ pub mod quick_xml_deserialize {
         final_: Option<super::DerivationSetType>,
         block: Option<super::BlockSetType>,
         form: Option<super::FormChoiceType>,
-        target_namespace: Option<String>,
+        target_namespace: Option<Token>,
         content: Vec<super::ElementDynContent>,
         state__: Box<ElementDynDeserializerState>,
     }
@@ -9533,10 +9614,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             let mut substitution_group: Option<super::EntitiesType> = None;
             let mut min_occurs: Option<usize> = None;
             let mut max_occurs: Option<super::AllNniType> = None;
@@ -9547,7 +9628,7 @@ pub mod quick_xml_deserialize {
             let mut final_: Option<super::DerivationSetType> = None;
             let mut block: Option<super::BlockSetType> = None;
             let mut form: Option<super::FormChoiceType> = None;
-            let mut target_namespace: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -10544,15 +10625,15 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AttributeTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        type_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        type_: Option<Token>,
         use_: super::AttributeUseType,
         default: Option<String>,
         fixed: Option<String>,
         form: Option<super::FormChoiceType>,
-        target_namespace: Option<String>,
+        target_namespace: Option<Token>,
         inheritable: Option<bool>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Option<super::SimpleBaseTypeDyn>,
@@ -10572,15 +10653,15 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             let mut use_: Option<super::AttributeUseType> = None;
             let mut default: Option<String> = None;
             let mut fixed: Option<String> = None;
             let mut form: Option<super::FormChoiceType> = None;
-            let mut target_namespace: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
             let mut inheritable: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -10896,10 +10977,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct NotationElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: String,
-        public: Option<String>,
-        system: Option<String>,
+        id: Option<Token>,
+        name: Token,
+        public: Option<Token>,
+        system: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<NotationElementTypeDeserializerState>,
     }
@@ -10916,10 +10997,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut public: Option<String> = None;
-            let mut system: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut public: Option<Token> = None;
+            let mut system: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -11118,7 +11199,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct AppinfoElementTypeDeserializer {
-        source: Option<String>,
+        source: Option<Token>,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         content: Vec<super::AppinfoElementTypeContent>,
@@ -11137,7 +11218,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut source: Option<String> = None;
+            let mut source: Option<Token> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -11584,8 +11665,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DocumentationElementTypeDeserializer {
-        source: Option<String>,
-        lang: Option<String>,
+        source: Option<Token>,
+        lang: Option<super::Lang>,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         content: Vec<super::DocumentationElementTypeContent>,
@@ -11604,8 +11685,8 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut source: Option<String> = None;
-            let mut lang: Option<String> = None;
+            let mut source: Option<Token> = None;
+            let mut lang: Option<super::Lang> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -12066,7 +12147,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct WildcardTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -12086,7 +12167,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -12284,8 +12365,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RestrictionElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: Option<String>,
+        id: Option<Token>,
+        base: Option<Token>,
         content: Vec<super::RestrictionElementTypeContent>,
         state__: Box<RestrictionElementTypeDeserializerState>,
     }
@@ -12302,8 +12383,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -12959,8 +13040,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ListElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        item_type: Option<String>,
+        id: Option<Token>,
+        item_type: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Option<super::SimpleBaseTypeDyn>,
         state__: Box<ListElementTypeDeserializerState>,
@@ -12979,8 +13060,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut item_type: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut item_type: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -13242,7 +13323,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct UnionElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         member_types: Option<super::EntitiesType>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Vec<super::SimpleBaseTypeDyn>,
@@ -13262,7 +13343,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut member_types: Option<super::EntitiesType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -13520,7 +13601,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct SimpleContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         content: Vec<super::SimpleContentElementTypeContent>,
         state__: Box<SimpleContentElementTypeDeserializerState>,
     }
@@ -13537,7 +13618,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -14085,7 +14166,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ComplexContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         mixed: Option<bool>,
         content: Vec<super::ComplexContentElementTypeContent>,
         state__: Box<ComplexContentElementTypeDeserializerState>,
@@ -14103,7 +14184,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut mixed: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -14659,7 +14740,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct OpenContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         mode: super::OpenContentModeType,
         annotation: Option<super::AnnotationElementType>,
         any: Option<super::WildcardType>,
@@ -14679,7 +14760,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut mode: Option<super::OpenContentModeType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -14938,7 +15019,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnyAttributeElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -14959,7 +15040,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -15173,7 +15254,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AssertionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         test: Option<String>,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         annotation: Option<super::AnnotationElementType>,
@@ -15192,7 +15273,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut test: Option<String> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -15388,7 +15469,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnyElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -15411,7 +15492,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -15639,9 +15720,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AltTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         test: Option<String>,
-        type_: Option<String>,
+        type_: Option<Token>,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         content: Vec<super::AltTypeContent>,
         state__: Box<AltTypeDeserializerState>,
@@ -15659,9 +15740,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut test: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut type_: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -16216,9 +16297,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct KeybaseTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
         content: Option<super::KeybaseContentType>,
         state__: Box<KeybaseTypeDeserializerState>,
     }
@@ -16235,9 +16316,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -16392,10 +16473,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct KeyrefElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        refer: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        refer: Option<Token>,
         content: Option<super::KeybaseContentType>,
         state__: Box<KeyrefElementTypeDeserializerState>,
     }
@@ -16412,10 +16493,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut refer: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut refer: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -17988,8 +18069,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RestrictionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: String,
+        id: Option<Token>,
+        base: Token,
         content: Vec<super::RestrictionTypeContent>,
         state__: Box<RestrictionTypeDeserializerState>,
     }
@@ -18006,8 +18087,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -19492,8 +19573,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ExtensionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: String,
+        id: Option<Token>,
+        base: Token,
         content: Vec<super::ExtensionTypeContent>,
         state__: Box<ExtensionTypeDeserializerState>,
     }
@@ -19510,8 +19591,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -20698,8 +20779,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct FieldElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        xpath: String,
+        id: Option<Token>,
+        xpath: Token,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<FieldElementTypeDeserializerState>,
@@ -20717,8 +20798,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut xpath: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut xpath: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -21260,7 +21341,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct FacetTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         value: String,
         fixed: bool,
         annotation: Option<super::AnnotationElementType>,
@@ -21279,7 +21360,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut value: Option<String> = None;
             let mut fixed: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {

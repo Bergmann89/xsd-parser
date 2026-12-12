@@ -19,7 +19,7 @@ pub mod cdf {
             SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
             WithSerializeToBytes, WithSerializer,
         },
-        xml::{AnyAttributes, AnyElement, Mixed, Text},
+        xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
     /// This is the root element of the XCCDF document; it
     ///must appear exactly once. It encloses the entire benchmark, and contains both
@@ -34,10 +34,10 @@ pub mod cdf {
     pub struct BenchmarkElementType {
         ///Unique xccdf:Benchmark
         ///identifier.
-        pub id: String,
+        pub id: Token,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///True if xccdf:Benchmark has already
         ///undergone the resolution process.
         pub resolved: bool,
@@ -48,8 +48,8 @@ pub mod cdf {
         ///URL of a supplementary stylesheet or schema
         ///extension that can be used to verify conformance to the named
         ///style.
-        pub style_href: Option<String>,
-        pub lang: Option<String>,
+        pub style_href: Option<Token>,
+        pub lang: Option<Token>,
         pub content: Vec<BenchmarkElementTypeContent>,
     }
     #[derive(Debug)]
@@ -214,7 +214,7 @@ pub mod cdf {
     pub struct StatusElementType {
         ///The date the parent element achieved
         ///the indicated status.
-        pub date: Option<String>,
+        pub date: Option<Token>,
         pub content: StatusType,
     }
     impl WithSerializer for StatusElementType {
@@ -292,7 +292,7 @@ pub mod cdf {
     ///attribute for controlling inheritance.
     #[derive(Debug)]
     pub struct TextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub content: String,
@@ -339,7 +339,7 @@ pub mod cdf {
     ///and an @xml:lang attribute.
     #[derive(Debug)]
     pub struct HtmlTextWithSubType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub content: Vec<HtmlTextWithSubTypeContentType>,
@@ -392,9 +392,9 @@ pub mod cdf {
     pub struct NoticeType {
         ///The unique identifier for this
         ///xccdf:notice.
-        pub id: Option<String>,
-        pub base: Option<String>,
-        pub lang: Option<String>,
+        pub id: Option<Token>,
+        pub base: Option<Token>,
+        pub lang: Option<Token>,
         pub text_before: Option<Text>,
         pub any: Vec<Mixed<AnyElement>>,
     }
@@ -441,7 +441,7 @@ pub mod cdf {
     pub struct ReferenceType {
         ///A URL pointing to the referenced
         ///resource.
-        pub href: Option<String>,
+        pub href: Option<Token>,
         ///Used to manage inheritance
         ///processing.
         pub override_: Option<bool>,
@@ -488,7 +488,7 @@ pub mod cdf {
     pub struct PlainTextType {
         ///The unique identifier for this
         ///xccdf:plain-text element.
-        pub id: String,
+        pub id: Token,
         pub content: String,
     }
     impl WithSerializer for PlainTextType {
@@ -576,10 +576,10 @@ pub mod cdf {
     pub struct VersionType {
         ///The time that this version of the
         ///associated element was completed.
-        pub time: Option<String>,
+        pub time: Option<Token>,
         ///A URI indicating a location where updates
         ///to the associated element may be obtained.
-        pub update: Option<String>,
+        pub update: Option<Token>,
         pub content: String,
     }
     impl WithSerializer for VersionType {
@@ -664,7 +664,7 @@ pub mod cdf {
     pub struct ModelElementType {
         ///A URI designating a scoring
         ///model.
-        pub system: String,
+        pub system: Token,
         ///Parameters provided as input to the
         ///designated scoring model.
         pub param: Vec<ParamType>,
@@ -711,7 +711,7 @@ pub mod cdf {
     pub struct ProfileType {
         ///Unique identifier for this
         ///xccdf:Profile.
-        pub id: String,
+        pub id: Token,
         ///Whether or not products should prohibit changes to
         ///this xccdf:Profile.
         pub prohibit_changes: bool,
@@ -721,14 +721,14 @@ pub mod cdf {
         ///Tag identifier to specify which
         ///xccdf:profile-note element from an xccdf:Rule should be
         ///associated with this xccdf:Profile.
-        pub note_tag: Option<String>,
+        pub note_tag: Option<Token>,
         ///The id of an xccdf:Profile on which to base
         ///this xccdf:Profile.
-        pub extends: Option<String>,
-        pub base: Option<String>,
+        pub extends: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         pub content: Vec<ProfileTypeContent>,
     }
     /// Data type for the xccdf:Profile element, which
@@ -876,12 +876,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -889,13 +889,13 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///The unique identifier for this element.
-        pub id: String,
+        pub id: Token,
         ///The data type of the xccdf:Value. A
         ///tool may choose any convenient form to store an xccdf:Value
         ///element’s xccdf:value element, but the @type attribute conveys
@@ -1154,12 +1154,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -1167,11 +1167,11 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///If true, this
         ///xccdf:Group/xccdf:Rule is selected to be processed as
         ///part of the xccdf:Benchmark when it is applied to a target
@@ -1190,7 +1190,7 @@ pub mod cdf {
         pub weight: f64,
         ///Unique element identifier; used by other
         ///elements to refer to this element.
-        pub id: String,
+        pub id: Token,
         pub content: Vec<GroupTypeContent>,
     }
     /// Data type for the xccdf:Group element. A
@@ -1380,12 +1380,12 @@ pub mod cdf {
         ///xccdf:Profile may refer to a cluster, thus making it easier for authors
         ///to create and maintain xccdf:Profile elements in a complex
         ///xccdf:Benchmark.
-        pub cluster_id: Option<String>,
+        pub cluster_id: Option<Token>,
         ///The identifier of an item on which to base this
         ///item. If present, it must have a value equal to the @id attribute of another
         ///item. The use of this attribute for xccdf:Group elements is deprecated
         ///and should be avoided.
-        pub extends: Option<String>,
+        pub extends: Option<Token>,
         ///If this item should be excluded from any generated
         ///documents although it may still be used during assessments.
         pub hidden: bool,
@@ -1393,11 +1393,11 @@ pub mod cdf {
         ///this item during tailoring. An author should use this when they do not want to
         ///allow end users to change the item.
         pub prohibit_changes: bool,
-        pub lang: Option<String>,
-        pub base: Option<String>,
+        pub lang: Option<Token>,
+        pub base: Option<Token>,
         ///An identifier used for referencing elements
         ///included in an XML signature
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         ///If true, this
         ///xccdf:Group/xccdf:Rule is selected to be processed as
         ///part of the xccdf:Benchmark when it is applied to a target
@@ -1416,7 +1416,7 @@ pub mod cdf {
         pub weight: f64,
         ///Unique element identifier used by other
         ///elements to refer to this element.
-        pub id: String,
+        pub id: Token,
         ///The xccdf:Rule element’s role in
         ///scoring and reporting.
         pub role: RoleEnumType,
@@ -1667,12 +1667,12 @@ pub mod cdf {
     pub struct TestResultType {
         ///Unique identifier for this
         ///element.
-        pub id: String,
+        pub id: Token,
         ///Time when testing began.
-        pub start_time: Option<String>,
+        pub start_time: Option<Token>,
         ///Time when testing was completed and the results
         ///recorded.
-        pub end_time: String,
+        pub end_time: Token,
         ///Name of the benchmark consumer program that
         ///generated this xccdf:TestResult element; should be either a CPE name or
         ///a CPE applicability language expression.
@@ -1682,7 +1682,7 @@ pub mod cdf {
         pub version: Option<String>,
         ///An identifier used for referencing elements
         ///included in an XML signature.
-        pub xml_id: Option<String>,
+        pub xml_id: Option<Token>,
         pub content: Vec<TestResultTypeContent>,
     }
     /// Data type for the xccdf:TestResult element,
@@ -1948,7 +1948,7 @@ pub mod cdf {
     pub struct SubType {
         ///The id value of another XCCDF
         ///element
-        pub idref: String,
+        pub idref: Token,
         ///Dictates the nature of the content inserted
         ///under text substitution processing.
         pub use_: SubUseEnumType,
@@ -2046,7 +2046,7 @@ pub mod cdf {
     pub struct ParamType {
         ///The name associated with the contained
         ///value.
-        pub name: String,
+        pub name: Token,
         pub content: String,
     }
     impl WithSerializer for ParamType {
@@ -2085,7 +2085,7 @@ pub mod cdf {
     ///substitutions and an @override attribute to help manage inheritance.
     #[derive(Debug)]
     pub struct TextWithSubType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         pub text_before: Option<Text>,
@@ -2199,7 +2199,7 @@ pub mod cdf {
         ///The @id value of an xccdf:Rule or
         ///xccdf:Group, or the @cluster-id value of one or more xccdf:Rule
         ///or xccdf:Group elements.
-        pub idref: String,
+        pub idref: Token,
         ///The new value for the indicated item's @selected
         ///property.
         pub selected: bool,
@@ -2250,7 +2250,7 @@ pub mod cdf {
     pub struct ProfileSetComplexValueType {
         ///The @id value of an xccdf:Value or
         ///the @cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         ///A single item in the list of values.
         pub item: Vec<String>,
     }
@@ -2297,7 +2297,7 @@ pub mod cdf {
     pub struct ProfileSetValueType {
         ///The @id value of an xccdf:Value or
         ///the @cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         pub content: String,
     }
     impl WithSerializer for ProfileSetValueType {
@@ -2340,7 +2340,7 @@ pub mod cdf {
     pub struct ProfileRefineValueType {
         ///The @id value of an xccdf:Value or the
         ///@cluster-id value of one or more xccdf:Value elements
-        pub idref: String,
+        pub idref: Token,
         ///Holds a selector value corresponding to the value
         ///of a @selector property in an xccdf:Value element's child properties.
         ///Properties with a matching @selector are considered active and all other
@@ -2408,7 +2408,7 @@ pub mod cdf {
         ///The @id value of an xccdf:Rule or
         ///xccdf:Group, or the @cluster-id value of one or more xccdf:Rule
         ///or xccdf:Group elements.
-        pub idref: String,
+        pub idref: Token,
         ///The new value for the identified element's @weight
         ///property.
         pub weight: Option<f64>,
@@ -2610,7 +2610,7 @@ pub mod cdf {
     ///user.
     #[derive(Debug)]
     pub struct WarningType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         ///A hint as to the nature of the
@@ -2946,7 +2946,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct UriRefType {
         ///A URI.
-        pub uri: String,
+        pub uri: Token,
     }
     impl WithSerializer for UriRefType {
         type Serializer<'x> = quick_xml_serialize::UriRefTypeSerializer<'x>;
@@ -3026,7 +3026,7 @@ pub mod cdf {
     pub struct IdrefType {
         ///The id value of another XCCDF
         ///element
-        pub idref: String,
+        pub idref: Token,
     }
     impl WithSerializer for IdrefType {
         type Serializer<'x> = quick_xml_serialize::IdrefTypeSerializer<'x>;
@@ -3162,7 +3162,7 @@ pub mod cdf {
     pub struct IdentType {
         ///Denotes the organization or naming scheme
         ///that assigned the identifier.
-        pub system: String,
+        pub system: Token,
         pub any_attribute: AnyAttributes,
         pub content: String,
     }
@@ -3207,9 +3207,9 @@ pub mod cdf {
     ///text may include XHTML mark-up as well as xccdf:sub elements.
     #[derive(Debug)]
     pub struct ProfileNoteType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///The identifier of this note.
-        pub tag: String,
+        pub tag: Token,
         pub content: Vec<ProfileNoteTypeContent>,
     }
     /// Type for an xccdf:profile-note within an
@@ -3299,12 +3299,12 @@ pub mod cdf {
     ///explanatory text about the fix procedures.
     #[derive(Debug)]
     pub struct FixTextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         ///Used to manage inheritance.
         pub override_: bool,
         ///A reference to the @id of an
         ///xccdf:fix element.
-        pub fixref: Option<String>,
+        pub fixref: Option<Token>,
         ///True if a reboot is known to be required
         ///and false otherwise.
         pub reboot: bool,
@@ -3385,7 +3385,7 @@ pub mod cdf {
         ///@id but different values for their other attributes. It is used primarily to
         ///allow xccdf:fixtext elements to be associated with one or more
         ///xccdf:fix elements
-        pub id: Option<String>,
+        pub id: Option<Token>,
         ///True if a reboot is known to be required and false
         ///otherwise.
         pub reboot: bool,
@@ -3404,14 +3404,14 @@ pub mod cdf {
         ///specification defines several general-purpose URNs that may be used for this,
         ///and tool vendors and system providers may define and use target-specific
         ///URNs.
-        pub system: Option<String>,
+        pub system: Option<Token>,
         ///In case different fix scripts or procedures are
         ///required for different target platform types (e.g., different patches for
         ///Windows Vista and Windows 7), this attribute allows a CPE name or CPE
         ///applicability language expression to be associated with an xccdf:fix
         ///element. This should appear on an xccdf:fix when the content applies to
         ///only one platform out of several to which the xccdf:Rule could apply.
-        pub platform: Option<String>,
+        pub platform: Option<Token>,
         pub content: Vec<FixTypeContent>,
     }
     /// Data type for the xccdf:fix element. The body
@@ -3522,13 +3522,13 @@ pub mod cdf {
         ///The URI for a checking system. If the checking
         ///system uses XML namespaces, then the system attribute for the system should be
         ///its namespace.
-        pub system: String,
+        pub system: Token,
         ///If set to true, the final result of the
         ///xccdf:check is negated according to the truth table given below.
         pub negate: bool,
         ///Unique identifier for this element. Optional, but
         ///must be globally unique if present.
-        pub id: Option<String>,
+        pub id: Option<Token>,
         ///This may be referenced from xccdf:Profile
         ///selection elements or used during manual tailoring to refine the application of
         ///the xccdf:Rule. If no selector values are specified for a given
@@ -3550,7 +3550,7 @@ pub mod cdf {
         ///xccdf:check-content-ref is used, the xccdf:Rule produces a
         ///separate xccdf:rule-result for each check.
         pub multi_check: bool,
-        pub base: Option<String>,
+        pub base: Option<Token>,
         ///Identifies a value to be retrieved from the
         ///checking system during testing of a target system. This element's body must
         ///be empty within an xccdf:check. After the associated check results
@@ -3740,10 +3740,10 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct BenchmarkReferenceType {
         ///The URI of the xccdf:Benchmark document.
-        pub href: String,
+        pub href: Token,
         ///The value of that xccdf:Benchmark element's
         ///@id attribute.
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     impl WithSerializer for BenchmarkReferenceType {
         type Serializer<'x> = quick_xml_serialize::BenchmarkReferenceTypeSerializer<'x>;
@@ -3784,16 +3784,16 @@ pub mod cdf {
     pub struct TailoringReferenceType {
         ///The URI of the xccdf:Tailoring file's
         ///location.
-        pub href: String,
+        pub href: Token,
         ///The xccdf:Tailoring element's @id value.
-        pub id: String,
+        pub id: Token,
         ///The value of the xccdf:Tailoring element's
         ///xccdf:version property.
         pub version: String,
         ///The value of the @time attribute in the
         ///xccdf:Tailoring element's xccdf:version
         ///property.
-        pub time: String,
+        pub time: Token,
     }
     impl WithSerializer for TailoringReferenceType {
         type Serializer<'x> = quick_xml_serialize::TailoringReferenceTypeSerializer<'x>;
@@ -3929,7 +3929,7 @@ pub mod cdf {
         ///information is expressed. If the identifying language uses XML namespaces, then
         ///the @system attribute for the language should be its
         ///namespace.
-        pub system: String,
+        pub system: Token,
         ///Points to the external resource (e.g., a file) that
         ///contains the identifying information.
         pub href: String,
@@ -3979,7 +3979,7 @@ pub mod cdf {
         ///The value of the @id property of an
         ///xccdf:Rule. This xccdf:rule-result reflects the result of
         ///applying this xccdf:Rule to a target or target component.
-        pub idref: String,
+        pub idref: Token,
         ///The value of the @role property of the referenced
         ///xccdf:Rule.
         pub role: Option<RoleEnumType>,
@@ -3988,7 +3988,7 @@ pub mod cdf {
         pub severity: Option<SeverityEnumType>,
         ///Time when application of this instance of the
         ///referenced xccdf:Rule was completed.
-        pub time: Option<String>,
+        pub time: Option<Token>,
         ///The value of the @version property of the
         ///referenced xccdf:Rule.
         pub version: Option<String>,
@@ -4114,7 +4114,7 @@ pub mod cdf {
     pub struct ScoreType {
         ///A URI indicating the scoring model used to
         ///create this score.
-        pub system: Option<String>,
+        pub system: Option<Token>,
         ///The maximum possible score value that could
         ///have been achieved under the named scoring system.
         pub maximum: Option<f64>,
@@ -4539,7 +4539,7 @@ pub mod cdf {
     pub struct CheckExportType {
         ///The id of the xccdf:Value element to
         ///export.
-        pub value_id: String,
+        pub value_id: Token,
         ///An identifier indicating some structure in the
         ///checking system into which the identified xccdf:Value element's
         ///properties will be mapped.
@@ -4585,7 +4585,7 @@ pub mod cdf {
     pub struct CheckContentRefType {
         ///Identifies the referenced document containing
         ///checking instructions.
-        pub href: String,
+        pub href: Token,
         ///Identifies a particular part or element of the
         ///referenced check document.
         pub name: Option<String>,
@@ -4753,7 +4753,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct FactType {
         ///A URI that indicates the name of the fact.
-        pub name: String,
+        pub name: Token,
         ///The data type of the fact value.
         pub type_: ValueTypeType,
         pub content: String,
@@ -4892,7 +4892,7 @@ pub mod cdf {
     #[derive(Debug)]
     pub struct OverrideType {
         ///When the override was applied.
-        pub time: String,
+        pub time: Token,
         ///Name or other identification for the human
         ///principal authorizing the override.
         pub authority: String,
@@ -5083,16 +5083,16 @@ pub mod cdf {
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
                 ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
             },
-            xml::{AnyAttributes, AnyElement, Mixed, Text},
+            xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
         };
         #[derive(Debug)]
         pub struct BenchmarkElementTypeDeserializer {
-            id: String,
-            xml_id: Option<String>,
+            id: Token,
+            xml_id: Option<Token>,
             resolved: bool,
             style: Option<String>,
-            style_href: Option<String>,
-            lang: Option<String>,
+            style_href: Option<Token>,
+            lang: Option<Token>,
             content: Vec<super::BenchmarkElementTypeContent>,
             state__: Box<BenchmarkElementTypeDeserializerState>,
         }
@@ -5108,12 +5108,12 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
-                let mut xml_id: Option<String> = None;
+                let mut id: Option<Token> = None;
+                let mut xml_id: Option<Token> = None;
                 let mut resolved: Option<bool> = None;
                 let mut style: Option<String> = None;
-                let mut style_href: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut style_href: Option<Token> = None;
+                let mut lang: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -7186,7 +7186,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct StatusElementTypeDeserializer {
-            date: Option<String>,
+            date: Option<Token>,
             content: Option<super::StatusType>,
             state__: Box<StatusElementTypeDeserializerState>,
         }
@@ -7201,7 +7201,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut date: Option<String> = None;
+                let mut date: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -7513,7 +7513,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct TextTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             override_: bool,
             content: Option<String>,
             state__: Box<TextTypeDeserializerState>,
@@ -7529,7 +7529,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut override_: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -7652,7 +7652,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct HtmlTextWithSubTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             override_: bool,
             content: Vec<super::HtmlTextWithSubTypeContentType>,
             state__: Box<HtmlTextWithSubTypeDeserializerState>,
@@ -7669,7 +7669,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut override_: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -7825,9 +7825,9 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct NoticeTypeDeserializer {
-            id: Option<String>,
-            base: Option<String>,
-            lang: Option<String>,
+            id: Option<Token>,
+            base: Option<Token>,
+            lang: Option<Token>,
             text_before: Option<Text>,
             any: Vec<Mixed<AnyElement>>,
             state__: Box<NoticeTypeDeserializerState>,
@@ -7845,9 +7845,9 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
-                let mut base: Option<String> = None;
-                let mut lang: Option<String> = None;
+                let mut id: Option<Token> = None;
+                let mut base: Option<Token> = None;
+                let mut lang: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -8112,7 +8112,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ReferenceTypeDeserializer {
-            href: Option<String>,
+            href: Option<Token>,
             override_: Option<bool>,
             text_before: Option<Text>,
             any: Vec<Mixed<AnyElement>>,
@@ -8131,7 +8131,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut href: Option<String> = None;
+                let mut href: Option<Token> = None;
                 let mut override_: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -8393,7 +8393,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct PlainTextTypeDeserializer {
-            id: String,
+            id: Token,
             content: Option<String>,
             state__: Box<PlainTextTypeDeserializerState>,
         }
@@ -8408,7 +8408,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -8607,8 +8607,8 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct VersionTypeDeserializer {
-            time: Option<String>,
-            update: Option<String>,
+            time: Option<Token>,
+            update: Option<Token>,
             content: Option<String>,
             state__: Box<VersionTypeDeserializerState>,
         }
@@ -8623,8 +8623,8 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut time: Option<String> = None;
-                let mut update: Option<String> = None;
+                let mut time: Option<Token> = None;
+                let mut update: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -8940,7 +8940,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ModelElementTypeDeserializer {
-            system: String,
+            system: Token,
             param: Vec<super::ParamType>,
             state__: Box<ModelElementTypeDeserializerState>,
         }
@@ -8956,7 +8956,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut system: Option<String> = None;
+                let mut system: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -9127,13 +9127,13 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileTypeDeserializer {
-            id: String,
+            id: Token,
             prohibit_changes: bool,
             abstract_: bool,
-            note_tag: Option<String>,
-            extends: Option<String>,
-            base: Option<String>,
-            xml_id: Option<String>,
+            note_tag: Option<Token>,
+            extends: Option<Token>,
+            base: Option<Token>,
+            xml_id: Option<Token>,
             content: Vec<super::ProfileTypeContent>,
             state__: Box<ProfileTypeDeserializerState>,
         }
@@ -9149,13 +9149,13 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut prohibit_changes: Option<bool> = None;
                 let mut abstract_: Option<bool> = None;
-                let mut note_tag: Option<String> = None;
-                let mut extends: Option<String> = None;
-                let mut base: Option<String> = None;
-                let mut xml_id: Option<String> = None;
+                let mut note_tag: Option<Token> = None;
+                let mut extends: Option<Token> = None;
+                let mut base: Option<Token> = None;
+                let mut xml_id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -10778,14 +10778,14 @@ pub mod cdf {
         #[derive(Debug)]
         pub struct ValueTypeDeserializer {
             abstract_: bool,
-            cluster_id: Option<String>,
-            extends: Option<String>,
+            cluster_id: Option<Token>,
+            extends: Option<Token>,
             hidden: bool,
             prohibit_changes: bool,
-            lang: Option<String>,
-            base: Option<String>,
-            xml_id: Option<String>,
-            id: String,
+            lang: Option<Token>,
+            base: Option<Token>,
+            xml_id: Option<Token>,
+            id: Token,
             type_: super::ValueTypeType,
             operator: super::ValueOperatorType,
             interactive: bool,
@@ -10806,14 +10806,14 @@ pub mod cdf {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut abstract_: Option<bool> = None;
-                let mut cluster_id: Option<String> = None;
-                let mut extends: Option<String> = None;
+                let mut cluster_id: Option<Token> = None;
+                let mut extends: Option<Token> = None;
                 let mut hidden: Option<bool> = None;
                 let mut prohibit_changes: Option<bool> = None;
-                let mut lang: Option<String> = None;
-                let mut base: Option<String> = None;
-                let mut xml_id: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut lang: Option<Token> = None;
+                let mut base: Option<Token> = None;
+                let mut xml_id: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 let mut type_: Option<super::ValueTypeType> = None;
                 let mut operator: Option<super::ValueOperatorType> = None;
                 let mut interactive: Option<bool> = None;
@@ -12935,16 +12935,16 @@ pub mod cdf {
         #[derive(Debug)]
         pub struct GroupTypeDeserializer {
             abstract_: bool,
-            cluster_id: Option<String>,
-            extends: Option<String>,
+            cluster_id: Option<Token>,
+            extends: Option<Token>,
             hidden: bool,
             prohibit_changes: bool,
-            lang: Option<String>,
-            base: Option<String>,
-            xml_id: Option<String>,
+            lang: Option<Token>,
+            base: Option<Token>,
+            xml_id: Option<Token>,
             selected: bool,
             weight: f64,
-            id: String,
+            id: Token,
             content: Vec<super::GroupTypeContent>,
             state__: Box<GroupTypeDeserializerState>,
         }
@@ -12961,16 +12961,16 @@ pub mod cdf {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut abstract_: Option<bool> = None;
-                let mut cluster_id: Option<String> = None;
-                let mut extends: Option<String> = None;
+                let mut cluster_id: Option<Token> = None;
+                let mut extends: Option<Token> = None;
                 let mut hidden: Option<bool> = None;
                 let mut prohibit_changes: Option<bool> = None;
-                let mut lang: Option<String> = None;
-                let mut base: Option<String> = None;
-                let mut xml_id: Option<String> = None;
+                let mut lang: Option<Token> = None;
+                let mut base: Option<Token> = None;
+                let mut xml_id: Option<Token> = None;
                 let mut selected: Option<bool> = None;
                 let mut weight: Option<f64> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -14880,16 +14880,16 @@ pub mod cdf {
         #[derive(Debug)]
         pub struct RuleTypeDeserializer {
             abstract_: bool,
-            cluster_id: Option<String>,
-            extends: Option<String>,
+            cluster_id: Option<Token>,
+            extends: Option<Token>,
             hidden: bool,
             prohibit_changes: bool,
-            lang: Option<String>,
-            base: Option<String>,
-            xml_id: Option<String>,
+            lang: Option<Token>,
+            base: Option<Token>,
+            xml_id: Option<Token>,
             selected: bool,
             weight: f64,
-            id: String,
+            id: Token,
             role: super::RoleEnumType,
             severity: super::SeverityEnumType,
             multiple: bool,
@@ -14909,16 +14909,16 @@ pub mod cdf {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut abstract_: Option<bool> = None;
-                let mut cluster_id: Option<String> = None;
-                let mut extends: Option<String> = None;
+                let mut cluster_id: Option<Token> = None;
+                let mut extends: Option<Token> = None;
                 let mut hidden: Option<bool> = None;
                 let mut prohibit_changes: Option<bool> = None;
-                let mut lang: Option<String> = None;
-                let mut base: Option<String> = None;
-                let mut xml_id: Option<String> = None;
+                let mut lang: Option<Token> = None;
+                let mut base: Option<Token> = None;
+                let mut xml_id: Option<Token> = None;
                 let mut selected: Option<bool> = None;
                 let mut weight: Option<f64> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut role: Option<super::RoleEnumType> = None;
                 let mut severity: Option<super::SeverityEnumType> = None;
                 let mut multiple: Option<bool> = None;
@@ -17225,12 +17225,12 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct TestResultTypeDeserializer {
-            id: String,
-            start_time: Option<String>,
-            end_time: String,
+            id: Token,
+            start_time: Option<Token>,
+            end_time: Token,
             test_system: Option<String>,
             version: Option<String>,
-            xml_id: Option<String>,
+            xml_id: Option<Token>,
             content: Vec<super::TestResultTypeContent>,
             state__: Box<TestResultTypeDeserializerState>,
         }
@@ -17246,12 +17246,12 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
-                let mut start_time: Option<String> = None;
-                let mut end_time: Option<String> = None;
+                let mut id: Option<Token> = None;
+                let mut start_time: Option<Token> = None;
+                let mut end_time: Option<Token> = None;
                 let mut test_system: Option<String> = None;
                 let mut version: Option<String> = None;
-                let mut xml_id: Option<String> = None;
+                let mut xml_id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -19521,7 +19521,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct SubTypeDeserializer {
-            idref: String,
+            idref: Token,
             use_: super::SubUseEnumType,
             state__: Box<SubTypeDeserializerState>,
         }
@@ -19535,7 +19535,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 let mut use_: Option<super::SubUseEnumType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -19984,7 +19984,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ParamTypeDeserializer {
-            name: String,
+            name: Token,
             content: Option<String>,
             state__: Box<ParamTypeDeserializerState>,
         }
@@ -19999,7 +19999,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut name: Option<String> = None;
+                let mut name: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -20114,7 +20114,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct TextWithSubTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             override_: bool,
             text_before: Option<Text>,
             sub: Vec<Mixed<super::SubType>>,
@@ -20133,7 +20133,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut override_: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -20477,7 +20477,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileSelectTypeDeserializer {
-            idref: String,
+            idref: Token,
             selected: bool,
             remark: Vec<super::TextType>,
             state__: Box<ProfileSelectTypeDeserializerState>,
@@ -20494,7 +20494,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 let mut selected: Option<bool> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -20674,7 +20674,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileSetComplexValueTypeDeserializer {
-            idref: String,
+            idref: Token,
             item: Vec<String>,
             state__: Box<ProfileSetComplexValueTypeDeserializerState>,
         }
@@ -20690,7 +20690,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -20861,7 +20861,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileSetValueTypeDeserializer {
-            idref: String,
+            idref: Token,
             content: Option<String>,
             state__: Box<ProfileSetValueTypeDeserializerState>,
         }
@@ -20876,7 +20876,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -20997,7 +20997,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileRefineValueTypeDeserializer {
-            idref: String,
+            idref: Token,
             selector: Option<String>,
             operator: Option<super::ValueOperatorType>,
             remark: Vec<super::TextType>,
@@ -21015,7 +21015,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 let mut selector: Option<String> = None;
                 let mut operator: Option<super::ValueOperatorType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -21202,7 +21202,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileRefineRuleTypeDeserializer {
-            idref: String,
+            idref: Token,
             weight: Option<f64>,
             selector: Option<String>,
             severity: Option<super::SeverityEnumType>,
@@ -21222,7 +21222,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 let mut weight: Option<f64> = None;
                 let mut selector: Option<String> = None;
                 let mut severity: Option<super::SeverityEnumType> = None;
@@ -21425,7 +21425,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct WarningTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             override_: bool,
             category: super::WarningCategoryEnumType,
             content: Vec<super::HtmlTextWithSubTypeContentType>,
@@ -21443,7 +21443,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut override_: Option<bool> = None;
                 let mut category: Option<super::WarningCategoryEnumType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -22524,7 +22524,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct UriRefTypeDeserializer {
-            uri: String,
+            uri: Token,
             state__: Box<UriRefTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -22537,7 +22537,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut uri: Option<String> = None;
+                let mut uri: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -22677,7 +22677,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct IdrefTypeDeserializer {
-            idref: String,
+            idref: Token,
             state__: Box<IdrefTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -22690,7 +22690,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -22749,7 +22749,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct IdentTypeDeserializer {
-            system: String,
+            system: Token,
             any_attribute: AnyAttributes,
             content: Option<String>,
             state__: Box<IdentTypeDeserializerState>,
@@ -22765,7 +22765,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut system: Option<String> = None;
+                let mut system: Option<Token> = None;
                 let mut any_attribute = AnyAttributes::default();
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -22883,8 +22883,8 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ProfileNoteTypeDeserializer {
-            lang: Option<String>,
-            tag: String,
+            lang: Option<Token>,
+            tag: Token,
             content: Vec<super::ProfileNoteTypeContent>,
             state__: Box<ProfileNoteTypeDeserializerState>,
         }
@@ -22900,8 +22900,8 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
-                let mut tag: Option<String> = None;
+                let mut lang: Option<Token> = None;
+                let mut tag: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -23429,9 +23429,9 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct FixTextTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             override_: bool,
-            fixref: Option<String>,
+            fixref: Option<Token>,
             reboot: bool,
             strategy: super::FixStrategyEnumType,
             disruption: super::RatingEnumType,
@@ -23451,9 +23451,9 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 let mut override_: Option<bool> = None;
-                let mut fixref: Option<String> = None;
+                let mut fixref: Option<Token> = None;
                 let mut reboot: Option<bool> = None;
                 let mut strategy: Option<super::FixStrategyEnumType> = None;
                 let mut disruption: Option<super::RatingEnumType> = None;
@@ -23643,13 +23643,13 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct FixTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             reboot: bool,
             strategy: super::FixStrategyEnumType,
             disruption: super::RatingEnumType,
             complexity: super::RatingEnumType,
-            system: Option<String>,
-            platform: Option<String>,
+            system: Option<Token>,
+            platform: Option<Token>,
             content: Vec<super::FixTypeContent>,
             state__: Box<FixTypeDeserializerState>,
         }
@@ -23665,13 +23665,13 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut reboot: Option<bool> = None;
                 let mut strategy: Option<super::FixStrategyEnumType> = None;
                 let mut disruption: Option<super::RatingEnumType> = None;
                 let mut complexity: Option<super::RatingEnumType> = None;
-                let mut system: Option<String> = None;
-                let mut platform: Option<String> = None;
+                let mut system: Option<Token> = None;
+                let mut platform: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -24231,12 +24231,12 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct CheckTypeDeserializer {
-            system: String,
+            system: Token,
             negate: bool,
-            id: Option<String>,
+            id: Option<Token>,
             selector: String,
             multi_check: bool,
-            base: Option<String>,
+            base: Option<Token>,
             check_import: Vec<super::CheckImportType>,
             check_export: Vec<super::CheckExportType>,
             check_content_ref: Vec<super::CheckContentRefType>,
@@ -24258,12 +24258,12 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut system: Option<String> = None;
+                let mut system: Option<Token> = None;
                 let mut negate: Option<bool> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut selector: Option<String> = None;
                 let mut multi_check: Option<bool> = None;
-                let mut base: Option<String> = None;
+                let mut base: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -25155,8 +25155,8 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct BenchmarkReferenceTypeDeserializer {
-            href: String,
-            id: Option<String>,
+            href: Token,
+            id: Option<Token>,
             state__: Box<BenchmarkReferenceTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -25169,8 +25169,8 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut href: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut href: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -25244,10 +25244,10 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct TailoringReferenceTypeDeserializer {
-            href: String,
-            id: String,
+            href: Token,
+            id: Token,
             version: String,
-            time: String,
+            time: Token,
             state__: Box<TailoringReferenceTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -25260,10 +25260,10 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut href: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut href: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 let mut version: Option<String> = None;
-                let mut time: Option<String> = None;
+                let mut time: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -25668,7 +25668,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct TargetIdRefTypeDeserializer {
-            system: String,
+            system: Token,
             href: String,
             name: Option<String>,
             state__: Box<TargetIdRefTypeDeserializerState>,
@@ -25683,7 +25683,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut system: Option<String> = None;
+                let mut system: Option<Token> = None;
                 let mut href: Option<String> = None;
                 let mut name: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -25766,10 +25766,10 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct RuleResultTypeDeserializer {
-            idref: String,
+            idref: Token,
             role: Option<super::RoleEnumType>,
             severity: Option<super::SeverityEnumType>,
-            time: Option<String>,
+            time: Option<Token>,
             version: Option<String>,
             weight: Option<f64>,
             content: Vec<super::RuleResultTypeContent>,
@@ -25787,10 +25787,10 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut idref: Option<String> = None;
+                let mut idref: Option<Token> = None;
                 let mut role: Option<super::RoleEnumType> = None;
                 let mut severity: Option<super::SeverityEnumType> = None;
-                let mut time: Option<String> = None;
+                let mut time: Option<Token> = None;
                 let mut version: Option<String> = None;
                 let mut weight: Option<f64> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -26919,7 +26919,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct ScoreTypeDeserializer {
-            system: Option<String>,
+            system: Option<Token>,
             maximum: Option<f64>,
             content: Option<f64>,
             state__: Box<ScoreTypeDeserializerState>,
@@ -26935,7 +26935,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut system: Option<String> = None;
+                let mut system: Option<Token> = None;
                 let mut maximum: Option<f64> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -27665,7 +27665,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct CheckExportTypeDeserializer {
-            value_id: String,
+            value_id: Token,
             export_name: String,
             state__: Box<CheckExportTypeDeserializerState>,
         }
@@ -27679,7 +27679,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut value_id: Option<String> = None;
+                let mut value_id: Option<Token> = None;
                 let mut export_name: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -27756,7 +27756,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct CheckContentRefTypeDeserializer {
-            href: String,
+            href: Token,
             name: Option<String>,
             state__: Box<CheckContentRefTypeDeserializerState>,
         }
@@ -27770,7 +27770,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut href: Option<String> = None;
+                let mut href: Option<Token> = None;
                 let mut name: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -28286,7 +28286,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct FactTypeDeserializer {
-            name: String,
+            name: Token,
             type_: super::ValueTypeType,
             content: Option<String>,
             state__: Box<FactTypeDeserializerState>,
@@ -28302,7 +28302,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut name: Option<String> = None;
+                let mut name: Option<Token> = None;
                 let mut type_: Option<super::ValueTypeType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -28425,7 +28425,7 @@ pub mod cdf {
         }
         #[derive(Debug)]
         pub struct OverrideTypeDeserializer {
-            time: String,
+            time: Token,
             authority: String,
             old_result: Option<super::ResultEnumType>,
             new_result: Option<super::ResultEnumType>,
@@ -28446,7 +28446,7 @@ pub mod cdf {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut time: Option<String> = None;
+                let mut time: Option<Token> = None;
                 let mut authority: Option<String> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -36818,10 +36818,13 @@ pub mod cdf {
 }
 pub mod cpe {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
+        },
+        xml::{NormalizedString, Token},
     };
     #[derive(Debug)]
     pub struct PlatformSpecificationType {
@@ -36866,7 +36869,7 @@ pub mod cpe {
         ///A locally unique name for the platform. There is no defined
         ///format for this id; however, it must be unique within the containing CPE Applicability
         ///Language document.
-        pub id: String,
+        pub id: Token,
         ///A human-readable title for a platform. To support uses intended for
         ///multiple languages, the title element supports the ‘xml:lang’ attribute. At most one title
         ///element can appear for each language.
@@ -36915,7 +36918,7 @@ pub mod cpe {
     ///with an element's string content.
     #[derive(Debug)]
     pub struct TextType {
-        pub lang: Option<String>,
+        pub lang: Option<Token>,
         pub content: String,
     }
     impl WithSerializer for TextType {
@@ -37043,8 +37046,8 @@ pub mod cpe {
     ///result.
     #[derive(Debug)]
     pub struct CpeFactRefType {
-        pub description: Option<String>,
-        pub name: String,
+        pub description: Option<NormalizedString>,
+        pub name: NamePatternType,
     }
     impl WithSerializer for CpeFactRefType {
         type Serializer<'x> = quick_xml_serialize::CpeFactRefTypeSerializer<'x>;
@@ -37089,10 +37092,10 @@ pub mod cpe {
     ///content in which the check identifier is defined.
     #[derive(Debug)]
     pub struct CheckFactRefType {
-        pub description: Option<String>,
-        pub system: String,
-        pub href: String,
-        pub id_ref: String,
+        pub description: Option<NormalizedString>,
+        pub system: Token,
+        pub href: Token,
+        pub id_ref: Token,
     }
     impl WithSerializer for CheckFactRefType {
         type Serializer<'x> = quick_xml_serialize::CheckFactRefTypeSerializer<'x>;
@@ -37126,12 +37129,47 @@ pub mod cpe {
     impl WithDeserializer for CheckFactRefType {
         type Deserializer = quick_xml_deserialize::CheckFactRefTypeDeserializer;
     }
+    #[derive(Debug)]
+    pub enum NamePatternType {
+        Token(Token),
+        String(String),
+    }
+    impl SerializeBytes for NamePatternType {
+        fn serialize_bytes(
+            &self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Cow<'_, str>>, Error> {
+            match self {
+                Self::Token(x) => x.serialize_bytes(helper),
+                Self::String(x) => x.serialize_bytes(helper),
+            }
+        }
+    }
+    impl WithSerializeToBytes for NamePatternType {}
+    impl DeserializeBytes for NamePatternType {
+        fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+            let mut errors = Vec::new();
+            match Token::deserialize_bytes(helper, bytes) {
+                Ok(value) => return Ok(Self::Token(value)),
+                Err(error) => errors.push(Box::new(error)),
+            }
+            match String::deserialize_bytes(helper, bytes) {
+                Ok(value) => return Ok(Self::String(value)),
+                Err(error) => errors.push(Box::new(error)),
+            }
+            Err(Error::from(ErrorKind::InvalidUnion(errors.into())))
+        }
+    }
+    impl WithDeserializerFromBytes for NamePatternType {}
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
-            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-            ErrorKind, Event, RawByteStr, WithDeserializer,
+        use xsd_parser_types::{
+            quick_xml::{
+                BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
+                DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
+                ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+            },
+            xml::{NormalizedString, Token},
         };
         #[derive(Debug)]
         pub struct PlatformSpecificationTypeDeserializer {
@@ -37324,7 +37362,7 @@ pub mod cpe {
         }
         #[derive(Debug)]
         pub struct PlatformTypeDeserializer {
-            id: String,
+            id: Token,
             title: Vec<super::TextType>,
             remark: Vec<super::TextType>,
             logical_test: Option<super::LogicalTestType>,
@@ -37344,7 +37382,7 @@ pub mod cpe {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -37663,7 +37701,7 @@ pub mod cpe {
         }
         #[derive(Debug)]
         pub struct TextTypeDeserializer {
-            lang: Option<String>,
+            lang: Option<Token>,
             content: Option<String>,
             state__: Box<TextTypeDeserializerState>,
         }
@@ -37678,7 +37716,7 @@ pub mod cpe {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut lang: Option<String> = None;
+                let mut lang: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -38139,8 +38177,8 @@ pub mod cpe {
         }
         #[derive(Debug)]
         pub struct CpeFactRefTypeDeserializer {
-            description: Option<String>,
-            name: String,
+            description: Option<NormalizedString>,
+            name: super::NamePatternType,
             state__: Box<CpeFactRefTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -38153,8 +38191,8 @@ pub mod cpe {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut description: Option<String> = None;
-                let mut name: Option<String> = None;
+                let mut description: Option<NormalizedString> = None;
+                let mut name: Option<super::NamePatternType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -38228,10 +38266,10 @@ pub mod cpe {
         }
         #[derive(Debug)]
         pub struct CheckFactRefTypeDeserializer {
-            description: Option<String>,
-            system: String,
-            href: String,
-            id_ref: String,
+            description: Option<NormalizedString>,
+            system: Token,
+            href: Token,
+            id_ref: Token,
             state__: Box<CheckFactRefTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -38244,10 +38282,10 @@ pub mod cpe {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut description: Option<String> = None;
-                let mut system: Option<String> = None;
-                let mut href: Option<String> = None;
-                let mut id_ref: Option<String> = None;
+                let mut description: Option<NormalizedString> = None;
+                let mut system: Option<Token> = None;
+                let mut href: Option<Token> = None;
+                let mut id_ref: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -38885,12 +38923,15 @@ pub mod cpe {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
-        WithDeserializerFromBytes, WithSerializeToBytes,
+    use xsd_parser_types::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
+            WithDeserializerFromBytes, WithSerializeToBytes,
+        },
+        xml::Token,
     };
     #[derive(Debug, Default)]
-    pub struct EntitiesType(pub Vec<String>);
+    pub struct EntitiesType(pub Vec<EntityType>);
     impl SerializeBytes for EntitiesType {
         fn serialize_bytes(
             &self,
@@ -38918,4 +38959,5 @@ pub mod xs {
         }
     }
     impl WithDeserializerFromBytes for EntitiesType {}
+    pub type EntityType = Token;
 }

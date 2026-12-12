@@ -13,16 +13,32 @@ fn generate_quick_xml() {
     );
 }
 
+#[test]
+fn generate_quick_xml_pattern() {
+    generate_test(
+        "tests/feature/list_whitespace/schema_pattern.xsd",
+        "tests/feature/list_whitespace/expected/quick_xml_pattern.rs",
+        Config::test_default()
+            .with_quick_xml_deserialize()
+            .with_generate([(IdentType::Element, "tns:Root")]),
+    );
+}
+
 #[cfg(not(feature = "update-expectations"))]
 mod quick_xml {
     include!("expected/quick_xml.rs");
 }
 
 #[cfg(not(feature = "update-expectations"))]
+mod quick_xml_pattern {
+    include!("expected/quick_xml_pattern.rs");
+}
+
+#[cfg(not(feature = "update-expectations"))]
 mod read {
     use xsd_parser_types::quick_xml::{DeserializeSync, SliceReader};
 
-    use super::quick_xml::Root;
+    use super::{quick_xml::Root, quick_xml_pattern::Root as PatternRoot};
 
     #[test]
     fn collapses_whitespace_runs_in_lists() {
@@ -51,5 +67,19 @@ mod read {
         assert!(root.refs.0.is_empty());
         assert!(root.numbers.0.is_empty());
         assert_eq!(root.tokens.map(|t| t.0), Some(Vec::new()));
+    }
+
+    #[test]
+    fn restricted_list_with_pattern_validates_and_deserializes() {
+        let ok_xml = r#"<tns:Root xmlns:tns="http://example.com">one two three</tns:Root>"#;
+        let root = PatternRoot::deserialize(&mut SliceReader::new(ok_xml)).unwrap();
+        assert_eq!(root.0, vec!["one", "two", "three"]);
+
+        let padded_xml = r#"<tns:Root xmlns:tns="http://example.com">  one  two </tns:Root>"#;
+        let root = PatternRoot::deserialize(&mut SliceReader::new(padded_xml)).unwrap();
+        assert_eq!(root.0, vec!["one", "two"]);
+
+        let bad_xml = r#"<tns:Root xmlns:tns="http://example.com">ONE TWO</tns:Root>"#;
+        assert!(PatternRoot::deserialize(&mut SliceReader::new(bad_xml)).is_err());
     }
 }
