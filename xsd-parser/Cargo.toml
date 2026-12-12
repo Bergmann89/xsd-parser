@@ -2,6 +2,7 @@
 name = "xsd-parser"
 version = "1.8.0"
 description = "Rust code generator for XML schema files"
+exclude = ["tests/schema/", "tests/validator/"]
 
 license.workspace = true
 edition.workspace = true
