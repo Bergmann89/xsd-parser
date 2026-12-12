@@ -1,16 +1,16 @@
 //! The conversion of a Schematron schema into a rule set: how results address the schema, and
 //! what is rejected with which place.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 
-use xsd_parser::models::schema::sch::{
-    Diagnostics, DiagnosticsContent, Include, PatternContent, Phase, PhaseContent, RuleContent,
-    Schema, SchemaContent, SchematronError, SchematronItem,
-};
+use xsd_parser::models::meta::{SchematronError, SchematronItem, SchematronMeta};
+use xsd_parser_types::quick_xml::validator::RuleSet;
+use xsd_parser_types::xpath::CompileError;
 
 use crate::utils::validator::backend::{check, ok, Backend};
 use crate::utils::validator::schematron::{parse, schema, SchRule};
-use crate::utils::validator::RESOLVER;
+use crate::utils::validator::{run_with, RESOLVER};
 
 #[test]
 fn tests_are_numbered_across_assert_and_report() -> Result<(), Box<dyn Error>> {
@@ -64,7 +64,7 @@ fn ns_reaches_the_tests() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn phases_are_ignored() -> Result<(), Box<dyn Error>> {
+fn the_default_phase_selects_its_patterns() -> Result<(), Box<dyn Error>> {
     let schema = parse(&format!(
         r#"<schema {SCHEMA} defaultPhase="only">
             <phase id="only"><active pattern="second"/></phase>
@@ -73,11 +73,7 @@ fn phases_are_ignored() -> Result<(), Box<dyn Error>> {
         </schema>"#
     ))?;
 
-    check(
-        &schema,
-        "<r/>",
-        &[ok(0, 0, 0, "/r[1]", true), ok(1, 0, 0, "/r[1]", false)],
-    )
+    check(&schema, "<r/>", &[ok(0, 0, 0, "/r[1]", false)])
 }
 
 #[test]
@@ -247,43 +243,29 @@ fn unsupported_schema_and_pattern_constructs_name_their_item() -> Result<(), Box
     use Got::{Converted, Unsupported};
 
     let rows = [
-        (
-            r#" queryBinding="xpath31""#,
-            "",
-            Unsupported(SchematronItem::Schema, "query binding"),
-        ),
         (r#" queryBinding="xslt""#, "", Converted),
         (r#" queryBinding="xslt2""#, "", Converted),
         ("", "", Converted),
         (
             "",
             r#"<let name="a" value="1"/>"#,
-            Unsupported(SchematronItem::Schema, "let"),
+            Unsupported(SchematronItem::SchemaLet { index: 0 }, "let"),
         ),
         (
             "",
             r#"<pattern><let name="a" value="1"/></pattern>"#,
-            Unsupported(PATTERN, "let"),
-        ),
-        (
-            "",
-            r#"<pattern abstract="true" id="p"><rule abstract="true" id="r"/></pattern>"#,
-            Unsupported(PATTERN, "abstract pattern"),
-        ),
-        (
-            "",
-            r#"<pattern is-a="p" id="q"/>"#,
-            Unsupported(PATTERN, "is-a"),
-        ),
-        (
-            "",
-            r#"<pattern><param name="a" value="1"/></pattern>"#,
-            Unsupported(PATTERN, "param"),
+            Unsupported(
+                SchematronItem::PatternLet {
+                    pattern: 0,
+                    index: 0,
+                },
+                "let",
+            ),
         ),
         (
             "",
             r#"<pattern documents="x"/>"#,
-            Unsupported(PATTERN, "documents"),
+            Unsupported(SchematronItem::Documents { pattern: 0 }, "documents"),
         ),
     ];
 
@@ -300,22 +282,6 @@ fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
     use Got::{Compile, Parse, Unsupported};
 
     let rows = [
-        (
-            r#"<pattern><rule abstract="true" id="r"/></pattern>"#,
-            Unsupported(RULE, "abstract rule"),
-        ),
-        (
-            r#"<pattern><rule context="a"><extends rule="r"/></rule></pattern>"#,
-            Unsupported(RULE, "extends"),
-        ),
-        (
-            r#"<pattern><rule><assert test="true()"/></rule></pattern>"#,
-            Unsupported(RULE, "rule without context"),
-        ),
-        (
-            r#"<pattern><rule context="a"><let name="a"/></rule></pattern>"#,
-            Unsupported(let_at(0), "let without value"),
-        ),
         (
             r#"<pattern><rule context="a"><let name="p:a" value="1"/></rule></pattern>"#,
             Unsupported(let_at(0), "prefixed let name"),
@@ -350,62 +316,6 @@ fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
     for (body, expected) in rows {
         let text = format!("<schema {SCHEMA}>{body}</schema>");
         assert_eq!(Got::of(&parse(&text)?), expected, "{text}");
-    }
-
-    Ok(())
-}
-
-#[test]
-fn an_include_is_unsupported_at_its_nearest_item() -> Result<(), Box<dyn Error>> {
-    let include = || Include {
-        href: "other.sch".to_owned(),
-        any_attribute: Default::default(),
-    };
-    let base = || {
-        parse(&format!(
-            r#"<schema {SCHEMA}><pattern><rule context="a"/></pattern></schema>"#
-        ))
-    };
-
-    let mut in_rule = base()?;
-    if let Some(SchemaContent::Pattern(pattern)) = in_rule.content.first_mut() {
-        if let Some(PatternContent::Rule(rule)) = pattern.content.first_mut() {
-            rule.content.push(RuleContent::Include(include()));
-        }
-    }
-    let mut in_pattern = base()?;
-    if let Some(SchemaContent::Pattern(pattern)) = in_pattern.content.first_mut() {
-        pattern.content.push(PatternContent::Include(include()));
-    }
-    let mut in_schema = base()?;
-    in_schema.content.push(SchemaContent::Include(include()));
-    let mut in_phase = base()?;
-    in_phase.content.push(SchemaContent::Phase(Phase {
-        id: "p".to_owned(),
-        icon: None,
-        see: None,
-        fpi: None,
-        lang: None,
-        space: None,
-        content: vec![PhaseContent::Include(include())],
-        any_attribute: Default::default(),
-    }));
-    let mut in_diagnostics = base()?;
-    in_diagnostics
-        .content
-        .push(SchemaContent::Diagnostics(Diagnostics {
-            content: vec![DiagnosticsContent::Include(include())],
-            any_attribute: Default::default(),
-        }));
-
-    for (schema, at) in [
-        (in_rule, RULE),
-        (in_pattern, PATTERN),
-        (in_schema, SchematronItem::Schema),
-        (in_phase, SchematronItem::Schema),
-        (in_diagnostics, SchematronItem::Schema),
-    ] {
-        assert_eq!(Got::of(&schema), Got::Unsupported(at, "include"), "{at}");
     }
 
     Ok(())
@@ -465,14 +375,130 @@ enum Got {
 }
 
 impl Got {
-    fn of(schema: &Schema) -> Self {
-        match schema.rule_set(&*RESOLVER, false) {
+    fn of(meta: &SchematronMeta) -> Self {
+        match meta.rule_set(&*RESOLVER, false, None) {
             Ok(_) => Self::Converted,
             Err(SchematronError::Unsupported { at, construct }) => Self::Unsupported(at, construct),
             Err(SchematronError::Parse { at, .. }) => Self::Parse(at),
             Err(SchematronError::Compile { at, .. }) => Self::Compile(at),
+            Err(error) => panic!("unexpected error: {error}"),
         }
     }
+}
+
+#[test]
+fn a_missing_param_is_an_undeclared_variable() -> Result<(), Box<dyn Error>> {
+    let meta = parse(&format!(
+        r#"<schema {SCHEMA}>
+            <pattern abstract="true" id="abs">
+                <rule context="/r"><assert test="$p"/></rule>
+            </pattern>
+            <pattern is-a="abs" id="inst"/>
+        </schema>"#
+    ))?;
+
+    let Err(SchematronError::Compile { at, source }) = meta.rule_set(&*RESOLVER, false, None)
+    else {
+        panic!("expected a compile error");
+    };
+    assert_eq!(
+        at,
+        SchematronItem::Test {
+            pattern: 0,
+            rule: 0,
+            test: 0
+        }
+    );
+    let CompileError::UndeclaredVariable { name } = source else {
+        panic!("expected an undeclared variable, got {source:?}");
+    };
+    assert_eq!(name.local, "p");
+
+    Ok(())
+}
+
+#[test]
+fn phase_selection() -> Result<(), Box<dyn Error>> {
+    let rows: [Row; 6] = [
+        (None, None, Some(&["a", "b", "c"])),
+        (Some("ph"), None, Some(&["b", "c"])),
+        (Some("ph"), Some("#DEFAULT"), Some(&["b", "c"])),
+        (Some("ph"), Some("#ALL"), Some(&["a", "b", "c"])),
+        (None, Some("ph"), Some(&["b", "c"])),
+        (None, Some("nope"), None),
+    ];
+
+    for (default, phase, expected) in rows {
+        let default = default.map_or_else(String::new, |x| format!(r#" defaultPhase="{x}""#));
+        let meta = parse(&phase_schema(
+            &default,
+            r#"<active pattern="b"/><active pattern="c"/>"#,
+        ))?;
+        match (meta.rule_set(&*RESOLVER, false, phase), expected) {
+            (Ok(set), Some(expected)) => {
+                assert_eq!(
+                    fired(&set)?,
+                    expected.iter().map(|x| (*x).to_owned()).collect()
+                );
+            }
+            (Err(SchematronError::UnknownPhase { id }), None) => {
+                assert_eq!(Some(id.as_str()), phase);
+            }
+            (other, _) => panic!("{default:?} {phase:?}: unexpected {other:?}"),
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn active_twice_selects_once() -> Result<(), Box<dyn Error>> {
+    let meta = parse(&phase_schema(
+        "",
+        r#"<active pattern="b"/><active pattern="b"/>"#,
+    ))?;
+
+    assert_eq!(
+        fired(&meta.rule_set(&*RESOLVER, false, Some("ph"))?)?,
+        BTreeSet::from(["b".to_owned()])
+    );
+
+    Ok(())
+}
+
+/// `(defaultPhase, phase argument, fired patterns)`, no patterns for an unknown phase.
+type Row = (
+    Option<&'static str>,
+    Option<&'static str>,
+    Option<&'static [&'static str]>,
+);
+
+fn phase_schema(attributes: &str, active: &str) -> String {
+    let patterns = ["a", "b", "c"].map(|id| {
+        format!(
+            r#"<pattern id="{id}"><rule context="/r/{id}"><assert test="false()"/></rule></pattern>"#
+        )
+    });
+
+    format!(
+        r#"<schema {SCHEMA}{attributes}><phase id="ph">{active}</phase>{}</schema>"#,
+        patterns.concat()
+    )
+}
+
+/// The patterns whose test failed on `<r><a/><b/><c/></r>`, named by the element of their context.
+fn fired(set: &RuleSet) -> Result<BTreeSet<String>, Box<dyn Error>> {
+    Ok(run_with(set, None, "<r><a/><b/><c/></r>")?
+        .into_iter()
+        .filter(|result| result.3 == Ok(false))
+        .map(|result| {
+            result
+                .2
+                .trim_start_matches("/r[1]/")
+                .trim_end_matches("[1]")
+                .to_owned()
+        })
+        .collect())
 }
 
 const PATTERN: SchematronItem = SchematronItem::Pattern { pattern: 0 };

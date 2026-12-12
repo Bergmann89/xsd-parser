@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::error::Error;
 
 use roxmltree::Document;
-use xsd_parser::models::schema::sch::{PatternContent, RuleContent, Schema, SchemaContent};
+use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
@@ -17,32 +17,27 @@ use xsd_parser_xpath::{
 
 use super::super::OracleResolver;
 
-/// Runs every group of `schema` on `xml`; the first rule of a group whose context selects an
+/// Runs every group of `meta` on `xml`; the first rule of a group whose context selects an
 /// element is the one that applies. A dynamic error in a context fails the run.
 pub(crate) fn run(
-    schema: &Schema,
+    meta: &SchematronMeta,
     xml: &str,
     resolver: &OracleResolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
     let xml = without_comments(xml);
     let document = Document::parse(&xml)?;
     let root = RoxNode::root(&document);
-    let base =
-        schema
-            .content
-            .iter()
-            .fold(
-                StaticContext::new().resolver(resolver),
-                |ctx, content| match content {
-                    SchemaContent::Ns(ns) => ctx.namespace(&ns.prefix, &ns.uri),
-                    _ => ctx,
-                },
-            );
+    let base = meta
+        .namespaces
+        .iter()
+        .fold(StaticContext::new().resolver(resolver), |ctx, ns| {
+            ctx.namespace(&ns.prefix, &ns.uri)
+        });
     let mut elements = Vec::new();
     collect_elements(root, &mut elements);
 
     let mut results = Vec::new();
-    for (group, rules) in groups(schema).iter().enumerate() {
+    for (group, rules) in groups(meta).iter().enumerate() {
         let mut selected = Vec::new();
         for rule in rules {
             let source = if rule.context.starts_with('/') {
@@ -114,7 +109,7 @@ fn evaluate<'a>(
         .collect()
 }
 
-/// A rule as the oracle reads it: straight from the content of the schema, not through the
+/// A rule as the oracle reads it: straight from the resolved schema, not through the
 /// conversion into a rule set.
 struct OracleRule<'a> {
     context: &'a str,
@@ -131,40 +126,32 @@ impl OracleRule<'_> {
     }
 }
 
-/// The rules of every pattern of `schema`, in document order; lets and tests of the same rule
-/// keep their order.
-fn groups(schema: &Schema) -> Vec<Vec<OracleRule<'_>>> {
-    let patterns = schema.content.iter().filter_map(|content| match content {
-        SchemaContent::Pattern(pattern) => Some(pattern),
-        _ => None,
-    });
+/// The rules of every pattern the default phase of `meta` selects, in document order; lets and
+/// tests of the same rule keep their order.
+fn groups(meta: &SchematronMeta) -> Vec<Vec<OracleRule<'_>>> {
+    let active = meta
+        .phases
+        .iter()
+        .find(|phase| Some(&phase.id) == meta.default_phase.as_ref())
+        .map(|phase| &phase.active);
 
-    patterns
+    meta.patterns
+        .iter()
+        .filter(|pattern| {
+            active.is_none_or(|active| pattern.id.as_ref().is_some_and(|id| active.contains(id)))
+        })
         .map(|pattern| {
-            let rules = pattern.content.iter().filter_map(|content| match content {
-                PatternContent::Rule(rule) => Some(rule),
-                _ => None,
-            });
-
-            rules
-                .map(|rule| {
-                    let mut oracle = OracleRule {
-                        context: rule.context.as_deref().unwrap_or_default(),
-                        lets: Vec::new(),
-                        tests: Vec::new(),
-                    };
-                    for content in &rule.content {
-                        match content {
-                            RuleContent::Let(item) => oracle
-                                .lets
-                                .push((&item.name, item.value.as_deref().unwrap_or_default())),
-                            RuleContent::Assert(assert) => oracle.tests.push(&assert.test),
-                            RuleContent::Report(report) => oracle.tests.push(&report.test),
-                            _ => {}
-                        }
-                    }
-
-                    oracle
+            pattern
+                .rules
+                .iter()
+                .map(|rule| OracleRule {
+                    context: &rule.context,
+                    lets: rule
+                        .lets
+                        .iter()
+                        .map(|item| (item.name.as_str(), item.value.as_str()))
+                        .collect(),
+                    tests: rule.tests.iter().map(|test| test.test.as_str()).collect(),
                 })
                 .collect()
         })

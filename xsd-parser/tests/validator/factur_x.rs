@@ -6,7 +6,7 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 use roxmltree::Document as RoxDocument;
-use xsd_parser::models::schema::sch::{PatternContent, Schema, SchemaContent};
+use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_types::document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
@@ -22,7 +22,7 @@ use crate::utils::validator::{sort, OracleFile, RESOLVER};
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
 
 /// The profile directories, the snapshot names and the spelling of the `.sch` files in them.
-const PROFILES: [(&str, &str, &str); 5] = [
+pub(super) const PROFILES: [(&str, &str, &str); 5] = [
     ("0 1.09.2 MINIMUM", "MINIMUM", "MINIMUM"),
     ("1 1.09.2 BASICWL", "BASICWL", "BASIC-WL"),
     ("2 1.09.2 BASIC", "BASIC", "BASIC"),
@@ -30,7 +30,7 @@ const PROFILES: [(&str, &str, &str); 5] = [
     ("4 1.09.2 EXTENDED", "EXTENDED", "EXTENDED"),
 ];
 
-const EXAMPLES: [&str; 6] = [
+pub(super) const EXAMPLES: [&str; 6] = [
     "minimum.xml",
     "basicwl.xml",
     "basic.xml",
@@ -67,14 +67,14 @@ const MANIPULATIONS: [(&str, &str, &str); 4] = [
     ),
 ];
 
-fn schema_path(dir: &str, file: &str) -> PathBuf {
+pub(super) fn schema_path(dir: &str, file: &str) -> PathBuf {
     PathBuf::from(FACTUR_X)
         .join("schema")
         .join(dir)
         .join(format!("FACTUR-X_{file}.sch"))
 }
 
-fn load(example: &str) -> Result<String, Box<dyn Error>> {
+pub(super) fn load(example: &str) -> Result<String, Box<dyn Error>> {
     Ok(read_to_string(
         PathBuf::from(FACTUR_X).join("examples").join(example),
     )?)
@@ -214,7 +214,7 @@ fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn
 
 #[test]
 fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
-    let schema = schema(vec![
+    let meta = schema(vec![
         vec![SchRule::new(
             "//ram:SpecifiedTradeSettlementHeaderMonetarySummation",
             &[],
@@ -230,7 +230,7 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
             ],
         )],
     ]);
-    let rules = schema.rule_set(&*RESOLVER, false)?;
+    let rules = meta.rule_set(&*RESOLVER, false, None)?;
     assert_eq!(
         rules.class(RuleId { group: 0, rule: 0 }),
         Some(ProjectionClass::Subtree)
@@ -241,7 +241,7 @@ fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
     );
 
     let xml = load("en16931.xml")?;
-    check_snapshot(&schema, &xml, "EN16931_fallback", Documents::hand_written())?;
+    check_snapshot(&meta, &xml, "EN16931_fallback", Documents::hand_written())?;
 
     Ok(())
 }
@@ -378,10 +378,9 @@ fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Erro
 #[test]
 fn every_factur_x_schematron_converts() -> Result<(), Box<dyn Error>> {
     for (dir, name, file) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, file))?;
+        let meta = load_schematron(&schema_path(dir, file))?;
         for accumulators in [false, true] {
-            schema
-                .rule_set(&*RESOLVER, accumulators)
+            meta.rule_set(&*RESOLVER, accumulators, None)
                 .map_err(|error| format!("{name} (accumulators: {accumulators}): {error}"))?;
         }
     }
@@ -393,21 +392,13 @@ fn every_factur_x_schematron_converts() -> Result<(), Box<dyn Error>> {
 fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
     for (dir, name, file) in PROFILES {
-        let schema = load_schematron(&schema_path(dir, file))?;
-        let rules = schema.rule_set(&*RESOLVER, false)?;
-        let patterns = schema.content.iter().filter_map(|content| match content {
-            SchemaContent::Pattern(pattern) => Some(pattern),
-            _ => None,
-        });
-        for (group, pattern) in patterns.enumerate() {
-            let sch_rules = pattern.content.iter().filter_map(|content| match content {
-                PatternContent::Rule(rule) => Some(rule),
-                _ => None,
-            });
-            for (rule, sch_rule) in sch_rules.enumerate() {
+        let meta = load_schematron(&schema_path(dir, file))?;
+        let rules = meta.rule_set(&*RESOLVER, false, None)?;
+        for (group, pattern) in meta.patterns.iter().enumerate() {
+            for (rule, sch_rule) in pattern.rules.iter().enumerate() {
                 let class = rules.class(RuleId { group, rule });
                 if class != Some(ProjectionClass::Bounded) {
-                    let context = sch_rule.context.as_deref().unwrap_or_default();
+                    let context = &sch_rule.context;
                     unbounded.push(format!("{name} {context}: {class:?}"));
                 }
             }
@@ -449,13 +440,13 @@ fn oracle_eval(oracle: &OracleFile, source: &str) -> Result<Vec<String>, EvalErr
 
 /// The code lists of one profile: the file as `document()` of the streams and of the oracle.
 #[derive(Debug)]
-struct CodeLists {
-    stream: FileResolver,
+pub(super) struct CodeLists {
+    pub(super) stream: FileResolver,
     oracle: OracleFile,
 }
 
 impl CodeLists {
-    fn load(dir: &str, file: &str) -> Result<Self, Box<dyn Error>> {
+    pub(super) fn load(dir: &str, file: &str) -> Result<Self, Box<dyn Error>> {
         let base = PathBuf::from(FACTUR_X).join("schema").join(dir);
         let name = format!("FACTUR-X_{file}_codedb.xml");
 
@@ -474,7 +465,7 @@ impl CodeLists {
 }
 
 /// The schematron and the code lists of the profile in `dir`.
-fn profile(dir: &str, file: &str) -> Result<(Schema, CodeLists), Box<dyn Error>> {
+fn profile(dir: &str, file: &str) -> Result<(SchematronMeta, CodeLists), Box<dyn Error>> {
     Ok((
         load_schematron(&schema_path(dir, file))?,
         CodeLists::load(dir, file)?,

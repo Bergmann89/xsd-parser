@@ -2,23 +2,23 @@
 
 use std::error::Error;
 
-use xsd_parser::models::schema::sch::Schema;
+use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_types::quick_xml::validator::{Resolver, RuleResult};
 
-/// Runs `schema` on `xml`, the results are not sorted.
+/// Runs `meta` on `xml`, the results are not sorted.
 pub(crate) fn run(
-    schema: &Schema,
+    meta: &SchematronMeta,
     xml: &str,
     resolver: &Resolver,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
-    super::super::run_with(&schema.rule_set(resolver, false)?, Some(resolver), xml)
+    super::super::run_with(&meta.rule_set(resolver, false, None)?, Some(resolver), xml)
 }
 
-/// The peak of the projected tree while `schema` runs on `xml`.
+/// The peak of the projected tree while `meta` runs on `xml`.
 pub(crate) fn peak_nodes(
-    schema: &Schema,
+    meta: &SchematronMeta,
     xml: &str,
     resolver: &Resolver,
 ) -> Result<usize, Box<dyn Error>> {
-    super::super::peak_nodes(&schema.rule_set(resolver, false)?, Some(resolver), xml)
+    super::super::peak_nodes(&meta.rule_set(resolver, false, None)?, Some(resolver), xml)
 }

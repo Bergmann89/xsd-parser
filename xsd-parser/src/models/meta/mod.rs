@@ -37,6 +37,8 @@ pub use self::schematron::{
     FunctionVariable, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta,
     SchematronMeta, TestKind, TestMeta,
 };
+#[cfg(feature = "validator")]
+pub use self::schematron::{SchematronError, SchematronItem};
 pub use self::simple::{SimpleMeta, WhiteSpace};
 pub use self::type_::{BuildInMeta, MetaType, MetaTypeVariant};
 pub use self::type_eq::TypeEq;

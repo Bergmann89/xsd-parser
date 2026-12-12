@@ -5,7 +5,7 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 use anyhow::{anyhow, Context, Error};
-use xsd_parser::Parser;
+use xsd_parser::{Interpreter, Parser};
 use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId, RuleSet, RuleSink};
 use xsd_parser_xpath::EvalError;
 
@@ -33,12 +33,14 @@ pub fn rule_set(
             .with_default_resolver()
             .add_schematron_from_file(path)?
             .finish();
-        let schema = schemas
-            .schematrons()
-            .find_map(|(_, info)| info.root.as_schema())
+        let (types, _) = Interpreter::new(&schemas).finish()?;
+        let meta = types
+            .schematrons
+            .values()
+            .next()
             .context("The file holds no Schematron schema")?;
 
-        Ok(schema.rule_set(functions, accumulators)?)
+        Ok(meta.rule_set(functions, accumulators, None)?)
     };
 
     compile().map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))

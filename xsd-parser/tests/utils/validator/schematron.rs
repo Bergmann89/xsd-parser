@@ -5,8 +5,8 @@ use std::error::Error;
 use std::fmt::Write;
 use std::path::Path;
 
-use xsd_parser::models::schema::sch::Schema;
-use xsd_parser::Parser;
+use xsd_parser::models::meta::SchematronMeta;
+use xsd_parser::{Interpreter, Parser};
 use xsd_parser_types::xpath::stream::{Pattern, Query, QueryId, QueryPlan};
 use xsd_parser_types::xpath::{Expr, FunctionSignatures, Program, QName, StaticContext};
 
@@ -98,7 +98,7 @@ impl SchRule {
 }
 
 /// The schema with one `pattern` per group, `rsm` and `ram` declared as namespaces.
-pub(crate) fn schema<I>(groups: I) -> Schema
+pub(crate) fn schema<I>(groups: I) -> SchematronMeta
 where
     I: IntoIterator<Item = Vec<SchRule>>,
 {
@@ -118,28 +118,29 @@ where
 }
 
 /// Loads the Schematron `text`.
-pub(crate) fn parse(text: &str) -> Result<Schema, Box<dyn Error>> {
-    first_schema(Parser::new().add_schematron_from_str(text)?)
+pub(crate) fn parse(text: &str) -> Result<SchematronMeta, Box<dyn Error>> {
+    first_meta(Parser::new().add_schematron_from_str(text)?)
 }
 
 /// Loads the Schematron file at `path`.
-pub(crate) fn load_schematron(path: &Path) -> Result<Schema, Box<dyn Error>> {
-    first_schema(
+pub(crate) fn load_schematron(path: &Path) -> Result<SchematronMeta, Box<dyn Error>> {
+    first_meta(
         Parser::new()
             .with_default_resolver()
             .add_schematron_from_file(path)?,
     )
 }
 
-/// The only Schematron schema of the parser.
-fn first_schema<T>(parser: Parser<T>) -> Result<Schema, Box<dyn Error>> {
+/// The only Schematron schema of the parser, resolved by the interpreter.
+pub(crate) fn first_meta<T>(parser: Parser<T>) -> Result<SchematronMeta, Box<dyn Error>> {
     let schemas = parser.finish();
-    let schema = schemas
-        .schematrons()
-        .find_map(|(_, info)| info.root.as_schema())
-        .ok_or("no Schematron schema")?;
+    let (types, _) = Interpreter::new(&schemas).finish()?;
 
-    Ok(schema.clone())
+    Ok(types
+        .schematrons
+        .into_values()
+        .next()
+        .ok_or("no Schematron schema")?)
 }
 
 fn escape(value: &str) -> String {
