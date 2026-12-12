@@ -13,6 +13,7 @@ mod dynamic;
 mod element;
 mod enumeration;
 mod reference;
+mod schematron;
 mod simple;
 mod type_;
 mod type_eq;
@@ -31,6 +32,11 @@ pub use self::element::{
 };
 pub use self::enumeration::{EnumerationMeta, EnumerationMetaVariant, EnumerationMetaVariants};
 pub use self::reference::ReferenceMeta;
+pub use self::schematron::{
+    DiagnosticMeta, FunctionBody, FunctionMeta, FunctionParam, FunctionResult, FunctionValue,
+    FunctionVariable, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta,
+    SchematronMeta, TestKind, TestMeta,
+};
 pub use self::simple::{SimpleMeta, WhiteSpace};
 pub use self::type_::{BuildInMeta, MetaType, MetaTypeVariant};
 pub use self::type_eq::TypeEq;

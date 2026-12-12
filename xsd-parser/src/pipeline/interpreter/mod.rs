@@ -48,7 +48,7 @@ use crate::pipeline::generator::{
 use crate::pipeline::renderer::{Context as RendererContext, ValueRendererBox};
 use crate::traits::{NameBuilderExt as _, Naming};
 
-pub use error::Error;
+pub use error::{Error, ResolveErrorKind, SchematronResolveError};
 
 use self::state::State;
 

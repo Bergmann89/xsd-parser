@@ -13,6 +13,8 @@ use xsd_parser::pipeline::parser::Error;
 use xsd_parser::{Parser, Schemas};
 use xsd_parser_types::quick_xml::ErrorKind as XmlErrorKind;
 
+mod resolve;
+
 const ISO: &str = "http://purl.oclc.org/dsdl/schematron";
 const RESOLVE: &str = "tests/feature/schematron/resolve";
 
