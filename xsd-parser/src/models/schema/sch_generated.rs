@@ -4,6 +4,7 @@ use xsd_parser_types::{
         DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, WithDeserializer,
         WithDeserializerFromBytes,
     },
+    xml::{AnyAttributes, AnyElement, Mixed, Text},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -20,10 +21,13 @@ pub struct Schema {
     pub schema_version: Option<String>,
     pub default_phase: Option<String>,
     pub query_binding: Option<String>,
+    pub any_attribute: AnyAttributes,
     pub content: Vec<SchemaContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SchemaContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
     Include(Include),
     Title(Title),
     Ns(Ns),
@@ -60,13 +64,15 @@ impl WithDeserializerFromBytes for Space {}
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Include {
     pub href: String,
+    pub any_attribute: AnyAttributes,
 }
 impl WithDeserializer for Include {
     type Deserializer = Box<quick_xml_deserialize::IncludeDeserializer>;
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Title {
-    pub dir: Vec<Dir>,
+    pub text_before: Option<Text>,
+    pub dir: Vec<Mixed<Dir>>,
 }
 impl WithDeserializer for Title {
     type Deserializer = Box<quick_xml_deserialize::TitleDeserializer>;
@@ -75,6 +81,7 @@ impl WithDeserializer for Title {
 pub struct Ns {
     pub uri: String,
     pub prefix: String,
+    pub any_attribute: AnyAttributes,
 }
 impl WithDeserializer for Ns {
     type Deserializer = Box<quick_xml_deserialize::NsDeserializer>;
@@ -84,13 +91,17 @@ pub struct P {
     pub id: Option<String>,
     pub class: Option<String>,
     pub icon: Option<String>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<PContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PContent {
-    Dir(Dir),
-    Emph(Emph),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    Dir(Mixed<Dir>),
+    Emph(Mixed<Emph>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for P {
     type Deserializer = Box<quick_xml_deserialize::PDeserializer>;
@@ -102,9 +113,18 @@ impl WithDeserializer for PContent {
 pub struct Let {
     pub name: String,
     pub value: Option<String>,
+    pub content: Vec<LetContent>,
+}
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LetContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
 }
 impl WithDeserializer for Let {
     type Deserializer = Box<quick_xml_deserialize::LetDeserializer>;
+}
+impl WithDeserializer for LetContent {
+    type Deserializer = Box<quick_xml_deserialize::LetContentDeserializer>;
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Phase {
@@ -114,10 +134,13 @@ pub struct Phase {
     pub fpi: Option<String>,
     pub lang: Option<String>,
     pub space: Option<Space>,
+    pub any_attribute: AnyAttributes,
     pub content: Vec<PhaseContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PhaseContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
     Include(Include),
     P(P),
     Let(Let),
@@ -137,6 +160,7 @@ pub struct Pattern {
     pub fpi: Option<String>,
     pub lang: Option<String>,
     pub space: Option<Space>,
+    pub any_attribute: AnyAttributes,
     pub abstract_: Option<PatternAbstractType>,
     pub id: Option<String>,
     pub is_a: Option<String>,
@@ -144,6 +168,8 @@ pub struct Pattern {
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PatternContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
     Include(Include),
     Title(Title),
     P(P),
@@ -159,10 +185,13 @@ impl WithDeserializer for PatternContent {
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Diagnostics {
+    pub any_attribute: AnyAttributes,
     pub content: Vec<DiagnosticsContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DiagnosticsContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
     Include(Include),
     Diagnostic(Diagnostic),
 }
@@ -182,32 +211,60 @@ impl WithDeserializer for Properties {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Dir {
     pub value: Option<DirValueType>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
+    pub content: Vec<DirContent>,
+}
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DirContent {
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
 }
 impl WithDeserializer for Dir {
     type Deserializer = Box<quick_xml_deserialize::DirDeserializer>;
 }
+impl WithDeserializer for DirContent {
+    type Deserializer = Box<quick_xml_deserialize::DirContentDeserializer>;
+}
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Emph;
+pub struct Emph {
+    pub text: Option<Text>,
+}
 impl WithDeserializer for Emph {
     type Deserializer = Box<quick_xml_deserialize::EmphDeserializer>;
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Span {
     pub class: String,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
+    pub content: Vec<SpanContent>,
+}
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SpanContent {
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
 }
 impl WithDeserializer for Span {
     type Deserializer = Box<quick_xml_deserialize::SpanDeserializer>;
 }
+impl WithDeserializer for SpanContent {
+    type Deserializer = Box<quick_xml_deserialize::SpanContentDeserializer>;
+}
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Active {
     pub pattern: String,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<ActiveContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ActiveContent {
-    Dir(Dir),
-    Emph(Emph),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    Dir(Mixed<Dir>),
+    Emph(Mixed<Emph>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for Active {
     type Deserializer = Box<quick_xml_deserialize::ActiveDeserializer>;
@@ -250,6 +307,7 @@ pub struct Rule {
     pub space: Option<Space>,
     pub role: Option<String>,
     pub subject: Option<String>,
+    pub any_attribute: AnyAttributes,
     pub abstract_: Option<PatternAbstractType>,
     pub id: Option<String>,
     pub context: Option<String>,
@@ -257,6 +315,8 @@ pub struct Rule {
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RuleContent {
+    Any0(AnyElement),
+    Any1(AnyElement),
     Include(Include),
     Let(Let),
     Assert(Assert),
@@ -277,14 +337,18 @@ pub struct Diagnostic {
     pub fpi: Option<String>,
     pub lang: Option<String>,
     pub space: Option<Space>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<DiagnosticContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DiagnosticContent {
-    ValueOf(ValueOf),
-    Emph(Emph),
-    Dir(Dir),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    ValueOf(Mixed<ValueOf>),
+    Emph(Mixed<Emph>),
+    Dir(Mixed<Dir>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for Diagnostic {
     type Deserializer = Box<quick_xml_deserialize::DiagnosticDeserializer>;
@@ -297,15 +361,19 @@ pub struct Property {
     pub id: String,
     pub role: Option<String>,
     pub scheme: Option<String>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<PropertyContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PropertyContent {
-    Name(Name),
-    ValueOf(ValueOf),
-    Emph(Emph),
-    Dir(Dir),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    Name(Mixed<Name>),
+    ValueOf(Mixed<ValueOf>),
+    Emph(Mixed<Emph>),
+    Dir(Mixed<Dir>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for Property {
     type Deserializer = Box<quick_xml_deserialize::PropertyDeserializer>;
@@ -344,15 +412,19 @@ pub struct Assert {
     pub space: Option<Space>,
     pub role: Option<String>,
     pub subject: Option<String>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<AssertContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AssertContent {
-    Name(Name),
-    ValueOf(ValueOf),
-    Emph(Emph),
-    Dir(Dir),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    Name(Mixed<Name>),
+    ValueOf(Mixed<ValueOf>),
+    Emph(Mixed<Emph>),
+    Dir(Mixed<Dir>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for Assert {
     type Deserializer = Box<quick_xml_deserialize::AssertDeserializer>;
@@ -374,15 +446,19 @@ pub struct Report {
     pub space: Option<Space>,
     pub role: Option<String>,
     pub subject: Option<String>,
+    pub any_attribute: AnyAttributes,
+    pub text_before: Option<Text>,
     pub content: Vec<ReportContent>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReportContent {
-    Name(Name),
-    ValueOf(ValueOf),
-    Emph(Emph),
-    Dir(Dir),
-    Span(Span),
+    Any0(Mixed<AnyElement>),
+    Any1(Mixed<AnyElement>),
+    Name(Mixed<Name>),
+    ValueOf(Mixed<ValueOf>),
+    Emph(Mixed<Emph>),
+    Dir(Mixed<Dir>),
+    Span(Mixed<Span>),
 }
 impl WithDeserializer for Report {
     type Deserializer = Box<quick_xml_deserialize::ReportDeserializer>;
@@ -394,6 +470,7 @@ impl WithDeserializer for ReportContent {
 pub struct Extends {
     pub rule: Option<String>,
     pub href: Option<String>,
+    pub any_attribute: AnyAttributes,
 }
 impl WithDeserializer for Extends {
     type Deserializer = Box<quick_xml_deserialize::ExtendsDeserializer>;
@@ -401,6 +478,7 @@ impl WithDeserializer for Extends {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ValueOf {
     pub select: String,
+    pub any_attribute: AnyAttributes,
 }
 impl WithDeserializer for ValueOf {
     type Deserializer = Box<quick_xml_deserialize::ValueOfDeserializer>;
@@ -408,6 +486,7 @@ impl WithDeserializer for ValueOf {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Name {
     pub path: Option<String>,
+    pub any_attribute: AnyAttributes,
 }
 impl WithDeserializer for Name {
     type Deserializer = Box<quick_xml_deserialize::NameDeserializer>;
@@ -422,10 +501,13 @@ impl DeserializeBytes for EntitiesType {
 impl WithDeserializerFromBytes for EntitiesType {}
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
-        BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-        DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+    use xsd_parser_types::{
+        quick_xml::{
+            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
+            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
+            RawByteStr, WithDeserializer,
+        },
+        xml::{AnyAttributes, AnyElement, Mixed, Text},
     };
     #[derive(Debug)]
     pub struct SchemaDeserializer {
@@ -438,6 +520,7 @@ pub mod quick_xml_deserialize {
         schema_version: Option<String>,
         default_phase: Option<String>,
         query_binding: Option<String>,
+        any_attribute: AnyAttributes,
         content: Vec<super::SchemaContent>,
         state__: Box<SchemaDeserializerState>,
     }
@@ -462,6 +545,7 @@ pub mod quick_xml_deserialize {
             let mut schema_version: Option<String> = None;
             let mut default_phase: Option<String> = None;
             let mut query_binding: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -509,6 +593,8 @@ pub mod quick_xml_deserialize {
                     Some(b"queryBinding")
                 ) {
                     helper.read_attrib(&mut query_binding, b"queryBinding", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -521,6 +607,7 @@ pub mod quick_xml_deserialize {
                 schema_version: schema_version,
                 default_phase: default_phase,
                 query_binding: query_binding,
+                any_attribute: any_attribute,
                 content: Vec::new(),
                 state__: Box::new(SchemaDeserializerState::Init__),
             }))
@@ -645,6 +732,7 @@ pub mod quick_xml_deserialize {
                 schema_version: self.schema_version,
                 default_phase: self.default_phase,
                 query_binding: self.query_binding,
+                any_attribute: self.any_attribute,
                 content: helper.finish_vec(0usize, None, self.content)?,
             })
         }
@@ -656,6 +744,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum SchemaContentDeserializerState {
         Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
         Include(
             Option<super::Include>,
             Option<<super::Include as WithDeserializer>::Deserializer>,
@@ -710,6 +808,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
@@ -774,9 +873,27 @@ pub mod quick_xml_deserialize {
                     let output = <super::Properties as WithDeserializer>::init(helper, event)?;
                     return self.handle_properties(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = SchemaContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -785,6 +902,24 @@ pub mod quick_xml_deserialize {
             use SchemaContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        SchemaContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::SchemaContent::Any0(
+                        helper.finish_element("any4", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        SchemaContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::SchemaContent::Any1(
+                        helper.finish_element("any5", values)?,
+                    ))
+                }
                 S::Include(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -867,6 +1002,20 @@ pub mod quick_xml_deserialize {
                 S::Done__(data) => Ok(data),
                 _ => unreachable!(),
             }
+        }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"any4")))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"any5")))?;
+            }
+            *values = Some(value);
+            Ok(())
         }
         fn store_include(
             values: &mut Option<super::Include>,
@@ -960,6 +1109,80 @@ pub mod quick_xml_deserialize {
             }
             *values = Some(value);
             Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SchemaContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                SchemaContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    SchemaContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = SchemaContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SchemaContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                SchemaContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    SchemaContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = SchemaContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
         }
         fn handle_include<'de>(
             &mut self,
@@ -1321,6 +1544,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Include(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_include(helper, values, fallback, output)? {
@@ -1417,6 +1658,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Include(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -1595,6 +1860,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct IncludeDeserializer {
         href: String,
+        any_attribute: AnyAttributes,
         state__: Box<IncludeDeserializerState>,
     }
     #[derive(Debug)]
@@ -1608,6 +1874,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut href: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -1615,10 +1882,13 @@ pub mod quick_xml_deserialize {
                     Some(b"href")
                 ) {
                     helper.read_attrib(&mut href, b"href", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 href: href.ok_or_else(|| ErrorKind::MissingAttribute("href".into()))?,
+                any_attribute: any_attribute,
                 state__: Box::new(IncludeDeserializerState::Init__),
             }))
         }
@@ -1659,18 +1929,23 @@ pub mod quick_xml_deserialize {
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Include, Error> {
             let state = replace(&mut *self.state__, IncludeDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Include { href: self.href })
+            Ok(super::Include {
+                href: self.href,
+                any_attribute: self.any_attribute,
+            })
         }
     }
     #[derive(Debug)]
     pub struct TitleDeserializer {
-        dir: Vec<super::Dir>,
+        text_before: Option<Text>,
+        dir: Vec<Mixed<super::Dir>>,
         state__: Box<TitleDeserializerState>,
     }
     #[derive(Debug)]
     enum TitleDeserializerState {
         Init__,
-        Dir(Option<<super::Dir as WithDeserializer>::Deserializer>),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Dir(Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
     }
@@ -1684,6 +1959,7 @@ pub mod quick_xml_deserialize {
                 helper.raise_unexpected_attrib_checked(&attrib)?;
             }
             Ok(Box::new(Self {
+                text_before: None,
                 dir: Vec::new(),
                 state__: Box::new(TitleDeserializerState::Init__),
             }))
@@ -1695,19 +1971,64 @@ pub mod quick_xml_deserialize {
         ) -> Result<(), Error> {
             use TitleDeserializerState as S;
             match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
                 S::Dir(Some(deserializer)) => self.store_dir(deserializer.finish(helper)?)?,
                 _ => (),
             }
             Ok(())
         }
-        fn store_dir(&mut self, value: super::Dir) -> Result<(), Error> {
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
+            Ok(())
+        }
+        fn store_dir(&mut self, value: Mixed<super::Dir>) -> Result<(), Error> {
             self.dir.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<TitleDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use TitleDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Dir(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Dir(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Dir(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::Dir>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
             fallback: &mut Option<TitleDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use TitleDeserializerState as S;
@@ -1758,6 +2079,18 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::TextBefore(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
                     (S::Dir(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_dir(helper, output, &mut fallback)? {
@@ -1782,8 +2115,20 @@ pub mod quick_xml_deserialize {
                     }
                     (S::Init__, event) => {
                         fallback.get_or_insert(S::Init__);
-                        *self.state__ = S::Dir(None);
+                        *self.state__ = S::TextBefore(None);
                         event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
                     }
                     (S::Dir(None), event @ (Event::Start(_) | Event::Empty(_))) => {
                         let output = helper.init_start_tag_deserializer(
@@ -1829,13 +2174,17 @@ pub mod quick_xml_deserialize {
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Title, Error> {
             let state = replace(&mut *self.state__, TitleDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Title { dir: self.dir })
+            Ok(super::Title {
+                text_before: self.text_before,
+                dir: self.dir,
+            })
         }
     }
     #[derive(Debug)]
     pub struct NsDeserializer {
         uri: String,
         prefix: String,
+        any_attribute: AnyAttributes,
         state__: Box<NsDeserializerState>,
     }
     #[derive(Debug)]
@@ -1850,6 +2199,7 @@ pub mod quick_xml_deserialize {
         ) -> Result<Box<Self>, Error> {
             let mut uri: Option<String> = None;
             let mut prefix: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -1862,11 +2212,14 @@ pub mod quick_xml_deserialize {
                     Some(b"prefix")
                 ) {
                     helper.read_attrib(&mut prefix, b"prefix", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 uri: uri.ok_or_else(|| ErrorKind::MissingAttribute("uri".into()))?,
                 prefix: prefix.ok_or_else(|| ErrorKind::MissingAttribute("prefix".into()))?,
+                any_attribute: any_attribute,
                 state__: Box::new(NsDeserializerState::Init__),
             }))
         }
@@ -1910,6 +2263,7 @@ pub mod quick_xml_deserialize {
             Ok(super::Ns {
                 uri: self.uri,
                 prefix: self.prefix,
+                any_attribute: self.any_attribute,
             })
         }
     }
@@ -1918,14 +2272,17 @@ pub mod quick_xml_deserialize {
         id: Option<String>,
         class: Option<String>,
         icon: Option<String>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::PContent>,
         state__: Box<PDeserializerState>,
     }
     #[derive(Debug)]
     enum PDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::PContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::PContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl PDeserializer {
@@ -1936,6 +2293,7 @@ pub mod quick_xml_deserialize {
             let mut id: Option<String> = None;
             let mut class: Option<String> = None;
             let mut icon: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -1953,12 +2311,16 @@ pub mod quick_xml_deserialize {
                     Some(b"icon")
                 ) {
                     helper.read_attrib(&mut icon, b"icon", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 id: id,
                 class: class,
                 icon: icon,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(PDeserializerState::Init__),
             }))
@@ -1968,14 +2330,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: PDeserializerState,
         ) -> Result<(), Error> {
-            if let PDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use PDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::PContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<PDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -1990,8 +2401,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -2000,12 +2411,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -2026,35 +2437,85 @@ pub mod quick_xml_deserialize {
             use PDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output = <super::PContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = <super::PContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -2062,9 +2523,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -2076,7 +2536,9 @@ pub mod quick_xml_deserialize {
                 id: self.id,
                 class: self.class,
                 icon: self.icon,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -2087,20 +2549,30 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum PContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::PContent),
         Unknown__,
@@ -2111,31 +2583,50 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = PContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -2144,6 +2635,24 @@ pub mod quick_xml_deserialize {
             use PContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::PContent::Any0(
+                        helper.finish_element("any27", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::PContent::Any1(
+                        helper.finish_element("any28", values)?,
+                    ))
+                }
                 S::Dir(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -2173,33 +2682,136 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any27",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any28",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PContentDeserializer::store_any_0(&mut values, data)?;
+                    let data =
+                        PContentDeserializer::finish_state(helper, S::Any0(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PContentDeserializer::store_any_1(&mut values, data)?;
+                    let data =
+                        PContentDeserializer::finish_state(helper, S::Any1(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PContentDeserializerState as S;
             let DeserializerOutput {
@@ -2232,9 +2844,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PContentDeserializerState as S;
             let DeserializerOutput {
@@ -2267,9 +2879,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PContentDeserializerState as S;
             let DeserializerOutput {
@@ -2330,6 +2942,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Dir(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_dir(helper, values, fallback, output)? {
@@ -2376,6 +3006,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Dir(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -2456,11 +3110,14 @@ pub mod quick_xml_deserialize {
     pub struct LetDeserializer {
         name: String,
         value: Option<String>,
+        content: Vec<super::LetContent>,
         state__: Box<LetDeserializerState>,
     }
     #[derive(Debug)]
     enum LetDeserializerState {
         Init__,
+        Next__,
+        Content__(<super::LetContent as WithDeserializer>::Deserializer),
         Unknown__,
     }
     impl LetDeserializer {
@@ -2489,6 +3146,7 @@ pub mod quick_xml_deserialize {
             Ok(Box::new(Self {
                 name: name.ok_or_else(|| ErrorKind::MissingAttribute("name".into()))?,
                 value: value,
+                content: Vec::new(),
                 state__: Box::new(LetDeserializerState::Init__),
             }))
         }
@@ -2497,7 +3155,47 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: LetDeserializerState,
         ) -> Result<(), Error> {
+            if let LetDeserializerState::Content__(deserializer) = state {
+                self.store_content(deserializer.finish(helper)?)?;
+            }
             Ok(())
+        }
+        fn store_content(&mut self, value: super::LetContent) -> Result<(), Error> {
+            self.content.push(value);
+            Ok(())
+        }
+        fn handle_content<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::LetContent>,
+            fallback: &mut Option<LetDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LetDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = fallback.take().unwrap_or(S::Next__);
+                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_content(data)?;
+                    *self.state__ = S::Next__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *fallback = Some(S::Content__(deserializer));
+                    *self.state__ = S::Next__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
     }
     impl<'de> Deserializer<'de, super::Let> for Box<LetDeserializer> {
@@ -2512,19 +3210,51 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> DeserializerResult<'de, super::Let> {
-            if let Event::End(_) = &event {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                    event: DeserializerEvent::None,
-                    allow_any: false,
-                })
-            } else {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::Break(event),
-                    allow_any: true,
-                })
+            use LetDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Content__(deserializer), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (state @ (S::Init__ | S::Next__), event) => {
+                        fallback.get_or_insert(state);
+                        let output = <super::LetContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
             }
+            let artifact = DeserializerArtifact::Deserializer(self);
+            Ok(DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            })
         }
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Let, Error> {
             let state = replace(&mut *self.state__, LetDeserializerState::Unknown__);
@@ -2532,7 +3262,288 @@ pub mod quick_xml_deserialize {
             Ok(super::Let {
                 name: self.name,
                 value: self.value,
+                content: helper.finish_vec(0usize, None, self.content)?,
             })
+        }
+    }
+    #[derive(Debug)]
+    pub struct LetContentDeserializer {
+        state__: Box<LetContentDeserializerState>,
+    }
+    #[derive(Debug)]
+    pub enum LetContentDeserializerState {
+        Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Done__(super::LetContent),
+        Unknown__,
+    }
+    impl LetContentDeserializer {
+        fn find_suitable<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
+            if let Event::Start(_) | Event::Empty(_) = &event {
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+            }
+            *self.state__ = LetContentDeserializerState::Init__;
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
+        }
+        fn finish_state(
+            helper: &mut DeserializeHelper,
+            state: LetContentDeserializerState,
+        ) -> Result<super::LetContent, Error> {
+            use LetContentDeserializerState as S;
+            match state {
+                S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        LetContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::LetContent::Any0(
+                        helper.finish_element("any24", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        LetContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::LetContent::Any1(
+                        helper.finish_element("any25", values)?,
+                    ))
+                }
+                S::Done__(data) => Ok(data),
+                _ => unreachable!(),
+            }
+        }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any24",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any25",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LetContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                LetContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    LetContentDeserializer::store_any_0(&mut values, data)?;
+                    let data =
+                        LetContentDeserializer::finish_state(helper, S::Any0(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use LetContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                LetContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    LetContentDeserializer::store_any_1(&mut values, data)?;
+                    let data =
+                        LetContentDeserializer::finish_state(helper, S::Any1(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::LetContent> for Box<LetContentDeserializer> {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::LetContent> {
+            let deserializer = Box::new(LetContentDeserializer {
+                state__: Box::new(LetContentDeserializerState::Init__),
+            });
+            let mut output = deserializer.next(helper, event)?;
+            output.artifact = match output.artifact {
+                DeserializerArtifact::Deserializer(x)
+                    if matches!(&*x.state__, LetContentDeserializerState::Init__) =>
+                {
+                    DeserializerArtifact::None
+                }
+                artifact => artifact,
+            };
+            Ok(output)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::LetContent> {
+            use LetContentDeserializerState as S;
+            let mut event = event;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state, event @ Event::End(_)) => {
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(
+                                LetContentDeserializer::finish_state(helper, state)?,
+                            ),
+                            event: DeserializerEvent::Continue(event),
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => match self.find_suitable(helper, event)? {
+                        ElementHandlerOutput::Break { event, allow_any } => {
+                            break (event, allow_any)
+                        }
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                    },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state @ S::Done__(_), event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                }
+            };
+            let artifact = if matches!(&*self.state__, S::Done__(_)) {
+                DeserializerArtifact::Data(self.finish(helper)?)
+            } else {
+                DeserializerArtifact::Deserializer(self)
+            };
+            Ok(DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            })
+        }
+        fn finish(self, helper: &mut DeserializeHelper) -> Result<super::LetContent, Error> {
+            LetContentDeserializer::finish_state(helper, *self.state__)
         }
     }
     #[derive(Debug)]
@@ -2543,6 +3554,7 @@ pub mod quick_xml_deserialize {
         fpi: Option<String>,
         lang: Option<String>,
         space: Option<super::Space>,
+        any_attribute: AnyAttributes,
         content: Vec<super::PhaseContent>,
         state__: Box<PhaseDeserializerState>,
     }
@@ -2564,6 +3576,7 @@ pub mod quick_xml_deserialize {
             let mut fpi: Option<String> = None;
             let mut lang: Option<String> = None;
             let mut space: Option<super::Space> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2596,6 +3609,8 @@ pub mod quick_xml_deserialize {
                     Some(b"space")
                 ) {
                     helper.read_attrib(&mut space, b"space", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -2605,6 +3620,7 @@ pub mod quick_xml_deserialize {
                 fpi: fpi,
                 lang: lang,
                 space: space,
+                any_attribute: any_attribute,
                 content: Vec::new(),
                 state__: Box::new(PhaseDeserializerState::Init__),
             }))
@@ -2726,6 +3742,7 @@ pub mod quick_xml_deserialize {
                 fpi: self.fpi,
                 lang: self.lang,
                 space: self.space,
+                any_attribute: self.any_attribute,
                 content: helper.finish_vec(0usize, None, self.content)?,
             })
         }
@@ -2737,6 +3754,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum PhaseContentDeserializerState {
         Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
         Include(
             Option<super::Include>,
             Option<<super::Include as WithDeserializer>::Deserializer>,
@@ -2766,6 +3793,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
@@ -2795,9 +3823,27 @@ pub mod quick_xml_deserialize {
                     let output = <super::Active as WithDeserializer>::init(helper, event)?;
                     return self.handle_active(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = PhaseContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -2806,6 +3852,24 @@ pub mod quick_xml_deserialize {
             use PhaseContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PhaseContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::PhaseContent::Any0(
+                        helper.finish_element("any35", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PhaseContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::PhaseContent::Any1(
+                        helper.finish_element("any36", values)?,
+                    ))
+                }
                 S::Include(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -2844,6 +3908,24 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any35",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any36",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
         fn store_include(
             values: &mut Option<super::Include>,
             value: super::Include,
@@ -2881,6 +3963,80 @@ pub mod quick_xml_deserialize {
             }
             *values = Some(value);
             Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PhaseContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PhaseContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PhaseContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = PhaseContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PhaseContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PhaseContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PhaseContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = PhaseContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
         }
         fn handle_include<'de>(
             &mut self,
@@ -3057,6 +4213,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Include(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_include(helper, values, fallback, output)? {
@@ -3108,6 +4282,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Include(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -3206,6 +4404,7 @@ pub mod quick_xml_deserialize {
         fpi: Option<String>,
         lang: Option<String>,
         space: Option<super::Space>,
+        any_attribute: AnyAttributes,
         abstract_: Option<super::PatternAbstractType>,
         id: Option<String>,
         is_a: Option<String>,
@@ -3230,6 +4429,7 @@ pub mod quick_xml_deserialize {
             let mut fpi: Option<String> = None;
             let mut lang: Option<String> = None;
             let mut space: Option<super::Space> = None;
+            let mut any_attribute = AnyAttributes::default();
             let mut abstract_: Option<super::PatternAbstractType> = None;
             let mut id: Option<String> = None;
             let mut is_a: Option<String> = None;
@@ -3280,6 +4480,8 @@ pub mod quick_xml_deserialize {
                     Some(b"is-a")
                 ) {
                     helper.read_attrib(&mut is_a, b"is-a", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -3289,6 +4491,7 @@ pub mod quick_xml_deserialize {
                 fpi: fpi,
                 lang: lang,
                 space: space,
+                any_attribute: any_attribute,
                 abstract_: abstract_,
                 id: id,
                 is_a: is_a,
@@ -3413,6 +4616,7 @@ pub mod quick_xml_deserialize {
                 fpi: self.fpi,
                 lang: self.lang,
                 space: self.space,
+                any_attribute: self.any_attribute,
                 abstract_: self.abstract_,
                 id: self.id,
                 is_a: self.is_a,
@@ -3427,6 +4631,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum PatternContentDeserializerState {
         Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
         Include(
             Option<super::Include>,
             Option<<super::Include as WithDeserializer>::Deserializer>,
@@ -3466,6 +4680,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
@@ -3509,9 +4724,27 @@ pub mod quick_xml_deserialize {
                     let output = <super::Rule as WithDeserializer>::init(helper, event)?;
                     return self.handle_rule(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = PatternContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -3520,6 +4753,24 @@ pub mod quick_xml_deserialize {
             use PatternContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PatternContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::PatternContent::Any0(
+                        helper.finish_element("any31", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PatternContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::PatternContent::Any1(
+                        helper.finish_element("any32", values)?,
+                    ))
+                }
                 S::Include(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -3578,6 +4829,24 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any31",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any32",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
         fn store_include(
             values: &mut Option<super::Include>,
             value: super::Include,
@@ -3634,6 +4903,80 @@ pub mod quick_xml_deserialize {
             }
             *values = Some(value);
             Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PatternContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PatternContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PatternContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = PatternContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PatternContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PatternContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PatternContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = PatternContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
         }
         fn handle_include<'de>(
             &mut self,
@@ -3886,6 +5229,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Include(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_include(helper, values, fallback, output)? {
@@ -3955,6 +5316,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Include(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -4081,6 +5466,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct DiagnosticsDeserializer {
+        any_attribute: AnyAttributes,
         content: Vec<super::DiagnosticsContent>,
         state__: Box<DiagnosticsDeserializerState>,
     }
@@ -4096,7 +5482,13 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
+            let mut any_attribute = AnyAttributes::default();
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                any_attribute.push(attrib)?;
+            }
             Ok(Box::new(Self {
+                any_attribute: any_attribute,
                 content: Vec::new(),
                 state__: Box::new(DiagnosticsDeserializerState::Init__),
             }))
@@ -4215,6 +5607,7 @@ pub mod quick_xml_deserialize {
             let state = replace(&mut *self.state__, DiagnosticsDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
             Ok(super::Diagnostics {
+                any_attribute: self.any_attribute,
                 content: helper.finish_vec(0usize, None, self.content)?,
             })
         }
@@ -4226,6 +5619,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum DiagnosticsContentDeserializerState {
         Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
         Include(
             Option<super::Include>,
             Option<<super::Include as WithDeserializer>::Deserializer>,
@@ -4245,6 +5648,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
@@ -4260,9 +5664,27 @@ pub mod quick_xml_deserialize {
                     let output = <super::Diagnostic as WithDeserializer>::init(helper, event)?;
                     return self.handle_diagnostic(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = DiagnosticsContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -4271,6 +5693,24 @@ pub mod quick_xml_deserialize {
             use DiagnosticsContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DiagnosticsContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::DiagnosticsContent::Any0(
+                        helper.finish_element("any20", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DiagnosticsContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::DiagnosticsContent::Any1(
+                        helper.finish_element("any21", values)?,
+                    ))
+                }
                 S::Include(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -4292,6 +5732,24 @@ pub mod quick_xml_deserialize {
                 S::Done__(data) => Ok(data),
                 _ => unreachable!(),
             }
+        }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any20",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any21",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
         }
         fn store_include(
             values: &mut Option<super::Include>,
@@ -4316,6 +5774,80 @@ pub mod quick_xml_deserialize {
             }
             *values = Some(value);
             Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DiagnosticsContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DiagnosticsContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DiagnosticsContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = DiagnosticsContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DiagnosticsContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DiagnosticsContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DiagnosticsContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = DiagnosticsContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
         }
         fn handle_include<'de>(
             &mut self,
@@ -4422,6 +5954,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Include(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_include(helper, values, fallback, output)? {
@@ -4455,6 +6005,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Include(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -4691,11 +6265,17 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct DirDeserializer {
         value: Option<super::DirValueType>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
+        content: Vec<super::DirContent>,
         state__: Box<DirDeserializerState>,
     }
     #[derive(Debug)]
     enum DirDeserializerState {
         Init__,
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::DirContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl DirDeserializer {
@@ -4704,6 +6284,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut value: Option<super::DirValueType> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -4711,10 +6292,15 @@ pub mod quick_xml_deserialize {
                     Some(b"value")
                 ) {
                     helper.read_attrib(&mut value, b"value", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 value: value,
+                any_attribute: any_attribute,
+                text_before: None,
+                content: Vec::new(),
                 state__: Box::new(DirDeserializerState::Init__),
             }))
         }
@@ -4723,7 +6309,96 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: DirDeserializerState,
         ) -> Result<(), Error> {
+            use DirDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
+            }
             Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
+            Ok(())
+        }
+        fn store_content(&mut self, value: super::DirContent) -> Result<(), Error> {
+            self.content.push(value);
+            Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<DirDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DirDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_content<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::DirContent>,
+            fallback: &mut Option<DirDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DirDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_content(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
     }
     impl<'de> Deserializer<'de, super::Dir> for Box<DirDeserializer> {
@@ -4738,39 +6413,412 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> DeserializerResult<'de, super::Dir> {
-            if let Event::End(_) = &event {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                    event: DeserializerEvent::None,
-                    allow_any: false,
-                })
-            } else if matches!(&event, Event::Text(_) | Event::CData(_)) {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::None,
-                    allow_any: true,
-                })
-            } else {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::Break(event),
-                    allow_any: true,
-                })
+            use DirDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::TextBefore(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = <super::DirContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
             }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
         }
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Dir, Error> {
             let state = replace(&mut *self.state__, DirDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Dir { value: self.value })
+            Ok(super::Dir {
+                value: self.value,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
+            })
+        }
+    }
+    #[derive(Debug)]
+    pub struct DirContentDeserializer {
+        state__: Box<DirContentDeserializerState>,
+    }
+    #[derive(Debug)]
+    pub enum DirContentDeserializerState {
+        Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Done__(super::DirContent),
+        Unknown__,
+    }
+    impl DirContentDeserializer {
+        fn find_suitable<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
+            if let Event::Start(_) | Event::Empty(_) = &event {
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+            }
+            *self.state__ = DirContentDeserializerState::Init__;
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
+        }
+        fn finish_state(
+            helper: &mut DeserializeHelper,
+            state: DirContentDeserializerState,
+        ) -> Result<super::DirContent, Error> {
+            use DirContentDeserializerState as S;
+            match state {
+                S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DirContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::DirContent::Any0(
+                        helper.finish_element("any22", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DirContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::DirContent::Any1(
+                        helper.finish_element("any23", values)?,
+                    ))
+                }
+                S::Done__(data) => Ok(data),
+                _ => unreachable!(),
+            }
+        }
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any22",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any23",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DirContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DirContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DirContentDeserializer::store_any_0(&mut values, data)?;
+                    let data =
+                        DirContentDeserializer::finish_state(helper, S::Any0(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DirContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DirContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DirContentDeserializer::store_any_1(&mut values, data)?;
+                    let data =
+                        DirContentDeserializer::finish_state(helper, S::Any1(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::DirContent> for Box<DirContentDeserializer> {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::DirContent> {
+            let deserializer = Box::new(DirContentDeserializer {
+                state__: Box::new(DirContentDeserializerState::Init__),
+            });
+            let mut output = deserializer.next(helper, event)?;
+            output.artifact = match output.artifact {
+                DeserializerArtifact::Deserializer(x)
+                    if matches!(&*x.state__, DirContentDeserializerState::Init__) =>
+                {
+                    DeserializerArtifact::None
+                }
+                artifact => artifact,
+            };
+            Ok(output)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::DirContent> {
+            use DirContentDeserializerState as S;
+            let mut event = event;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state, event @ Event::End(_)) => {
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(
+                                DirContentDeserializer::finish_state(helper, state)?,
+                            ),
+                            event: DeserializerEvent::Continue(event),
+                            allow_any: false,
+                        });
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (S::Init__, event) => match self.find_suitable(helper, event)? {
+                        ElementHandlerOutput::Break { event, allow_any } => {
+                            break (event, allow_any)
+                        }
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                    },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state @ S::Done__(_), event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                }
+            };
+            let artifact = if matches!(&*self.state__, S::Done__(_)) {
+                DeserializerArtifact::Data(self.finish(helper)?)
+            } else {
+                DeserializerArtifact::Deserializer(self)
+            };
+            Ok(DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            })
+        }
+        fn finish(self, helper: &mut DeserializeHelper) -> Result<super::DirContent, Error> {
+            DirContentDeserializer::finish_state(helper, *self.state__)
         }
     }
     #[derive(Debug)]
     pub struct EmphDeserializer {
+        text: Option<Text>,
         state__: Box<EmphDeserializerState>,
     }
     #[derive(Debug)]
     enum EmphDeserializerState {
         Init__,
+        Text(Option<<Text as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl EmphDeserializer {
@@ -4783,6 +6831,7 @@ pub mod quick_xml_deserialize {
                 helper.raise_unexpected_attrib_checked(&attrib)?;
             }
             Ok(Box::new(Self {
+                text: None,
                 state__: Box::new(EmphDeserializerState::Init__),
             }))
         }
@@ -4791,7 +6840,52 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: EmphDeserializerState,
         ) -> Result<(), Error> {
+            use EmphDeserializerState as S;
+            match state {
+                S::Text(Some(deserializer)) => self.store_text(deserializer.finish(helper)?)?,
+                _ => (),
+            }
             Ok(())
+        }
+        fn store_text(&mut self, value: Text) -> Result<(), Error> {
+            if self.text.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"text")))?;
+            }
+            self.text = Some(value);
+            Ok(())
+        }
+        fn handle_text<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<EmphDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use EmphDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Text(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
     }
     impl<'de> Deserializer<'de, super::Emph> for Box<EmphDeserializer> {
@@ -4806,40 +6900,89 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> DeserializerResult<'de, super::Emph> {
-            if let Event::End(_) = &event {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                    event: DeserializerEvent::None,
-                    allow_any: false,
-                })
-            } else if matches!(&event, Event::Text(_) | Event::CData(_)) {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::None,
-                    allow_any: false,
-                })
-            } else {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::Break(event),
-                    allow_any: false,
-                })
+            use EmphDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Text(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_text(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Text(None);
+                        event
+                    }
+                    (S::Text(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
             }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
         }
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Emph, Error> {
             let state = replace(&mut *self.state__, EmphDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Emph {})
+            Ok(super::Emph { text: self.text })
         }
     }
     #[derive(Debug)]
     pub struct SpanDeserializer {
         class: String,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
+        content: Vec<super::SpanContent>,
         state__: Box<SpanDeserializerState>,
     }
     #[derive(Debug)]
     enum SpanDeserializerState {
         Init__,
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::SpanContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl SpanDeserializer {
@@ -4848,6 +6991,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut class: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -4855,10 +6999,15 @@ pub mod quick_xml_deserialize {
                     Some(b"class")
                 ) {
                     helper.read_attrib(&mut class, b"class", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 class: class.ok_or_else(|| ErrorKind::MissingAttribute("class".into()))?,
+                any_attribute: any_attribute,
+                text_before: None,
+                content: Vec::new(),
                 state__: Box::new(SpanDeserializerState::Init__),
             }))
         }
@@ -4867,7 +7016,96 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: SpanDeserializerState,
         ) -> Result<(), Error> {
+            use SpanDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
+            }
             Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
+            Ok(())
+        }
+        fn store_content(&mut self, value: super::SpanContent) -> Result<(), Error> {
+            self.content.push(value);
+            Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<SpanDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SpanDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_content<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::SpanContent>,
+            fallback: &mut Option<SpanDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SpanDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_content(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
     }
     impl<'de> Deserializer<'de, super::Span> for Box<SpanDeserializer> {
@@ -4882,43 +7120,416 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> DeserializerResult<'de, super::Span> {
-            if let Event::End(_) = &event {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                    event: DeserializerEvent::None,
-                    allow_any: false,
-                })
-            } else if matches!(&event, Event::Text(_) | Event::CData(_)) {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::None,
-                    allow_any: true,
-                })
-            } else {
-                Ok(DeserializerOutput {
-                    artifact: DeserializerArtifact::Deserializer(self),
-                    event: DeserializerEvent::Break(event),
-                    allow_any: true,
-                })
+            use SpanDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::TextBefore(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = <super::SpanContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
             }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
         }
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Span, Error> {
             let state = replace(&mut *self.state__, SpanDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Span { class: self.class })
+            Ok(super::Span {
+                class: self.class,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
+            })
+        }
+    }
+    #[derive(Debug)]
+    pub struct SpanContentDeserializer {
+        state__: Box<SpanContentDeserializerState>,
+    }
+    #[derive(Debug)]
+    pub enum SpanContentDeserializerState {
+        Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Done__(super::SpanContent),
+        Unknown__,
+    }
+    impl SpanContentDeserializer {
+        fn find_suitable<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
+            if let Event::Start(_) | Event::Empty(_) = &event {
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+            }
+            *self.state__ = SpanContentDeserializerState::Init__;
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
+        }
+        fn finish_state(
+            helper: &mut DeserializeHelper,
+            state: SpanContentDeserializerState,
+        ) -> Result<super::SpanContent, Error> {
+            use SpanContentDeserializerState as S;
+            match state {
+                S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        SpanContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::SpanContent::Any0(
+                        helper.finish_element("any51", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        SpanContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::SpanContent::Any1(
+                        helper.finish_element("any52", values)?,
+                    ))
+                }
+                S::Done__(data) => Ok(data),
+                _ => unreachable!(),
+            }
+        }
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any51",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any52",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SpanContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                SpanContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    SpanContentDeserializer::store_any_0(&mut values, data)?;
+                    let data =
+                        SpanContentDeserializer::finish_state(helper, S::Any0(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use SpanContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                SpanContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    SpanContentDeserializer::store_any_1(&mut values, data)?;
+                    let data =
+                        SpanContentDeserializer::finish_state(helper, S::Any1(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::SpanContent> for Box<SpanContentDeserializer> {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::SpanContent> {
+            let deserializer = Box::new(SpanContentDeserializer {
+                state__: Box::new(SpanContentDeserializerState::Init__),
+            });
+            let mut output = deserializer.next(helper, event)?;
+            output.artifact = match output.artifact {
+                DeserializerArtifact::Deserializer(x)
+                    if matches!(&*x.state__, SpanContentDeserializerState::Init__) =>
+                {
+                    DeserializerArtifact::None
+                }
+                artifact => artifact,
+            };
+            Ok(output)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::SpanContent> {
+            use SpanContentDeserializerState as S;
+            let mut event = event;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state, event @ Event::End(_)) => {
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(
+                                SpanContentDeserializer::finish_state(helper, state)?,
+                            ),
+                            event: DeserializerEvent::Continue(event),
+                            allow_any: false,
+                        });
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (S::Init__, event) => match self.find_suitable(helper, event)? {
+                        ElementHandlerOutput::Break { event, allow_any } => {
+                            break (event, allow_any)
+                        }
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                    },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (state @ S::Done__(_), event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Continue(event), false);
+                    }
+                }
+            };
+            let artifact = if matches!(&*self.state__, S::Done__(_)) {
+                DeserializerArtifact::Data(self.finish(helper)?)
+            } else {
+                DeserializerArtifact::Deserializer(self)
+            };
+            Ok(DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            })
+        }
+        fn finish(self, helper: &mut DeserializeHelper) -> Result<super::SpanContent, Error> {
+            SpanContentDeserializer::finish_state(helper, *self.state__)
         }
     }
     #[derive(Debug)]
     pub struct ActiveDeserializer {
         pattern: String,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::ActiveContent>,
         state__: Box<ActiveDeserializerState>,
     }
     #[derive(Debug)]
     enum ActiveDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::ActiveContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::ActiveContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl ActiveDeserializer {
@@ -4927,6 +7538,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut pattern: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -4934,10 +7546,14 @@ pub mod quick_xml_deserialize {
                     Some(b"pattern")
                 ) {
                     helper.read_attrib(&mut pattern, b"pattern", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 pattern: pattern.ok_or_else(|| ErrorKind::MissingAttribute("pattern".into()))?,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(ActiveDeserializerState::Init__),
             }))
@@ -4947,14 +7563,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: ActiveDeserializerState,
         ) -> Result<(), Error> {
-            if let ActiveDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use ActiveDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::ActiveContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<ActiveDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ActiveDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -4969,8 +7634,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -4979,12 +7644,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -5005,36 +7670,86 @@ pub mod quick_xml_deserialize {
             use ActiveDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::ActiveContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output =
+                            <super::ActiveContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -5042,9 +7757,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -5054,7 +7768,9 @@ pub mod quick_xml_deserialize {
             self.finish_state(helper, state)?;
             Ok(super::Active {
                 pattern: self.pattern,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -5065,20 +7781,30 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum ActiveContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::ActiveContent),
         Unknown__,
@@ -5089,31 +7815,50 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = ActiveContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -5122,6 +7867,24 @@ pub mod quick_xml_deserialize {
             use ActiveContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        ActiveContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::ActiveContent::Any0(
+                        helper.finish_element("any8", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        ActiveContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::ActiveContent::Any1(
+                        helper.finish_element("any9", values)?,
+                    ))
+                }
                 S::Dir(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -5153,33 +7916,136 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"any8")))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"any9")))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ActiveContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                ActiveContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    ActiveContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = ActiveContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ActiveContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                ActiveContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    ActiveContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = ActiveContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ActiveContentDeserializerState as S;
             let DeserializerOutput {
@@ -5214,9 +8080,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ActiveContentDeserializerState as S;
             let DeserializerOutput {
@@ -5251,9 +8117,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ActiveContentDeserializerState as S;
             let DeserializerOutput {
@@ -5316,6 +8182,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Dir(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_dir(helper, values, fallback, output)? {
@@ -5362,6 +8246,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Dir(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -5531,6 +8439,7 @@ pub mod quick_xml_deserialize {
         space: Option<super::Space>,
         role: Option<String>,
         subject: Option<String>,
+        any_attribute: AnyAttributes,
         abstract_: Option<super::PatternAbstractType>,
         id: Option<String>,
         context: Option<String>,
@@ -5557,6 +8466,7 @@ pub mod quick_xml_deserialize {
             let mut space: Option<super::Space> = None;
             let mut role: Option<String> = None;
             let mut subject: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             let mut abstract_: Option<super::PatternAbstractType> = None;
             let mut id: Option<String> = None;
             let mut context: Option<String> = None;
@@ -5617,6 +8527,8 @@ pub mod quick_xml_deserialize {
                     Some(b"context")
                 ) {
                     helper.read_attrib(&mut context, b"context", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -5628,6 +8540,7 @@ pub mod quick_xml_deserialize {
                 space: space,
                 role: role,
                 subject: subject,
+                any_attribute: any_attribute,
                 abstract_: abstract_,
                 id: id,
                 context: context,
@@ -5753,6 +8666,7 @@ pub mod quick_xml_deserialize {
                 space: self.space,
                 role: self.role,
                 subject: self.subject,
+                any_attribute: self.any_attribute,
                 abstract_: self.abstract_,
                 id: self.id,
                 context: self.context,
@@ -5767,6 +8681,16 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum RuleContentDeserializerState {
         Init__,
+        Any0(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<AnyElement>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+            Option<<AnyElement as WithDeserializer>::Deserializer>,
+        ),
         Include(
             Option<super::Include>,
             Option<<super::Include as WithDeserializer>::Deserializer>,
@@ -5801,6 +8725,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
@@ -5837,9 +8762,27 @@ pub mod quick_xml_deserialize {
                     let output = <super::Extends as WithDeserializer>::init(helper, event)?;
                     return self.handle_extends(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = RuleContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -5848,6 +8791,24 @@ pub mod quick_xml_deserialize {
             use RuleContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        RuleContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::RuleContent::Any0(
+                        helper.finish_element("any48", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        RuleContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::RuleContent::Any1(
+                        helper.finish_element("any49", values)?,
+                    ))
+                }
                 S::Include(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -5896,6 +8857,24 @@ pub mod quick_xml_deserialize {
                 S::Done__(data) => Ok(data),
                 _ => unreachable!(),
             }
+        }
+        fn store_any_0(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any48",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any49",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
         }
         fn store_include(
             values: &mut Option<super::Include>,
@@ -5951,6 +8930,76 @@ pub mod quick_xml_deserialize {
             }
             *values = Some(value);
             Ok(())
+        }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use RuleContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                RuleContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    RuleContentDeserializer::store_any_0(&mut values, data)?;
+                    let data =
+                        RuleContentDeserializer::finish_state(helper, S::Any0(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<AnyElement>,
+            fallback: Option<<AnyElement as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, AnyElement>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use RuleContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                RuleContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    RuleContentDeserializer::store_any_1(&mut values, data)?;
+                    let data =
+                        RuleContentDeserializer::finish_state(helper, S::Any1(values, None, None))?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
         }
         fn handle_include<'de>(
             &mut self,
@@ -6166,6 +9215,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Include(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_include(helper, values, fallback, output)? {
@@ -6226,6 +9293,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Include(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -6344,14 +9435,17 @@ pub mod quick_xml_deserialize {
         fpi: Option<String>,
         lang: Option<String>,
         space: Option<super::Space>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::DiagnosticContent>,
         state__: Box<DiagnosticDeserializerState>,
     }
     #[derive(Debug)]
     enum DiagnosticDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::DiagnosticContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::DiagnosticContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl DiagnosticDeserializer {
@@ -6365,6 +9459,7 @@ pub mod quick_xml_deserialize {
             let mut fpi: Option<String> = None;
             let mut lang: Option<String> = None;
             let mut space: Option<super::Space> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -6397,6 +9492,8 @@ pub mod quick_xml_deserialize {
                     Some(b"space")
                 ) {
                     helper.read_attrib(&mut space, b"space", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -6406,6 +9503,8 @@ pub mod quick_xml_deserialize {
                 fpi: fpi,
                 lang: lang,
                 space: space,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(DiagnosticDeserializerState::Init__),
             }))
@@ -6415,14 +9514,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: DiagnosticDeserializerState,
         ) -> Result<(), Error> {
-            if let DiagnosticDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use DiagnosticDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::DiagnosticContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<DiagnosticDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DiagnosticDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -6437,8 +9585,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -6447,12 +9595,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -6474,36 +9622,86 @@ pub mod quick_xml_deserialize {
             use DiagnosticDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::DiagnosticContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output =
+                            <super::DiagnosticContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -6511,9 +9709,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -6528,7 +9725,9 @@ pub mod quick_xml_deserialize {
                 fpi: self.fpi,
                 lang: self.lang,
                 space: self.space,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -6539,25 +9738,35 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum DiagnosticContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         ValueOf(
-            Option<super::ValueOf>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::ValueOf>>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::DiagnosticContent),
         Unknown__,
@@ -6568,38 +9777,57 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"value-of")
                 ) {
-                    let output = <super::ValueOf as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::ValueOf> as WithDeserializer>::init(helper, event)?;
                     return self.handle_value_of(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = DiagnosticContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -6608,6 +9836,24 @@ pub mod quick_xml_deserialize {
             use DiagnosticContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DiagnosticContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::DiagnosticContent::Any0(
+                        helper.finish_element("any16", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        DiagnosticContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::DiagnosticContent::Any1(
+                        helper.finish_element("any17", values)?,
+                    ))
+                }
                 S::ValueOf(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -6648,9 +9894,33 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any16",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any17",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
         fn store_value_of(
-            values: &mut Option<super::ValueOf>,
-            value: super::ValueOf,
+            values: &mut Option<Mixed<super::ValueOf>>,
+            value: Mixed<super::ValueOf>,
         ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
@@ -6660,33 +9930,116 @@ pub mod quick_xml_deserialize {
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DiagnosticContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DiagnosticContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DiagnosticContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = DiagnosticContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use DiagnosticContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                DiagnosticContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    DiagnosticContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = DiagnosticContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_value_of<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::ValueOf>,
-            fallback: Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::ValueOf>,
+            mut values: Option<Mixed<super::ValueOf>>,
+            fallback: Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::ValueOf>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DiagnosticContentDeserializerState as S;
             let DeserializerOutput {
@@ -6721,9 +10074,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DiagnosticContentDeserializerState as S;
             let DeserializerOutput {
@@ -6758,9 +10111,9 @@ pub mod quick_xml_deserialize {
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DiagnosticContentDeserializerState as S;
             let DeserializerOutput {
@@ -6795,9 +10148,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use DiagnosticContentDeserializerState as S;
             let DeserializerOutput {
@@ -6860,6 +10213,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::ValueOf(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_value_of(helper, values, fallback, output)? {
@@ -6915,6 +10286,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::ValueOf(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -7013,14 +10408,17 @@ pub mod quick_xml_deserialize {
         id: String,
         role: Option<String>,
         scheme: Option<String>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::PropertyContent>,
         state__: Box<PropertyDeserializerState>,
     }
     #[derive(Debug)]
     enum PropertyDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::PropertyContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::PropertyContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl PropertyDeserializer {
@@ -7031,6 +10429,7 @@ pub mod quick_xml_deserialize {
             let mut id: Option<String> = None;
             let mut role: Option<String> = None;
             let mut scheme: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -7048,12 +10447,16 @@ pub mod quick_xml_deserialize {
                     Some(b"scheme")
                 ) {
                     helper.read_attrib(&mut scheme, b"scheme", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 id: id.ok_or_else(|| ErrorKind::MissingAttribute("id".into()))?,
                 role: role,
                 scheme: scheme,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(PropertyDeserializerState::Init__),
             }))
@@ -7063,14 +10466,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: PropertyDeserializerState,
         ) -> Result<(), Error> {
-            if let PropertyDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use PropertyDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::PropertyContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<PropertyDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PropertyDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -7085,8 +10537,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -7095,12 +10547,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -7121,36 +10573,86 @@ pub mod quick_xml_deserialize {
             use PropertyDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::PropertyContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output =
+                            <super::PropertyContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -7158,9 +10660,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -7172,7 +10673,9 @@ pub mod quick_xml_deserialize {
                 id: self.id,
                 role: self.role,
                 scheme: self.scheme,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -7183,30 +10686,40 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum PropertyContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         Name(
-            Option<super::Name>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Name>>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
         ),
         ValueOf(
-            Option<super::ValueOf>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::ValueOf>>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::PropertyContent),
         Unknown__,
@@ -7217,45 +10730,64 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"name")
                 ) {
-                    let output = <super::Name as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Name> as WithDeserializer>::init(helper, event)?;
                     return self.handle_name(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"value-of")
                 ) {
-                    let output = <super::ValueOf as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::ValueOf> as WithDeserializer>::init(helper, event)?;
                     return self.handle_value_of(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = PropertyContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -7264,6 +10796,24 @@ pub mod quick_xml_deserialize {
             use PropertyContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PropertyContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::PropertyContent::Any0(
+                        helper.finish_element("any40", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        PropertyContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::PropertyContent::Any1(
+                        helper.finish_element("any41", values)?,
+                    ))
+                }
                 S::Name(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -7313,7 +10863,34 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
-        fn store_name(values: &mut Option<super::Name>, value: super::Name) -> Result<(), Error> {
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any40",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any41",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_name(
+            values: &mut Option<Mixed<super::Name>>,
+            value: Mixed<super::Name>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"name")))?;
             }
@@ -7321,8 +10898,8 @@ pub mod quick_xml_deserialize {
             Ok(())
         }
         fn store_value_of(
-            values: &mut Option<super::ValueOf>,
-            value: super::ValueOf,
+            values: &mut Option<Mixed<super::ValueOf>>,
+            value: Mixed<super::ValueOf>,
         ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
@@ -7332,33 +10909,116 @@ pub mod quick_xml_deserialize {
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PropertyContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PropertyContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PropertyContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = PropertyContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use PropertyContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                PropertyContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    PropertyContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = PropertyContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_name<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Name>,
-            fallback: Option<<super::Name as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Name>,
+            mut values: Option<Mixed<super::Name>>,
+            fallback: Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Name>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PropertyContentDeserializerState as S;
             let DeserializerOutput {
@@ -7393,9 +11053,9 @@ pub mod quick_xml_deserialize {
         fn handle_value_of<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::ValueOf>,
-            fallback: Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::ValueOf>,
+            mut values: Option<Mixed<super::ValueOf>>,
+            fallback: Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::ValueOf>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PropertyContentDeserializerState as S;
             let DeserializerOutput {
@@ -7430,9 +11090,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PropertyContentDeserializerState as S;
             let DeserializerOutput {
@@ -7467,9 +11127,9 @@ pub mod quick_xml_deserialize {
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PropertyContentDeserializerState as S;
             let DeserializerOutput {
@@ -7504,9 +11164,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use PropertyContentDeserializerState as S;
             let DeserializerOutput {
@@ -7569,6 +11229,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Name(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_name(helper, values, fallback, output)? {
@@ -7633,6 +11311,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Name(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -7757,14 +11459,17 @@ pub mod quick_xml_deserialize {
         space: Option<super::Space>,
         role: Option<String>,
         subject: Option<String>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::AssertContent>,
         state__: Box<AssertDeserializerState>,
     }
     #[derive(Debug)]
     enum AssertDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::AssertContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::AssertContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl AssertDeserializer {
@@ -7784,6 +11489,7 @@ pub mod quick_xml_deserialize {
             let mut space: Option<super::Space> = None;
             let mut role: Option<String> = None;
             let mut subject: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -7846,6 +11552,8 @@ pub mod quick_xml_deserialize {
                     Some(b"subject")
                 ) {
                     helper.read_attrib(&mut subject, b"subject", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -7861,6 +11569,8 @@ pub mod quick_xml_deserialize {
                 space: space,
                 role: role,
                 subject: subject,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(AssertDeserializerState::Init__),
             }))
@@ -7870,14 +11580,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: AssertDeserializerState,
         ) -> Result<(), Error> {
-            if let AssertDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use AssertDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::AssertContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<AssertDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use AssertDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -7892,8 +11651,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -7902,12 +11661,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -7928,36 +11687,86 @@ pub mod quick_xml_deserialize {
             use AssertDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::AssertContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output =
+                            <super::AssertContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -7965,9 +11774,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -7988,7 +11796,9 @@ pub mod quick_xml_deserialize {
                 space: self.space,
                 role: self.role,
                 subject: self.subject,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -7999,30 +11809,40 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum AssertContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         Name(
-            Option<super::Name>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Name>>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
         ),
         ValueOf(
-            Option<super::ValueOf>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::ValueOf>>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::AssertContent),
         Unknown__,
@@ -8033,45 +11853,64 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"name")
                 ) {
-                    let output = <super::Name as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Name> as WithDeserializer>::init(helper, event)?;
                     return self.handle_name(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"value-of")
                 ) {
-                    let output = <super::ValueOf as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::ValueOf> as WithDeserializer>::init(helper, event)?;
                     return self.handle_value_of(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = AssertContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -8080,6 +11919,24 @@ pub mod quick_xml_deserialize {
             use AssertContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        AssertContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::AssertContent::Any0(
+                        helper.finish_element("any12", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        AssertContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::AssertContent::Any1(
+                        helper.finish_element("any13", values)?,
+                    ))
+                }
                 S::Name(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -8129,7 +11986,34 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
-        fn store_name(values: &mut Option<super::Name>, value: super::Name) -> Result<(), Error> {
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any12",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any13",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_name(
+            values: &mut Option<Mixed<super::Name>>,
+            value: Mixed<super::Name>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"name")))?;
             }
@@ -8137,8 +12021,8 @@ pub mod quick_xml_deserialize {
             Ok(())
         }
         fn store_value_of(
-            values: &mut Option<super::ValueOf>,
-            value: super::ValueOf,
+            values: &mut Option<Mixed<super::ValueOf>>,
+            value: Mixed<super::ValueOf>,
         ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
@@ -8148,33 +12032,116 @@ pub mod quick_xml_deserialize {
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use AssertContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                AssertContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    AssertContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = AssertContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use AssertContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                AssertContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    AssertContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = AssertContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_name<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Name>,
-            fallback: Option<<super::Name as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Name>,
+            mut values: Option<Mixed<super::Name>>,
+            fallback: Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Name>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use AssertContentDeserializerState as S;
             let DeserializerOutput {
@@ -8209,9 +12176,9 @@ pub mod quick_xml_deserialize {
         fn handle_value_of<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::ValueOf>,
-            fallback: Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::ValueOf>,
+            mut values: Option<Mixed<super::ValueOf>>,
+            fallback: Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::ValueOf>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use AssertContentDeserializerState as S;
             let DeserializerOutput {
@@ -8246,9 +12213,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use AssertContentDeserializerState as S;
             let DeserializerOutput {
@@ -8283,9 +12250,9 @@ pub mod quick_xml_deserialize {
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use AssertContentDeserializerState as S;
             let DeserializerOutput {
@@ -8320,9 +12287,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use AssertContentDeserializerState as S;
             let DeserializerOutput {
@@ -8385,6 +12352,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Name(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_name(helper, values, fallback, output)? {
@@ -8449,6 +12434,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Name(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -8573,14 +12582,17 @@ pub mod quick_xml_deserialize {
         space: Option<super::Space>,
         role: Option<String>,
         subject: Option<String>,
+        any_attribute: AnyAttributes,
+        text_before: Option<Text>,
         content: Vec<super::ReportContent>,
         state__: Box<ReportDeserializerState>,
     }
     #[derive(Debug)]
     enum ReportDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::ReportContent as WithDeserializer>::Deserializer),
+        TextBefore(Option<<Text as WithDeserializer>::Deserializer>),
+        Content(Option<<super::ReportContent as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl ReportDeserializer {
@@ -8600,6 +12612,7 @@ pub mod quick_xml_deserialize {
             let mut space: Option<super::Space> = None;
             let mut role: Option<String> = None;
             let mut subject: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -8662,6 +12675,8 @@ pub mod quick_xml_deserialize {
                     Some(b"subject")
                 ) {
                     helper.read_attrib(&mut subject, b"subject", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -8677,6 +12692,8 @@ pub mod quick_xml_deserialize {
                 space: space,
                 role: role,
                 subject: subject,
+                any_attribute: any_attribute,
+                text_before: None,
                 content: Vec::new(),
                 state__: Box::new(ReportDeserializerState::Init__),
             }))
@@ -8686,14 +12703,63 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: ReportDeserializerState,
         ) -> Result<(), Error> {
-            if let ReportDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use ReportDeserializerState as S;
+            match state {
+                S::TextBefore(Some(deserializer)) => {
+                    self.store_text_before(deserializer.finish(helper)?)?
+                }
+                S::Content(Some(deserializer)) => {
+                    self.store_content(deserializer.finish(helper)?)?
+                }
+                _ => (),
             }
+            Ok(())
+        }
+        fn store_text_before(&mut self, value: Text) -> Result<(), Error> {
+            if self.text_before.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"text_before",
+                )))?;
+            }
+            self.text_before = Some(value);
             Ok(())
         }
         fn store_content(&mut self, value: super::ReportContent) -> Result<(), Error> {
             self.content.push(value);
             Ok(())
+        }
+        fn handle_text_before<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, Text>,
+            fallback: &mut Option<ReportDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ReportDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Content(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_text_before(data)?;
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::TextBefore(Some(deserializer)));
+                    *self.state__ = S::Content(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
         }
         fn handle_content<'de>(
             &mut self,
@@ -8708,8 +12774,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -8718,12 +12784,12 @@ pub mod quick_xml_deserialize {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
                     self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *fallback = Some(S::Content__(deserializer));
-                    *self.state__ = S::Next__;
+                    fallback.get_or_insert(S::Content(Some(deserializer)));
+                    *self.state__ = S::Content(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
@@ -8744,36 +12810,86 @@ pub mod quick_xml_deserialize {
             use ReportDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::TextBefore(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Content(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::ReportContent as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::TextBefore(None);
+                        event
+                    }
+                    (S::TextBefore(None), event) => {
+                        let output = <Text as WithDeserializer>::init(helper, event)?;
+                        match self.handle_text_before(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Content(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output =
+                            <super::ReportContent as WithDeserializer>::init(helper, event)?;
+                        match self.handle_content(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, Event::Text(_) | Event::CData(_)) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::None, false);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -8781,9 +12897,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -8804,7 +12919,9 @@ pub mod quick_xml_deserialize {
                 space: self.space,
                 role: self.role,
                 subject: self.subject,
-                content: helper.finish_vec(0usize, None, self.content)?,
+                any_attribute: self.any_attribute,
+                text_before: self.text_before,
+                content: self.content,
             })
         }
     }
@@ -8815,30 +12932,40 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub enum ReportContentDeserializerState {
         Init__,
+        Any0(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
+        Any1(
+            Option<Mixed<AnyElement>>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+        ),
         Name(
-            Option<super::Name>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
-            Option<<super::Name as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Name>>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
         ),
         ValueOf(
-            Option<super::ValueOf>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            Option<<super::ValueOf as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::ValueOf>>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
         ),
         Emph(
-            Option<super::Emph>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
-            Option<<super::Emph as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Emph>>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
         ),
         Dir(
-            Option<super::Dir>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
-            Option<<super::Dir as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Dir>>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
         ),
         Span(
-            Option<super::Span>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
-            Option<<super::Span as WithDeserializer>::Deserializer>,
+            Option<Mixed<super::Span>>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
         ),
         Done__(super::ReportContent),
         Unknown__,
@@ -8849,45 +12976,64 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let mut event = event;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"name")
                 ) {
-                    let output = <super::Name as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Name> as WithDeserializer>::init(helper, event)?;
                     return self.handle_name(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"value-of")
                 ) {
-                    let output = <super::ValueOf as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::ValueOf> as WithDeserializer>::init(helper, event)?;
                     return self.handle_value_of(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"emph")
                 ) {
-                    let output = <super::Emph as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Emph> as WithDeserializer>::init(helper, event)?;
                     return self.handle_emph(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"dir")
                 ) {
-                    let output = <super::Dir as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Dir> as WithDeserializer>::init(helper, event)?;
                     return self.handle_dir(helper, Default::default(), None, output);
                 }
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_SCH),
                     Some(b"span")
                 ) {
-                    let output = <super::Span as WithDeserializer>::init(helper, event)?;
+                    let output = <Mixed<super::Span> as WithDeserializer>::init(helper, event)?;
                     return self.handle_span(helper, Default::default(), None, output);
                 }
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_0(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
+                event = {
+                    let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                    match self.handle_any_1(helper, Default::default(), None, output)? {
+                        ElementHandlerOutput::Continue { event, .. } => event,
+                        output => {
+                            return Ok(output);
+                        }
+                    }
+                };
             }
             *self.state__ = ReportContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, false))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -8896,6 +13042,24 @@ pub mod quick_xml_deserialize {
             use ReportContentDeserializerState as S;
             match state {
                 S::Init__ => Err(ErrorKind::MissingContent.into()),
+                S::Any0(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        ReportContentDeserializer::store_any_0(&mut values, value)?;
+                    }
+                    Ok(super::ReportContent::Any0(
+                        helper.finish_element("any44", values)?,
+                    ))
+                }
+                S::Any1(mut values, None, deserializer) => {
+                    if let Some(deserializer) = deserializer {
+                        let value = deserializer.finish(helper)?;
+                        ReportContentDeserializer::store_any_1(&mut values, value)?;
+                    }
+                    Ok(super::ReportContent::Any1(
+                        helper.finish_element("any45", values)?,
+                    ))
+                }
                 S::Name(mut values, None, deserializer) => {
                     if let Some(deserializer) = deserializer {
                         let value = deserializer.finish(helper)?;
@@ -8945,7 +13109,34 @@ pub mod quick_xml_deserialize {
                 _ => unreachable!(),
             }
         }
-        fn store_name(values: &mut Option<super::Name>, value: super::Name) -> Result<(), Error> {
+        fn store_any_0(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any44",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_any_1(
+            values: &mut Option<Mixed<AnyElement>>,
+            value: Mixed<AnyElement>,
+        ) -> Result<(), Error> {
+            if values.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"any45",
+                )))?;
+            }
+            *values = Some(value);
+            Ok(())
+        }
+        fn store_name(
+            values: &mut Option<Mixed<super::Name>>,
+            value: Mixed<super::Name>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"name")))?;
             }
@@ -8953,8 +13144,8 @@ pub mod quick_xml_deserialize {
             Ok(())
         }
         fn store_value_of(
-            values: &mut Option<super::ValueOf>,
-            value: super::ValueOf,
+            values: &mut Option<Mixed<super::ValueOf>>,
+            value: Mixed<super::ValueOf>,
         ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
@@ -8964,33 +13155,116 @@ pub mod quick_xml_deserialize {
             *values = Some(value);
             Ok(())
         }
-        fn store_emph(values: &mut Option<super::Emph>, value: super::Emph) -> Result<(), Error> {
+        fn store_emph(
+            values: &mut Option<Mixed<super::Emph>>,
+            value: Mixed<super::Emph>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"emph")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_dir(values: &mut Option<super::Dir>, value: super::Dir) -> Result<(), Error> {
+        fn store_dir(
+            values: &mut Option<Mixed<super::Dir>>,
+            value: Mixed<super::Dir>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"dir")))?;
             }
             *values = Some(value);
             Ok(())
         }
-        fn store_span(values: &mut Option<super::Span>, value: super::Span) -> Result<(), Error> {
+        fn store_span(
+            values: &mut Option<Mixed<super::Span>>,
+            value: Mixed<super::Span>,
+        ) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"span")))?;
             }
             *values = Some(value);
             Ok(())
         }
+        fn handle_any_0<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ReportContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                ReportContentDeserializer::store_any_0(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    ReportContentDeserializer::store_any_0(&mut values, data)?;
+                    let data = ReportContentDeserializer::finish_state(
+                        helper,
+                        S::Any0(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any0(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
+        fn handle_any_1<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            mut values: Option<Mixed<AnyElement>>,
+            fallback: Option<<Mixed<AnyElement> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<AnyElement>>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use ReportContentDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+            }
+            if let Some(deserializer) = fallback {
+                let data = deserializer.finish(helper)?;
+                ReportContentDeserializer::store_any_1(&mut values, data)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    ReportContentDeserializer::store_any_1(&mut values, data)?;
+                    let data = ReportContentDeserializer::finish_state(
+                        helper,
+                        S::Any1(values, None, None),
+                    )?;
+                    *self.state__ = S::Done__(data);
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    *self.state__ = S::Any1(values, None, Some(deserializer));
+                    Ok(ElementHandlerOutput::break_(event, allow_any))
+                }
+            }
+        }
         fn handle_name<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Name>,
-            fallback: Option<<super::Name as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Name>,
+            mut values: Option<Mixed<super::Name>>,
+            fallback: Option<<Mixed<super::Name> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Name>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ReportContentDeserializerState as S;
             let DeserializerOutput {
@@ -9025,9 +13299,9 @@ pub mod quick_xml_deserialize {
         fn handle_value_of<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::ValueOf>,
-            fallback: Option<<super::ValueOf as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::ValueOf>,
+            mut values: Option<Mixed<super::ValueOf>>,
+            fallback: Option<<Mixed<super::ValueOf> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::ValueOf>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ReportContentDeserializerState as S;
             let DeserializerOutput {
@@ -9062,9 +13336,9 @@ pub mod quick_xml_deserialize {
         fn handle_emph<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Emph>,
-            fallback: Option<<super::Emph as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Emph>,
+            mut values: Option<Mixed<super::Emph>>,
+            fallback: Option<<Mixed<super::Emph> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Emph>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ReportContentDeserializerState as S;
             let DeserializerOutput {
@@ -9099,9 +13373,9 @@ pub mod quick_xml_deserialize {
         fn handle_dir<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Dir>,
-            fallback: Option<<super::Dir as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Dir>,
+            mut values: Option<Mixed<super::Dir>>,
+            fallback: Option<<Mixed<super::Dir> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Dir>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ReportContentDeserializerState as S;
             let DeserializerOutput {
@@ -9136,9 +13410,9 @@ pub mod quick_xml_deserialize {
         fn handle_span<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            mut values: Option<super::Span>,
-            fallback: Option<<super::Span as WithDeserializer>::Deserializer>,
-            output: DeserializerOutput<'de, super::Span>,
+            mut values: Option<Mixed<super::Span>>,
+            fallback: Option<<Mixed<super::Span> as WithDeserializer>::Deserializer>,
+            output: DeserializerOutput<'de, Mixed<super::Span>>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ReportContentDeserializerState as S;
             let DeserializerOutput {
@@ -9201,6 +13475,24 @@ pub mod quick_xml_deserialize {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
+                    (S::Any0(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Any1(values, fallback, Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (S::Name(values, fallback, Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
                         match self.handle_name(helper, values, fallback, output)? {
@@ -9265,6 +13557,30 @@ pub mod quick_xml_deserialize {
                         }
                         ElementHandlerOutput::Continue { event, .. } => event,
                     },
+                    (
+                        S::Any0(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_0(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (
+                        S::Any1(values, fallback, None),
+                        event @ (Event::Start(_) | Event::Empty(_)),
+                    ) => {
+                        let output = <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any_1(helper, values, fallback, output)? {
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
                     (
                         S::Name(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
@@ -9379,6 +13695,7 @@ pub mod quick_xml_deserialize {
     pub struct ExtendsDeserializer {
         rule: Option<String>,
         href: Option<String>,
+        any_attribute: AnyAttributes,
         state__: Box<ExtendsDeserializerState>,
     }
     #[derive(Debug)]
@@ -9393,6 +13710,7 @@ pub mod quick_xml_deserialize {
         ) -> Result<Box<Self>, Error> {
             let mut rule: Option<String> = None;
             let mut href: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9405,11 +13723,14 @@ pub mod quick_xml_deserialize {
                     Some(b"href")
                 ) {
                     helper.read_attrib(&mut href, b"href", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 rule: rule,
                 href: href,
+                any_attribute: any_attribute,
                 state__: Box::new(ExtendsDeserializerState::Init__),
             }))
         }
@@ -9453,12 +13774,14 @@ pub mod quick_xml_deserialize {
             Ok(super::Extends {
                 rule: self.rule,
                 href: self.href,
+                any_attribute: self.any_attribute,
             })
         }
     }
     #[derive(Debug)]
     pub struct ValueOfDeserializer {
         select: String,
+        any_attribute: AnyAttributes,
         state__: Box<ValueOfDeserializerState>,
     }
     #[derive(Debug)]
@@ -9472,6 +13795,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut select: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9479,10 +13803,13 @@ pub mod quick_xml_deserialize {
                     Some(b"select")
                 ) {
                     helper.read_attrib(&mut select, b"select", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 select: select.ok_or_else(|| ErrorKind::MissingAttribute("select".into()))?,
+                any_attribute: any_attribute,
                 state__: Box::new(ValueOfDeserializerState::Init__),
             }))
         }
@@ -9525,12 +13852,14 @@ pub mod quick_xml_deserialize {
             self.finish_state(helper, state)?;
             Ok(super::ValueOf {
                 select: self.select,
+                any_attribute: self.any_attribute,
             })
         }
     }
     #[derive(Debug)]
     pub struct NameDeserializer {
         path: Option<String>,
+        any_attribute: AnyAttributes,
         state__: Box<NameDeserializerState>,
     }
     #[derive(Debug)]
@@ -9544,6 +13873,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Box<Self>, Error> {
             let mut path: Option<String> = None;
+            let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9551,10 +13881,13 @@ pub mod quick_xml_deserialize {
                     Some(b"path")
                 ) {
                     helper.read_attrib(&mut path, b"path", &attrib.value)?;
+                } else {
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Box::new(Self {
                 path: path,
+                any_attribute: any_attribute,
                 state__: Box::new(NameDeserializerState::Init__),
             }))
         }
@@ -9595,7 +13928,10 @@ pub mod quick_xml_deserialize {
         fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::Name, Error> {
             let state = replace(&mut *self.state__, NameDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
-            Ok(super::Name { path: self.path })
+            Ok(super::Name {
+                path: self.path,
+                any_attribute: self.any_attribute,
+            })
         }
     }
 }

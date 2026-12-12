@@ -80,8 +80,6 @@ fn main() -> Result<(), Error> {
     config.generator.flags = GeneratorFlags::all()
         - GeneratorFlags::USE_MODULES
         - GeneratorFlags::USE_TYPE_MODULES
-        - GeneratorFlags::ANY_TYPE_SUPPORT
-        - GeneratorFlags::MIXED_TYPE_SUPPORT
         - GeneratorFlags::NILLABLE_TYPE_SUPPORT
         - GeneratorFlags::BUILD_IN_ABSOLUTE_PATHS
         - GeneratorFlags::ABSOLUTE_PATHS_INSTEAD_USINGS

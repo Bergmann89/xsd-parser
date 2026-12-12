@@ -76,6 +76,56 @@ fn factur_x_schematron_deserializes() -> Result<(), Box<dyn StdError>> {
 }
 
 #[test]
+fn mixed_text_survives_per_type() -> Result<(), Box<dyn StdError>> {
+    let text = r#"<schema xmlns="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+        <title>T-title <dir value="ltr">T-dir</dir></title>
+        <p>T-p <emph>T-emph</emph> <span class="c">T-span</span></p>
+        <phase id="ph"><active pattern="pa">T-active</active></phase>
+        <pattern id="pa"><rule context="/r">
+            <assert test="true()" diagnostics="d" properties="pr">T-assert <name/> x</assert>
+            <report test="false()">T-report <value-of select="1"/> y</report>
+        </rule></pattern>
+        <diagnostics><diagnostic id="d">T-diagnostic</diagnostic></diagnostics>
+        <properties><property id="pr">T-property</property></properties>
+    </schema>"#;
+    let schemas = Parser::new().add_schematron_from_str(text)?.finish();
+    let (_, info) = schemas.schematrons().next().ok_or("no Schematron file")?;
+    let debug = format!("{info:?}");
+
+    for marker in [
+        "T-assert ",
+        "T-report ",
+        "T-diagnostic",
+        "T-property",
+        "T-active",
+        "T-p ",
+        "T-title ",
+        "T-dir",
+        "T-span",
+        "T-emph",
+    ] {
+        assert!(debug.contains(marker), "text {marker:?} is lost");
+    }
+
+    Ok(())
+}
+
+#[test]
+fn message_text_keeps_entities_and_cdata() -> Result<(), Box<dyn StdError>> {
+    let text = r#"<schema xmlns="http://purl.oclc.org/dsdl/schematron"><pattern><rule context="/r">
+        <assert test="true()">a &lt; b <![CDATA[x&y]]></assert>
+    </rule></pattern></schema>"#;
+    let schemas = Parser::new().add_schematron_from_str(text)?.finish();
+    let (_, info) = schemas.schematrons().next().ok_or("no Schematron file")?;
+    let debug = format!("{info:?}");
+
+    assert!(debug.contains("a < b "), "{debug}");
+    assert!(debug.contains("x&y"), "{debug}");
+
+    Ok(())
+}
+
+#[test]
 fn str_and_reader_load_without_name() -> Result<(), Box<dyn StdError>> {
     let text = read_to_string("tests/feature/schematron/schema.sch")?;
 

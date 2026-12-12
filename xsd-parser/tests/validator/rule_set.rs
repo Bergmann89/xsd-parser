@@ -359,6 +359,7 @@ fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
 fn an_include_is_unsupported_at_its_nearest_item() -> Result<(), Box<dyn Error>> {
     let include = || Include {
         href: "other.sch".to_owned(),
+        any_attribute: Default::default(),
     };
     let base = || {
         parse(&format!(
@@ -387,12 +388,14 @@ fn an_include_is_unsupported_at_its_nearest_item() -> Result<(), Box<dyn Error>>
         lang: None,
         space: None,
         content: vec![PhaseContent::Include(include())],
+        any_attribute: Default::default(),
     }));
     let mut in_diagnostics = base()?;
     in_diagnostics
         .content
         .push(SchemaContent::Diagnostics(Diagnostics {
             content: vec![DiagnosticsContent::Include(include())],
+            any_attribute: Default::default(),
         }));
 
     for (schema, at) in [

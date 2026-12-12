@@ -80,7 +80,9 @@ impl Schema {
                 SchemaContent::Ns(_)
                 | SchemaContent::Title(_)
                 | SchemaContent::P(_)
-                | SchemaContent::Properties(_) => {}
+                | SchemaContent::Properties(_)
+                | SchemaContent::Any0(_)
+                | SchemaContent::Any1(_) => {}
             }
         }
 
@@ -120,7 +122,10 @@ impl Pattern {
                 }
                 PatternContent::Let(_) => return Err(SchematronError::unsupported(at, "let")),
                 PatternContent::Param(_) => return Err(SchematronError::unsupported(at, "param")),
-                PatternContent::Title(_) | PatternContent::P(_) => {}
+                PatternContent::Title(_)
+                | PatternContent::P(_)
+                | PatternContent::Any0(_)
+                | PatternContent::Any1(_) => {}
             }
         }
 
@@ -180,6 +185,7 @@ impl SchRule {
                 RuleContent::Extends(_) => {
                     return Err(SchematronError::unsupported(at, "extends"));
                 }
+                RuleContent::Any0(_) | RuleContent::Any1(_) => {}
             }
         }
 
