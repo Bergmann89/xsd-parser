@@ -88,14 +88,30 @@ impl RuleSet {
     /// Plans the rules of `groups` with projection only.
     #[must_use]
     pub fn new(groups: Vec<RuleGroup>) -> Self {
-        Self::plan(groups, QueryPlan::new)
+        Self::with_variables(Vec::new(), groups, false)
     }
 
     /// Plans the rules of `groups` with projection and accumulators: the streamable parts of
     /// the tests are computed while the events pass by and keep no nodes.
     #[must_use]
     pub fn with_accumulators(groups: Vec<RuleGroup>) -> Self {
-        Self::plan(groups, QueryPlan::with_accumulators)
+        Self::with_variables(Vec::new(), groups, true)
+    }
+
+    /// Plans the rules of `groups` with document variables: each is evaluated once per document
+    /// at the document node, in the given order, so a variable may read the ones before it. Rules
+    /// read them as `$name` unless a let of the same name shadows them. The programs must have
+    /// declared all names at compile time. With `accumulators` the streamable parts of the tests
+    /// are computed while the events pass by.
+    #[must_use]
+    pub fn with_variables(
+        variables: Vec<(QName, Program)>,
+        groups: Vec<RuleGroup>,
+        accumulators: bool,
+    ) -> Self {
+        Self::plan(groups, |queries| {
+            QueryPlan::with_variables(variables, queries, accumulators)
+        })
     }
 
     /// How precisely the nodes `rule` needs are known, `None` for an unknown rule.
@@ -125,7 +141,7 @@ impl RuleSet {
     }
 
     /// Rule `k` of a group becomes its query excluding the contexts of the rules `0..k`.
-    fn plan(groups: Vec<RuleGroup>, build: fn(Vec<Query>) -> QueryPlan) -> Self {
+    fn plan(groups: Vec<RuleGroup>, build: impl FnOnce(Vec<Query>) -> QueryPlan) -> Self {
         let mut queries = Vec::new();
         let mut offsets = vec![0];
         let mut infos = Vec::new();

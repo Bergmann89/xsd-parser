@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::fmt::Write;
 
 use quick_xml::events::Event;
 use quick_xml::Reader;
@@ -16,7 +17,7 @@ use xsd_parser_types::xpath::{
     CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence,
 };
 
-use crate::utils::validator::backend::{check, ok, Backend};
+use crate::utils::validator::backend::{check, err, ok, Backend};
 use crate::utils::validator::schematron::{parse, schema, SchRule};
 use crate::utils::validator::{run_with, RESOLVER};
 
@@ -254,22 +255,6 @@ fn unsupported_schema_and_pattern_constructs_name_their_item() -> Result<(), Box
         (r#" queryBinding="xslt""#, "", Converted),
         (r#" queryBinding="xslt2""#, "", Converted),
         ("", "", Converted),
-        (
-            "",
-            r#"<let name="a" value="1"/>"#,
-            Unsupported(SchematronItem::SchemaLet { index: 0 }, "let"),
-        ),
-        (
-            "",
-            r#"<pattern><let name="a" value="1"/></pattern>"#,
-            Unsupported(
-                SchematronItem::PatternLet {
-                    pattern: 0,
-                    index: 0,
-                },
-                "let",
-            ),
-        ),
         (
             "",
             r#"<pattern documents="x"/>"#,
@@ -702,4 +687,342 @@ fn findings_hold_exactly_the_fired_and_failed_tests() -> Result<(), Box<dyn Erro
     assert_eq!(seen[1].2.kind, TestKind::Report);
 
     Ok(())
+}
+
+/// The schema with `body` after its namespace declaration.
+fn lets_schema(attributes: &str, body: &str) -> Result<SchematronMeta, Box<dyn Error>> {
+    parse(&format!("<schema {SCHEMA}{attributes}>{body}</schema>"))
+}
+
+/// A rule `context` in its own pattern with the `assert`s `tests`.
+fn rule_in_pattern(context: &str, tests: &[&str]) -> String {
+    let tests = tests.iter().fold(String::new(), |mut text, test| {
+        let _ = write!(text, r#"<assert test="{test}"/>"#);
+        text
+    });
+
+    format!(r#"<pattern><rule context="{context}">{tests}</rule></pattern>"#)
+}
+
+/// The outcomes of `meta` on `xml` for `phase` on both strategies, errors as their codes.
+fn stream_outcomes(
+    meta: &SchematronMeta,
+    phase: Option<&str>,
+    xml: &str,
+) -> Result<Vec<Result<bool, String>>, Box<dyn Error>> {
+    let mut seen: Vec<Vec<_>> = Vec::new();
+    for accumulators in [false, true] {
+        let set = meta.rule_set(&*RESOLVER, accumulators, phase)?;
+        seen.push(
+            run_with(&set, None, xml)?
+                .into_iter()
+                .map(|result| result.3.map_err(|error| error.code.to_owned()))
+                .collect(),
+        );
+    }
+    assert_eq!(seen[0], seen[1]);
+
+    Ok(seen.swap_remove(0))
+}
+
+/// The error `meta` converts to, on both strategies.
+fn conversion_error(meta: &SchematronMeta) -> Result<SchematronError, Box<dyn Error>> {
+    let mut errors = [false, true]
+        .map(|accumulators| meta.rule_set(&*RESOLVER, accumulators, None).err())
+        .into_iter();
+    let first = errors.next().flatten().ok_or("converted")?;
+    let second = errors.next().flatten().ok_or("converted")?;
+    assert_eq!(first.to_string(), second.to_string());
+
+    Ok(first)
+}
+
+#[test]
+fn one_is_a_instance_evaluates_its_substituted_let() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<pattern abstract="true" id="abs">
+            <let name="x" value="$v + 1"/>
+            <rule context="/r"><assert test="$x = count(a)"/></rule>
+        </pattern>
+        <pattern is-a="abs" id="inst"><param name="v" value="1"/></pattern>"#,
+    )?;
+
+    check(&meta, "<r><a/><a/></r>", &[ok(0, 0, 0, "/r[1]", true)])?;
+    check(&meta, "<r><a/></r>", &[ok(0, 0, 0, "/r[1]", false)])
+}
+
+#[test]
+fn two_instances_with_a_let_are_a_duplicate_variable() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<pattern abstract="true" id="abs">
+            <let name="x" value="$v"/>
+            <rule context="/r"><assert test="$x = 1"/></rule>
+        </pattern>
+        <pattern is-a="abs" id="one"><param name="v" value="1"/></pattern>
+        <pattern is-a="abs" id="two"><param name="v" value="2"/></pattern>"#,
+    )?;
+
+    let SchematronError::DuplicateVariable {
+        name,
+        first,
+        second,
+    } = conversion_error(&meta)?
+    else {
+        panic!("expected a duplicate variable");
+    };
+    assert_eq!(name, "x");
+    assert_eq!(
+        first,
+        SchematronItem::PatternLet {
+            pattern: 0,
+            index: 0
+        }
+    );
+    assert_eq!(
+        second,
+        SchematronItem::PatternLet {
+            pattern: 1,
+            index: 0
+        }
+    );
+
+    Ok(())
+}
+
+#[test]
+fn phase_lets_bind_for_an_id_and_the_default_phase() -> Result<(), Box<dyn Error>> {
+    let body = format!(
+        r#"<phase id="ph"><let name="p" value="1"/><active pattern="a"/></phase>{}"#,
+        rule_in_pattern("/r", &["$p = 1"]).replace("<pattern>", r#"<pattern id="a">"#)
+    );
+
+    let meta = lets_schema("", &body)?;
+    assert_eq!(stream_outcomes(&meta, Some("ph"), "<r/>")?, [Ok(true)]);
+    let meta = lets_schema(r#" defaultPhase="ph""#, &body)?;
+    assert_eq!(stream_outcomes(&meta, None, "<r/>")?, [Ok(true)]);
+    check(&meta, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])?;
+
+    let Err(SchematronError::Compile { at, source }) =
+        meta.rule_set(&*RESOLVER, false, Some("#ALL"))
+    else {
+        panic!("expected a compile error");
+    };
+    assert_eq!(
+        at,
+        SchematronItem::Test {
+            pattern: 0,
+            rule: 0,
+            test: 0
+        }
+    );
+    assert!(matches!(source, CompileError::UndeclaredVariable { .. }));
+
+    Ok(())
+}
+
+#[test]
+fn document_variables_through_rule_set() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<let name="c" value="3"/>
+        <pattern>
+            <let name="e" value="count(/r/a)"/>
+            <rule context="/r/b"><assert test="$e = 2"/><assert test="$c = 3"/></rule>
+        </pattern>
+        <pattern>
+            <let name="d" value="$e + $c"/>
+            <rule context="/r/b"><assert test="$d = 5"/></rule>
+        </pattern>"#,
+    )?;
+
+    check(
+        &meta,
+        "<r><b/><a/><a/></r>",
+        &[
+            ok(0, 0, 0, "/r[1]/b[1]", true),
+            ok(0, 0, 1, "/r[1]/b[1]", true),
+            ok(1, 0, 0, "/r[1]/b[1]", true),
+        ],
+    )
+}
+
+#[test]
+fn bare_flag_contexts() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        &format!(
+            r#"<let name="isFlag" value="exists(/r/f)"/>{}{}"#,
+            rule_in_pattern("/r[$isFlag]/a", &["true()"]),
+            rule_in_pattern("(/r/a | /r/b)[$isFlag]", &["true()"]),
+        ),
+    )?;
+
+    check(
+        &meta,
+        "<r><a/><b/><f/></r>",
+        &[
+            ok(0, 0, 0, "/r[1]/a[1]", true),
+            ok(1, 0, 0, "/r[1]/a[1]", true),
+            ok(1, 0, 0, "/r[1]/b[1]", true),
+        ],
+    )?;
+    check(&meta, "<r><a/><b/></r>", &[])
+}
+
+#[test]
+fn flag_inside_an_and() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        &format!(
+            r#"<let name="flag" value="exists(/r/f)"/>{}"#,
+            rule_in_pattern("/r/a[@x and $flag]", &["true()"]),
+        ),
+    )?;
+
+    check(
+        &meta,
+        r#"<r><a x="1"/><a/><f/></r>"#,
+        &[ok(0, 0, 0, "/r[1]/a[1]", true)],
+    )?;
+    check(&meta, r#"<r><a x="1"/><a/></r>"#, &[])
+}
+
+#[test]
+fn a_bare_numeric_let_in_a_context_is_positional() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        &format!(
+            r#"<let name="n" value="1"/>{}"#,
+            rule_in_pattern("/r/a[$n]", &["true()"]),
+        ),
+    )?;
+
+    let Err(SchematronError::Compile { at, source }) = meta.rule_set(&*RESOLVER, false, None)
+    else {
+        panic!("expected a compile error");
+    };
+    assert_eq!(at, RULE);
+    assert!(
+        matches!(source, CompileError::Unsupported { construct } if construct == "positional pattern predicate"),
+        "{source:?}"
+    );
+
+    Ok(())
+}
+
+#[test]
+fn a_marked_global_shadowed_by_a_numeric_rule_let_stays_positional() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<let name="x" value="true()"/>
+        <pattern>
+            <rule context="/r"><let name="x" value="2"/><assert test="count(a[$x]) = 1"/></rule>
+        </pattern>
+        <pattern>
+            <rule context="/r"><assert test="count(a[$x]) = 3"/></rule>
+        </pattern>"#,
+    )?;
+
+    check(
+        &meta,
+        "<r><a/><a/><a/></r>",
+        &[ok(0, 0, 0, "/r[1]", true), ok(1, 0, 0, "/r[1]", true)],
+    )
+}
+
+#[test]
+fn variable_read_before_its_declaration() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        &format!(
+            r#"<let name="a" value="$b + 1"/><let name="b" value="count(/r/x)"/>{}"#,
+            rule_in_pattern("/r", &["$a = 3"]),
+        ),
+    )?;
+
+    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+}
+
+#[test]
+fn a_variable_cycle() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<let name="a" value="$b"/><let name="b" value="$a"/>
+        <let name="c" value="$a"/><let name="d" value="1"/>"#,
+    )?;
+
+    let SchematronError::VariableCycle { names } = conversion_error(&meta)? else {
+        panic!("expected a variable cycle");
+    };
+    assert_eq!(names, ["a", "b"]);
+
+    Ok(())
+}
+
+#[test]
+fn a_duplicate_variable() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<let name="a" value="1"/>
+        <pattern><let name="a" value="2"/></pattern>"#,
+    )?;
+
+    let SchematronError::DuplicateVariable {
+        name,
+        first,
+        second,
+    } = conversion_error(&meta)?
+    else {
+        panic!("expected a duplicate variable");
+    };
+    assert_eq!(name, "a");
+    assert_eq!(first, SchematronItem::SchemaLet { index: 0 });
+    assert_eq!(
+        second,
+        SchematronItem::PatternLet {
+            pattern: 0,
+            index: 0
+        }
+    );
+
+    Ok(())
+}
+
+#[test]
+fn a_rule_let_shadows_a_global() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        r#"<let name="v" value="1"/>
+        <pattern><rule context="/r"><let name="v" value="2"/><assert test="$v = 2"/></rule></pattern>
+        <pattern><rule context="/r"><assert test="$v = 1"/></rule></pattern>"#,
+    )?;
+
+    check(
+        &meta,
+        "<r/>",
+        &[ok(0, 0, 0, "/r[1]", true), ok(1, 0, 0, "/r[1]", true)],
+    )
+}
+
+#[test]
+fn a_failing_variable() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        "",
+        &format!(
+            r#"<let name="f" value="xs:integer('x')"/>{}{}"#,
+            rule_in_pattern("/r", &["$f = 1", "true()"]),
+            rule_in_pattern("/r/a[@x = $f]", &["true()"]),
+        ),
+    )?;
+
+    check(
+        &meta,
+        r#"<r><a x="1"/></r>"#,
+        &[
+            err(0, 0, 0, "/r[1]", "FORG0001"),
+            ok(0, 0, 1, "/r[1]", true),
+        ],
+    )
 }

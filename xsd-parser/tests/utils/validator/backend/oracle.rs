@@ -3,16 +3,18 @@
 //! It shares nothing with the stream but the `XPath` compiler and evaluator: the tree is the
 //! `roxmltree` document behind [`RoxNode`], not the arena of the stream. Comments are removed from
 //! the input first, since the stream drops them and merges the text around them. A context is run
-//! as a path from the root, so a rule matches the elements that path selects.
+//! as a path from the root, so a rule matches the elements that path selects. The global `let`s are
+//! evaluated at the root before the rules, each as soon as the ones it reads are.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 
 use roxmltree::Document;
-use xsd_parser::models::meta::SchematronMeta;
+use xsd_parser::models::meta::{PatternMeta, PhaseMeta, SchematronMeta};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
-    DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, StaticContext, XNode,
+    DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, Sequence, StaticContext,
+    XNode,
 };
 
 use super::super::OracleResolver;
@@ -27,12 +29,17 @@ pub(crate) fn run(
     let xml = without_comments(xml);
     let document = Document::parse(&xml)?;
     let root = RoxNode::root(&document);
+    let lets = global_lets(meta);
     let base = meta
         .namespaces
         .iter()
         .fold(StaticContext::new().resolver(resolver), |ctx, ns| {
             ctx.namespace(&ns.prefix, &ns.uri)
         });
+    let base = lets
+        .iter()
+        .fold(base, |ctx, (name, _)| ctx.variable(QName::local(*name)));
+    let globals = Globals::evaluate(&lets, &base, root, resolver)?;
     let mut elements = Vec::new();
     collect_elements(root, &mut elements);
 
@@ -40,15 +47,19 @@ pub(crate) fn run(
     for (group, rules) in groups(meta).iter().enumerate() {
         let mut selected = Vec::new();
         for rule in rules {
-            let source = if rule.context.starts_with('/') {
+            let source = if rule.context.starts_with(['/', '(']) {
                 rule.context.to_owned()
             } else {
                 format!("//{}", rule.context)
             };
             let ctx = rule.declare_lets(&base);
             let program = Program::compile(&Expr::parse(&source)?, &ctx)?;
-            let dynamic = DynamicContext::new(root).resolver(resolver);
-            let nodes: BTreeSet<_> = program.evaluate(&dynamic)?.nodes().collect();
+            let dynamic = globals.bind(DynamicContext::new(root).resolver(resolver));
+            let nodes: BTreeSet<_> = if globals.failure(&program).is_some() {
+                BTreeSet::new()
+            } else {
+                program.evaluate(&dynamic)?.nodes().collect()
+            };
             selected.push(nodes);
         }
 
@@ -62,7 +73,7 @@ pub(crate) fn run(
             let id = RuleId { group, rule: index };
             let location = location(element)?;
             let ctx = rule.declare_lets(&base);
-            for (test, outcome) in evaluate(element, rule, &ctx, resolver)?
+            for (test, outcome) in evaluate(element, rule, (&ctx, &globals), resolver)?
                 .into_iter()
                 .enumerate()
             {
@@ -78,16 +89,17 @@ pub(crate) fn run(
 fn evaluate<'a>(
     element: RoxNode<'a, 'a>,
     rule: &OracleRule<'_>,
-    ctx: &StaticContext<'_>,
+    (ctx, globals): (&StaticContext<'_>, &Globals<'a>),
     resolver: &'a OracleResolver,
 ) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
     let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
         Ok(Program::compile(&Expr::parse(source)?, ctx)?)
     };
-    let mut dynamic = DynamicContext::new(element).resolver(resolver);
+    let mut dynamic = globals.bind(DynamicContext::new(element).resolver(resolver));
     let mut let_error = None;
     for &(name, value) in &rule.lets {
-        match compile(value)?.evaluate(&dynamic) {
+        let value = compile(value)?;
+        match globals.run(&value, &dynamic) {
             Ok(value) => dynamic = dynamic.variable(QName::local(name), value),
             Err(error) => {
                 let_error = Some(error);
@@ -101,12 +113,120 @@ fn evaluate<'a>(
         .map(|&test| {
             Ok(match &let_error {
                 Some(error) => Err(error.clone()),
-                None => compile(test)?
-                    .evaluate(&dynamic)
+                None => globals
+                    .run(&compile(test)?, &dynamic)
                     .and_then(|value| value.effective_boolean_value()),
             })
         })
         .collect()
+}
+
+/// The values of the global `let`s at the root, a failed one as its error.
+struct Globals<'a> {
+    values: Vec<(QName, Sequence<RoxNode<'a, 'a>>)>,
+    failed: BTreeMap<QName, EvalError>,
+}
+
+impl<'a> Globals<'a> {
+    /// Evaluates `lets` as `(name, expression)` at `root` with `base` declaring all names.
+    fn evaluate(
+        lets: &[(&str, &str)],
+        base: &StaticContext<'_>,
+        root: RoxNode<'a, 'a>,
+        resolver: &'a OracleResolver,
+    ) -> Result<Self, Box<dyn Error>> {
+        let mut pending = lets
+            .iter()
+            .map(|&(name, value)| {
+                Ok((
+                    QName::local(name),
+                    Program::compile(&Expr::parse(value)?, base)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
+        let mut globals = Self {
+            values: Vec::new(),
+            failed: BTreeMap::new(),
+        };
+        while !pending.is_empty() {
+            let ready = pending.iter().position(|(_, program)| {
+                program
+                    .variables()
+                    .iter()
+                    .all(|read| pending.iter().all(|(name, _)| name != read))
+            });
+            let (name, program) = pending.remove(ready.ok_or("variables read each other")?);
+            let dynamic = DynamicContext::new(root).resolver(resolver);
+            match globals.run(&program, &globals.bind(dynamic)) {
+                Ok(value) => globals.values.push((name, value)),
+                Err(error) => {
+                    globals.failed.insert(name, error);
+                }
+            }
+        }
+
+        Ok(globals)
+    }
+
+    /// `ctx` with the values bound as globals.
+    fn bind(
+        &self,
+        ctx: DynamicContext<'a, RoxNode<'a, 'a>>,
+    ) -> DynamicContext<'a, RoxNode<'a, 'a>> {
+        self.values.iter().fold(ctx, |ctx, (name, value)| {
+            ctx.global(name.clone(), value.clone())
+        })
+    }
+
+    /// The error of a failed variable `program` reads.
+    fn failure(&self, program: &Program) -> Option<&EvalError> {
+        program
+            .variables()
+            .iter()
+            .find_map(|read| self.failed.get(read))
+    }
+
+    /// Evaluates `program`, which fails with the error of a failed variable it reads.
+    fn run(
+        &self,
+        program: &Program,
+        ctx: &DynamicContext<'a, RoxNode<'a, 'a>>,
+    ) -> Result<Sequence<RoxNode<'a, 'a>>, EvalError> {
+        match self.failure(program) {
+            Some(error) => Err(error.clone()),
+            None => program.evaluate(ctx),
+        }
+    }
+}
+
+/// The `let`s every selected pattern shares as `(name, value)`: the ones of the schema, of the
+/// default phase and of the selected patterns.
+fn global_lets(meta: &SchematronMeta) -> Vec<(&str, &str)> {
+    let phase = default_phase(meta)
+        .into_iter()
+        .flat_map(|phase| &phase.lets);
+
+    meta.lets
+        .iter()
+        .chain(phase)
+        .chain(selected(meta).flat_map(|pattern| &pattern.lets))
+        .map(|item| (item.name.as_str(), item.value.as_str()))
+        .collect()
+}
+
+fn default_phase(meta: &SchematronMeta) -> Option<&PhaseMeta> {
+    meta.phases
+        .iter()
+        .find(|phase| Some(&phase.id) == meta.default_phase.as_ref())
+}
+
+/// The patterns the default phase of `meta` selects.
+fn selected(meta: &SchematronMeta) -> impl Iterator<Item = &PatternMeta> {
+    let active = default_phase(meta).map(|phase| &phase.active);
+
+    meta.patterns.iter().filter(move |pattern| {
+        active.is_none_or(|active| pattern.id.as_ref().is_some_and(|id| active.contains(id)))
+    })
 }
 
 /// A rule as the oracle reads it: straight from the resolved schema, not through the
@@ -129,17 +249,7 @@ impl OracleRule<'_> {
 /// The rules of every pattern the default phase of `meta` selects, in document order; lets and
 /// tests of the same rule keep their order.
 fn groups(meta: &SchematronMeta) -> Vec<Vec<OracleRule<'_>>> {
-    let active = meta
-        .phases
-        .iter()
-        .find(|phase| Some(&phase.id) == meta.default_phase.as_ref())
-        .map(|phase| &phase.active);
-
-    meta.patterns
-        .iter()
-        .filter(|pattern| {
-            active.is_none_or(|active| pattern.id.as_ref().is_some_and(|id| active.contains(id)))
-        })
+    selected(meta)
         .map(|pattern| {
             pattern
                 .rules

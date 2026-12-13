@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use thiserror::Error;
@@ -10,7 +11,15 @@ use xsd_parser_types::xpath::{
     CompileError, Expr, FunctionSignatures, ParseError, Program, QName, StaticContext,
 };
 
-use super::{LetMeta, MessagePart, PatternMeta, RuleMeta, SchematronMeta, TestKind, TestMeta};
+use super::{
+    LetMeta, MessagePart, PatternMeta, PhaseMeta, RuleMeta, SchematronMeta, TestKind, TestMeta,
+};
+
+/// The selected patterns with their index in the schema, and the selected phase with its index.
+type Selection<'a> = (
+    Vec<(usize, &'a PatternMeta)>,
+    Option<(usize, &'a PhaseMeta)>,
+);
 
 impl SchematronMeta {
     /// Converts the schema into a [`RuleSet`]: one rule group per selected pattern, one rule per
@@ -40,44 +49,66 @@ impl SchematronMeta {
                 "xsl:function",
             ));
         }
-        if !self.lets.is_empty() {
-            return Err(SchematronError::unsupported(
-                SchematronItem::SchemaLet { index: 0 },
-                "let",
-            ));
-        }
 
+        let (selected, phase) = self.selected_patterns(phase)?;
         let ctx = self
             .namespaces
             .iter()
             .fold(StaticContext::new().resolver(functions), |ctx, ns| {
                 ctx.namespace(&ns.prefix, &ns.uri)
             });
-        let groups = self
-            .selected_patterns(phase)?
+        let (variables, ctx) = declare_globals(&self.globals(&selected, phase), ctx)?;
+        let groups = selected
             .into_iter()
             .map(|(index, pattern)| pattern.rule_group(self, index, &ctx))
             .collect::<Result<Vec<_>, _>>()?;
 
-        Ok(if accumulators {
-            RuleSet::with_accumulators(groups)
-        } else {
-            RuleSet::new(groups)
-        })
+        Ok(RuleSet::with_variables(variables, groups, accumulators))
     }
 
-    /// The patterns of the effective phase with their index in the schema.
-    fn selected_patterns(
-        &self,
-        phase: Option<&str>,
-    ) -> Result<Vec<(usize, &PatternMeta)>, SchematronError> {
+    /// The `let`s that are global variables: the ones of the schema, of the effective phase and
+    /// of the selected patterns without `documents`, with their place.
+    fn globals<'a>(
+        &'a self,
+        selected: &[(usize, &'a PatternMeta)],
+        phase: Option<(usize, &'a PhaseMeta)>,
+    ) -> Vec<(&'a LetMeta, SchematronItem)> {
+        let schema = self
+            .lets
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (item, SchematronItem::SchemaLet { index }));
+        let phase = phase.into_iter().flat_map(|(phase, meta)| {
+            let at = move |index| SchematronItem::PhaseLet { phase, index };
+            meta.lets
+                .iter()
+                .enumerate()
+                .map(move |(i, item)| (item, at(i)))
+        });
+        let patterns = selected
+            .iter()
+            .filter(|(_, pattern)| pattern.documents.is_none())
+            .flat_map(|&(pattern, meta)| {
+                let at = move |index| SchematronItem::PatternLet { pattern, index };
+                meta.lets
+                    .iter()
+                    .enumerate()
+                    .map(move |(i, item)| (item, at(i)))
+            });
+
+        schema.chain(phase).chain(patterns).collect()
+    }
+
+    /// The patterns of the effective phase with their index in the schema, and the phase if it is
+    /// an id.
+    fn selected_patterns(&self, phase: Option<&str>) -> Result<Selection<'_>, SchematronError> {
         let effective = match phase {
             None | Some("#DEFAULT") => self.default_phase.as_deref(),
             other => other,
         };
         let patterns = self.patterns.iter().enumerate();
         let (index, phase) = match effective {
-            None | Some("#ALL") => return Ok(patterns.collect()),
+            None | Some("#ALL") => return Ok((patterns.collect(), None)),
             Some(id) => self
                 .phases
                 .iter()
@@ -85,24 +116,16 @@ impl SchematronMeta {
                 .find(|(_, phase)| phase.id == id)
                 .ok_or_else(|| SchematronError::UnknownPhase { id: id.to_owned() })?,
         };
-        if !phase.lets.is_empty() {
-            return Err(SchematronError::unsupported(
-                SchematronItem::PhaseLet {
-                    phase: index,
-                    index: 0,
-                },
-                "let",
-            ));
-        }
-
-        Ok(patterns
+        let patterns = patterns
             .filter(|(_, pattern)| {
                 pattern
                     .id
                     .as_ref()
                     .is_some_and(|id| phase.active.contains(id))
             })
-            .collect())
+            .collect();
+
+        Ok((patterns, Some((index, phase))))
     }
 }
 
@@ -117,12 +140,6 @@ impl PatternMeta {
             return Err(SchematronError::unsupported(
                 SchematronItem::Documents { pattern },
                 "documents",
-            ));
-        }
-        if !self.lets.is_empty() {
-            return Err(SchematronError::unsupported(
-                SchematronItem::PatternLet { pattern, index: 0 },
-                "let",
             ));
         }
 
@@ -255,16 +272,94 @@ impl TestMeta {
 }
 
 impl LetMeta {
-    /// The name of the let if it is usable: a local name without an earlier let of that name.
-    fn checked(&self, names: &[&str], at: SchematronItem) -> Result<&str, SchematronError> {
+    /// The name of the let if it is a local name.
+    fn local_name(&self, at: SchematronItem) -> Result<&str, SchematronError> {
         if self.name.contains(':') {
             return Err(SchematronError::unsupported(at, "prefixed let name"));
         }
+
+        Ok(&self.name)
+    }
+
+    /// The name of the let if it is usable: a local name without an earlier let of that name.
+    fn checked(&self, names: &[&str], at: SchematronItem) -> Result<&str, SchematronError> {
+        let name = self.local_name(at)?;
         if names.contains(&self.name.as_str()) {
             return Err(SchematronError::unsupported(at, "duplicate let name"));
         }
 
-        Ok(&self.name)
+        Ok(name)
+    }
+}
+
+/// Compiles the global `lets` and returns them in an order where each reads only earlier ones,
+/// with `ctx` declaring them all, the ones that are never a number as boolean variables.
+fn declare_globals<'a>(
+    lets: &[(&LetMeta, SchematronItem)],
+    ctx: StaticContext<'a>,
+) -> Result<(Vec<(QName, Program)>, StaticContext<'a>), SchematronError> {
+    let mut first: Vec<(&str, SchematronItem)> = Vec::new();
+    for &(item, at) in lets {
+        let name = item.local_name(at)?;
+        if let Some(&(_, first)) = first.iter().find(|(known, _)| *known == name) {
+            return Err(SchematronError::DuplicateVariable {
+                name: name.to_owned(),
+                first,
+                second: at,
+            });
+        }
+        first.push((name, at));
+    }
+    let declared = lets
+        .iter()
+        .fold(ctx, |ctx, (item, _)| ctx.variable(QName::local(&item.name)));
+
+    let mut pending = lets
+        .iter()
+        .map(|&(item, at)| {
+            let program = compile(&item.value, &declared, at)?;
+            let reads = program.variables();
+
+            Ok((QName::local(&item.name), program, reads))
+        })
+        .collect::<Result<Vec<_>, SchematronError>>()?;
+    let mut sorted = Vec::new();
+    while !pending.is_empty() {
+        let ready = pending
+            .iter()
+            .position(|(_, _, reads)| pending.iter().all(|(name, _, _)| !reads.contains(name)));
+        match ready {
+            Some(position) => sorted.push(pending.remove(position)),
+            None => return Err(cycle(pending)),
+        }
+    }
+
+    let ctx = sorted
+        .iter()
+        .filter(|(_, program, _)| program.is_boolean_valued())
+        .fold(declared, |ctx, (name, _, _)| {
+            ctx.boolean_variable(name.clone())
+        });
+    let variables = sorted
+        .into_iter()
+        .map(|(name, program, _)| (name, program))
+        .collect();
+
+    Ok((variables, ctx))
+}
+
+/// The cycle error of the `pending` variables that read each other without a way out: what no
+/// other pending variable reads only waits for the cycle and is dropped.
+fn cycle(mut pending: Vec<(QName, Program, BTreeSet<QName>)>) -> SchematronError {
+    while let Some(position) = pending
+        .iter()
+        .position(|(name, _, _)| pending.iter().all(|(_, _, reads)| !reads.contains(name)))
+    {
+        pending.remove(position);
+    }
+
+    SchematronError::VariableCycle {
+        names: pending.into_iter().map(|(name, _, _)| name.local).collect(),
     }
 }
 
@@ -304,6 +399,24 @@ pub enum SchematronError {
     UnknownPhase {
         /// The id of the phase.
         id: String,
+    },
+
+    /// Two global `let`s of the selected set have the same name.
+    #[error("{second}: variable `{name}` is already declared at {first}")]
+    DuplicateVariable {
+        /// The name of the variable.
+        name: String,
+        /// The place of the first `let`.
+        first: SchematronItem,
+        /// The place of the second `let`.
+        second: SchematronItem,
+    },
+
+    /// Global `let`s read each other in a cycle.
+    #[error("variables read each other in a cycle: {}", names.join(", "))]
+    VariableCycle {
+        /// The names of the variables on the cycle, in schema order.
+        names: Vec<String>,
     },
 }
 
