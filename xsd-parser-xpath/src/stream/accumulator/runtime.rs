@@ -495,7 +495,7 @@ mod tests {
     use crate::value::SlotValue;
     use crate::{DynamicContext, Expr, Program, QName, RoxNode, StaticContext};
 
-    use super::super::super::projection::{Anchor, Automaton, ProjectionSet, StateId};
+    use super::super::super::projection::{Anchor, Automaton, Globals, ProjectionSet, StateId};
 
     use super::super::{AccumulatorId, AccumulatorPlan, RuleSplit};
     use super::Accumulators;
@@ -535,7 +535,7 @@ mod tests {
         let split = RuleSplit::new(&[], from_ref(&program)).tests()[0].clone();
         assert!(split.is_streamed(), "{test}");
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern);
+        set.add_pattern(&pattern, &Globals::default());
         let mut plan = AccumulatorPlan::new();
         let ids: Vec<AccumulatorId> = split
             .accumulators()

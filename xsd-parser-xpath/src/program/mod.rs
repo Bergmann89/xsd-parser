@@ -18,6 +18,8 @@ mod stream;
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
 pub use self::eval::MAX_RANGE_ITEMS;
 
+use std::collections::BTreeSet;
+
 use thiserror::Error;
 
 use crate::ast::Expr;
@@ -74,6 +76,23 @@ impl Program {
         };
 
         Evaluator::new(ctx).eval(&self.ir, &focus)
+    }
+
+    /// The free variables: the names the program reads and does not bind itself (`for`,
+    /// quantified expressions).
+    #[must_use]
+    pub fn variables(&self) -> BTreeSet<QName> {
+        let mut free = BTreeSet::new();
+        self.ir.free_variables(&mut Vec::new(), &mut free);
+
+        free
+    }
+
+    /// Whether the value can never be a number: a comparison, a boolean function, a path to
+    /// nodes and the like. `1` and `$a` are not.
+    #[must_use]
+    pub fn is_boolean_valued(&self) -> bool {
+        self.ir.is_boolean_valued()
     }
 }
 

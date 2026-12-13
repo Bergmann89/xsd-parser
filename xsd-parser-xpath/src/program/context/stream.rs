@@ -26,6 +26,7 @@ impl<N> DynamicContext<'_, N> {
         Self {
             node,
             variables: self.variables.clone(),
+            globals: self.globals.clone(),
             resolver: self.resolver,
             slots: self.slots.clone(),
         }

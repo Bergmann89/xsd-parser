@@ -154,6 +154,34 @@ fn supported_constructs_compile() {
     }
 }
 
+#[test]
+fn free_variables_are_the_names_not_bound_inside() {
+    let names = |input: &str| -> Vec<String> {
+        variables_of(input)
+            .variables()
+            .into_iter()
+            .map(|name| name.local)
+            .collect()
+    };
+
+    assert_eq!(names("$a + count(for $b in $c return $b)"), ["a", "c"]);
+    assert_eq!(names("some $x in $y satisfies $x"), ["y"]);
+    assert_eq!(names("for $x in $x return $x"), ["x"]);
+    assert_eq!(names("/r/a[@n = $b]/c[$a]"), ["a", "b"]);
+    assert_eq!(names("(/r/a)[$c]"), ["c"]);
+    assert!(names("1 + count(/r)").is_empty());
+}
+
+#[test]
+fn boolean_valued_programs_are_never_numbers() {
+    for input in ["$a = 1", "exists(/r)", "/r/a", "not($a)"] {
+        assert!(variables_of(input).is_boolean_valued(), "{input}");
+    }
+    for input in ["1", "$a", "count(/r)", "$a + 1"] {
+        assert!(!variables_of(input).is_boolean_valued(), "{input}");
+    }
+}
+
 /// Corpus lines that are known not to compile. Expected to stay empty.
 const UNSUPPORTED: &[&str] = &[];
 
@@ -163,6 +191,16 @@ fn compile(input: &str) -> Result<Program, CompileError> {
         .variable(QName::local("v"));
 
     Program::compile(&Expr::parse(input).unwrap(), &ctx)
+}
+
+fn variables_of(input: &str) -> Program {
+    let ctx = ["a", "b", "c", "x", "y"]
+        .into_iter()
+        .fold(StaticContext::new(), |ctx, name| {
+            ctx.variable(QName::local(name))
+        });
+
+    Program::compile(&Expr::parse(input).unwrap(), &ctx).unwrap()
 }
 
 fn unsupported(input: &str) -> bool {

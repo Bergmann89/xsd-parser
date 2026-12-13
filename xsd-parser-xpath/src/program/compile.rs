@@ -474,7 +474,7 @@ impl<'c> Compiler<'c> {
             AstNodeTest::Name(name) => NodeTest::Name(self.name_test(name)?),
         };
         let predicates = self.all(&step.predicates.0, |this, predicate| {
-            this.expr(&predicate.0)
+            this.predicate(&predicate.0)
         })?;
 
         Ok(Ir::Step {
@@ -486,12 +486,30 @@ impl<'c> Compiler<'c> {
         })
     }
 
+    /// A predicate expression. A bare variable declared as boolean is wrapped in `boolean(..)`:
+    /// the predicate is a filter then, whatever the variable holds, and not a position.
+    fn predicate(&mut self, expr: &Expr<'_>) -> Result<Ir, CompileError> {
+        let ir = self.expr(expr)?;
+
+        Ok(match ir {
+            Ir::Var { name } if self.ctx.is_boolean(&name) && !self.scope.contains(&name) => {
+                Ir::Call {
+                    function: FunctionRef::BuiltIn(BuiltIn::Boolean),
+                    args: vec![Ir::Var { name }],
+                }
+            }
+            other => other,
+        })
+    }
+
     fn postfix(&mut self, expr: &PostfixExpr<'_>) -> Result<Ir, CompileError> {
         let primary = self.primary(&expr.primary)?;
         let mut predicates = Vec::new();
         for suffix in &expr.suffixes {
             match suffix {
-                PostfixExprOp::Predicate(predicate) => predicates.push(self.expr(&predicate.0)?),
+                PostfixExprOp::Predicate(predicate) => {
+                    predicates.push(self.predicate(&predicate.0)?);
+                }
                 PostfixExprOp::Lookup(_) => {
                     return Err(CompileError::Unsupported {
                         construct: "lookup operator",

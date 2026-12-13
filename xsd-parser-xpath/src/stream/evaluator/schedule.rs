@@ -57,14 +57,16 @@ impl<H, T> Schedule<H, T> {
         let first = tags.is_empty();
         tags.push(tag);
         if first {
-            for slot in query
-                .expressions
-                .get(expression)
-                .into_iter()
-                .flat_map(PlannedExpression::all_slots)
-            {
-                self.slots.entry((slot.accumulator, None)).or_default().refs += 1;
+            if let Some(expression) = query.expressions.get(expression) {
+                self.reserve(expression);
             }
+        }
+    }
+
+    /// Makes the document-wide instances `expression` reads wait for their results.
+    pub(super) fn reserve(&mut self, expression: &PlannedExpression) {
+        for slot in expression.all_slots() {
+            self.slots.entry((slot.accumulator, None)).or_default().refs += 1;
         }
     }
 

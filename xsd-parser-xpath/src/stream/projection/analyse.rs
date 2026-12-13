@@ -9,7 +9,7 @@ use crate::program::{
     Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
 };
 
-use super::{Content, Need, NeedStep, Projection, ProjectionClass, Start};
+use super::{Anchor, Content, Need, NeedStep, Projection, ProjectionClass, Start};
 
 impl Program {
     /// Analyses which nodes the program reaches, relative to its context element.
@@ -23,7 +23,15 @@ impl Program {
     /// sees the ones before it; a node-valued let feeds the needs of the program that uses it.
     #[must_use]
     pub(crate) fn projection_with(&self, lets: &[(QName, Program)]) -> Projection {
-        let mut analyser = Analyser::default();
+        self.projection_in(lets, &Globals::default())
+    }
+
+    /// Like [`projection_with`](Self::projection_with), for a program that also reads the
+    /// document variables `globals`: the nodes they yield feed its needs, and one that is
+    /// decided at the document end holds its anchor there.
+    #[must_use]
+    pub(crate) fn projection_in(&self, lets: &[(QName, Program)], globals: &Globals) -> Projection {
+        let mut analyser = Analyser::new(&globals.entries);
         let context = Value::from_path(Path::new(Start::Context { up: 0 }));
         for (name, value) in lets {
             let value = analyser.value(value.ir(), &context);
@@ -34,6 +42,53 @@ impl Program {
 
         analyser.finish()
     }
+}
+
+/// The document variables in evaluation order, each as the later programs see it.
+#[derive(Debug, Default)]
+pub(crate) struct Globals {
+    /// The variables in order, each reads only the ones before it.
+    entries: Vec<Global>,
+}
+
+impl Globals {
+    /// Appends the variable `name` with its value `program`, analysed at the document node.
+    pub(crate) fn push(&mut self, name: QName, program: &Program) {
+        let mut analyser = Analyser::new(&self.entries);
+        let document = Value::from_path(Path::new(Start::Root));
+        let value = analyser.value(program.ir(), &document);
+        analyser.exists(&value);
+        let document_end = analyser.finish().anchor() == Anchor::DocumentEnd;
+        self.entries.push(Global {
+            name,
+            value,
+            document_end,
+        });
+    }
+
+    /// The position of the variable `name`.
+    pub(crate) fn index_of(&self, name: &QName) -> Option<usize> {
+        self.entries.iter().position(|global| global.name == *name)
+    }
+
+    /// Whether the variable at `index` needs the instance, so it is decided at the document end.
+    /// A variable that needs nothing is a constant.
+    pub(crate) fn is_constant(&self, index: usize) -> bool {
+        self.entries
+            .get(index)
+            .is_some_and(|global| !global.document_end)
+    }
+}
+
+/// A document variable.
+#[derive(Debug)]
+struct Global {
+    /// The name.
+    name: QName,
+    /// The nodes it can yield, from the document node.
+    value: Value,
+    /// Whether it is decided at the document end: it needs the instance or reads one that does.
+    document_end: bool,
 }
 
 /// What an expression can yield: document nodes by path, and whether more is unknown.
@@ -138,8 +193,9 @@ enum PathKind {
 }
 
 /// The state of the analysis of one program: the needs found so far.
-#[derive(Default)]
-struct Analyser {
+struct Analyser<'g> {
+    /// The document variables, behind the bindings.
+    globals: &'g [Global],
     /// The variables in scope: the lets first, then the ones `for` and quantifiers bind.
     bindings: Vec<(QName, Value)>,
     /// The needs found so far.
@@ -148,9 +204,22 @@ struct Analyser {
     class: ProjectionClass,
     /// Whether some need cannot be bounded, so the whole document is needed.
     document: bool,
+    /// Whether a document variable that is decided at the document end is read.
+    document_end: bool,
 }
 
-impl Analyser {
+impl<'g> Analyser<'g> {
+    fn new(globals: &'g [Global]) -> Self {
+        Self {
+            globals,
+            bindings: Vec::new(),
+            needs: Vec::new(),
+            class: ProjectionClass::default(),
+            document: false,
+            document_end: false,
+        }
+    }
+
     fn finish(self) -> Projection {
         if self.document {
             let need = Need {
@@ -159,9 +228,11 @@ impl Analyser {
                 content: Content::Subtree,
             };
 
-            return Projection::new(vec![need], ProjectionClass::Document);
+            return Projection::new(vec![need], ProjectionClass::Document)
+                .with_document_end(self.document_end);
         }
-        Projection::new(self.needs, self.class)
+
+        Projection::new(self.needs, self.class).with_document_end(self.document_end)
     }
 
     fn value(&mut self, ir: &Ir, focus: &Value) -> Value {
@@ -305,12 +376,22 @@ impl Analyser {
         value
     }
 
-    fn variable(&self, name: &QName) -> Value {
-        self.bindings
+    fn variable(&mut self, name: &QName) -> Value {
+        let bound = self.bindings.iter().rev().find(|(bound, _)| bound == name);
+        if let Some((_, value)) = bound {
+            return value.clone();
+        }
+        let Some(global) = self
+            .globals
             .iter()
             .rev()
-            .find(|(bound, _)| bound == name)
-            .map_or_else(Value::unknown, |(_, value)| value.clone())
+            .find(|global| global.name == *name)
+        else {
+            return Value::unknown();
+        };
+        self.document_end |= global.document_end;
+
+        global.value.clone()
     }
 
     /// `for` and quantified expressions: the body sees the variable bound to the source.

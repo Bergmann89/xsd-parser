@@ -7,6 +7,9 @@ mod stream;
 
 pub(crate) use self::builtin::BuiltIn;
 
+use std::collections::BTreeSet;
+use std::iter::once;
+
 use crate::node::{NameRef, QName};
 use crate::program::regex::RegexCall;
 use crate::value::{AtomicType, AtomicValue};
@@ -201,6 +204,137 @@ pub(crate) enum Ir {
         /// The argument expressions.
         args: Vec<Ir>,
     },
+}
+
+impl Ir {
+    /// Whether the predicate can never be a position, which a predicate with only the step element
+    /// as focus item cannot evaluate.
+    pub(crate) fn is_boolean_valued(&self) -> bool {
+        match self {
+            Ir::GeneralCompare { .. }
+            | Ir::ValueCompare { .. }
+            | Ir::NodeCompare { .. }
+            | Ir::And { .. }
+            | Ir::Or { .. }
+            | Ir::Quantified { .. }
+            | Ir::Step { .. }
+            | Ir::InstanceOf { .. }
+            | Ir::Castable { .. } => true,
+            Ir::Call {
+                function: FunctionRef::BuiltIn(function),
+                ..
+            } => matches!(
+                function,
+                BuiltIn::Not
+                    | BuiltIn::Boolean
+                    | BuiltIn::Exists
+                    | BuiltIn::Empty
+                    | BuiltIn::True
+                    | BuiltIn::False
+                    | BuiltIn::Contains
+                    | BuiltIn::StartsWith
+                    | BuiltIn::EndsWith
+            ),
+            Ir::Path { steps } => matches!(steps.last(), Some(Ir::Step { .. })),
+            _ => false,
+        }
+    }
+
+    /// The direct operands of the expression, without the predicates of steps and filters.
+    pub(crate) fn operands(&self) -> Vec<&Ir> {
+        match self {
+            Ir::Literal { .. }
+            | Ir::Empty
+            | Ir::ContextItem
+            | Ir::Root
+            | Ir::Var { .. }
+            | Ir::Step { .. } => Vec::new(),
+            #[cfg(feature = "stream")]
+            Ir::Slot { .. } => Vec::new(),
+            Ir::Path { steps: items }
+            | Ir::Sequence { items }
+            | Ir::And { operands: items }
+            | Ir::Or { operands: items }
+            | Ir::Call { args: items, .. } => items.iter().collect(),
+            Ir::Filter { base: a, .. }
+            | Ir::Unary { expr: a, .. }
+            | Ir::Cast { expr: a, .. }
+            | Ir::Castable { expr: a, .. }
+            | Ir::InstanceOf { expr: a, .. }
+            | Ir::Treat { expr: a, .. } => vec![a],
+            #[cfg(feature = "stream")]
+            Ir::SlotLookup { key: a, .. } => vec![a],
+            Ir::Range { from: a, to: b }
+            | Ir::GeneralCompare {
+                left: a, right: b, ..
+            }
+            | Ir::ValueCompare {
+                left: a, right: b, ..
+            }
+            | Ir::NodeCompare {
+                left: a, right: b, ..
+            }
+            | Ir::For {
+                source: a, body: b, ..
+            }
+            | Ir::Quantified {
+                source: a, test: b, ..
+            } => vec![a, b],
+            Ir::Arithmetic { head, tail } => once(&**head)
+                .chain(tail.iter().map(|(_, operand)| operand))
+                .collect(),
+            Ir::Set { head, tail } => once(&**head)
+                .chain(tail.iter().map(|(_, operand)| operand))
+                .collect(),
+            Ir::If {
+                condition,
+                then,
+                otherwise,
+            } => vec![condition, then, otherwise],
+        }
+    }
+
+    /// The predicates of a step or filter, none for any other expression.
+    fn predicates(&self) -> &[Ir] {
+        match self {
+            Ir::Step { step } => &step.predicates,
+            Ir::Filter { predicates, .. } => predicates,
+            _ => &[],
+        }
+    }
+
+    /// Adds the variables the expression reads and does not bind itself to `free`; `bound` are
+    /// the ones the enclosing `for` and quantified expressions bind.
+    pub(crate) fn free_variables(&self, bound: &mut Vec<QName>, free: &mut BTreeSet<QName>) {
+        match self {
+            Ir::Var { name } => {
+                if !bound.contains(name) {
+                    free.insert(name.clone());
+                }
+            }
+            Ir::For {
+                var,
+                source,
+                body: scope,
+            }
+            | Ir::Quantified {
+                var,
+                source,
+                test: scope,
+                ..
+            } => {
+                source.free_variables(bound, free);
+                bound.push(var.clone());
+                scope.free_variables(bound, free);
+                bound.pop();
+            }
+            other => {
+                for ir in other.operands().into_iter().chain(other.predicates()) {
+                    ir.free_variables(bound, free);
+                }
+            }
+        }
+    }
 }
 
 /// An axis step: axis, node test and predicates.

@@ -25,7 +25,7 @@ use super::plan::{PatternId, QueryPlan};
 use super::projection::{Automaton, Content, Hold, StateId};
 use super::query::QueryId;
 
-use self::run::Run;
+use self::run::{Constants, Run};
 use self::schedule::{Candidate, Decision, Schedule, Work};
 
 /// Evaluates the queries of a [`QueryPlan`] in one pass over the elements of a document.
@@ -57,6 +57,9 @@ pub struct Evaluator<'p, H, T> {
     schedule: Schedule<H, T>,
     /// The serial number the next opened element gets.
     serial: usize,
+    /// The values of the constant document variables of this document that hold no nodes, by
+    /// position in the plan, once a run evaluated them.
+    constants: Constants,
 }
 
 impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
@@ -275,13 +278,21 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
     }
 
     pub(super) fn new(plan: &'p QueryPlan) -> Self {
+        let mut schedule = Schedule::new();
+        for variable in plan.variables() {
+            for expression in &variable.query.expressions {
+                schedule.reserve(expression);
+            }
+        }
+
         Self {
             plan,
             automaton: Automaton::new(&plan.projections),
             accumulators: Accumulators::new(&plan.accumulators),
             open: Vec::new(),
-            schedule: Schedule::new(),
+            schedule,
             serial: 0,
+            constants: vec![None; plan.variables().len()],
         }
     }
 
@@ -352,15 +363,18 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         S: NodeStore<Handle = H> + 'r,
         K: QuerySink<S, Tag = T>,
     {
-        let mut run = Run::new(
-            self.plan,
-            resolver,
-            (&*store, current),
-            closing,
-            (&mut self.schedule, sink),
-        );
-        run.process(work);
-        let (pinned, released) = (run.pinned, run.released);
+        let (pinned, released) = {
+            let mut run = Run::new(
+                self.plan,
+                resolver,
+                (&*store, current),
+                closing,
+                (&mut self.schedule, sink, &mut self.constants),
+            );
+            run.process(work);
+
+            (run.pinned, run.released)
+        };
         for (node, scope) in pinned {
             store.pin(node, scope);
         }

@@ -1,6 +1,7 @@
 //! Match patterns for rule contexts.
 
 use std::borrow::Borrow;
+use std::collections::BTreeSet;
 use std::slice::from_ref;
 
 use crate::ast::Expr;
@@ -11,7 +12,7 @@ use crate::program::{
 };
 use crate::value::{AtomicValue, EvalError};
 
-use super::projection::{Content, Need, NeedStep, Projection, ProjectionClass, Start};
+use super::projection::{Content, Globals, Need, NeedStep, Projection, ProjectionClass, Start};
 
 /// A match pattern: the context of a rule.
 ///
@@ -111,7 +112,7 @@ impl Pattern {
     /// A leaf guard on the last step of an alternative (see [`PatternStep::leaf_projection`])
     /// replaces the needs of that step: the matched element keeps only its own text.
     #[must_use]
-    pub(crate) fn projection(&self) -> Projection {
+    pub(crate) fn projection(&self, globals: &Globals) -> Projection {
         let leaves: Vec<_> = self
             .alternatives
             .iter()
@@ -119,7 +120,7 @@ impl Pattern {
                 alternative
                     .steps
                     .last()
-                    .and_then(PatternStep::leaf_projection)
+                    .and_then(|step| step.leaf_projection(globals))
             })
             .collect();
         let content = if leaves.iter().any(Option::is_some) {
@@ -139,7 +140,7 @@ impl Pattern {
                     (0, Some(leaf)) => projection.merge(leaf.clone()),
                     _ => {
                         for predicate in &step.predicates {
-                            let mut needs = predicate.projection();
+                            let mut needs = predicate.projection_in(&[], globals);
                             needs.shift(levels);
                             projection.merge(needs);
                         }
@@ -149,6 +150,16 @@ impl Pattern {
         }
 
         projection
+    }
+
+    /// The variables the predicates of the pattern read.
+    pub(crate) fn variables(&self) -> BTreeSet<QName> {
+        self.alternatives
+            .iter()
+            .flat_map(|alternative| &alternative.steps)
+            .flat_map(|step| &step.predicates)
+            .flat_map(Program::variables)
+            .collect()
     }
 
     /// The document node as a context: an alternative from the document node without steps,
@@ -349,7 +360,7 @@ impl PatternStep {
     /// leaf: an element with a child never matches, so the leaf test itself is not analysed and
     /// the needs below the element drop out. `None` if there is no such predicate or the
     /// remaining needs do not allow it, the step is analysed as it is then.
-    fn leaf_projection(&self) -> Option<Projection> {
+    fn leaf_projection(&self, globals: &Globals) -> Option<Projection> {
         let operands: Vec<Vec<&Ir>> = self
             .predicates
             .iter()
@@ -375,7 +386,7 @@ impl PatternStep {
                 1 => rest.remove(0),
                 _ => Ir::And { operands: rest },
             };
-            reduced.merge(Program::from_ir(ir).projection());
+            reduced.merge(Program::from_ir(ir).projection_in(&[], globals));
         }
 
         reduced.leaf_only()
@@ -488,19 +499,27 @@ mod tests {
 
     use crate::{Expr, StaticContext};
 
-    use super::super::projection::{Anchor, ProjectionClass};
+    use super::super::projection::{Anchor, Globals, ProjectionClass};
     use super::Pattern;
 
     #[test]
     fn pattern_anchors_follow_their_predicates() -> Result<(), Box<dyn Error>> {
         let p = pattern("//ram:T[@c = ../../ram:C]")?;
 
-        assert_eq!(p.projection().anchor(), Anchor::Ancestor(2));
         assert_eq!(
-            pattern("//ram:S[ram:K = 'x']/ram:T")?.projection().anchor(),
+            p.projection(&Globals::default()).anchor(),
+            Anchor::Ancestor(2)
+        );
+        assert_eq!(
+            pattern("//ram:S[ram:K = 'x']/ram:T")?
+                .projection(&Globals::default())
+                .anchor(),
             Anchor::Ancestor(1)
         );
-        assert_eq!(p.projection().class(), ProjectionClass::Bounded);
+        assert_eq!(
+            p.projection(&Globals::default()).class(),
+            ProjectionClass::Bounded
+        );
 
         Ok(())
     }
@@ -550,7 +569,7 @@ mod tests {
         ];
 
         for (expr, needs, anchor) in cases {
-            let p = pattern(expr)?.projection();
+            let p = pattern(expr)?.projection(&Globals::default());
 
             assert_eq!(p.render(), needs, "{expr}");
             assert_eq!(p.anchor(), anchor, "{expr}");
@@ -584,7 +603,7 @@ mod tests {
         ];
 
         for (expr, needs, class) in cases {
-            let p = pattern(expr)?.projection();
+            let p = pattern(expr)?.projection(&Globals::default());
 
             assert_eq!(p.render(), needs, "{expr}");
             assert_eq!(p.class(), class, "{expr}");

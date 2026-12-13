@@ -5,6 +5,7 @@ mod automaton;
 
 pub use self::automaton::Hold;
 
+pub(super) use self::analyse::Globals;
 pub(super) use self::automaton::{Automaton, NfaPath, ProjectionSet, ReportId, StateId};
 
 use crate::program::NameTest;
@@ -20,6 +21,9 @@ pub(crate) struct Projection {
     anchor: Anchor,
     /// How precisely the needs are known.
     class: ProjectionClass,
+    /// Whether the expression reads a document variable that is decided at the document end,
+    /// which holds the anchor there even if the needs are complete earlier.
+    document_end: bool,
 }
 
 impl Projection {
@@ -56,13 +60,23 @@ impl Projection {
             needs,
             anchor: Anchor::Context,
             class,
+            document_end: false,
         };
         projection.update_anchor();
 
         projection
     }
 
-    /// Adds the needs of `other`, which keeps the anchor and class of both.
+    /// Marks the expression as reading a document variable decided at the document end.
+    #[must_use]
+    pub(super) fn with_document_end(mut self, document_end: bool) -> Self {
+        self.document_end |= document_end;
+        self.update_anchor();
+
+        self
+    }
+
+    /// Adds the needs of `other`, which keeps the anchor, class and variable reads of both.
     pub(super) fn merge(&mut self, other: Projection) {
         for need in other.needs {
             if !self.needs.contains(&need) {
@@ -70,6 +84,7 @@ impl Projection {
             }
         }
         self.class = self.class.max(other.class);
+        self.document_end |= other.document_end;
         self.update_anchor();
     }
 
@@ -114,20 +129,21 @@ impl Projection {
             }
         }
 
-        Some(Projection::new(needs, ProjectionClass::Bounded))
+        Some(Projection::new(needs, ProjectionClass::Bounded).with_document_end(self.document_end))
     }
 
     fn update_anchor(&mut self) {
-        self.anchor = self
-            .needs
-            .iter()
-            .map(|need| match need.start {
-                Start::Root => Anchor::DocumentEnd,
-                Start::Context { up: 0 } => Anchor::Context,
-                Start::Context { up } => Anchor::Ancestor(up),
-            })
-            .max()
-            .unwrap_or(Anchor::Context);
+        let needs = self.needs.iter().map(|need| match need.start {
+            Start::Root => Anchor::DocumentEnd,
+            Start::Context { up: 0 } => Anchor::Context,
+            Start::Context { up } => Anchor::Ancestor(up),
+        });
+
+        self.anchor = if self.document_end {
+            Anchor::DocumentEnd
+        } else {
+            needs.max().unwrap_or(Anchor::Context)
+        };
     }
 
     /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use crate::node::{NameRef, QName};
 
 use super::super::pattern::Pattern;
-use super::{Anchor, Content, Need, NeedStep, Projection, Start};
+use super::{Anchor, Content, Globals, Need, NeedStep, Projection, Start};
 
 /// A lazily built DFA over the [`ProjectionSet`]: the state of an element says which paths are
 /// still running below it, and each transition is memoized, so a known element name costs one
@@ -177,8 +177,8 @@ impl ProjectionSet {
     }
 
     /// Registers the element `pattern` matches and what its predicates reach.
-    pub(crate) fn add_pattern(&mut self, pattern: &Pattern) {
-        self.add(pattern, &pattern.projection());
+    pub(crate) fn add_pattern(&mut self, pattern: &Pattern, globals: &Globals) {
+        self.add(pattern, &pattern.projection(globals));
     }
 
     /// Registers the needs of `projection`, an expression that runs with an element matched by
@@ -399,7 +399,7 @@ static DEAD_STATE: AutomatonState = AutomatonState {
 #[cfg(test)]
 mod tests {
     use crate::program::{NameTest, NamespaceTest};
-    use crate::stream::projection::NeedStep;
+    use crate::stream::projection::{Globals, NeedStep};
     use crate::stream::Pattern;
     use crate::{Expr, Program, QName, StaticContext};
 
@@ -409,7 +409,7 @@ mod tests {
     fn needs_relative_to_a_pattern_become_document_paths() {
         let mut set = ProjectionSet::new();
         let context = pattern("/r/s/t");
-        set.add_pattern(&context);
+        set.add_pattern(&context, &Globals::default());
         set.add(&context, &program("../u/v = 1 and w").projection());
         let mut auto = Automaton::new(&set);
         let root = auto.step(Automaton::ROOT, &name("r"));
@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn a_state_without_paths_steps_to_itself() {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("/a/b"));
+        set.add_pattern(&pattern("/a/b"), &Globals::default());
         let mut automaton = Automaton::new(&set);
 
         let dead = automaton.step(Automaton::ROOT, &name("x"));
@@ -455,7 +455,7 @@ mod tests {
     #[test]
     fn descendant_patterns_keep_every_element_live() {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("//b"));
+        set.add_pattern(&pattern("//b"), &Globals::default());
         set.add(&pattern("//b"), &program("/r/c").projection());
         let mut auto = Automaton::new(&set);
         let root = auto.step(Automaton::ROOT, &name("r"));
@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn report_paths_report_without_keeping() {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("/r/k"));
+        set.add_pattern(&pattern("/r/k"), &Globals::default());
         let id = ReportId(7);
         set.push(NfaPath::report_path(
             vec![NeedStep::Descendants, step("b"), step("c")],

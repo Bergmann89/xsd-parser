@@ -7,14 +7,18 @@ use std::rc::Rc;
 
 use crate::node::XNode;
 use crate::program::DynamicContext;
-use crate::value::{EvalError, Sequence, SlotValue};
+use crate::value::{AtomicValue, EvalError, Item, Sequence, SlotValue};
 
 use super::super::accumulator::Accumulators;
 use super::super::plan::{
-    PatternId, PlannedDetail, PlannedExpression, PlannedQuery, QueryPlan, SlotRef,
+    PatternId, PlannedDetail, PlannedExpression, PlannedQuery, PlannedVariable, QueryPlan, SlotRef,
 };
 use super::schedule::{depth_of, slot_key, Candidate, Decision, Evaluation, Schedule, Work};
 use super::store::{NodeStore, NodeType, PinScope, QuerySink, Resolver};
+
+/// The values of the constant document variables that hold no nodes, by position in the plan,
+/// for as long as a document is read.
+pub(super) type Constants = Vec<Option<Result<Vec<AtomicValue>, EvalError>>>;
 
 /// One batch of work on a store: decides candidates, evaluates what is complete and collects
 /// the pins to take and to release.
@@ -23,6 +27,10 @@ pub(super) struct Run<'a, S: NodeStore, K: QuerySink<S>> {
     plan: &'a QueryPlan,
     /// Provides the functions the evaluator does not know.
     resolver: Option<&'a Resolver<'a, S>>,
+    /// The constant document variables the evaluator keeps between batches.
+    constants: &'a mut Constants,
+    /// The values of the document variables this batch needed, by position in the plan.
+    values: Vec<Option<Result<Sequence<NodeType<'a, S>>, EvalError>>>,
     /// The nodes the batch works on.
     store: &'a S,
     /// The element that is being started or ended, the document in `finish`.
@@ -48,11 +56,17 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         resolver: Option<&'a Resolver<'a, S>>,
         (store, current): (&'a S, S::Handle),
         closing: Option<usize>,
-        (schedule, sink): (&'a mut Schedule<S::Handle, K::Tag>, &'a mut K),
+        (schedule, sink, constants): (
+            &'a mut Schedule<S::Handle, K::Tag>,
+            &'a mut K,
+            &'a mut Constants,
+        ),
     ) -> Self {
         Self {
             plan,
             resolver,
+            constants,
+            values: vec![None; plan.variables().len()],
             store,
             current,
             closing,
@@ -140,7 +154,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
     /// or its own predicated context says so, `Ok(true)` once none can, else `Err(depth)` of the
     /// earliest end that completes a pattern it still waits for.
     fn decide(
-        &self,
+        &mut self,
         query: &PlannedQuery,
         decision: &mut Decision<S::Handle, K::Tag>,
     ) -> Result<bool, usize> {
@@ -228,12 +242,101 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
     }
 
     /// Whether the pattern matches `node`. A failing predicate does not match.
-    fn pattern_matches(&self, pattern: PatternId, node: S::Handle) -> bool {
-        let (Some(planned), Some(ctx)) = (self.plan.pattern(pattern), self.context(node)) else {
+    fn pattern_matches(&mut self, pattern: PatternId, node: S::Handle) -> bool {
+        let Some(planned) = self.plan.pattern(pattern) else {
             return false;
         };
+        self.ensure_all(&planned.variables);
+        let Some(ctx) = self.context(node) else {
+            return false;
+        };
+        let (ctx, failed) = self.bind(ctx, &planned.variables);
 
-        planned.pattern.evaluate(&ctx).unwrap_or(false)
+        failed.is_empty() && planned.pattern.evaluate(&ctx).unwrap_or(false)
+    }
+
+    /// Evaluates the document variables `variables` and the ones they read, unless known.
+    fn ensure_all(&mut self, variables: &[usize]) {
+        for &index in variables {
+            self.ensure(index);
+        }
+    }
+
+    /// Evaluates the document variable `index` after the ones it reads. A constant is evaluated
+    /// once for the document, the value of any other is kept for this batch.
+    fn ensure(&mut self, index: usize) {
+        if self.values.get(index).is_none_or(Option::is_some) {
+            return;
+        }
+        let Some(variable) = self.plan.variable(index) else {
+            return;
+        };
+        self.ensure_all(&variable.query.variables);
+        let known = self.constants.get(index).cloned().flatten();
+        let value = match known {
+            Some(known) => known.map(|atoms| atoms.into_iter().map(Item::Atomic).collect()),
+            None => {
+                let value = self.compute(variable);
+                if let (true, Some(stored)) = (variable.constant, self.constants.get_mut(index)) {
+                    *stored = detach(&value);
+                }
+
+                value
+            }
+        };
+        if let Some(slot) = self.values.get_mut(index) {
+            *slot = Some(value);
+        }
+    }
+
+    /// The value of the document variable `variable` at the document node, the variables it
+    /// reads evaluated already.
+    fn compute(
+        &mut self,
+        variable: &PlannedVariable,
+    ) -> Result<Sequence<NodeType<'a, S>>, EvalError> {
+        let Some(expression) = variable.query.expressions.first() else {
+            return Err(EvalError::new(
+                "XPDY0002",
+                "the document variable has no program",
+            ));
+        };
+        let slots = self.read(&expression.slots, &[]);
+        let ctx = self.document_context().ok_or_else(|| {
+            EvalError::new(
+                "XPDY0002",
+                "the document node is not part of the projected document",
+            )
+        })?;
+        let (ctx, failed) = self.bind(ctx, &variable.query.variables);
+
+        match first_failed(&failed, &variable.query.variables) {
+            None => expression.program.evaluate(&ctx.slots(slots)),
+            Some(error) => Err(error),
+        }
+    }
+
+    /// Binds the values of the document variables `variables`, which were evaluated before. No
+    /// value is bound for a failed one, its position and error are returned.
+    fn bind(
+        &self,
+        mut ctx: DynamicContext<'a, NodeType<'a, S>>,
+        variables: &[usize],
+    ) -> (DynamicContext<'a, NodeType<'a, S>>, Vec<(usize, EvalError)>) {
+        let mut failed = Vec::new();
+        for &index in variables {
+            let (Some(variable), Some(Some(value))) =
+                (self.plan.variable(index), self.values.get(index))
+            else {
+                continue;
+            };
+            match value {
+                Ok(value) => ctx = ctx.global(variable.name.clone(), value.clone()),
+                Err(error) => failed.push((index, error.clone())),
+            }
+        }
+
+        (ctx, failed)
     }
 
     /// The evaluation context for `node`, `None` if the store no longer has it.
@@ -261,6 +364,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         let Some(query) = self.plan.query(evaluation.query) else {
             return;
         };
+        self.ensure_all(&query.variables);
         let slots: Vec<(Vec<SlotValue>, Vec<Vec<SlotValue>>)> = evaluation
             .expressions
             .iter()
@@ -270,7 +374,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             Some(_) => self.context(evaluation.node),
             None => self.document_context(),
         };
-        let Some(mut ctx) = context else {
+        let Some(ctx) = context else {
             let error = EvalError::new(
                 "XPDY0002",
                 "the context node is not part of the projected document",
@@ -286,8 +390,12 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
 
             return;
         };
-        let mut failed: Option<EvalError> = None;
+        let (mut ctx, failed_variables) = self.bind(ctx, &query.variables);
+        let mut failed = first_failed(&failed_variables, &query.let_variables);
         for (name, value) in &query.lets {
+            if failed.is_some() {
+                break;
+            }
             match value.evaluate(&ctx) {
                 Ok(value) => ctx = ctx.variable(name.clone(), value),
                 Err(error) => {
@@ -301,6 +409,9 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             let Some(expression) = query.expressions.get(index) else {
                 continue;
             };
+            let failed = failed
+                .clone()
+                .or_else(|| first_failed(&failed_variables, &expression.variables));
             let outcome = match &failed {
                 Some(error) => Err(error.clone()),
                 None => {
@@ -358,6 +469,33 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
                 .result(evaluation.query, expression, tag, outcome.share());
         }
     }
+}
+
+/// The value of a constant document variable without the nodes it may hold, `None` if it holds
+/// some: they cannot outlive the batch.
+fn detach<N>(
+    value: &Result<Sequence<N>, EvalError>,
+) -> Option<Result<Vec<AtomicValue>, EvalError>> {
+    match value {
+        Ok(sequence) => sequence
+            .items()
+            .iter()
+            .map(|item| match item {
+                Item::Atomic(value) => Some(value.clone()),
+                Item::Node(_) => None,
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(Ok),
+        Err(error) => Some(Err(error.clone())),
+    }
+}
+
+/// The error of the first of the failed document variables `failed` that is one of `reads`.
+fn first_failed(failed: &[(usize, EvalError)], reads: &[usize]) -> Option<EvalError> {
+    failed
+        .iter()
+        .find(|(index, _)| reads.contains(index))
+        .map(|(_, error)| error.clone())
 }
 
 /// The result of one expression at one candidate, and what is needed to evaluate its details

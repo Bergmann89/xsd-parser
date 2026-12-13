@@ -55,6 +55,8 @@ pub struct StaticContext<'a> {
     namespaces: HashMap<String, String>,
     /// The variables an expression may refer to.
     variables: HashSet<QName>,
+    /// The declared variables whose value is never a number.
+    booleans: HashSet<QName>,
     /// The host functions an expression may call.
     functions: Option<&'a dyn FunctionSignatures>,
 }
@@ -75,6 +77,7 @@ impl<'a> StaticContext<'a> {
         Self {
             namespaces,
             variables: HashSet::new(),
+            booleans: HashSet::new(),
             functions: None,
         }
     }
@@ -87,9 +90,21 @@ impl<'a> StaticContext<'a> {
         self
     }
 
-    /// Declares the variable `name`.
+    /// Declares the variable `name`, whose value may be anything: a bare `[$name]` predicate is
+    /// positional. It replaces an earlier [`boolean_variable`](Self::boolean_variable) of the name.
     #[must_use]
     pub fn variable(mut self, name: QName) -> Self {
+        self.booleans.remove(&name);
+        self.variables.insert(name);
+
+        self
+    }
+
+    /// Declares the variable `name` as one whose value is never a number, so a bare `[$name]`
+    /// predicate is a filter and not a position.
+    #[must_use]
+    pub fn boolean_variable(mut self, name: QName) -> Self {
+        self.booleans.insert(name.clone());
         self.variables.insert(name);
 
         self
@@ -118,6 +133,10 @@ impl<'a> StaticContext<'a> {
     pub(crate) fn is_declared(&self, name: &QName) -> bool {
         self.variables.contains(name)
     }
+
+    pub(crate) fn is_boolean(&self, name: &QName) -> bool {
+        self.booleans.contains(name)
+    }
 }
 
 impl Default for StaticContext<'_> {
@@ -142,6 +161,8 @@ pub struct DynamicContext<'a, N> {
     node: N,
     /// Values of the declared variables.
     variables: HashMap<QName, Sequence<N>>,
+    /// Values of the global variables, looked up after the declared ones.
+    globals: HashMap<QName, Sequence<N>>,
     /// Host function resolver for calls that are not built in.
     resolver: Option<&'a dyn FunctionResolver<'a, N>>,
     /// The results of the accumulators a streamed program reads.
@@ -156,6 +177,7 @@ impl<'a, N> DynamicContext<'a, N> {
         Self {
             node,
             variables: HashMap::new(),
+            globals: HashMap::new(),
             resolver: None,
             #[cfg(feature = "stream")]
             slots: Vec::new(),
@@ -166,6 +188,16 @@ impl<'a, N> DynamicContext<'a, N> {
     #[must_use]
     pub fn variable(mut self, name: QName, value: Sequence<N>) -> Self {
         self.variables.insert(name, value);
+
+        self
+    }
+
+    /// Binds the global variable `name` to `value`: visible in the expression unless a
+    /// [`variable`](Self::variable) of the same name shadows it, and in the body of every library
+    /// function the expression calls.
+    #[must_use]
+    pub fn global(mut self, name: QName, value: Sequence<N>) -> Self {
+        self.globals.insert(name, value);
 
         self
     }
@@ -188,7 +220,7 @@ impl<'a, N> DynamicContext<'a, N> {
     }
 
     pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<N>> {
-        self.variables.get(name)
+        self.variables.get(name).or_else(|| self.globals.get(name))
     }
 
     pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {
@@ -204,7 +236,8 @@ where
         let mut debug = f.debug_struct("DynamicContext");
         debug
             .field("node", &self.node)
-            .field("variables", &self.variables);
+            .field("variables", &self.variables)
+            .field("globals", &self.globals);
 
         #[cfg(feature = "stream")]
         debug.field("slots", &self.slots.len());

@@ -71,6 +71,8 @@ type Outcome = Result<Vec<AtomicValue>, &'static str>;
 
 type Row = (usize, usize, RoxId, Outcome);
 
+type Compiler<'c> = dyn Fn(&Spec) -> Result<Compiled, Box<dyn Error>> + 'c;
+
 #[test]
 fn queries_equal_the_reference_with_and_without_accumulators() -> Result<(), Box<dyn Error>> {
     for (xml, specs) in [(XML, SPECS), (DECIDED_AT_END_XML, DECIDED_AT_END_SPECS)] {
@@ -538,6 +540,307 @@ fn api_edge_cases() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+#[test]
+fn document_variables_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("c", "3"), ("e", "count(/r/a)"), ("d", "$e + $c")],
+        booleans: &[],
+    };
+    const SPECS: &[Spec] = &[
+        spec(Some("//a"), &[], &[], &["$d", "$c + 1", "@n = $e"]),
+        spec(Some("//a"), &[], &[("l", "$e + 1")], &["$l * 2"]),
+        spec(Some("/r/a[@n = $e]"), &[], &[], &["name()"]),
+        spec(None, &[], &[], &["$e", "$d"]),
+    ];
+    let doc = Document::parse(r#"<r><a n="1"/><a n="2"/><b/></r>"#)?;
+    let expected = VARIABLES.reference(SPECS, &doc)?;
+
+    assert_eq!(expected.len(), 2 * 3 + 2 + 1 + 2);
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+
+        assert_eq!(
+            run(&plan, &doc, &mut store, None).rows,
+            expected,
+            "accumulators: {accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("f", "xs:integer('x')"), ("g", "xs:integer(string(/r))")],
+        booleans: &[],
+    };
+    const SPECS: &[Spec] = &[
+        spec(Some("//a"), &[], &[], &["$f", "$f + 1"]),
+        spec(Some("//a"), &[], &[], &["$g"]),
+        spec(Some("//a[$f = 1]"), &[], &[], &["1"]),
+        spec(Some("//a[$g = 1]"), &[], &[], &["1"]),
+        spec(Some("//a"), &[], &[], &["2"]),
+    ];
+    let doc = Document::parse("<r><a/><a/></r>")?;
+
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+        let rows = run(&plan, &doc, &mut store, None).rows;
+        let outcomes = |query: usize| -> Vec<Outcome> {
+            rows.iter()
+                .filter(|row| row.0 == query)
+                .map(|row| row.3.clone())
+                .collect()
+        };
+
+        assert_eq!(outcomes(0), vec![Err("FORG0001"); 4], "{accumulators}");
+        assert_eq!(outcomes(1), vec![Err("FORG0001"); 2], "{accumulators}");
+        assert_eq!(outcomes(2), []);
+        assert_eq!(outcomes(3), []);
+        assert_eq!(
+            outcomes(4),
+            vec![Ok(vec![AtomicValue::Integer(2)]); 2],
+            "{accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_failing_document_variable_fails_only_the_expressions_reading_it() -> Result<(), Box<dyn Error>>
+{
+    const VARIABLES: Variables = Variables {
+        values: &[("f", "xs:integer('x')"), ("c", "3")],
+        booleans: &[],
+    };
+    const SPECS: &[Spec] = &[spec(
+        Some("//a"),
+        &[],
+        &[],
+        &["$f + 1", "$c + 1", "count(//a)"],
+    )];
+    let doc = Document::parse("<r><a/><a/></r>")?;
+    let values =
+        |rows: &[Row]| -> Vec<Row> { rows.iter().filter(|row| row.3.is_ok()).cloned().collect() };
+    let expected = values(&VARIABLES.reference(SPECS, &doc)?);
+
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+        let rows = run(&plan, &doc, &mut store, None).rows;
+
+        // The tree reference leaves the failed variable unbound, so its error code differs.
+        assert_eq!(values(&rows), expected, "{accumulators}");
+
+        let outcomes = |expression: usize| -> Vec<Outcome> {
+            rows.iter()
+                .filter(|row| row.1 == expression)
+                .map(|row| row.3.clone())
+                .collect()
+        };
+
+        assert_eq!(outcomes(0), vec![Err("FORG0001"); 2], "{accumulators}");
+        assert_eq!(
+            outcomes(1),
+            vec![Ok(vec![AtomicValue::Integer(4)]); 2],
+            "{accumulators}"
+        );
+        assert_eq!(
+            outcomes(2),
+            vec![Ok(vec![AtomicValue::Integer(2)]); 2],
+            "{accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_variable_binding_wins_over_a_global() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r/>")?;
+    let name = QName::local("g");
+    let ctx = StaticContext::new().variable(name.clone());
+    let read = program("$g", &ctx)?;
+    let value = |number| Sequence::<RoxNode<'_, '_>>::from(AtomicValue::Integer(number));
+    let global = DynamicContext::new(RoxNode::root(&doc)).global(name.clone(), value(1));
+
+    assert_eq!(read.evaluate(&global)?, value(1));
+    assert_eq!(
+        read.evaluate(&global.variable(name.clone(), value(2)))?,
+        value(2)
+    );
+    let variable_first = DynamicContext::new(RoxNode::root(&doc))
+        .variable(name.clone(), value(2))
+        .global(name, value(1));
+
+    assert_eq!(read.evaluate(&variable_first)?, value(2));
+
+    Ok(())
+}
+
+#[test]
+fn each_variable_is_evaluated_once_per_document() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("e", "(h:tick(), count(/r/a))[2]"), ("k", "h:tick()")],
+        booleans: &[],
+    };
+    const SPECS: &[Spec] = &[
+        spec(Some("//a"), &[], &[], &["$e"]),
+        spec(Some("//a"), &[], &[("l", "$e + 1")], &["$l"]),
+        spec(None, &[], &[], &["$e * 2"]),
+        spec(Some("//a"), &[], &[], &["$k"]),
+    ];
+    let first = Document::parse("<r><a/><a/></r>")?;
+    let second = Document::parse("<r><a/></r>")?;
+
+    for accumulators in [false, true] {
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+        let ticks = Ticks::default();
+        let rows = |doc| run(&plan, doc, &mut TestStore::new(doc), Some(&ticks)).rows;
+
+        assert_eq!(rows(&first).len(), 7, "{accumulators}");
+        assert_eq!(ticks.0.get(), 2, "{accumulators}");
+        assert_eq!(rows(&second).len(), 4, "{accumulators}");
+        assert_eq!(ticks.0.get(), 4, "{accumulators}");
+    }
+
+    Ok(())
+}
+
+#[test]
+fn bare_boolean_variable_predicates_filter() -> Result<(), Box<dyn Error>> {
+    const TRUE: Variables = Variables {
+        values: &[("flag", "true()")],
+        booleans: &["flag"],
+    };
+    const FALSE: Variables = Variables {
+        values: &[("flag", "false()")],
+        ..TRUE
+    };
+    const SPECS: &[Spec] = &[
+        spec(Some("/r/a[$flag]"), &[], &[], &["name()"]),
+        spec(Some("(/r/a | /r/b)[$flag]"), &[], &[], &["name()"]),
+    ];
+    let doc = Document::parse("<r><a/><a/><b/></r>")?;
+
+    let ctx = StaticContext::new().boolean_variable(QName::local("flag"));
+    for spec in SPECS {
+        let result = Pattern::compile(&Expr::parse(spec.context.unwrap_or_default())?, &ctx);
+
+        assert!(result.is_ok(), "{:?}: {result:?}", spec.context);
+    }
+
+    for (variables, rows) in [(TRUE, 3 + 2), (FALSE, 0)] {
+        let expected = variables.reference(SPECS, &doc)?;
+
+        assert_eq!(expected.len(), rows);
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let plan = variables.plan(SPECS, accumulators)?;
+
+            assert_eq!(
+                run(&plan, &doc, &mut store, None).rows,
+                expected,
+                "{rows} rows, accumulators: {accumulators}"
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn bare_plain_variable_predicates_stay_positional() -> Result<(), Box<dyn Error>> {
+    let flag = QName::local("flag");
+    let declared = StaticContext::new().variable(flag.clone());
+    let redeclared = StaticContext::new()
+        .boolean_variable(flag.clone())
+        .variable(flag);
+
+    for ctx in [declared, redeclared] {
+        for source in ["/r/a[$flag]", "(/r/a | /r/b)[$flag]"] {
+            let result = Pattern::compile(&Expr::parse(source)?, &ctx);
+
+            assert!(
+                matches!(
+                    result,
+                    Err(CompileError::Unsupported {
+                        construct: "positional pattern predicate"
+                    })
+                ),
+                "{source}: {result:?}"
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_document_end_global_in_a_pattern_predicate_streams_in_hybrid() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("flag", "exists(/r/b)")],
+        booleans: &["flag"],
+    };
+    const SPECS: &[Spec] = &[spec(
+        Some("/r/a[$flag]"),
+        &[],
+        &[],
+        &["name()", "count(../b)"],
+    )];
+
+    for (xml, rows) in [("<r><a/><a/><b/></r>", 4), ("<r><a/><a/></r>", 0)] {
+        let doc = Document::parse(xml)?;
+        let expected = VARIABLES.reference(SPECS, &doc)?;
+
+        assert_eq!(expected.len(), rows, "{xml}");
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let plan = VARIABLES.plan(SPECS, accumulators)?;
+
+            assert_eq!(
+                run(&plan, &doc, &mut store, None).rows,
+                expected,
+                "{xml}, accumulators: {accumulators}"
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn false_document_variable_filters_every_candidate() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("flag", "exists(/r/missing)")],
+        booleans: &["flag"],
+    };
+    const SPECS: &[Spec] = &[
+        spec(Some("/r/a[$flag]"), &[], &[], &["name()"]),
+        spec(Some("/r/a"), &["/r/a[$flag]"], &[], &["name()"]),
+    ];
+
+    for (xml, rows) in [("<r><a/><a/></r>", 2), ("<r/>", 0)] {
+        let doc = Document::parse(xml)?;
+
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let plan = VARIABLES.plan(SPECS, accumulators)?;
+            let found = run(&plan, &doc, &mut store, None).rows;
+
+            assert_eq!(found.len(), rows, "{xml}, accumulators: {accumulators}");
+            assert!(found.iter().all(|row| row.0 == 1 && row.3.is_ok()));
+            assert!(store.balanced());
+        }
+    }
+
+    Ok(())
+}
+
 /// The source of one query: patterns, lets and expressions as `XPath` text.
 #[derive(Clone, Copy)]
 struct Spec {
@@ -581,27 +884,30 @@ impl Spec {
     }
 
     fn compile(&self) -> Result<Compiled, Box<dyn Error>> {
-        let ctx = self.static_context();
+        self.compile_in(&self.static_context())
+    }
 
+    /// Compiles the programs in `ctx`, which has to declare what `static_context` does.
+    fn compile_in(&self, ctx: &StaticContext<'_>) -> Result<Compiled, Box<dyn Error>> {
         Ok(Compiled {
             context: self
                 .context
-                .map(|source| pattern(source, &ctx))
+                .map(|source| pattern(source, ctx))
                 .transpose()?,
             excluding: self
                 .excluding
                 .iter()
-                .map(|source| pattern(source, &ctx))
+                .map(|source| pattern(source, ctx))
                 .collect::<Result<_, _>>()?,
             lets: self
                 .lets
                 .iter()
-                .map(|(name, source)| Ok((QName::local(*name), program(source, &ctx)?)))
+                .map(|(name, source)| Ok((QName::local(*name), program(source, ctx)?)))
                 .collect::<Result<_, Box<dyn Error>>>()?,
             expressions: self
                 .expressions
                 .iter()
-                .map(|source| program(source, &ctx))
+                .map(|source| program(source, ctx))
                 .collect::<Result<_, _>>()?,
         })
     }
@@ -629,7 +935,20 @@ impl Compiled {
 
     /// The outcome of every expression with `node` as context, lets first.
     fn outcomes(&self, node: RoxNode<'_, '_>) -> Vec<Outcome> {
-        let mut ctx = DynamicContext::new(node);
+        self.outcomes_with(node, &[])
+    }
+
+    /// Like [`outcomes`](Self::outcomes) with the document variables `globals` bound.
+    fn outcomes_with<'n, 'i>(
+        &self,
+        node: RoxNode<'n, 'i>,
+        globals: &[(QName, Sequence<RoxNode<'n, 'i>>)],
+    ) -> Vec<Outcome> {
+        let mut ctx = globals
+            .iter()
+            .fold(DynamicContext::new(node), |ctx, (name, value)| {
+                ctx.global(name.clone(), value.clone())
+            });
         let mut failed = None;
         for (name, value) in &self.lets {
             match value.evaluate(&ctx) {
@@ -775,6 +1094,82 @@ fn plan(specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>>
     })
 }
 
+/// Document variables as `XPath` text, in evaluation order, and which of them are declared
+/// boolean.
+#[derive(Clone, Copy)]
+struct Variables {
+    values: &'static [(&'static str, &'static str)],
+    booleans: &'static [&'static str],
+}
+
+impl Variables {
+    /// Plans `specs` with the variables, which are declared in the programs of the specs.
+    fn plan(&self, specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>> {
+        let queries = specs
+            .iter()
+            .map(|spec| Ok(spec.compile_in(&self.declared(spec))?.query()))
+            .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
+
+        Ok(QueryPlan::with_variables(
+            self.compile()?,
+            queries,
+            accumulators,
+        ))
+    }
+
+    /// Like [`reference`] with the variables evaluated at the document node, each reading the
+    /// ones before it, and bound with `global`. A failed variable is not bound.
+    fn reference(&self, specs: &[Spec], doc: &Document<'_>) -> Result<Vec<Row>, Box<dyn Error>> {
+        let root = RoxNode::root(doc);
+        let mut globals: Vec<(QName, Sequence<RoxNode<'_, '_>>)> = Vec::new();
+        for (name, value) in self.compile()? {
+            let ctx = globals
+                .iter()
+                .fold(DynamicContext::new(root), |ctx, (name, value)| {
+                    ctx.global(name.clone(), value.clone())
+                });
+            if let Ok(value) = value.evaluate(&ctx) {
+                globals.push((name, value));
+            }
+        }
+
+        reference_with(
+            specs,
+            doc,
+            &|spec| spec.compile_in(&self.declared(spec)),
+            &globals,
+        )
+    }
+
+    /// The static context of `spec` that also declares the variables.
+    fn declared(&self, spec: &Spec) -> StaticContext<'static> {
+        let ctx = self
+            .values
+            .iter()
+            .fold(spec.static_context(), |ctx, (name, _)| {
+                ctx.variable(QName::local(*name))
+            });
+
+        self.booleans
+            .iter()
+            .fold(ctx, |ctx, name| ctx.boolean_variable(QName::local(*name)))
+    }
+
+    /// The programs of the variables, each declaring the ones before it.
+    fn compile(&self) -> Result<Vec<(QName, Program)>, Box<dyn Error>> {
+        let mut ctx = StaticContext::new()
+            .namespace("h", NS)
+            .resolver(&TickSignature);
+        let mut programs = Vec::new();
+        for (name, source) in self.values {
+            programs.push((QName::local(*name), program(source, &ctx)?));
+            ctx = ctx.variable(QName::local(*name));
+        }
+
+        Ok(programs)
+    }
+}
+
 fn pattern(source: &str, ctx: &StaticContext<'_>) -> Result<Pattern, Box<dyn Error>> {
     Ok(Pattern::compile(&Expr::parse(source)?, ctx)?)
 }
@@ -839,17 +1234,35 @@ fn run<'d, 'i>(
 }
 
 fn reference(specs: &[Spec], doc: &Document<'_>) -> Result<Vec<Row>, Box<dyn Error>> {
+    reference_with(specs, doc, &Spec::compile, &[])
+}
+
+/// The rows the plain evaluator gives on the full tree, with the specs compiled by `compile`
+/// and the document variables `globals` bound.
+fn reference_with<'n, 'i>(
+    specs: &[Spec],
+    doc: &'n Document<'i>,
+    compile: &Compiler<'_>,
+    globals: &[(QName, Sequence<RoxNode<'n, 'i>>)],
+) -> Result<Vec<Row>, Box<dyn Error>> {
     let root = RoxNode::root(doc);
+    let bound = |node| {
+        globals
+            .iter()
+            .fold(DynamicContext::new(node), |ctx, (name, value)| {
+                ctx.global(name.clone(), value.clone())
+            })
+    };
     let mut rows = Vec::new();
     for (query, spec) in specs.iter().enumerate() {
-        let compiled = spec.compile()?;
+        let compiled = compile(spec)?;
         let contexts: Vec<RoxNode<'_, '_>> = match &compiled.context {
             None => vec![root],
             Some(context) => root
                 .descendants()
                 .filter(|node| node.kind() == NodeKind::Element)
                 .filter(|&node| {
-                    let ctx = DynamicContext::new(node);
+                    let ctx = bound(node);
 
                     context.evaluate(&ctx) == Ok(true)
                         && compiled
@@ -860,7 +1273,11 @@ fn reference(specs: &[Spec], doc: &Document<'_>) -> Result<Vec<Row>, Box<dyn Err
                 .collect(),
         };
         for node in contexts {
-            for (expression, outcome) in compiled.outcomes(node).into_iter().enumerate() {
+            for (expression, outcome) in compiled
+                .outcomes_with(node, globals)
+                .into_iter()
+                .enumerate()
+            {
                 rows.push((query, expression, node.node().id(), outcome));
             }
         }
