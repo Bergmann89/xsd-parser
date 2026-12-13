@@ -510,6 +510,7 @@ impl Analyser {
             | BuiltIn::Floor
             | BuiltIn::Ceiling
             | BuiltIn::StringLength
+            | BuiltIn::StringToCodepoints
             | BuiltIn::NormalizeSpace
             | BuiltIn::UpperCase
             | BuiltIn::LowerCase

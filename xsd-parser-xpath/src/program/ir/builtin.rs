@@ -28,6 +28,8 @@ pub(crate) enum BuiltIn {
     Ceiling,
     /// `fn:string-length`
     StringLength,
+    /// `fn:string-to-codepoints`
+    StringToCodepoints,
     /// `fn:normalize-space`
     NormalizeSpace,
     /// `fn:upper-case`
@@ -107,6 +109,7 @@ impl BuiltIn {
             "floor" => (B::Floor, 1, 1),
             "ceiling" => (B::Ceiling, 1, 1),
             "string-length" => (B::StringLength, 0, 1),
+            "string-to-codepoints" => (B::StringToCodepoints, 1, 1),
             "normalize-space" => (B::NormalizeSpace, 0, 1),
             "upper-case" => (B::UpperCase, 1, 1),
             "lower-case" => (B::LowerCase, 1, 1),

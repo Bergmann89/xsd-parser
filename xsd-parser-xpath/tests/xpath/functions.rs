@@ -71,6 +71,24 @@ fn string_functions() {
 }
 
 #[test]
+fn string_to_codepoints() {
+    let codes = |expr: &str| value!(expr);
+
+    assert_eq!(
+        codes("string-to-codepoints('abc')"),
+        [int(97), int(98), int(99)]
+    );
+    assert!(codes("string-to-codepoints('')").is_empty());
+    assert!(codes("string-to-codepoints(())").is_empty());
+    assert_eq!(codes("string-to-codepoints('\u{1F600}')"), [int(128_512)]);
+    assert_eq!(
+        codes("string-to-codepoints('a\u{e4}\u{1F600}')"),
+        [int(97), int(228), int(128_512)]
+    );
+    assert_eq!(err!("string-to-codepoints(('a', 'b'))"), "XPTY0004");
+}
+
+#[test]
 fn conversions() {
     assert_eq!(s!("string(1.0)"), "1");
     assert_eq!(s!("string(1e7)"), "1.0E7");

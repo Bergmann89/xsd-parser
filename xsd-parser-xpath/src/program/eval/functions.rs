@@ -55,6 +55,10 @@ where
 
                 Self::integer(text.chars().count())
             }
+            B::StringToCodepoints => Ok(Self::text(Self::arg(args, 0)?)?
+                .chars()
+                .map(|c| Item::Atomic(AtomicValue::Integer(i64::from(u32::from(c)))))
+                .collect()),
             B::NormalizeSpace => Self::normalize_space(&Self::context_or_arg(args, focus)),
             B::UpperCase => Ok(Sequence::from(
                 Self::text(Self::arg(args, 0)?)?.to_uppercase(),
