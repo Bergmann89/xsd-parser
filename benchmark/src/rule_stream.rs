@@ -6,8 +6,7 @@ use std::path::Path;
 
 use anyhow::{anyhow, Context, Error};
 use xsd_parser::{Interpreter, Parser};
-use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId, RuleSet, RuleSink};
-use xsd_parser_xpath::EvalError;
+use xsd_parser_types::quick_xml::validator::{FileResolver, RuleSet, RuleSink, TestResult};
 
 /// The code lists of the profile whose Schematron file is `schematron`: the file
 /// `<name>_codedb.xml` next to it, loaded once.
@@ -78,14 +77,8 @@ pub struct CountingSink {
 }
 
 impl RuleSink for CountingSink {
-    fn result(
-        &mut self,
-        _rule: RuleId,
-        _test: usize,
-        _location: &str,
-        outcome: Result<bool, EvalError>,
-    ) {
+    fn result(&mut self, result: &TestResult<'_>) {
         self.results += 1;
-        self.failed += usize::from(!matches!(outcome, Ok(true)));
+        self.failed += usize::from(!matches!(result.outcome, Ok(true)));
     }
 }

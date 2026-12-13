@@ -10,7 +10,7 @@ use xsd_parser_xpath::stream::{Outcome, QueryId, QuerySink};
 use xsd_parser_xpath::{NodeKind, XNode};
 
 use super::rule::RuleSet;
-use super::sink::RuleSink;
+use super::sink::{RuleSink, TestResult};
 use super::Resolver;
 
 /// Evaluates the rules of a [`RuleSet`] on the events of one document.
@@ -101,12 +101,35 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
         tag: &Box<str>,
         outcome: Outcome<'_, 'n, N>,
     ) {
-        if let Some(rule) = self.rules.rule_id(query) {
-            let outcome = outcome
-                .into_value()
-                .and_then(|sequence| sequence.effective_boolean_value());
-            self.sink.result(rule, expression, tag, outcome);
-        }
+        let (Some(rule), Some(info)) = (
+            self.rules.rule_id(query),
+            self.rules.info(query, expression),
+        ) else {
+            return;
+        };
+        let messages = |index| {
+            outcome.detail(index).map(|value| {
+                value.map(|sequence| {
+                    let items: Vec<_> =
+                        sequence.atomize().iter().map(ToString::to_string).collect();
+
+                    items.join(" ")
+                })
+            })
+        };
+        let result = TestResult {
+            rule,
+            test: expression,
+            location: tag,
+            document: None,
+            outcome: outcome
+                .value()
+                .clone()
+                .and_then(|sequence| sequence.effective_boolean_value()),
+            info,
+            messages: &messages,
+        };
+        self.sink.result(&result);
     }
 }
 

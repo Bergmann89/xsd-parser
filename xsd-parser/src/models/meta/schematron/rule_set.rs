@@ -1,13 +1,16 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use thiserror::Error;
-use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleSet};
+use xsd_parser_types::quick_xml::validator::{
+    Detail, PropertyDetail, Rule, RuleGroup, RuleSet, Template, TemplatePart, TestInfo,
+    TestKind as RuleTestKind,
+};
 use xsd_parser_types::xpath::stream::Pattern as ContextPattern;
 use xsd_parser_types::xpath::{
     CompileError, Expr, FunctionSignatures, ParseError, Program, QName, StaticContext,
 };
 
-use super::{LetMeta, PatternMeta, RuleMeta, SchematronMeta};
+use super::{LetMeta, MessagePart, PatternMeta, RuleMeta, SchematronMeta, TestKind, TestMeta};
 
 impl SchematronMeta {
     /// Converts the schema into a [`RuleSet`]: one rule group per selected pattern, one rule per
@@ -53,7 +56,7 @@ impl SchematronMeta {
         let groups = self
             .selected_patterns(phase)?
             .into_iter()
-            .map(|(index, pattern)| pattern.rule_group(index, &ctx))
+            .map(|(index, pattern)| pattern.rule_group(self, index, &ctx))
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(if accumulators {
@@ -106,6 +109,7 @@ impl SchematronMeta {
 impl PatternMeta {
     fn rule_group(
         &self,
+        schema: &SchematronMeta,
         pattern: usize,
         ctx: &StaticContext<'_>,
     ) -> Result<RuleGroup, SchematronError> {
@@ -126,7 +130,7 @@ impl PatternMeta {
             .rules
             .iter()
             .enumerate()
-            .map(|(rule, meta)| meta.compile(pattern, rule, ctx))
+            .map(|(rule, meta)| meta.compile(schema, self, rule, (pattern, ctx)))
             .collect::<Result<_, _>>()?;
 
         Ok(RuleGroup::new(rules))
@@ -136,9 +140,10 @@ impl PatternMeta {
 impl RuleMeta {
     fn compile(
         &self,
-        pattern: usize,
+        schema: &SchematronMeta,
+        owner: &PatternMeta,
         rule: usize,
-        base: &StaticContext<'_>,
+        (pattern, base): (usize, &StaticContext<'_>),
     ) -> Result<Rule, SchematronError> {
         let at = SchematronItem::Context { pattern, rule };
         let context = ContextPattern::compile(&parse(&self.context, at)?, base)
@@ -164,10 +169,88 @@ impl RuleMeta {
                 rule,
                 test,
             };
-            compiled = compiled.with_test(compile(&item.test, &ctx, at)?);
+            let (info, messages) = item.describe(schema, owner, &ctx, (pattern, rule, test))?;
+            compiled = compiled.with_test_info(compile(&item.test, &ctx, at)?, info, messages);
         }
 
         Ok(compiled)
+    }
+}
+
+impl TestMeta {
+    /// The description of the test and the programs of its message, of the messages of its
+    /// diagnostics and of the messages of its properties, in this order, that the templates refer
+    /// to by index.
+    fn describe(
+        &self,
+        schema: &SchematronMeta,
+        owner: &PatternMeta,
+        ctx: &StaticContext<'_>,
+        (pattern, rule, test): (usize, usize, usize),
+    ) -> Result<(TestInfo, Vec<Program>), SchematronError> {
+        let at = SchematronItem::Test {
+            pattern,
+            rule,
+            test,
+        };
+        let mut programs = Vec::new();
+        let mut template = |parts: &[MessagePart]| {
+            let message = |index| SchematronItem::Message {
+                pattern,
+                rule,
+                test,
+                index,
+            };
+
+            template(parts, ctx, &mut programs, message)
+        };
+        let message = template(&self.message)?;
+        let diagnostics = self
+            .diagnostics
+            .iter()
+            .map(|id| {
+                let found = schema.diagnostics.iter().find(|item| item.id == *id);
+                let found = found.ok_or(SchematronError::unsupported(at, "unknown diagnostic"))?;
+
+                Ok(Detail {
+                    id: id.clone(),
+                    template: template(&found.message)?,
+                })
+            })
+            .collect::<Result<_, SchematronError>>()?;
+        let properties = self
+            .properties
+            .iter()
+            .map(|id| {
+                let found = schema.properties.iter().find(|item| item.id == *id);
+                let found = found.ok_or(SchematronError::unsupported(at, "unknown property"))?;
+
+                Ok(PropertyDetail {
+                    id: id.clone(),
+                    role: found.role.clone(),
+                    scheme: found.scheme.clone(),
+                    template: template(&found.message)?,
+                })
+            })
+            .collect::<Result<_, SchematronError>>()?;
+        let info = TestInfo {
+            kind: match self.kind {
+                TestKind::Assert => RuleTestKind::Assert,
+                TestKind::Report => RuleTestKind::Report,
+            },
+            pattern: owner.id.clone(),
+            id: self.id.clone(),
+            flag: self.flag.clone(),
+            role: self.role.clone(),
+            see: self.see.clone(),
+            icon: self.icon.clone(),
+            fpi: self.fpi.clone(),
+            message,
+            diagnostics,
+            properties,
+        };
+
+        Ok((info, programs))
     }
 }
 
@@ -365,4 +448,30 @@ fn compile(
 ) -> Result<Program, SchematronError> {
     Program::compile(&parse(source, at)?, ctx)
         .map_err(|source| SchematronError::Compile { at, source })
+}
+
+/// The template of `parts`: every `value-of` and `name` becomes a program appended to `programs`
+/// and a [`TemplatePart::Value`] naming it, where `at` gives the place of a part.
+fn template(
+    parts: &[MessagePart],
+    ctx: &StaticContext<'_>,
+    programs: &mut Vec<Program>,
+    at: impl Fn(usize) -> SchematronItem,
+) -> Result<Template, SchematronError> {
+    parts
+        .iter()
+        .enumerate()
+        .map(|(index, part)| {
+            let source = match part {
+                MessagePart::Text(text) => return Ok(TemplatePart::Text(text.clone())),
+                MessagePart::ValueOf { select } => select.clone(),
+                MessagePart::Name { path: None } => "name()".to_owned(),
+                MessagePart::Name { path: Some(path) } => format!("name({path})"),
+            };
+            let value = programs.len();
+            programs.push(compile(&source, ctx, at(index))?);
+
+            Ok(TemplatePart::Value(value))
+        })
+        .collect()
 }

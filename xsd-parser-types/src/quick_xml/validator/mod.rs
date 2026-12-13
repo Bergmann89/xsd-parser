@@ -68,8 +68,11 @@ use xsd_parser_document::Node;
 use xsd_parser_xpath::FunctionResolver;
 
 pub use self::file_resolver::{FileResolver, FileResolverError};
-pub use self::rule::{Rule, RuleGroup, RuleId, RuleSet};
-pub use self::sink::{RuleResult, RuleSink};
+pub use self::rule::{
+    Detail, PropertyDetail, Rule, RuleGroup, RuleId, RuleSet, Template, TemplatePart, TestInfo,
+    TestKind,
+};
+pub use self::sink::{Finding, FindingKind, RuleResult, RuleSink, TestResult};
 pub use self::stream::{RuleStream, StreamError};
 
 /// The host function resolver of a [`RuleStream`]. The stream evaluates on short borrows of its

@@ -57,7 +57,7 @@ pub(crate) fn run_with(
     xml: &str,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
     let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(set, resolver, Vec::new());
+    let mut stream = RuleStream::new(set, resolver, Vec::<RuleResult>::new());
     loop {
         match reader.read_event()? {
             Event::Eof => break,
@@ -75,7 +75,7 @@ pub(crate) fn peak_nodes(
     xml: &str,
 ) -> Result<usize, Box<dyn Error>> {
     let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(set, resolver, Vec::new());
+    let mut stream = RuleStream::new(set, resolver, Vec::<RuleResult>::new());
     loop {
         match reader.read_event()? {
             Event::Eof => break,

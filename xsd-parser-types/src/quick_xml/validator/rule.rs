@@ -1,5 +1,7 @@
 //! Rules and rule sets.
 
+use std::sync::Arc;
+
 use xsd_parser_xpath::stream::{Pattern, ProjectionClass, Query, QueryId, QueryPlan};
 use xsd_parser_xpath::{Program, QName};
 
@@ -11,6 +13,8 @@ use xsd_parser_xpath::{Program, QName};
 pub struct Rule {
     /// The rule as a query: its context, lets and tests.
     pub(super) query: Query,
+    /// What a sink gets to know about each test, in test order.
+    infos: Vec<Arc<TestInfo>>,
 }
 
 impl Rule {
@@ -19,6 +23,7 @@ impl Rule {
     pub fn new(context: Pattern) -> Self {
         Self {
             query: Query::new().with_context(context),
+            infos: Vec::new(),
         }
     }
 
@@ -32,8 +37,22 @@ impl Rule {
 
     /// Adds a test, its outcome is the effective boolean value of its result.
     #[must_use]
-    pub fn with_test(mut self, test: Program) -> Self {
-        self.query = self.query.with_expression(test);
+    pub fn with_test(self, test: Program) -> Self {
+        self.with_test_info(test, TestInfo::default(), Vec::new())
+    }
+
+    /// Adds a test with its description. The [`TemplatePart::Value`] indices of `info` address
+    /// `messages`: programs a sink can evaluate for a test result, at the context of the test with
+    /// the lets bound and only when it asks for them.
+    #[must_use]
+    pub fn with_test_info(mut self, test: Program, info: TestInfo, messages: Vec<Program>) -> Self {
+        let expression = self.infos.len();
+        self.query = messages
+            .into_iter()
+            .fold(self.query.with_expression(test), |query, message| {
+                query.with_detail(expression, message)
+            });
+        self.infos.push(Arc::new(info));
 
         self
     }
@@ -61,6 +80,8 @@ pub struct RuleSet {
     pub(super) plan: QueryPlan,
     /// The first query of each group, then the number of queries.
     offsets: Vec<usize>,
+    /// The description of every test of every query.
+    infos: Vec<Vec<Arc<TestInfo>>>,
 }
 
 impl RuleSet {
@@ -83,6 +104,11 @@ impl RuleSet {
         self.plan.class(self.query_id(rule)?)
     }
 
+    /// The description of test `test` of `query`, `None` for an unknown test.
+    pub(super) fn info(&self, query: QueryId, test: usize) -> Option<&Arc<TestInfo>> {
+        self.infos.get(query.0)?.get(test)
+    }
+
     /// The rule of `query`, `None` for an unknown query.
     pub(super) fn rule_id(&self, query: QueryId) -> Option<RuleId> {
         let group = self
@@ -102,6 +128,7 @@ impl RuleSet {
     fn plan(groups: Vec<RuleGroup>, build: fn(Vec<Query>) -> QueryPlan) -> Self {
         let mut queries = Vec::new();
         let mut offsets = vec![0];
+        let mut infos = Vec::new();
         for group in groups {
             let contexts: Vec<Option<Pattern>> = group
                 .rules
@@ -111,6 +138,7 @@ impl RuleSet {
             for (position, rule) in group.rules.into_iter().enumerate() {
                 let earlier = contexts.iter().take(position).flatten().cloned();
 
+                infos.push(rule.infos);
                 queries.push(earlier.fold(rule.query, Query::excluding));
             }
             offsets.push(queries.len());
@@ -119,6 +147,7 @@ impl RuleSet {
         Self {
             plan: build(queries),
             offsets,
+            infos,
         }
     }
 
@@ -138,4 +167,78 @@ pub struct RuleId {
     pub group: usize,
     /// The index of the rule in its group.
     pub rule: usize,
+}
+
+/// What a rule set knows about a test besides its expression: whether it is an `assert` or a
+/// `report`, its attributes and its message with the diagnostics and properties it references.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TestInfo {
+    /// Whether the test is an `assert` or a `report`.
+    pub kind: TestKind,
+    /// The id of the pattern the test belongs to.
+    pub pattern: Option<String>,
+    /// The `id` of the test.
+    pub id: Option<String>,
+    /// The `flag` of the test.
+    pub flag: Option<String>,
+    /// The `role` of the test.
+    pub role: Option<String>,
+    /// The `see` attribute.
+    pub see: Option<String>,
+    /// The `icon` attribute.
+    pub icon: Option<String>,
+    /// The `fpi` attribute.
+    pub fpi: Option<String>,
+    /// The message of the test.
+    pub message: Template,
+    /// The referenced diagnostics.
+    pub diagnostics: Vec<Detail>,
+    /// The referenced properties.
+    pub properties: Vec<PropertyDetail>,
+}
+
+/// Whether a test fires when it fails or when it holds.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TestKind {
+    /// An `assert`: fires when the test is false.
+    #[default]
+    Assert,
+    /// A `report`: fires when the test is true.
+    Report,
+}
+
+/// A message: text and values in order.
+pub type Template = Vec<TemplatePart>;
+
+/// A part of a [`Template`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TemplatePart {
+    /// Literal text, as written.
+    Text(String),
+    /// The result of message expression `n` of the test, see [`TestResult::message_value`].
+    ///
+    /// [`TestResult::message_value`]: super::TestResult::message_value
+    Value(usize),
+}
+
+/// A referenced `diagnostic`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detail {
+    /// The id of the diagnostic.
+    pub id: String,
+    /// Its message.
+    pub template: Template,
+}
+
+/// A referenced `property`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropertyDetail {
+    /// The id of the property.
+    pub id: String,
+    /// The `role` attribute.
+    pub role: Option<String>,
+    /// The `scheme` attribute.
+    pub scheme: Option<String>,
+    /// Its message.
+    pub template: Template,
 }

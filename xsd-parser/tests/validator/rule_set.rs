@@ -1,12 +1,20 @@
 //! The conversion of a Schematron schema into a rule set: how results address the schema, and
 //! what is rejected with which place.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::error::Error;
 
+use quick_xml::events::Event;
+use quick_xml::Reader;
 use xsd_parser::models::meta::{SchematronError, SchematronItem, SchematronMeta};
-use xsd_parser_types::quick_xml::validator::RuleSet;
-use xsd_parser_types::xpath::CompileError;
+use xsd_parser_types::document::Node;
+use xsd_parser_types::quick_xml::validator::{
+    Finding, FindingKind, RuleResult, RuleSet, RuleSink, RuleStream, TestKind,
+};
+use xsd_parser_types::xpath::{
+    CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence,
+};
 
 use crate::utils::validator::backend::{check, ok, Backend};
 use crate::utils::validator::schematron::{parse, schema, SchRule};
@@ -515,3 +523,183 @@ const fn let_at(index: usize) -> SchematronItem {
 }
 
 const SCHEMA: &str = r#"xmlns="http://purl.oclc.org/dsdl/schematron""#;
+
+/// Counts the calls of `t:tick()`, the function the message tests use to see what is evaluated.
+#[derive(Debug, Default)]
+struct Ticks(Cell<usize>);
+
+impl FunctionSignatures for Ticks {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        *name == QName::new("urn:t", "tick") && arity == 0
+    }
+}
+
+impl<'a> FunctionResolver<'a, Node<'a>> for Ticks {
+    fn call(
+        &'a self,
+        _name: &QName,
+        _args: &[Sequence<Node<'a>>],
+        _ctx: &DynamicContext<'a, Node<'a>>,
+    ) -> Result<Sequence<Node<'a>>, EvalError> {
+        self.0.set(self.0.get() + 1);
+
+        Ok(Sequence::from(String::new()))
+    }
+}
+
+/// Runs the Schematron `body` on `xml` and returns what `S` collected and how often `t:tick()`
+/// was called.
+fn collect<S: RuleSink + Default>(body: &str, xml: &str) -> Result<(S, usize), Box<dyn Error>> {
+    let schema = parse(&format!(
+        r#"<schema {SCHEMA}><ns prefix="t" uri="urn:t"/>{body}</schema>"#
+    ))?;
+    let ticks = Ticks::default();
+    let set = schema.rule_set(&ticks, false, None)?;
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(&set, Some(&ticks), S::default());
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+
+    Ok((stream.finish()?, ticks.0.get()))
+}
+
+fn messages(body: &str, xml: &str) -> Result<Vec<String>, Box<dyn Error>> {
+    let (findings, _) = collect::<Vec<Finding>>(body, xml)?;
+
+    Ok(findings
+        .into_iter()
+        .filter_map(|finding| match finding.kind {
+            FindingKind::Fired { message, .. } => Some(message),
+            _ => None,
+        })
+        .collect())
+}
+
+#[test]
+fn messages_render_value_of_and_name() -> Result<(), Box<dyn Error>> {
+    let rendered = messages(
+        r#"<pattern><rule context="/r/a">
+            <assert test="false()">a <value-of select="@n"/> b <name/> c <name path=".."/></assert>
+        </rule></pattern>"#,
+        r#"<r><a n="1"/></r>"#,
+    )?;
+
+    assert_eq!(rendered, ["a 1 b a c r"]);
+
+    Ok(())
+}
+
+#[test]
+fn messages_are_evaluated_only_for_fired_tests() -> Result<(), Box<dyn Error>> {
+    let body = r#"<pattern>
+        <rule context="/r/a"><assert test="false()"><value-of select="t:tick()"/></assert></rule>
+        <rule context="/r/b"><assert test="true()"><value-of select="t:tick()"/></assert></rule>
+        <rule context="/r/c"><report test="false()"><value-of select="t:tick()"/></report></rule>
+    </pattern>"#;
+    let xml = "<r><a/><b/><c/></r>";
+
+    let (findings, ticks) = collect::<Vec<Finding>>(body, xml)?;
+    assert_eq!((findings.len(), ticks), (1, 1));
+
+    let (results, ticks) = collect::<Vec<RuleResult>>(body, xml)?;
+    assert_eq!((results.len(), ticks), (3, 0));
+
+    Ok(())
+}
+
+#[test]
+fn message_whitespace_is_normalized() -> Result<(), Box<dyn Error>> {
+    let rendered = messages(
+        r#"<pattern><rule context="/r">
+            <assert test="false()">
+                first    line
+                second <value-of select="'x  y'"/>   third
+            </assert>
+        </rule></pattern>"#,
+        "<r/>",
+    )?;
+
+    assert_eq!(rendered, ["first line second x  y third"]);
+
+    Ok(())
+}
+
+#[test]
+fn diagnostics_and_properties_render_in_findings() -> Result<(), Box<dyn Error>> {
+    let (findings, _) = collect::<Vec<Finding>>(
+        r#"<pattern><rule context="/r/a">
+            <assert test="false()" diagnostics="d" properties="p">m</assert>
+        </rule></pattern>
+        <diagnostics><diagnostic id="d">d text <value-of select="@n"/></diagnostic></diagnostics>
+        <properties><property id="p">p text <name/></property></properties>"#,
+        r#"<r><a n="1"/></r>"#,
+    )?;
+
+    let [Finding {
+        kind:
+            FindingKind::Fired {
+                diagnostics,
+                properties,
+                ..
+            },
+        ..
+    }] = &findings[..]
+    else {
+        panic!("expected one fired finding, got {findings:?}");
+    };
+    assert_eq!(diagnostics, &["d text 1"]);
+    assert_eq!(properties, &["p text a"]);
+
+    Ok(())
+}
+
+#[test]
+fn findings_hold_exactly_the_fired_and_failed_tests() -> Result<(), Box<dyn Error>> {
+    let (findings, _) = collect::<Vec<Finding>>(
+        r#"<pattern id="pat"><rule context="/r">
+            <assert test="true()" id="ok"/>
+            <assert test="false()" id="bad" flag="f" role="warn"/>
+            <report test="true()" id="rep"/>
+            <report test="false()" id="quiet"/>
+            <assert test="xs:integer('x')" id="err"/>
+        </rule></pattern>"#,
+        "<r/>",
+    )?;
+
+    let seen: Vec<_> = findings
+        .iter()
+        .map(|finding| match &finding.kind {
+            FindingKind::Fired { test, info, .. } => ("fired", *test, info),
+            FindingKind::Failed {
+                test, info, error, ..
+            } => {
+                assert_eq!(error.code, "FORG0001");
+
+                ("failed", *test, info)
+            }
+            _ => panic!("unexpected kind of finding {finding:?}"),
+        })
+        .collect();
+    let ids: Vec<_> = seen
+        .iter()
+        .map(|(what, test, info)| (*what, *test, info.id.as_deref()))
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            ("fired", 1, Some("bad")),
+            ("fired", 2, Some("rep")),
+            ("failed", 4, Some("err")),
+        ]
+    );
+    assert_eq!(seen[0].2.flag.as_deref(), Some("f"));
+    assert_eq!(seen[0].2.role.as_deref(), Some("warn"));
+    assert_eq!(seen[0].2.pattern.as_deref(), Some("pat"));
+    assert_eq!(seen[1].2.kind, TestKind::Report);
+
+    Ok(())
+}
