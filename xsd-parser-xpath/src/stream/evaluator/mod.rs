@@ -7,6 +7,7 @@ mod store;
 #[cfg(feature = "roxmltree")]
 mod rox;
 
+pub use self::run::Outcome;
 pub use self::store::{NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver};
 
 #[cfg(feature = "roxmltree")]

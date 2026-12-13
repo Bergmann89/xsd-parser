@@ -6,8 +6,8 @@ use std::iter::successors;
 use quick_xml::events::Event;
 use thiserror::Error;
 use xsd_parser_document::{BuildError, EventTarget, Node, NodeId, ProjectedBuilder, QueryStream};
-use xsd_parser_xpath::stream::{QueryId, QuerySink};
-use xsd_parser_xpath::{EvalError, NodeKind, Sequence, XNode};
+use xsd_parser_xpath::stream::{Outcome, QueryId, QuerySink};
+use xsd_parser_xpath::{NodeKind, XNode};
 
 use super::rule::RuleSet;
 use super::sink::RuleSink;
@@ -99,10 +99,12 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
         query: QueryId,
         expression: usize,
         tag: &Box<str>,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Outcome<'_, 'n, N>,
     ) {
         if let Some(rule) = self.rules.rule_id(query) {
-            let outcome = outcome.and_then(|sequence| sequence.effective_boolean_value());
+            let outcome = outcome
+                .into_value()
+                .and_then(|sequence| sequence.effective_boolean_value());
             self.sink.result(rule, expression, tag, outcome);
         }
     }

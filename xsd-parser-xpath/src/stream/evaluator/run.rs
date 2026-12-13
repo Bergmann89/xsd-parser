@@ -10,7 +10,9 @@ use crate::program::DynamicContext;
 use crate::value::{EvalError, Sequence, SlotValue};
 
 use super::super::accumulator::Accumulators;
-use super::super::plan::{PatternId, PlannedExpression, PlannedQuery, QueryPlan};
+use super::super::plan::{
+    PatternId, PlannedDetail, PlannedExpression, PlannedQuery, QueryPlan, SlotRef,
+};
 use super::schedule::{depth_of, slot_key, Candidate, Decision, Evaluation, Schedule, Work};
 use super::store::{NodeStore, NodeType, PinScope, QuerySink, Resolver};
 
@@ -259,7 +261,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         let Some(query) = self.plan.query(evaluation.query) else {
             return;
         };
-        let slots: Vec<Vec<SlotValue>> = evaluation
+        let slots: Vec<(Vec<SlotValue>, Vec<Vec<SlotValue>>)> = evaluation
             .expressions
             .iter()
             .map(|&index| self.read_slots(query.expressions.get(index), &evaluation.scopes))
@@ -274,7 +276,12 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
                 "the context node is not part of the projected document",
             );
             for &index in &evaluation.expressions {
-                self.report(evaluation, index, &Err(error.clone()));
+                let details = query
+                    .expressions
+                    .get(index)
+                    .map_or(&[][..], |expression| &expression.details);
+                let outcome = Outcome::new(Err(error.clone()), Err(&error), (details, &[]));
+                self.report(evaluation, index, &outcome);
             }
 
             return;
@@ -290,29 +297,44 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             }
         }
 
-        for (&index, slots) in evaluation.expressions.iter().zip(slots) {
+        for (&index, (own, detail_slots)) in evaluation.expressions.iter().zip(slots) {
             let Some(expression) = query.expressions.get(index) else {
                 continue;
             };
-            ctx = ctx.slots(slots);
             let outcome = match &failed {
                 Some(error) => Err(error.clone()),
-                None => expression.program.evaluate(&ctx),
+                None => {
+                    ctx = ctx.slots(own);
+
+                    expression.program.evaluate(&ctx)
+                }
             };
-            self.report(evaluation, index, &outcome);
+            ctx = ctx.slots(Vec::new());
+            let context = failed.as_ref().map_or(Ok(&ctx), Err);
+            let details = (expression.details.as_slice(), detail_slots.as_slice());
+            self.report(evaluation, index, &Outcome::new(outcome, context, details));
         }
     }
 
-    /// The values of the accumulators `expression` reads, in slot order. Each read releases the
-    /// reference the evaluation held.
+    /// The values of the accumulators `expression` reads, in slot order, and those each of its
+    /// details reads. Each read releases the reference the evaluation held.
     fn read_slots(
         &mut self,
         expression: Option<&PlannedExpression>,
         scopes: &[usize],
-    ) -> Vec<SlotValue> {
-        let slots = expression
-            .map(|expression| expression.slots.as_slice())
-            .unwrap_or_default();
+    ) -> (Vec<SlotValue>, Vec<Vec<SlotValue>>) {
+        let own = expression.map(|expression| self.read(&expression.slots, scopes));
+        let details = expression
+            .map(|expression| expression.details.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .map(|detail| self.read(&detail.slots, scopes))
+            .collect();
+
+        (own.unwrap_or_default(), details)
+    }
+
+    fn read(&mut self, slots: &[SlotRef], scopes: &[usize]) -> Vec<SlotValue> {
         slots
             .iter()
             .map(|slot| {
@@ -329,11 +351,78 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         &mut self,
         evaluation: &Evaluation<S::Handle, K::Tag>,
         expression: usize,
-        outcome: &Result<Sequence<NodeType<'a, S>>, EvalError>,
+        outcome: &Outcome<'_, 'a, NodeType<'a, S>>,
     ) {
         for tag in &evaluation.tags {
             self.sink
-                .result(evaluation.query, expression, tag, outcome.clone());
+                .result(evaluation.query, expression, tag, outcome.share());
         }
+    }
+}
+
+/// The result of one expression at one candidate, and what is needed to evaluate its details
+/// on demand.
+#[derive(Debug)]
+pub struct Outcome<'o, 'n, N> {
+    /// The result of the expression.
+    value: Result<Sequence<N>, EvalError>,
+    /// The context of the evaluation with the lets bound and no slots, or the error that
+    /// failed the lets or the context.
+    context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
+    /// The details of the expression.
+    details: &'o [PlannedDetail],
+    /// The accumulator results each detail reads.
+    slots: &'o [Vec<SlotValue>],
+}
+
+impl<'o, 'n, N: XNode<'n>> Outcome<'o, 'n, N> {
+    fn new(
+        value: Result<Sequence<N>, EvalError>,
+        context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
+        (details, slots): (&'o [PlannedDetail], &'o [Vec<SlotValue>]),
+    ) -> Self {
+        Self {
+            value,
+            context,
+            details,
+            slots,
+        }
+    }
+
+    /// The same outcome for another tag.
+    fn share(&self) -> Self {
+        Self {
+            value: self.value.clone(),
+            ..*self
+        }
+    }
+
+    /// The result of the expression.
+    pub fn value(&self) -> &Result<Sequence<N>, EvalError> {
+        &self.value
+    }
+
+    /// The result of the expression, consuming the outcome.
+    pub fn into_value(self) -> Result<Sequence<N>, EvalError> {
+        self.value
+    }
+
+    /// Evaluates detail `index` at the context of the expression with the same lets, `None` for
+    /// an unknown index. A failed let fails every detail with its error. The context and the
+    /// slot values are cloned for a detail that is asked for only.
+    #[must_use]
+    pub fn detail(&self, index: usize) -> Option<Result<Sequence<N>, EvalError>> {
+        let detail = self.details.get(index)?;
+        let ctx = match self.context {
+            Ok(ctx) => ctx,
+            Err(error) => return Some(Err(error.clone())),
+        };
+        let slots = self.slots.get(index)?.clone();
+
+        Some(
+            detail
+                .program
+                .evaluate(&ctx.with_node(ctx.context_node()).slots(slots)),
+        )
     }
 }

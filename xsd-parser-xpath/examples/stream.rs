@@ -21,11 +21,9 @@ use std::error::Error;
 
 use roxmltree::Document;
 use xsd_parser_xpath::stream::{
-    evaluate_rox, NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+    evaluate_rox, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
-use xsd_parser_xpath::{
-    AtomicValue, EvalError, Expr, Program, RoxNode, Sequence, StaticContext, XNode,
-};
+use xsd_parser_xpath::{AtomicValue, EvalError, Expr, Program, RoxNode, StaticContext, XNode};
 
 const XML: &str = r#"<doc>
   <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
@@ -56,10 +54,10 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Print {
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Outcome<'_, 'n, N>,
     ) {
         let values: Result<Vec<AtomicValue>, EvalError> =
-            outcome.map(|sequence| sequence.atomize());
+            outcome.into_value().map(|sequence| sequence.atomize());
 
         println!(
             "query {} expression {expression} at {:?}: {values:?}",

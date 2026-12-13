@@ -1,6 +1,7 @@
 //! Queries prepared for one pass.
 
 use std::collections::HashMap;
+use std::iter::once;
 
 use crate::node::QName;
 use crate::program::Program;
@@ -205,6 +206,22 @@ pub(super) struct PlannedQuery {
 }
 
 impl PlannedQuery {
+    /// Splits the expressions of `query`, followed by its details, with its lets.
+    fn split(query: &Query, accumulators: bool) -> RuleSplit {
+        let programs: Vec<Program> = query
+            .expressions
+            .iter()
+            .chain(query.details.iter().map(|(_, detail)| detail))
+            .cloned()
+            .collect();
+
+        if accumulators {
+            RuleSplit::new(&query.lets, &programs)
+        } else {
+            RuleSplit::unsplit(&query.lets, &programs)
+        }
+    }
+
     /// Plans `query`, split into streamed and rest programs if `accumulators`, and registers its
     /// needs and accumulators for the context `target`. `earlier` is when the decisions of the
     /// excluding patterns that can match the same element are complete: an excluding pattern
@@ -221,11 +238,8 @@ impl PlannedQuery {
         (earlier, accumulators): (Anchor, bool),
         (set, plan): (&mut ProjectionSet, &mut AccumulatorPlan),
     ) -> Self {
-        let split = if accumulators {
-            RuleSplit::new(&query.lets, &query.expressions)
-        } else {
-            RuleSplit::unsplit(&query.lets, &query.expressions)
-        };
+        let split = Self::split(query, accumulators);
+        let (owners, detail_splits) = split.tests().split_at(query.expressions.len());
         let pattern = target.projection();
         let decide = target.has_predicates().then(|| pattern.anchor());
         let deferred = earlier.max(decide.unwrap_or(Anchor::Context));
@@ -243,10 +257,16 @@ impl PlannedQuery {
                 value.projection_with(lets.get(..position).unwrap_or_default())
             })
             .collect();
-        let expression_projections: Vec<Projection> = split
-            .tests()
+        let expression_projections: Vec<Projection> = owners
             .iter()
             .map(|test| test.rest().projection_with(&lets))
+            .collect();
+        let details: Vec<(usize, &Split, Projection)> = query
+            .details
+            .iter()
+            .zip(detail_splits)
+            .filter(|((owner, _), _)| *owner < owners.len())
+            .map(|((owner, _), test)| (*owner, test, test.rest().projection_with(&lets)))
             .collect();
         let let_anchor = let_projections
             .iter()
@@ -256,24 +276,30 @@ impl PlannedQuery {
         let class = let_projections
             .iter()
             .chain(&expression_projections)
+            .chain(details.iter().map(|(_, _, projection)| projection))
             .map(Projection::class)
             .fold(pattern.class(), ProjectionClass::max);
 
-        let expressions: Vec<PlannedExpression> = split
-            .tests()
+        let mut register = |test: &Split| -> Vec<AccumulatorId> {
+            test.accumulators()
+                .iter()
+                .map(|accumulator| plan.add(target, accumulator, set))
+                .collect()
+        };
+        let expressions: Vec<PlannedExpression> = owners
             .iter()
             .zip(&expression_projections)
-            .map(|(test, projection)| {
-                let slots = test
-                    .accumulators()
+            .enumerate()
+            .map(|(index, (test, projection))| {
+                let owned: Vec<Part<'_>> = details
                     .iter()
-                    .map(|accumulator| plan.add(target, accumulator, set))
+                    .filter(|(owner, _, _)| *owner == index)
+                    .map(|(_, detail, projection)| (*detail, projection, register(detail)))
                     .collect();
 
                 PlannedExpression::new(
-                    test,
-                    projection,
-                    slots,
+                    &(test, projection, register(test)),
+                    &owned,
                     (let_anchor, !lets.is_empty()),
                     deferred,
                 )
@@ -298,6 +324,11 @@ impl PlannedQuery {
         }
         for (projection, expression) in expression_projections.into_iter().zip(&expressions) {
             set.add(target, &projection.hold_until(expression.anchor));
+        }
+        for (owner, _, projection) in details {
+            if let Some(expression) = expressions.get(owner) {
+                set.add(target, &projection.hold_until(expression.anchor));
+            }
         }
 
         let (context, excluding) = patterns;
@@ -327,49 +358,78 @@ pub(super) struct PlannedExpression {
     pub(super) slots: Vec<SlotRef>,
     /// Whether parts of the expression are computed by accumulators.
     pub(super) streamed: bool,
+    /// The details the sink may ask for, in the order they were added.
+    pub(super) details: Vec<PlannedDetail>,
 }
 
+/// A detail of an expression: evaluated only on demand.
+#[derive(Debug)]
+pub(super) struct PlannedDetail {
+    /// The rest of the detail, as for [`PlannedExpression::program`].
+    pub(super) program: Program,
+    /// The accumulators the rest reads, in slot order.
+    pub(super) slots: Vec<SlotRef>,
+}
+
+/// A test with its projection and the accumulators it reads.
+type Part<'a> = (&'a Split, &'a Projection, Vec<AccumulatorId>);
+
 impl PlannedExpression {
-    /// Plans `test`, which reads the accumulators `slots` and, if `lets` says so, the lets of its
-    /// query, whose reach ends at the given anchor.
-    fn new(
-        test: &Split,
-        projection: &Projection,
-        slots: Vec<AccumulatorId>,
-        lets: (Anchor, bool),
-        deferred: Anchor,
-    ) -> Self {
+    /// Plans `owner` and its `details`, which read the accumulators of their parts and, if
+    /// `lets` says so, the lets of their query, whose reach ends at the given anchor. What a
+    /// detail reads is read by the expression: the anchor, the pin and the context freedom are
+    /// the maximum over all of them.
+    fn new(owner: &Part<'_>, details: &[Part<'_>], lets: (Anchor, bool), deferred: Anchor) -> Self {
         let (let_anchor, lets_evaluated) = lets;
-        let program = test.rest();
-        let slots: Vec<SlotRef> = test
-            .accumulators()
+        let parts: Vec<&Part<'_>> = once(owner).chain(details).collect();
+        let context_free = parts
             .iter()
-            .zip(slots)
-            .map(|(accumulator, id)| SlotRef {
-                accumulator: id,
-                anchor: accumulator.anchor(),
-            })
-            .collect();
-        let context_free = projection.needs_nothing() && !program.calls_host() && !lets_evaluated;
+            .all(|(test, projection, _)| projection.needs_nothing() && !test.rest().calls_host())
+            && !lets_evaluated;
+        let class = parts
+            .iter()
+            .map(|(_, projection, _)| projection.class())
+            .max();
         let pin = if context_free {
             None
-        } else if projection.class() >= ProjectionClass::Subtree {
+        } else if class >= Some(ProjectionClass::Subtree) {
             Some(PinScope::Subtree)
         } else {
             Some(PinScope::Node)
         };
-        let anchor = slots.iter().map(|slot| slot.anchor).fold(
-            projection.anchor().max(let_anchor).max(deferred),
-            Anchor::max,
-        );
+        let reach = parts
+            .iter()
+            .map(|(_, projection, _)| projection.anchor())
+            .fold(let_anchor.max(deferred), Anchor::max);
+        let slots = slot_refs(owner.0, &owner.2);
+        let details: Vec<PlannedDetail> = details
+            .iter()
+            .map(|(test, _, ids)| PlannedDetail {
+                program: test.rest().clone(),
+                slots: slot_refs(test, ids),
+            })
+            .collect();
+        let anchor = slots
+            .iter()
+            .chain(details.iter().flat_map(|detail| &detail.slots))
+            .fold(reach, |anchor, slot| anchor.max(slot.anchor));
 
         Self {
-            program: program.clone(),
+            program: owner.0.rest().clone(),
             anchor,
             pin,
             slots,
-            streamed: test.is_streamed(),
+            streamed: owner.0.is_streamed(),
+            details,
         }
+    }
+
+    /// The accumulators the expression and its details read: the instances an evaluation waits
+    /// for.
+    pub(super) fn all_slots(&self) -> impl Iterator<Item = &SlotRef> {
+        self.slots
+            .iter()
+            .chain(self.details.iter().flat_map(|detail| &detail.slots))
     }
 
     /// Whether the expression is evaluated once at the end of the document for all its matches:
@@ -378,8 +438,7 @@ impl PlannedExpression {
         self.pin.is_none()
             && self.anchor == Anchor::DocumentEnd
             && self
-                .slots
-                .iter()
+                .all_slots()
                 .all(|slot| slot.anchor == Anchor::DocumentEnd)
     }
 }
@@ -391,6 +450,18 @@ pub(super) struct SlotRef {
     pub(super) accumulator: AccumulatorId,
     /// The scope element of the instance relative to the query context.
     pub(super) anchor: Anchor,
+}
+
+/// The slots of the accumulators `ids` of `test`.
+fn slot_refs(test: &Split, ids: &[AccumulatorId]) -> Vec<SlotRef> {
+    test.accumulators()
+        .iter()
+        .zip(ids)
+        .map(|(accumulator, &id)| SlotRef {
+            accumulator: id,
+            anchor: accumulator.anchor(),
+        })
+        .collect()
 }
 
 /// The queries by the local name of their context.
@@ -465,6 +536,27 @@ mod tests {
             .map(|expression| expression.pin);
 
         assert_eq!(pin, Some(Some(PinScope::Node)));
+
+        Ok(())
+    }
+
+    #[test]
+    fn details_extend_the_anchor_and_pin() -> Result<(), Box<dyn Error>> {
+        let ctx = StaticContext::new();
+        let context = Pattern::compile(&Expr::parse("//a")?, &ctx)?;
+        let read = Program::compile(&Expr::parse("../@x")?, &ctx)?;
+        let constant = Program::compile(&Expr::parse("true()")?, &ctx)?;
+        let query = Query::new().with_context(context);
+        let alone = QueryPlan::new(vec![query.clone().with_expression(read.clone())]);
+        let owned = QueryPlan::new(vec![query.with_expression(constant).with_detail(0, read)]);
+        let planned = |plan: &QueryPlan| {
+            plan.query(QueryId(0))
+                .and_then(|query| query.expressions.first())
+                .map(|expression| (expression.anchor, expression.pin))
+        };
+
+        assert_ne!(planned(&alone), None);
+        assert_eq!(planned(&owned), planned(&alone));
 
         Ok(())
     }

@@ -2,8 +2,10 @@
 
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-use xsd_parser_xpath::stream::{Evaluator, NodeType, QueryId, QueryPlan, QuerySink, Resolver};
-use xsd_parser_xpath::{AtomicValue, EvalError, Sequence, XNode};
+use xsd_parser_xpath::stream::{
+    Evaluator, NodeType, Outcome, QueryId, QueryPlan, QuerySink, Resolver,
+};
+use xsd_parser_xpath::{AtomicValue, EvalError, XNode};
 
 use crate::common::{BuildError, NodeId};
 use crate::stream::ProjectedBuilder;
@@ -203,13 +205,13 @@ impl QuerySink<ProjectedBuilder> for Vec<QueryResult> {
         query: QueryId,
         expression: usize,
         tag: &NodeId,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Outcome<'_, 'n, N>,
     ) {
         self.push((
             query,
             expression,
             *tag,
-            outcome.map(|sequence| sequence.atomize()),
+            outcome.into_value().map(|sequence| sequence.atomize()),
         ));
     }
 }

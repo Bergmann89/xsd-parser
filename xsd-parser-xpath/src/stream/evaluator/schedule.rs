@@ -6,7 +6,7 @@ use std::rc::Rc;
 use crate::value::SlotValue;
 
 use super::super::accumulator::AccumulatorId;
-use super::super::plan::{PatternId, PlannedQuery, SlotRef};
+use super::super::plan::{PatternId, PlannedExpression, PlannedQuery, SlotRef};
 use super::super::projection::Anchor;
 use super::super::query::QueryId;
 use super::store::PinScope;
@@ -60,9 +60,8 @@ impl<H, T> Schedule<H, T> {
             for slot in query
                 .expressions
                 .get(expression)
-                .map(|expression| &expression.slots)
                 .into_iter()
-                .flatten()
+                .flat_map(PlannedExpression::all_slots)
             {
                 self.slots.entry((slot.accumulator, None)).or_default().refs += 1;
             }
@@ -185,7 +184,7 @@ fn slot_keys<'p>(
         .expressions
         .iter()
         .filter(|expression| !expression.fans_out())
-        .flat_map(|expression| &expression.slots)
+        .flat_map(PlannedExpression::all_slots)
         .filter_map(|slot| slot_key(slot, scopes))
 }
 

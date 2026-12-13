@@ -20,6 +20,8 @@ pub struct Query {
     pub(super) lets: Vec<(QName, Program)>,
     /// The expressions in the order of their indices.
     pub(super) expressions: Vec<Program>,
+    /// The details with the index of the expression they belong to.
+    pub(super) details: Vec<(usize, Program)>,
 }
 
 impl Query {
@@ -58,6 +60,16 @@ impl Query {
     #[must_use]
     pub fn with_expression(mut self, expression: Program) -> Self {
         self.expressions.push(expression);
+
+        self
+    }
+
+    /// Adds a detail of `expression`: evaluated only when the sink asks for it while it receives
+    /// the result of `expression`, at the same context with the same lets and variables. A detail
+    /// of an index no expression has is never evaluated.
+    #[must_use]
+    pub fn with_detail(mut self, expression: usize, detail: Program) -> Self {
+        self.details.push((expression, detail));
 
         self
     }

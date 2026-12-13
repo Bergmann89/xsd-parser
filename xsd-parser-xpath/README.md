@@ -22,9 +22,9 @@ The `stream` module (feature `stream`) evaluates many queries in one pass over a
 # #[cfg(all(feature = "stream", feature = "roxmltree"))]
 # fn main() -> Result<(), Box<dyn std::error::Error>> {
 use xsd_parser_xpath::stream::{
-    evaluate_rox, NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+    evaluate_rox, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
-use xsd_parser_xpath::{AtomicValue, EvalError, Expr, Program, RoxNode, Sequence, StaticContext, XNode};
+use xsd_parser_xpath::{AtomicValue, Expr, Program, RoxNode, StaticContext, XNode};
 
 /// Collects `(query, expression, values)` of every result.
 struct Collect(Vec<(usize, usize, Vec<AtomicValue>)>);
@@ -39,9 +39,9 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Collect {
         query: QueryId,
         expression: usize,
         _: &(),
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Outcome<'_, 'n, N>,
     ) {
-        if let Ok(sequence) = outcome {
+        if let Ok(sequence) = outcome.into_value() {
             self.0.push((query.0, expression, sequence.atomize()));
         }
     }

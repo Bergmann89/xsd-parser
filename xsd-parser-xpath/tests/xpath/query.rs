@@ -7,8 +7,8 @@ use std::error::Error;
 
 use roxmltree::{Document, NodeId as RoxId};
 use xsd_parser_xpath::stream::{
-    evaluate_rox, Content, Hold, Need, NodeOf, NodeStore, NodeType, Pattern, PinScope, Query,
-    QueryId, QueryPlan, QuerySink, RoxStore,
+    evaluate_rox, Content, Hold, Need, NodeOf, NodeStore, NodeType, Outcome as Detailed, Pattern,
+    PinScope, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionResolver,
@@ -83,6 +83,76 @@ fn queries_equal_the_reference_with_and_without_accumulators() -> Result<(), Box
 
             assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
         }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_detail_equals_its_standalone_evaluation() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(r#"<r><a n="1" x="1" y="p"><c/><c/></a><a n="2" x="2"/></r>"#)?;
+    let spec = spec(Some("//a"), &[], &[("l", "@n")], &["@x = 1"]);
+    let detailed = WithDetails::new(spec, &["string(@y)", "$l + 1", "count(c)"])?;
+    let mut expected = Vec::new();
+    for node in RoxNode::root(&doc)
+        .descendants()
+        .filter(|node| node.node().tag_name().name() == "a")
+    {
+        for (index, outcome) in detailed.standalone(node).into_iter().enumerate() {
+            expected.push((node.node().id(), Some(index), outcome));
+        }
+    }
+    expected.sort_by_key(|row| (row.0.get_usize(), row.1));
+
+    for accumulators in [false, true] {
+        let mut sink = ask(&detailed.plan(accumulators), &doc, 3, None);
+        sink.rows.retain(|row| row.1.is_some());
+        sink.rows.sort_by_key(|row| (row.0.get_usize(), row.1));
+
+        assert_eq!(sink.rows, expected, "accumulators: {accumulators}");
+        assert_eq!(sink.unknown, [true, true], "accumulators: {accumulators}");
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_failed_let_fails_owner_and_details() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(r#"<r><a n="1"/><a n="2"/></r>"#)?;
+    let spec = spec(Some("//a"), &[], &[("l", "xs:integer('x')")], &["1"]);
+    let detailed = WithDetails::new(spec, &["string(@n)", "$l"])?;
+
+    for accumulators in [false, true] {
+        let sink = ask(&detailed.plan(accumulators), &doc, 2, None);
+        let outcomes: Vec<Outcome> = sink.rows.into_iter().map(|row| row.2).collect();
+
+        assert_eq!(
+            outcomes,
+            vec![Err("FORG0001"); 6],
+            "accumulators: {accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn an_unasked_detail_is_never_evaluated() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<r><a/><a/></r>")?;
+    let detailed = WithDetails::new(spec(Some("//a"), &[], &[], &["true()"]), &["h:tick()"])?;
+
+    for accumulators in [false, true] {
+        let plan = detailed.plan(accumulators);
+        let ticks = Ticks::default();
+        let none = ask(&plan, &doc, 0, Some(&ticks));
+
+        assert_eq!(none.rows.len(), 2, "accumulators: {accumulators}");
+        assert_eq!(ticks.0.get(), 0, "accumulators: {accumulators}");
+
+        let once = ask(&plan, &doc, 1, Some(&ticks));
+
+        assert_eq!(once.rows.len(), 4, "accumulators: {accumulators}");
+        assert_eq!(ticks.0.get(), 2, "accumulators: {accumulators}");
     }
 
     Ok(())
@@ -500,13 +570,18 @@ struct Compiled {
 }
 
 impl Spec {
-    fn compile(&self) -> Result<Compiled, Box<dyn Error>> {
-        let ctx = self.lets.iter().fold(
+    /// The static context its programs compile in: the lets are declared.
+    fn static_context(&self) -> StaticContext<'static> {
+        self.lets.iter().fold(
             StaticContext::new()
                 .namespace("h", NS)
                 .resolver(&TickSignature),
             |ctx, (name, _)| ctx.variable(QName::local(*name)),
-        );
+        )
+    }
+
+    fn compile(&self) -> Result<Compiled, Box<dyn Error>> {
+        let ctx = self.static_context();
 
         Ok(Compiled {
             context: self
@@ -579,6 +654,114 @@ impl Compiled {
     }
 }
 
+/// A query with one expression and details of it, and what the details are standalone.
+struct WithDetails {
+    query: Query,
+    lets: Vec<(QName, Program)>,
+    details: Vec<Program>,
+}
+
+impl WithDetails {
+    /// Compiles `spec`, which has one expression, and adds `details` to it.
+    fn new(spec: Spec, details: &[&str]) -> Result<Self, Box<dyn Error>> {
+        let ctx = spec.static_context();
+        let compiled = spec.compile()?;
+        let details: Vec<Program> = details
+            .iter()
+            .map(|source| program(source, &ctx))
+            .collect::<Result<_, _>>()?;
+        let query = details.iter().fold(compiled.query(), |query, detail| {
+            query.with_detail(0, detail.clone())
+        });
+
+        Ok(Self {
+            query,
+            lets: compiled.lets,
+            details,
+        })
+    }
+
+    fn plan(&self, accumulators: bool) -> QueryPlan {
+        let queries = vec![self.query.clone()];
+
+        if accumulators {
+            QueryPlan::with_accumulators(queries)
+        } else {
+            QueryPlan::new(queries)
+        }
+    }
+
+    /// The outcome of every detail with `node` as context, lets first.
+    fn standalone(&self, node: RoxNode<'_, '_>) -> Vec<Outcome> {
+        Compiled {
+            context: None,
+            excluding: Vec::new(),
+            lets: self.lets.clone(),
+            expressions: self.details.clone(),
+        }
+        .outcomes(node)
+    }
+}
+
+/// Asks for the first `asked` details of every result, `None` for the result itself.
+#[derive(Default)]
+struct Asking {
+    asked: usize,
+    rows: Vec<(RoxId, Option<usize>, Outcome)>,
+    /// Whether a detail index no expression has was unknown, per result.
+    unknown: Vec<bool>,
+}
+
+impl<'d, 'i: 'd, S> QuerySink<S> for Asking
+where
+    S: NodeStore<Handle = RoxNode<'d, 'i>>,
+{
+    type Tag = RoxId;
+
+    fn candidate(&mut self, _: QueryId, handle: S::Handle, _: NodeType<'_, S>) -> RoxId {
+        handle.node().id()
+    }
+
+    fn result<'n, N: XNode<'n>>(
+        &mut self,
+        _: QueryId,
+        _: usize,
+        tag: &RoxId,
+        outcome: Detailed<'_, 'n, N>,
+    ) {
+        let atomize = |outcome: Result<Sequence<N>, EvalError>| {
+            outcome
+                .map(|sequence| sequence.atomize())
+                .map_err(|error| error.code)
+        };
+
+        for index in 0..self.asked {
+            if let Some(detail) = outcome.detail(index) {
+                self.rows.push((*tag, Some(index), atomize(detail)));
+            }
+        }
+        self.unknown.push(outcome.detail(usize::MAX).is_none());
+        self.rows.push((*tag, None, atomize(outcome.into_value())));
+    }
+}
+
+/// Runs `plan` on `doc`, asking for the first `asked` details of every result.
+fn ask(plan: &QueryPlan, doc: &Document<'_>, asked: usize, ticks: Option<&Ticks>) -> Asking {
+    let mut sink = Asking {
+        asked,
+        ..Asking::default()
+    };
+    evaluate_rox(
+        plan,
+        RoxNode::root(doc),
+        &mut TestStore::new(doc),
+        &mut sink,
+        ticks.map(|ticks| ticks as _),
+    );
+
+    sink
+}
+
 fn plan(specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>> {
     let queries = specs
         .iter()
@@ -625,9 +808,10 @@ where
         query: QueryId,
         expression: usize,
         tag: &RoxId,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Detailed<'_, 'n, N>,
     ) {
         let outcome = outcome
+            .into_value()
             .map(|sequence| sequence.atomize())
             .map_err(|error| error.code);
         self.rows.push((query.0, expression, *tag, outcome));

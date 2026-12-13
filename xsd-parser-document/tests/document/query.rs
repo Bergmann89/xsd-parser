@@ -8,10 +8,11 @@ use quick_xml::Reader;
 use xsd_parser_document::{
     Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult, QueryStream,
 };
-use xsd_parser_xpath::stream::{NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink};
+use xsd_parser_xpath::stream::{
+    NodeType, Outcome as Detailed, Pattern, Query, QueryId, QueryPlan, QuerySink,
+};
 use xsd_parser_xpath::{
-    AtomicValue, DynamicContext, EvalError, Expr, NodeKind, Program, QName, Sequence,
-    StaticContext, XNode,
+    AtomicValue, DynamicContext, Expr, NodeKind, Program, QName, StaticContext, XNode,
 };
 
 const XML: &str = r#"<r xmlns:p="urn:p"><a n="1"><b x="1">10</b><x/><b/></a><a n="x"><b><b>20</b></b><l/></a><p:e><b>30</b></p:e></r>"#;
@@ -338,9 +339,10 @@ impl QuerySink<ProjectedBuilder> for Located {
         query: QueryId,
         expression: usize,
         tag: &String,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Detailed<'_, 'n, N>,
     ) {
         let outcome = outcome
+            .into_value()
             .map(|sequence| sequence.atomize())
             .map_err(|error| error.code);
         self.0.push((query.0, expression, tag.clone(), outcome));

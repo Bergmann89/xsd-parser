@@ -23,7 +23,8 @@
 //! # #[cfg(feature = "roxmltree")]
 //! # {
 //! use xsd_parser_xpath::stream::{
-//!     evaluate_rox, NodeStore, NodeType, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+//!     evaluate_rox, NodeStore, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink,
+//!     RoxStore,
 //! };
 //! use xsd_parser_xpath::{EvalError, Expr, Program, RoxNode, Sequence, StaticContext, XNode};
 //!
@@ -39,9 +40,9 @@
 //!         _: QueryId,
 //!         _: usize,
 //!         (): &(),
-//!         outcome: Result<Sequence<N>, EvalError>,
+//!         outcome: Outcome<'_, 'n, N>,
 //!     ) {
-//!         self.0.push(format!("{:?}", outcome.map(|sequence| sequence.atomize())));
+//!         self.0.push(format!("{:?}", outcome.into_value().map(|sequence| sequence.atomize())));
 //!     }
 //! }
 //!
@@ -70,7 +71,7 @@ mod projection;
 mod query;
 
 pub use self::evaluator::{
-    Evaluator, Need, NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver,
+    Evaluator, Need, NodeOf, NodeStore, NodeType, Outcome, PinScope, QuerySink, Resolver,
 };
 pub use self::pattern::Pattern;
 pub use self::plan::QueryPlan;

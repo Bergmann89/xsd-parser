@@ -2,9 +2,9 @@
 
 use crate::node::XNode;
 use crate::program::FunctionResolver;
-use crate::value::{EvalError, Sequence};
 
 use super::super::query::QueryId;
+use super::run::Outcome;
 
 /// A node source for the [`Evaluator`](super::Evaluator): resolves handles to nodes and keeps
 /// pinned nodes alive.
@@ -62,13 +62,14 @@ pub trait QuerySink<S: NodeStore> {
     /// candidate's tag is dropped without a result.
     fn candidate(&mut self, query: QueryId, handle: S::Handle, node: NodeType<'_, S>) -> Self::Tag;
 
-    /// The outcome of `expression` of `query` at the candidate of `tag`. The nodes in it are
-    /// valid only during the call. The order of results is unspecified.
+    /// The outcome of `expression` of `query` at the candidate of `tag`, with its details on
+    /// demand. The nodes in it are valid only during the call. The order of results is
+    /// unspecified.
     fn result<'n, N: XNode<'n>>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
-        outcome: Result<Sequence<N>, EvalError>,
+        outcome: Outcome<'_, 'n, N>,
     );
 }
