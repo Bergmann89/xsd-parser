@@ -53,6 +53,18 @@ const SPECS: &[Spec] = &[
         &[("n", "xs:integer(@n)"), ("m", "$n + 1")],
         &["$m", "1"],
     ),
+    // lets over an attribute, a node sequence and an aggregate
+    spec(
+        Some("//a"),
+        &[],
+        &[],
+        &[
+            "let $v := @n return $v > 1",
+            "let $s := b return count($s)",
+            "let $c := count(b) return $c > 1",
+            "let $c := count(b) return let $c := 0 return $c",
+        ],
+    ),
     // document-wide expressions without context: one evaluation, reported per context
     spec(Some("//b"), &[], &[], &["count(//b) > 3", "sum(//b)"]),
     // the document node as context, with a relative path an accumulator reads from it

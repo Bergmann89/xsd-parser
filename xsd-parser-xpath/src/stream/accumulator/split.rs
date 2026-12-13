@@ -1,6 +1,7 @@
 //! The decomposition of the programs of a rule into accumulators and a rest program.
 
 use std::iter::once;
+use std::mem::take;
 use std::slice::from_ref;
 
 use crate::node::QName;
@@ -218,6 +219,23 @@ impl Splitter {
                     body: Box::new(body),
                 }
             }
+            Ir::Let { var, value, body } if atomic_valued(value) => {
+                let value = self.rest(value, false);
+                let lets = take(&mut self.lets);
+                self.lets = lets
+                    .iter()
+                    .filter(|(name, _)| name != var)
+                    .cloned()
+                    .collect();
+                let body = self.rest(body, false);
+                self.lets = lets;
+
+                Ir::Let {
+                    var: var.clone(),
+                    value: Box::new(value),
+                    body: Box::new(body),
+                }
+            }
             Ir::Quantified {
                 every,
                 var,
@@ -322,6 +340,7 @@ impl Splitter {
             | Ir::If { .. }
             | Ir::Sequence { .. }
             | Ir::For { .. }
+            | Ir::Let { .. }
             | Ir::Quantified { .. }
             | Ir::Call { .. } => ir.clone(),
         }
@@ -989,6 +1008,7 @@ fn atomic_valued(ir: &Ir) -> bool {
         | Ir::Filter { .. }
         | Ir::Sequence { .. }
         | Ir::For { .. }
+        | Ir::Let { .. }
         | Ir::Set { .. }
         | Ir::Treat { .. } => false,
     }

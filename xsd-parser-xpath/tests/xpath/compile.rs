@@ -91,7 +91,6 @@ fn unsupported_constructs() {
         "function($x) { $x }",
         "count#1",
         "'a' || 'b'",
-        "let $x := 1 return $x",
         "a/comment()",
         "a/processing-instruction()",
         "a/namespace-node()",
@@ -167,6 +166,8 @@ fn free_variables_are_the_names_not_bound_inside() {
     assert_eq!(names("$a + count(for $b in $c return $b)"), ["a", "c"]);
     assert_eq!(names("some $x in $y satisfies $x"), ["y"]);
     assert_eq!(names("for $x in $x return $x"), ["x"]);
+    assert_eq!(names("let $x := $a return $x"), ["a"]);
+    assert_eq!(names("let $x := $x return $x"), ["x"]);
     assert_eq!(names("/r/a[@n = $b]/c[$a]"), ["a", "b"]);
     assert_eq!(names("(/r/a)[$c]"), ["c"]);
     assert!(names("1 + count(/r)").is_empty());

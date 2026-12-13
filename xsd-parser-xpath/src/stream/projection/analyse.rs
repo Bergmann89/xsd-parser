@@ -280,6 +280,14 @@ impl<'g> Analyser<'g> {
                 value
             }
             Ir::For { var, source, body } => self.binding(var, source, body, focus),
+            Ir::Let { var, value, body } => {
+                let value = self.value(value, focus);
+                self.bindings.push((var.clone(), value));
+                let result = self.value(body, focus);
+                self.bindings.pop();
+
+                result
+            }
             Ir::Quantified {
                 var, source, test, ..
             } => {
@@ -359,6 +367,7 @@ impl<'g> Analyser<'g> {
             | Ir::Set { .. }
             | Ir::If { .. }
             | Ir::For { .. }
+            | Ir::Let { .. }
             | Ir::Quantified { .. }
             | Ir::Treat { .. }
             | Ir::Slot { .. }

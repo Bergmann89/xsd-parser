@@ -144,6 +144,7 @@ where
 
                 Ok(Sequence::from(items))
             }
+            Ir::Let { var, value, body } => self.let_in(var, value, body, focus),
             Ir::Quantified {
                 every,
                 var,
@@ -278,7 +279,31 @@ where
         body: &Ir,
         focus: &Focus<N>,
     ) -> Result<Sequence<N>, EvalError> {
-        self.locals.push((var.clone(), Sequence::from(vec![item])));
+        self.with_local(var, Sequence::from(vec![item]), body, focus)
+    }
+
+    /// Evaluates `body` with `var` bound to the whole value of `value`.
+    fn let_in(
+        &mut self,
+        var: &QName,
+        value: &Ir,
+        body: &Ir,
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        let value = self.eval(value, focus)?;
+
+        self.with_local(var, value, body, focus)
+    }
+
+    /// Evaluates `body` with `var` bound to `value`.
+    fn with_local(
+        &mut self,
+        var: &QName,
+        value: Sequence<N>,
+        body: &Ir,
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        self.locals.push((var.clone(), value));
         let result = self.eval(body, focus);
         self.locals.pop();
 

@@ -216,6 +216,20 @@ fn logic_and_control_flow() {
         value!("for $x in (1, 2), $y in (10, 20) return $x + $y"),
         [int(11), int(21), int(12), int(22)]
     );
+    assert_eq!(one!("let $x := 1 return $x + 1"), int(2));
+    assert_eq!(
+        one!("let $x := 1 return let $y := $x + 1 return $y * 2"),
+        int(4)
+    );
+    assert_eq!(
+        one!("let $x := 1 return (let $x := 2 return $x) + $x"),
+        int(3)
+    );
+    assert_eq!(
+        value!("let $x := 1, $y := $x + 1 return ($x, $y)"),
+        [int(1), int(2)]
+    );
+    assert_eq!(one!("let $s := /r/a return count($s)"), int(2));
     assert!(b!("some $x in (1, 2) satisfies $x > 1"));
     assert!(!b!("every $x in (1, 2) satisfies $x > 1"));
     assert!(b!("every $x in () satisfies false()"));

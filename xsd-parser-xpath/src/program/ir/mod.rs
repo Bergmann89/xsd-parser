@@ -132,6 +132,15 @@ pub(crate) enum Ir {
         /// The expression evaluated once per item.
         body: Box<Ir>,
     },
+    /// `let $var := value return body`.
+    Let {
+        /// The bound variable.
+        var: QName,
+        /// The expression whose whole value the variable is bound to.
+        value: Box<Ir>,
+        /// The expression evaluated with the variable bound.
+        body: Box<Ir>,
+    },
     /// `some` or `every` quantified expression.
     Quantified {
         /// `true` for `every`, `false` for `some`.
@@ -277,6 +286,9 @@ impl Ir {
             | Ir::For {
                 source: a, body: b, ..
             }
+            | Ir::Let {
+                value: a, body: b, ..
+            }
             | Ir::Quantified {
                 source: a, test: b, ..
             } => vec![a, b],
@@ -304,7 +316,7 @@ impl Ir {
     }
 
     /// Adds the variables the expression reads and does not bind itself to `free`; `bound` are
-    /// the ones the enclosing `for` and quantified expressions bind.
+    /// the ones the enclosing `for`, `let` and quantified expressions bind.
     pub(crate) fn free_variables(&self, bound: &mut Vec<QName>, free: &mut BTreeSet<QName>) {
         match self {
             Ir::Var { name } => {
@@ -315,6 +327,11 @@ impl Ir {
             Ir::For {
                 var,
                 source,
+                body: scope,
+            }
+            | Ir::Let {
+                var,
+                value: source,
                 body: scope,
             }
             | Ir::Quantified {

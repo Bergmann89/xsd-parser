@@ -123,7 +123,7 @@ pub enum CompileError {
     },
 
     /// The construct is outside the supported subset. The message names it, for example
-    /// `let expression`, `map constructor`, `arrow operator`, `simple map operator`,
+    /// `map constructor`, `arrow operator`, `simple map operator`,
     /// `string concatenation operator`, `namespace axis`, `schema-element test`,
     /// `function item` or `cast target type` (a type other than the five atomic ones).
     #[error("unsupported construct: {construct}")]

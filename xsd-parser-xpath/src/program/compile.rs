@@ -74,9 +74,20 @@ impl<'c> Compiler<'c> {
                     body,
                 })
             }
-            ExprSingle::Let(_) => Err(CompileError::Unsupported {
-                construct: "let expression",
-            }),
+            ExprSingle::Let(expr) => {
+                let bindings: Vec<_> = expr
+                    .clause
+                    .0
+                    .iter()
+                    .map(|binding| (&binding.var, &binding.value))
+                    .collect();
+
+                self.bind(&bindings, &expr.return_expr, &|var, value, body| Ir::Let {
+                    var,
+                    value,
+                    body,
+                })
+            }
             ExprSingle::Quantified(expr) => {
                 let every = matches!(expr.quantifier, Quantifier::Every);
                 let bindings: Vec<_> = expr
