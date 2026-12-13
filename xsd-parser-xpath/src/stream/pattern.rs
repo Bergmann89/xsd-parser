@@ -18,7 +18,8 @@ use super::projection::{Content, Need, NeedStep, Projection, ProjectionClass, St
 /// The supported shape is a path of child steps with name tests, optionally starting with `/` or
 /// `//`, whose steps may carry predicates, for example `/rsm:I/ram:L` or
 /// `//ram:T[@c = ../../ram:C]`. A relative pattern matches anywhere like in XSLT, `|` joins
-/// alternatives.
+/// alternatives. A parenthesized union followed by predicates or steps, `(A | B)[p]` or
+/// `(A | B)/C`, is distributed onto its alternatives.
 ///
 /// The name steps are matched against the names of the open elements, without a tree
 /// ([`matches`](Self::matches)). Only a pattern with predicates needs the tree
@@ -196,6 +197,36 @@ impl Alternative {
 
                 Ok(())
             }
+            Ir::Filter { base, predicates } => {
+                let first = alternatives.len();
+                Self::collect(base, alternatives)?;
+                for alternative in &mut alternatives[first..] {
+                    let Some(last) = alternative.steps.last_mut() else {
+                        return Err(CompileError::unsupported("pattern"));
+                    };
+                    last.predicates.extend(PatternStep::predicates(predicates)?);
+                }
+
+                Ok(())
+            }
+            Ir::Path { steps }
+                if matches!(steps.first(), Some(Ir::Set { .. } | Ir::Filter { .. })) =>
+            {
+                let [head, rest @ ..] = steps.as_slice() else {
+                    return Err(CompileError::unsupported("pattern"));
+                };
+                let first = alternatives.len();
+                Self::collect(head, alternatives)?;
+                let rest = rest
+                    .iter()
+                    .map(PatternStep::new)
+                    .collect::<Result<Vec<_>, _>>()?;
+                for alternative in &mut alternatives[first..] {
+                    alternative.steps.extend(rest.iter().cloned());
+                }
+
+                Ok(())
+            }
             Ir::Path { steps } => {
                 alternatives.push(Self::new(steps)?);
 
@@ -293,9 +324,16 @@ impl PatternStep {
         else {
             return Err(CompileError::unsupported("pattern step"));
         };
-        let predicates = step
-            .predicates
-            .iter()
+
+        Ok(Self {
+            test: test.clone(),
+            predicates: Self::predicates(&step.predicates)?,
+        })
+    }
+
+    /// The programs of the predicates `irs`, which must not depend on the position.
+    fn predicates(irs: &[Ir]) -> Result<Vec<Program>, CompileError> {
+        irs.iter()
             .map(|predicate| {
                 if predicate.is_boolean_valued() && !predicate.uses_position() {
                     Ok(Program::from_ir(predicate.clone()))
@@ -303,12 +341,7 @@ impl PatternStep {
                     Err(CompileError::unsupported("positional pattern predicate"))
                 }
             })
-            .collect::<Result<_, _>>()?;
-
-        Ok(Self {
-            test: test.clone(),
-            predicates,
-        })
+            .collect()
     }
 
     /// The needs of the predicates of the last step if one of them says the element has no

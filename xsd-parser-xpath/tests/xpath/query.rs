@@ -11,8 +11,8 @@ use xsd_parser_xpath::stream::{
     QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
-    AtomicValue, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, NodeKind,
-    Program, QName, RoxNode, Sequence, StaticContext, XNode,
+    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionResolver,
+    FunctionSignatures, NodeKind, Program, QName, RoxNode, Sequence, StaticContext, XNode,
 };
 
 const NS: &str = "urn:test:h";
@@ -369,6 +369,57 @@ fn the_shell_is_held_as_long_as_another_rule_holds_it() -> Result<(), Box<dyn Er
             content: Content::Element,
             hold: Some(Hold::DocumentEnd)
         })
+    );
+
+    Ok(())
+}
+
+const UNION_XML: &str = r#"<r><a x="1" y="1"><c y="1"/></a><b x="2"><c/></b><b><c y="1"/></b><d y="1"/><a><c/></a></r>"#;
+
+const UNION_PAIRS: &[(&str, &str)] = &[
+    ("(/r/a | /r/b)[@x]", "/r/a[@x] | /r/b[@x]"),
+    ("(/r/a[@x] | /r/b[@x])/c", "/r/a[@x]/c | /r/b[@x]/c"),
+    (
+        "((/r/a | /r/b)/c | /r/d)[@y]",
+        "/r/a/c[@y] | /r/b/c[@y] | /r/d[@y]",
+    ),
+];
+
+#[test]
+fn parenthesized_unions_match_like_their_distributed_form() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(UNION_XML)?;
+    for &(source, distributed) in UNION_PAIRS {
+        let compiled = pattern(source, &StaticContext::new());
+        assert!(compiled.is_ok(), "{source}: {compiled:?}");
+        let union = [spec(Some(source), &[], &[], &["name()"])];
+        let distributed = [spec(Some(distributed), &[], &[], &["name()"])];
+        let expected = reference(&distributed, &doc)?;
+
+        assert!(!expected.is_empty(), "{source} matches nothing");
+        assert_eq!(reference(&union, &doc)?, expected);
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let rows = run(&plan(&union, accumulators)?, &doc, &mut store, None);
+
+            assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_positional_predicate_on_a_union_is_rejected() -> Result<(), Box<dyn Error>> {
+    let result = Pattern::compile(&Expr::parse("(/r/a | /r/b)[1]")?, &StaticContext::new());
+
+    assert!(
+        matches!(
+            result,
+            Err(CompileError::Unsupported {
+                construct: "positional pattern predicate"
+            })
+        ),
+        "{result:?}"
     );
 
     Ok(())
