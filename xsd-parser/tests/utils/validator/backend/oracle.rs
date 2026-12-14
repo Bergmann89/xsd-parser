@@ -57,6 +57,8 @@ pub(crate) fn run(
         for rule in rules {
             let source = if rule.context.starts_with(['/', '(']) {
                 rule.context.to_owned()
+            } else if rule.context.contains('|') {
+                format!("//({})", rule.context)
             } else {
                 format!("//{}", rule.context)
             };

@@ -3,14 +3,17 @@
 //! compared by their code.
 
 use std::error::Error;
-#[cfg(not(feature = "update-expectations"))]
 use std::fs::read_to_string;
 #[cfg(feature = "update-expectations")]
 use std::fs::{create_dir_all, write};
 use std::path::{Path, PathBuf};
 
+use quick_xml::events::Event;
+use quick_xml::Reader;
 use xsd_parser::models::meta::SchematronMeta;
-use xsd_parser_types::quick_xml::validator::{Resolver, RuleId};
+use xsd_parser_types::quick_xml::validator::{
+    Finding, Resolver, RuleId, RuleSet, RuleStream,
+};
 
 use super::{sort, OracleResolver, RESOLVER};
 
@@ -242,4 +245,58 @@ fn parse(text: &str) -> Result<Vec<Outcome>, Box<dyn Error>> {
             ))
         })
         .collect()
+}
+
+/// The findings of `set` on `xml`.
+pub(crate) fn findings(
+    set: &RuleSet,
+    resolver: &Resolver,
+    xml: &str,
+) -> Result<Vec<Finding>, Box<dyn Error>> {
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(set, Some(resolver), Vec::<Finding>::new());
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+
+    Ok(stream.finish()?)
+}
+
+/// Asserts that no test of `meta` fires on `xml` on any backend: the streams report no finding and
+/// the oracle has the outcomes of the projection.
+pub(crate) fn check_no_findings(
+    meta: &SchematronMeta,
+    xml: &str,
+    name: &str,
+    documents: Documents<'_>,
+) -> Result<(), Box<dyn Error>> {
+    for accumulators in [false, true] {
+        let set = meta.rule_set(documents.stream, accumulators, None)?;
+        let found = findings(&set, documents.stream, xml)?;
+
+        assert!(
+            found.is_empty(),
+            "accumulators: {accumulators} on {name}: {found:?}"
+        );
+    }
+
+    check_oracle(meta, xml, name, documents)
+}
+
+fn check_oracle(
+    meta: &SchematronMeta,
+    xml: &str,
+    name: &str,
+    documents: Documents<'_>,
+) -> Result<(), Box<dyn Error>> {
+    assert_eq!(
+        Backend::Oracle.run_with(meta, xml, documents)?,
+        Backend::Projection.run_with(meta, xml, documents)?,
+        "oracle on {name}"
+    );
+
+    Ok(())
 }
