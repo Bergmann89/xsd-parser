@@ -1026,3 +1026,274 @@ fn a_failing_variable() -> Result<(), Box<dyn Error>> {
         ],
     )
 }
+
+#[test]
+fn functions_evaluate() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<xsl:function name="u:f" as="xs:integer">
+            <xsl:param name="a" as="xs:integer"/>
+            <xsl:param name="b"/>
+            <xsl:variable name="v" select="$a + 1"/>
+            <xsl:variable name="t" as="xs:string">abc</xsl:variable>
+            <xsl:choose>
+                <xsl:when test="$a = 1"><xsl:sequence select="$v + string-length($t)"/></xsl:when>
+                <xsl:when test="$a = 2">
+                    <xsl:variable name="w" select="10"/>
+                    <xsl:choose>
+                        <xsl:when test="$b = 'x'"><xsl:sequence select="$w"/></xsl:when>
+                        <xsl:otherwise><xsl:sequence select="$w + 1"/></xsl:otherwise>
+                    </xsl:choose>
+                </xsl:when>
+                <xsl:otherwise><xsl:sequence select="0"/></xsl:otherwise>
+            </xsl:choose>
+        </xsl:function>"#,
+        &rule_in_pattern(
+            "/r",
+            &[
+                "u:f(1, 0) = 5",
+                "u:f(2, 'x') = 10",
+                "u:f(2, 'y') = 11",
+                "u:f(3, 0) = 0",
+                "u:f(3, 0) = 1",
+            ],
+        ),
+    )?;
+
+    check(
+        &meta,
+        "<r/>",
+        &[
+            ok(0, 0, 0, "/r[1]", true),
+            ok(0, 0, 1, "/r[1]", true),
+            ok(0, 0, 2, "/r[1]", true),
+            ok(0, 0, 3, "/r[1]", true),
+            ok(0, 0, 4, "/r[1]", false),
+        ],
+    )
+}
+
+#[test]
+fn a_global_in_a_body() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<let name="g" value="count(/r/x)"/>
+        <xsl:function name="u:g"><xsl:sequence select="$g + 1"/></xsl:function>"#,
+        &rule_in_pattern("/r", &["u:g() = 3"]),
+    )?;
+
+    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+}
+
+#[test]
+fn a_rule_let_named_like_a_global_a_body_reads() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<let name="g" value="1"/>
+        <xsl:function name="u:direct"><xsl:sequence select="$g"/></xsl:function>
+        <xsl:function name="u:through"><xsl:sequence select="u:direct()"/></xsl:function>"#,
+        r#"<pattern><rule context="/r"><let name="g" value="2"/>
+            <assert test="$g = 2"/><assert test="u:direct() = 1"/><assert test="u:through() = 1"/>
+        </rule></pattern>"#,
+    )?;
+
+    check(
+        &meta,
+        "<r/>",
+        &[
+            ok(0, 0, 0, "/r[1]", true),
+            ok(0, 0, 1, "/r[1]", true),
+            ok(0, 0, 2, "/r[1]", true),
+        ],
+    )
+}
+
+#[test]
+fn a_recursive_function() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(RECURSIVE, &rule_in_pattern("/r", &["u:f(10) = 55"]))?;
+
+    check(&meta, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])
+}
+
+#[test]
+fn a_call_past_the_depth_limit_is_a_failed_finding() -> Result<(), Box<dyn Error>> {
+    let body = rule_in_pattern("/r", &["u:f(100) = 5050"]);
+    let meta = functions_schema(RECURSIVE, &body)?;
+
+    check(&meta, "<r/>", &[err(0, 0, 0, "/r[1]", "FOER0000")])?;
+
+    let findings = findings_of(&meta, "<r/>")?;
+    let [Finding {
+        kind: FindingKind::Failed { error, .. },
+        ..
+    }] = findings.as_slice()
+    else {
+        panic!("expected one failed finding, got {findings:?}");
+    };
+    assert_eq!(error.code, "FOER0000");
+
+    Ok(())
+}
+
+#[test]
+fn two_functions_with_one_name_and_arity() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<xsl:function name="u:f"><xsl:sequence select="1"/></xsl:function>
+        <xsl:function name="u:f"><xsl:sequence select="2"/></xsl:function>"#,
+        "",
+    )?;
+
+    assert_eq!(
+        Got::of(&meta),
+        Got::Unsupported(
+            SchematronItem::Function { index: 1 },
+            "duplicate function name and arity"
+        )
+    );
+
+    Ok(())
+}
+
+#[test]
+fn globals_read_through_a_function_are_ordered() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<let name="a" value="u:f()"/><let name="b" value="count(/r/x)"/>
+        <xsl:function name="u:f"><xsl:sequence select="$b + 1"/></xsl:function>"#,
+        &rule_in_pattern("/r", &["$a = 3"]),
+    )?;
+
+    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+}
+
+#[test]
+fn a_cycle_through_a_function() -> Result<(), Box<dyn Error>> {
+    let meta = functions_schema(
+        r#"<let name="b" value="u:f()"/>
+        <xsl:function name="u:f"><xsl:sequence select="$b"/></xsl:function>"#,
+        "",
+    )?;
+
+    let SchematronError::VariableCycle { names } = conversion_error(&meta)? else {
+        panic!("expected a variable cycle");
+    };
+    assert_eq!(names, ["b"]);
+
+    Ok(())
+}
+
+#[test]
+fn a_document_end_global_read_by_a_function_delays_the_caller() -> Result<(), Box<dyn Error>> {
+    let xml = "<r><x/><y/><a/></r>";
+    let rules = r#"<pattern>
+        <rule context="/r/x"><assert test="CALL"/></rule>
+        <rule context="/r/y"><assert test="true()"/></rule>
+    </pattern>"#;
+    let direct = functions_schema(
+        r#"<let name="last" value="count(//a)"/>"#,
+        &rules.replace("CALL", "$last = 1"),
+    )?;
+    let called = functions_schema(
+        r#"<let name="last" value="count(//a)"/>
+        <xsl:function name="u:f"><xsl:sequence select="$last"/></xsl:function>"#,
+        &rules.replace("CALL", "u:f() = 1"),
+    )?;
+
+    for accumulators in [false, true] {
+        let order = |meta: &SchematronMeta| -> Result<Vec<usize>, Box<dyn Error>> {
+            let set = meta.rule_set(&*RESOLVER, accumulators, None)?;
+
+            Ok(run_with(&set, None, xml)?
+                .into_iter()
+                .map(|result| result.0.rule)
+                .collect())
+        };
+
+        assert_eq!(order(&direct)?, [1, 0], "accumulators {accumulators}");
+        assert_eq!(order(&called)?, [1, 0], "accumulators {accumulators}");
+    }
+
+    Ok(())
+}
+
+/// `xr:checkIBAN` as `XRechnung` v2.6.0 ships it in
+/// `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` (Apache 2.0), and the structural
+/// regex of its `common.sch` as the global `XR-IBAN-REGEX` the body reads.
+const CHECK_IBAN: &str = r#"<let name="XR-IBAN-REGEX" value="'^[A-Z]{2}[0-9]{2}[a-zA-Z0-9]{0,30}$'"/>
+  <xsl:function name="xr:checkIBAN" as="xs:boolean">
+    <xsl:param name="iban" as="xs:string"/>
+    <xsl:variable name="normalizedIban" select="normalize-space(replace($iban, '([\s])', ''))"/>
+    <xsl:sequence select="matches($normalizedIban, $XR-IBAN-REGEX) and
+                          xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1"/>
+  </xsl:function>"#;
+
+/// The same check as one expression, `$iban` bound by a `let`.
+const CHECK_IBAN_EXPANDED: &str = "let $normalizedIban := normalize-space(replace(string(@iban), '([\\s])', '')) return matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1";
+
+#[test]
+fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
+    let meta = lets_schema(
+        &format!(r#" queryBinding="xslt2" xmlns:xsl="{XSL}" xmlns:xr="xrechnung""#),
+        &[
+            r#"<ns prefix="xr" uri="xrechnung"/>"#,
+            CHECK_IBAN,
+            &rule_in_pattern("/r", &["xr:checkIBAN(string(@iban))", CHECK_IBAN_EXPANDED]),
+        ]
+        .concat(),
+    )?;
+
+    // The short `AA75` fits i64 (`101075` mod 97 = 1); a real IBAN has 24 digits and fails with
+    // `FOCA0003` until `xs:integer` has big integers (ROADMAP point "Value types").
+    let rows = [
+        (
+            "AA75",
+            [ok(0, 0, 0, "/r[1]", true), ok(0, 0, 1, "/r[1]", true)],
+        ),
+        (
+            "AA00",
+            [ok(0, 0, 0, "/r[1]", false), ok(0, 0, 1, "/r[1]", false)],
+        ),
+        (
+            "DE89370400440532013000",
+            [
+                err(0, 0, 0, "/r[1]", "FOCA0003"),
+                err(0, 0, 1, "/r[1]", "FOCA0003"),
+            ],
+        ),
+    ];
+    for (iban, expected) in rows {
+        check(&meta, &format!(r#"<r iban="{iban}"/>"#), &expected)?;
+    }
+
+    Ok(())
+}
+
+/// The schema with the XSLT 2 binding and the `xsl` and `u` prefixes, `functions` before `body`.
+fn functions_schema(functions: &str, body: &str) -> Result<SchematronMeta, Box<dyn Error>> {
+    lets_schema(
+        &format!(r#" queryBinding="xslt2" xmlns:xsl="{XSL}" xmlns:u="urn:u""#),
+        &format!(r#"<ns prefix="u" uri="urn:u"/>{functions}{body}"#),
+    )
+}
+
+/// The findings of `meta` on `xml`.
+fn findings_of(meta: &SchematronMeta, xml: &str) -> Result<Vec<Finding>, Box<dyn Error>> {
+    let set = meta.rule_set(&*RESOLVER, false, None)?;
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(&set, None, Vec::<Finding>::new());
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+
+    Ok(stream.finish()?)
+}
+
+/// `u:f($n)` is the sum of `1` to `$n`.
+const RECURSIVE: &str = r#"<xsl:function name="u:f" as="xs:integer">
+    <xsl:param name="n" as="xs:integer"/>
+    <xsl:choose>
+        <xsl:when test="$n le 0"><xsl:sequence select="0"/></xsl:when>
+        <xsl:otherwise><xsl:sequence select="$n + u:f($n - 1)"/></xsl:otherwise>
+    </xsl:choose>
+</xsl:function>"#;
+
+const XSL: &str = "http://www.w3.org/1999/XSL/Transform";

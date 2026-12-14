@@ -10,11 +10,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 
 use roxmltree::Document;
-use xsd_parser::models::meta::{PatternMeta, PhaseMeta, SchematronMeta};
+use xsd_parser::models::meta::{FunctionMeta, PatternMeta, PhaseMeta, SchematronMeta};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
-    DynamicContext, EvalError, Expr, NodeKind, Program, QName, RoxNode, Sequence, StaticContext,
-    XNode,
+    DynamicContext, EvalError, Expr, FunctionLibrary, NodeKind, Program, QName, RoxNode, Sequence,
+    StaticContext, XNode,
 };
 
 use super::super::OracleResolver;
@@ -39,6 +39,14 @@ pub(crate) fn run(
     let base = lets
         .iter()
         .fold(base, |ctx, (name, _)| ctx.variable(QName::local(*name)));
+    let library = FunctionLibrary::compile(
+        meta.functions
+            .iter()
+            .map(FunctionMeta::definition)
+            .collect(),
+        &base,
+    )?;
+    let base = base.library(library);
     let globals = Globals::evaluate(&lets, &base, root, resolver)?;
     let mut elements = Vec::new();
     collect_elements(root, &mut elements);

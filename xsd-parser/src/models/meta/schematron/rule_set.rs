@@ -8,11 +8,15 @@ use xsd_parser_types::quick_xml::validator::{
 };
 use xsd_parser_types::xpath::stream::Pattern as ContextPattern;
 use xsd_parser_types::xpath::{
-    CompileError, Expr, FunctionSignatures, ParseError, Program, QName, StaticContext,
+    CompileError, Expr, FunctionBody as XpathFunctionBody, FunctionDefinition, FunctionError,
+    FunctionLibrary, FunctionResult as XpathFunctionResult, FunctionSignatures,
+    FunctionValue as XpathFunctionValue, FunctionVariable as XpathFunctionVariable, ParseError,
+    Program, QName, StaticContext,
 };
 
 use super::{
-    LetMeta, MessagePart, PatternMeta, PhaseMeta, RuleMeta, SchematronMeta, TestKind, TestMeta,
+    FunctionBody, FunctionMeta, FunctionResult, FunctionValue, FunctionVariable, LetMeta,
+    MessagePart, PatternMeta, PhaseMeta, RuleMeta, SchematronMeta, TestKind, TestMeta,
 };
 
 /// The selected patterns with their index in the schema, and the selected phase with its index.
@@ -43,13 +47,6 @@ impl SchematronMeta {
         accumulators: bool,
         phase: Option<&str>,
     ) -> Result<RuleSet, SchematronError> {
-        if !self.functions.is_empty() {
-            return Err(SchematronError::unsupported(
-                SchematronItem::Function { index: 0 },
-                "xsl:function",
-            ));
-        }
-
         let (selected, phase) = self.selected_patterns(phase)?;
         let ctx = self
             .namespaces
@@ -57,7 +54,8 @@ impl SchematronMeta {
             .fold(StaticContext::new().resolver(functions), |ctx, ns| {
                 ctx.namespace(&ns.prefix, &ns.uri)
             });
-        let (variables, ctx) = declare_globals(&self.globals(&selected, phase), ctx)?;
+        let (variables, ctx) =
+            declare_globals(&self.globals(&selected, phase), &self.functions, ctx)?;
         let groups = selected
             .into_iter()
             .map(|(index, pattern)| pattern.rule_group(self, index, &ctx))
@@ -271,6 +269,67 @@ impl TestMeta {
     }
 }
 
+impl FunctionMeta {
+    /// The definition the `XPath` function library compiles: the same function, field by field.
+    #[must_use]
+    pub fn definition(&self) -> FunctionDefinition {
+        FunctionDefinition {
+            name: QName {
+                namespace: self.namespace.clone(),
+                local: self.name.clone(),
+            },
+            params: self
+                .params
+                .iter()
+                .map(|param| (QName::local(&param.name), param.as_.clone()))
+                .collect(),
+            result: self.as_.clone(),
+            body: self.body.definition(),
+            namespaces: self
+                .namespaces
+                .iter()
+                .map(|ns| (ns.prefix.clone(), ns.uri.clone()))
+                .collect(),
+        }
+    }
+}
+
+impl FunctionBody {
+    fn definition(&self) -> XpathFunctionBody {
+        XpathFunctionBody {
+            variables: self
+                .variables
+                .iter()
+                .map(FunctionVariable::definition)
+                .collect(),
+            result: match &self.result {
+                FunctionResult::Sequence(select) => XpathFunctionResult::Sequence(select.clone()),
+                FunctionResult::Choose { when, otherwise } => XpathFunctionResult::Choose {
+                    when: when
+                        .iter()
+                        .map(|(test, body)| (test.clone(), body.definition()))
+                        .collect(),
+                    otherwise: otherwise.as_ref().map(|body| Box::new(body.definition())),
+                },
+            },
+        }
+    }
+}
+
+impl FunctionVariable {
+    fn definition(&self) -> XpathFunctionVariable {
+        XpathFunctionVariable {
+            name: QName::local(&self.name),
+            type_: self.as_.clone(),
+            value: match &self.value {
+                FunctionValue::Select(select) => XpathFunctionValue::Select(select.clone()),
+                FunctionValue::Text(text) => XpathFunctionValue::Text(text.clone()),
+                FunctionValue::Body(body) => XpathFunctionValue::Body(Box::new(body.definition())),
+            },
+        }
+    }
+}
+
 impl LetMeta {
     /// The name of the let if it is a local name.
     fn local_name(&self, at: SchematronItem) -> Result<&str, SchematronError> {
@@ -292,10 +351,12 @@ impl LetMeta {
     }
 }
 
-/// Compiles the global `lets` and returns them in an order where each reads only earlier ones,
-/// with `ctx` declaring them all, the ones that are never a number as boolean variables.
+/// Compiles the `functions` against the names of the global `lets`, then the `lets` themselves, and
+/// returns the `lets` in an order where each reads only earlier ones, with `ctx` declaring them
+/// all and holding the functions, the ones that are never a number as boolean variables.
 fn declare_globals<'a>(
     lets: &[(&LetMeta, SchematronItem)],
+    functions: &[FunctionMeta],
     ctx: StaticContext<'a>,
 ) -> Result<(Vec<(QName, Program)>, StaticContext<'a>), SchematronError> {
     let mut first: Vec<(&str, SchematronItem)> = Vec::new();
@@ -313,6 +374,10 @@ fn declare_globals<'a>(
     let declared = lets
         .iter()
         .fold(ctx, |ctx, (item, _)| ctx.variable(QName::local(&item.name)));
+    let definitions = functions.iter().map(FunctionMeta::definition).collect();
+    let library =
+        FunctionLibrary::compile(definitions, &declared).map_err(SchematronError::function)?;
+    let declared = declared.library(library);
 
     let mut pending = lets
         .iter()
@@ -423,6 +488,23 @@ pub enum SchematronError {
 impl SchematronError {
     fn unsupported(at: SchematronItem, construct: &'static str) -> Self {
         Self::Unsupported { at, construct }
+    }
+
+    fn function(error: FunctionError) -> Self {
+        match error {
+            FunctionError::Parse { function, error } => Self::Parse {
+                at: SchematronItem::Function { index: function },
+                source: error,
+            },
+            FunctionError::Compile { function, error } => Self::Compile {
+                at: SchematronItem::Function { index: function },
+                source: error,
+            },
+            FunctionError::Duplicate { function } => Self::unsupported(
+                SchematronItem::Function { index: function },
+                "duplicate function name and arity",
+            ),
+        }
     }
 }
 
