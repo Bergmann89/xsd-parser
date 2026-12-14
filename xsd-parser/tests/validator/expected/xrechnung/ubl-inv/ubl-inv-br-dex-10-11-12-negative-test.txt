@@ -1,0 +1,5 @@
+BR-DE-TMP-32 information /ubl:Invoice[1] [BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 "Actual delivery date", BG-14 "Invoicing period" oder in jeder Rechnungsposition BG-26 "Invoice line period" enthalten.
+BR-DEX-10 fatal /ubl:Invoice[1]/cac:PrepaidPayment[1] [BR-DEX-10] Das Element "Third party payment type" BT-DEX-001 muss übermittelt werden, wenn die Gruppe "THIRD PARTY PAYMENT" (BG-DEX-09) übermittelt wird.
+BR-DEX-11 fatal /ubl:Invoice[1]/cac:PrepaidPayment[1] [BR-DEX-11] Das Element "Third party payment amount" BT-DEX-002 muss übermittelt werden, wenn die Gruppe "THIRD PARTY PAYMENT" (BG-DEX-09) übermittelt wird.
+BR-DEX-12 fatal /ubl:Invoice[1]/cac:PrepaidPayment[1] [BR-DEX-12] Das Element "Third party payment description" BT-DEX-003 muss übermittelt werden, wenn die Gruppe "THIRD PARTY PAYMENT" (BG-DEX-09) übermittelt wird.
+BR-DEX-14 fatal /ubl:Invoice[1]/cac:PrepaidPayment[1] [BR-DEX-14] Die Währungsangabe von "Third party payment amount" BT-DEX-002 muss BT-5 ("Invoice currency code") entsprechen.

@@ -1,0 +1,2 @@
+BR-DE-TMP-32 information /rsm:CrossIndustryInvoice[1]/rsm:SupplyChainTradeTransaction[1] [BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 "Actual delivery date", BG-14 "Invoicing period" oder in jeder Rechnungsposition BG-26 "Invoice line period" enthalten.
+BR-DEX-05 fatal /rsm:CrossIndustryInvoice[1]/rsm:SupplyChainTradeTransaction[1]/ram:ApplicableHeaderTradeAgreement[1]/ram:BuyerTradeParty[1]/ram:ID[1] [BR-DEX-05] Any scheme identifier in ram:ID MUST be coded using one of the ISO 6523 ICD list.

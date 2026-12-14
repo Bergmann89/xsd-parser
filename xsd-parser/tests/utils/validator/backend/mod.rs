@@ -12,7 +12,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_types::quick_xml::validator::{
-    Finding, Resolver, RuleId, RuleSet, RuleStream,
+    Finding, FindingKind, Resolver, RuleId, RuleSet, RuleStream,
 };
 
 use super::{sort, OracleResolver, RESOLVER};
@@ -265,6 +265,53 @@ pub(crate) fn findings(
     Ok(stream.finish()?)
 }
 
+/// Compares the findings of every backend with the findings snapshot `name`; with the
+/// `update-expectations` feature it writes the findings of the projection to the snapshot first.
+/// One sorted line per finding: `<id|-> <flag|-> <path> <message>`, a test that failed as
+/// `<id|-> Err <path> <error code>`, the path of an element of another document starts with
+/// `[<uri>] `.
+///
+/// The oracle has no messages, so it is held to the outcomes of the projection instead.
+pub(crate) fn check_findings_snapshot(
+    meta: &SchematronMeta,
+    xml: &str,
+    name: &str,
+    documents: Documents<'_>,
+) -> Result<(), Box<dyn Error>> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/validator/expected")
+        .join(format!("{name}.txt"));
+    let lines = |accumulators| -> Result<Vec<String>, Box<dyn Error>> {
+        let set = meta.rule_set(documents.stream, accumulators, None)?;
+        let mut lines = findings(&set, documents.stream, xml)?
+            .iter()
+            .map(render_finding)
+            .collect::<Result<Vec<_>, _>>()?;
+        lines.sort();
+
+        Ok(lines)
+    };
+
+    let projection = lines(false)?;
+    #[cfg(feature = "update-expectations")]
+    {
+        if let Some(parent) = path.parent() {
+            create_dir_all(parent)?;
+        }
+        let text: String = projection
+            .iter()
+            .flat_map(|line| [line.as_str(), "\n"])
+            .collect();
+        write(&path, text)?;
+    }
+    let expected = read_to_string(&path)?;
+    let expected: Vec<_> = expected.lines().map(str::to_owned).collect();
+
+    assert_eq!(projection, expected, "projection on {name}");
+    assert_eq!(lines(true)?, expected, "accumulators on {name}");
+    check_oracle(meta, xml, name, documents)
+}
+
 /// Asserts that no test of `meta` fires on `xml` on any backend: the streams report no finding and
 /// the oracle has the outcomes of the projection.
 pub(crate) fn check_no_findings(
@@ -299,4 +346,25 @@ fn check_oracle(
     );
 
     Ok(())
+}
+
+fn render_finding(finding: &Finding) -> Result<String, Box<dyn Error>> {
+    let dash = |value: &Option<String>| value.clone().unwrap_or_else(|| "-".to_owned());
+    let path = match &finding.document {
+        Some(uri) => format!("[{uri}] {}", finding.path),
+        None => finding.path.clone(),
+    };
+
+    match &finding.kind {
+        FindingKind::Fired { info, message, .. } => Ok(format!(
+            "{} {} {path} {}",
+            dash(&info.id),
+            dash(&info.flag),
+            message.replace(['\n', '\r'], " ")
+        )),
+        FindingKind::Failed { info, error, .. } => {
+            Ok(format!("{} Err {path} {}", dash(&info.id), error.code))
+        }
+        _ => Err("unknown kind of finding".into()),
+    }
 }

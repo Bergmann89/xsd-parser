@@ -1,0 +1,1 @@
+BR-DEX-08 fatal /Invoice[1]/cac:Delivery[1]/cac:DeliveryLocation[1]/cbc:ID[1] [BR-DEX-08] Any scheme identifier for a Delivery location identifier in cbc:ID MUST be coded using one of the ISO 6523 ICD list.

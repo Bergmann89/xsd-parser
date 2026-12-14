@@ -1,0 +1,1 @@
+BR-DE-23-b fatal /CreditNote[1]/cac:PaymentMeans[1] [BR-DE-23-b] Wenn BT-81 "Payment means type code" einen Schlüssel für Überweisungen enthält (30, 58), dürfen BG-18 und BG-19 nicht übermittelt werden.

@@ -1,0 +1,1 @@
+BR-DEX-03 fatal /ubl:Invoice[1] [BR-DEX-03] Eine Sub Invoice Line (BG-DEX-01) muss genau eine "SUB INVOICE LINE VAT INFORMATION" (BG-DEX-06) enthalten.

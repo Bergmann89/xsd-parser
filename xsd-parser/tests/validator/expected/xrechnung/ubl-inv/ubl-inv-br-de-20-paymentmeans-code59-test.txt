@@ -1,0 +1,2 @@
+BR-DE-25-b fatal /Invoice[1]/cac:PaymentMeans[1] [BR-DE-25-b] Wenn BT-81 "Payment means type code" einen Schlüssel für Lastschriften enthält (59), dürfen BG-17 und BG-18 nicht übermittelt werden.
+BR-DE-30 fatal /Invoice[1] [BR-DE-30] Wenn "DIRECT DEBIT" BG-19 vorhanden ist, dann muss "Bank assigned creditor identifier" BT-90 übermittelt werden.

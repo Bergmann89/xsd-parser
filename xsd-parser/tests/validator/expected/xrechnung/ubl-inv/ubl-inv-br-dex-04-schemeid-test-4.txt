@@ -1,0 +1,2 @@
+BR-DE-TMP-32 information /ubl:Invoice[1] [BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 "Actual delivery date", BG-14 "Invoicing period" oder in jeder Rechnungsposition BG-26 "Invoice line period" enthalten.
+BR-DEX-04 fatal /ubl:Invoice[1]/cac:AccountingCustomerParty[1]/cac:Party[1]/cac:PartyIdentification[1]/cbc:ID[1] [BR-DEX-04] Any scheme identifier in cbc:ID MUST be coded using one of the ISO 6523 ICD list.

@@ -1,0 +1,2 @@
+BR-DE-14 fatal /ubl:Invoice[1]/cac:TaxTotal[1]/cac:TaxSubtotal[1] [BR-DE-14] Das Element "VAT category rate" (BT-119) muss übermittelt werden.
+BR-DE-TMP-32 information /ubl:Invoice[1] [BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 "Actual delivery date", BG-14 "Invoicing period" oder in jeder Rechnungsposition BG-26 "Invoice line period" enthalten.

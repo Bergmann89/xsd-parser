@@ -1,0 +1,1 @@
+BR-DEX-08 fatal /rsm:CrossIndustryInvoice[1]/rsm:SupplyChainTradeTransaction[1]/ram:ApplicableHeaderTradeDelivery[1]/ram:ShipToTradeParty[1]/ram:GlobalID[1] [BR-DEX-08] Any scheme identifier for a Delivery location identifier in ram:GlobalID MUST be coded using one of the ISO 6523 ICD list.

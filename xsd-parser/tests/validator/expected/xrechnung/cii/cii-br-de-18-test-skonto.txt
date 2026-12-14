@@ -1,0 +1,1 @@
+BR-DE-TMP-32 information /rsm:CrossIndustryInvoice[1]/rsm:SupplyChainTradeTransaction[1] [BR-DE-TMP-32] Eine Rechnung sollte zur Angabe des Liefer-/Leistungsdatums entweder BT-72 "Actual delivery date", BG-14 "Invoicing period" oder in jeder Rechnungsposition BG-26 "Invoice line period" enthalten.

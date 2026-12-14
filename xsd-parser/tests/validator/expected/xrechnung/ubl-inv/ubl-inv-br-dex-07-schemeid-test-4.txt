@@ -1,0 +1,1 @@
+BR-DEX-07 fatal /Invoice[1]/cac:AccountingSupplierParty[1]/cac:Party[1]/cbc:EndpointID[1] [BR-DEX-07] Any scheme identifier for an Endpoint Identifier in cbc:EndpointID MUST belong to the CEF EAS code list.

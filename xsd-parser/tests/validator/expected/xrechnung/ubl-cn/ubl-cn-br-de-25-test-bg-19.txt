@@ -1,0 +1,1 @@
+BR-DE-30 fatal /CreditNote[1] [BR-DE-30] Wenn "DIRECT DEBIT" BG-19 vorhanden ist, dann muss "Bank assigned creditor identifier" BT-90 übermittelt werden.
