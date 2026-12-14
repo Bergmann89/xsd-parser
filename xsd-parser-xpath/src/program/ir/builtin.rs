@@ -142,4 +142,50 @@ impl BuiltIn {
 
         (min..=max).contains(&arity).then_some(function)
     }
+
+    /// Whether the function atomizes its arguments: a node argument counts by its string value.
+    /// The others test the existence of nodes, or take none.
+    pub(crate) fn atomizes_arguments(self) -> bool {
+        match self {
+            B::Count
+            | B::Boolean
+            | B::Not
+            | B::Exists
+            | B::Empty
+            | B::Name
+            | B::LocalName
+            | B::NamespaceUri
+            | B::True
+            | B::False
+            | B::Position
+            | B::Last
+            | B::Root => false,
+            B::Sum
+            | B::Avg
+            | B::Min
+            | B::Max
+            | B::Abs
+            | B::Round
+            | B::Floor
+            | B::Ceiling
+            | B::StringLength
+            | B::StringToCodepoints
+            | B::NormalizeSpace
+            | B::UpperCase
+            | B::LowerCase
+            | B::Contains
+            | B::StartsWith
+            | B::EndsWith
+            | B::Substring
+            | B::SubstringBefore
+            | B::SubstringAfter
+            | B::Concat
+            | B::StringJoin
+            | B::String
+            | B::Number
+            | B::DistinctValues
+            | B::Data
+            | B::Constructor(_) => true,
+        }
+    }
 }

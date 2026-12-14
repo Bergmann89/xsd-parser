@@ -11,8 +11,9 @@ use xsd_parser_xpath::stream::{
     PinScope, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
-    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionResolver,
-    FunctionSignatures, NodeKind, Program, QName, RoxNode, Sequence, StaticContext, XNode,
+    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
+    FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures, NodeKind, Program,
+    QName, RoxNode, Sequence, StaticContext, XNode,
 };
 
 const NS: &str = "urn:test:h";
@@ -557,6 +558,7 @@ fn document_variables_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> 
     const VARIABLES: Variables = Variables {
         values: &[("c", "3"), ("e", "count(/r/a)"), ("d", "$e + $c")],
         booleans: &[],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[
         spec(Some("//a"), &[], &[], &["$d", "$c + 1", "@n = $e"]),
@@ -587,6 +589,7 @@ fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>>
     const VARIABLES: Variables = Variables {
         values: &[("f", "xs:integer('x')"), ("g", "xs:integer(string(/r))")],
         booleans: &[],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[
         spec(Some("//a"), &[], &[], &["$f", "$f + 1"]),
@@ -628,6 +631,7 @@ fn a_failing_document_variable_fails_only_the_expressions_reading_it() -> Result
     const VARIABLES: Variables = Variables {
         values: &[("f", "xs:integer('x')"), ("c", "3")],
         booleans: &[],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[spec(
         Some("//a"),
@@ -699,6 +703,7 @@ fn each_variable_is_evaluated_once_per_document() -> Result<(), Box<dyn Error>> 
     const VARIABLES: Variables = Variables {
         values: &[("e", "(h:tick(), count(/r/a))[2]"), ("k", "h:tick()")],
         booleans: &[],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[
         spec(Some("//a"), &[], &[], &["$e"]),
@@ -728,6 +733,7 @@ fn bare_boolean_variable_predicates_filter() -> Result<(), Box<dyn Error>> {
     const TRUE: Variables = Variables {
         values: &[("flag", "true()")],
         booleans: &["flag"],
+        functions: no_functions,
     };
     const FALSE: Variables = Variables {
         values: &[("flag", "false()")],
@@ -797,6 +803,7 @@ fn a_document_end_global_in_a_pattern_predicate_streams_in_hybrid() -> Result<()
     const VARIABLES: Variables = Variables {
         values: &[("flag", "exists(/r/b)")],
         booleans: &["flag"],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[spec(
         Some("/r/a[$flag]"),
@@ -830,6 +837,7 @@ fn false_document_variable_filters_every_candidate() -> Result<(), Box<dyn Error
     const VARIABLES: Variables = Variables {
         values: &[("flag", "exists(/r/missing)")],
         booleans: &["flag"],
+        functions: no_functions,
     };
     const SPECS: &[Spec] = &[
         spec(Some("/r/a[$flag]"), &[], &[], &["name()"]),
@@ -851,6 +859,155 @@ fn false_document_variable_filters_every_candidate() -> Result<(), Box<dyn Error
     }
 
     Ok(())
+}
+
+#[test]
+fn user_functions_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("e", "count(/r//a)")],
+        booleans: &[],
+        functions: user_functions,
+    };
+    // Every group is planned alone, so what one needs does not hide what another misses.
+    const GROUPS: &[&[Spec]] = &[
+        // a call that atomizes its argument streams the argument
+        &[spec(
+            Some("//a[v]"),
+            &[],
+            &[],
+            &["h:double(v)", "h:double(count(a)) + 1"],
+        )],
+        // calls that navigate from their argument, one of them recursively
+        &[spec(
+            Some("//a"),
+            &[],
+            &[],
+            &["h:attribute(.)", "string(h:attribute(.))", "h:chain(.)"],
+        )],
+        // a call that navigates away from its argument
+        &[spec(Some("//a"), &[], &[], &["h:cousin-v(.)"])],
+        // a function that tests its argument for existence: no node, one node, two nodes
+        &[spec(
+            Some("//a"),
+            &[],
+            &[],
+            &[
+                "h:decimal-or-zero(@missing)",
+                "h:decimal-or-zero(v)",
+                "h:decimal-or-zero(.//v)",
+            ],
+        )],
+        // a document variable that is read only inside the function
+        &[spec(
+            Some("//a"),
+            &[],
+            &[],
+            &["h:total()", "h:total() + count(a)"],
+        )],
+    ];
+    let doc = Document::parse(r#"<r><a n="1"><v>3</v><a n="2"><v>4</v><a/></a></a></r>"#)?;
+    let mut rows = Vec::new();
+
+    for specs in GROUPS {
+        let expected = VARIABLES.reference(specs, &doc)?;
+
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let plan = VARIABLES.plan(specs, accumulators)?;
+
+            assert_eq!(
+                run(&plan, &doc, &mut store, None).rows,
+                expected,
+                "{:?}, accumulators: {accumulators}",
+                specs[0].expressions
+            );
+        }
+        rows.extend(expected);
+    }
+
+    assert_eq!(rows.len(), 2 * 2 + 3 * 3 + 3 + 3 * 3 + 3 * 2);
+    assert!(rows.iter().any(|row| row.3 == Err("XPTY0004")));
+    assert!(rows.iter().any(|row| row.3.is_ok()));
+
+    Ok(())
+}
+
+#[test]
+fn a_rule_let_does_not_hide_the_global_a_called_function_reads() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[("e", "count(/r//a)")],
+        booleans: &[],
+        functions: user_functions,
+    };
+    const SPECS: &[Spec] = &[spec(Some("//a"), &[], &[("e", "7")], &["h:total()", "$e"])];
+    let doc = Document::parse("<r><a/><a/></r>")?;
+    let expected = VARIABLES.reference(SPECS, &doc)?;
+
+    assert_eq!(expected.len(), 4);
+    assert!(expected.iter().all(|row| row.3.is_ok()));
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+
+        assert_eq!(
+            run(&plan, &doc, &mut store, None).rows,
+            expected,
+            "accumulators: {accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_navigating_call_keeps_the_document_an_atomizing_one_does_not() -> Result<(), Box<dyn Error>> {
+    const ATOMIZING: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:double(.)"])];
+    const NAVIGATING: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:cousin-v(.)"])];
+    const VARIABLES: Variables = Variables {
+        values: &[("e", "count(/r/a)")],
+        booleans: &[],
+        functions: user_functions,
+    };
+
+    assert_eq!(skip_need(&VARIABLES, ATOMIZING)?, Need::Drop);
+    assert_ne!(skip_need(&VARIABLES, NAVIGATING)?, Need::Drop);
+
+    Ok(())
+}
+
+#[test]
+fn the_class_of_a_function_does_not_depend_on_the_order_of_the_definitions(
+) -> Result<(), Box<dyn Error>> {
+    const SPECS: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:outer(.)"])];
+    const INNER_FIRST: Variables = Variables {
+        values: &[],
+        booleans: &[],
+        functions: inner_first,
+    };
+    const OUTER_FIRST: Variables = Variables {
+        values: &[],
+        booleans: &[],
+        functions: outer_first,
+    };
+
+    assert_eq!(skip_need(&INNER_FIRST, SPECS)?, Need::Drop);
+    assert_eq!(skip_need(&OUTER_FIRST, SPECS)?, Need::Drop);
+
+    Ok(())
+}
+
+/// What the evaluator needs of `<skip/>`, a child of the root element, once `specs` are planned.
+fn skip_need(variables: &Variables, specs: &[Spec]) -> Result<Need, Box<dyn Error>> {
+    let doc = Document::parse("<r><a>t</a><skip/></r>")?;
+    let root = RoxNode::root(&doc).children().next().ok_or("no r")?;
+    let plan = variables.plan(specs, true)?;
+    let mut evaluator = plan.evaluator::<RoxNode<'_, '_>, RoxId>();
+    let mut store = TestStore::new(&doc);
+    let mut sink = Rows::default();
+    assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
+    evaluator.start(root, &mut store, &mut sink, None);
+
+    Ok(evaluator.open(&QName::local("skip")))
 }
 
 /// The source of one query: patterns, lets and expressions as `XPath` text.
@@ -1112,6 +1269,8 @@ fn plan(specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>>
 struct Variables {
     values: &'static [(&'static str, &'static str)],
     booleans: &'static [&'static str],
+    /// The user functions the variables and the specs may call.
+    functions: fn() -> Vec<FunctionDefinition>,
 }
 
 impl Variables {
@@ -1119,7 +1278,7 @@ impl Variables {
     fn plan(&self, specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>> {
         let queries = specs
             .iter()
-            .map(|spec| Ok(spec.compile_in(&self.declared(spec))?.query()))
+            .map(|spec| Ok(spec.compile_in(&self.declared(spec)?)?.query()))
             .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
 
         Ok(QueryPlan::with_variables(
@@ -1148,30 +1307,38 @@ impl Variables {
         reference_with(
             specs,
             doc,
-            &|spec| spec.compile_in(&self.declared(spec)),
+            &|spec| spec.compile_in(&self.declared(spec)?),
             &globals,
         )
     }
 
-    /// The static context of `spec` that also declares the variables.
-    fn declared(&self, spec: &Spec) -> StaticContext<'static> {
-        let ctx = self
-            .values
-            .iter()
-            .fold(spec.static_context(), |ctx, (name, _)| {
-                ctx.variable(QName::local(*name))
-            });
+    /// The static context of `spec` that also declares the variables and the functions.
+    fn declared(&self, spec: &Spec) -> Result<StaticContext<'static>, Box<dyn Error>> {
+        let ctx = self.variables(spec.static_context());
+        let library = FunctionLibrary::compile((self.functions)(), &ctx)?;
 
-        self.booleans
+        Ok(self
+            .booleans
             .iter()
-            .fold(ctx, |ctx, name| ctx.boolean_variable(QName::local(*name)))
+            .fold(ctx.library(library), |ctx, name| {
+                ctx.boolean_variable(QName::local(*name))
+            }))
+    }
+
+    /// `ctx` with the variables declared.
+    fn variables(&self, ctx: StaticContext<'static>) -> StaticContext<'static> {
+        self.values
+            .iter()
+            .fold(ctx, |ctx, (name, _)| ctx.variable(QName::local(*name)))
     }
 
     /// The programs of the variables, each declaring the ones before it.
     fn compile(&self) -> Result<Vec<(QName, Program)>, Box<dyn Error>> {
-        let mut ctx = StaticContext::new()
+        let base = StaticContext::new()
             .namespace("h", NS)
             .resolver(&TickSignature);
+        let library = FunctionLibrary::compile((self.functions)(), &self.variables(base.clone()))?;
+        let mut ctx = base.library(library);
         let mut programs = Vec::new();
         for (name, source) in self.values {
             programs.push((QName::local(*name), program(source, &ctx)?));
@@ -1180,6 +1347,74 @@ impl Variables {
 
         Ok(programs)
     }
+}
+
+fn no_functions() -> Vec<FunctionDefinition> {
+    Vec::new()
+}
+
+/// The functions `h:double`, `h:attribute`, `h:chain`, `h:cousin-v`, `h:decimal-or-zero` and
+/// `h:total`.
+fn user_functions() -> Vec<FunctionDefinition> {
+    let function =
+        |name: &str, params: &[&str], result: Option<&str>, body: &str| FunctionDefinition {
+            name: QName::new(NS, name),
+            params: params
+                .iter()
+                .map(|param| (QName::local(*param), None))
+                .collect(),
+            result: result.map(str::to_owned),
+            body: FunctionBody {
+                variables: Vec::new(),
+                result: FunctionResult::Sequence(body.into()),
+            },
+            namespaces: Vec::new(),
+        };
+
+    vec![
+        function("double", &["n"], Some("xs:integer"), "xs:integer($n) * 2"),
+        function("attribute", &["n"], None, "$n/@n"),
+        function(
+            "chain",
+            &["n"],
+            None,
+            "if (exists($n/a)) then 1 + h:chain($n/a) else 0",
+        ),
+        function("cousin-v", &["n"], None, "string($n/../v)"),
+        function(
+            "decimal-or-zero",
+            &["e"],
+            Some("xs:decimal"),
+            "if (boolean($e)) then xs:decimal($e) else 0",
+        ),
+        function("total", &[], None, "$e + 1"),
+    ]
+}
+
+fn inner_first() -> Vec<FunctionDefinition> {
+    let mut functions = outer_first();
+    functions.reverse();
+
+    functions
+}
+
+/// `h:outer` calls `h:inner`, which atomizes its argument.
+fn outer_first() -> Vec<FunctionDefinition> {
+    let function = |name: &str, body: &str| FunctionDefinition {
+        name: QName::new(NS, name),
+        params: vec![(QName::local("n"), None)],
+        result: None,
+        body: FunctionBody {
+            variables: Vec::new(),
+            result: FunctionResult::Sequence(body.into()),
+        },
+        namespaces: Vec::new(),
+    };
+
+    vec![
+        function("outer", "h:inner($n) + 1"),
+        function("inner", "xs:integer($n) * 2"),
+    ]
 }
 
 fn pattern(source: &str, ctx: &StaticContext<'_>) -> Result<Pattern, Box<dyn Error>> {

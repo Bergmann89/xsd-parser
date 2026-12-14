@@ -1,4 +1,7 @@
-use xsd_parser_xpath::{CompileError, Expr, Program, QName, StaticContext, FN_NAMESPACE};
+use xsd_parser_xpath::{
+    CompileError, Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, Program,
+    QName, StaticContext, FN_NAMESPACE,
+};
 
 use crate::utils::{corpus, factur_x_context};
 
@@ -181,6 +184,57 @@ fn boolean_valued_programs_are_never_numbers() {
     for input in ["1", "$a", "count(/r)", "$a + 1"] {
         assert!(!variables_of(input).is_boolean_valued(), "{input}");
     }
+}
+
+#[test]
+fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls() {
+    let function =
+        |name: &str, params: &[&str], result: Option<&str>, body: &str| FunctionDefinition {
+            name: QName::new("urn:test:u", name),
+            params: params
+                .iter()
+                .map(|param| (QName::local(*param), None))
+                .collect(),
+            result: result.map(str::to_owned),
+            body: FunctionBody {
+                variables: Vec::new(),
+                result: FunctionResult::Sequence(body.into()),
+            },
+            namespaces: Vec::new(),
+        };
+    let ctx = ["a", "b", "c"]
+        .into_iter()
+        .fold(StaticContext::new(), |ctx, name| {
+            ctx.variable(QName::local(name))
+        })
+        .namespace("u", "urn:test:u");
+    let definitions = vec![
+        function("reads-a", &[], None, "$a + 1"),
+        function("reads-b-and-calls", &["a"], None, "$a + $b + u:reads-a()"),
+        function("test", &["n"], Some("xs:boolean"), "$n = 1"),
+    ];
+    let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
+    let ctx = ctx.library(library);
+    let names = |input: &str| -> Vec<String> {
+        Program::compile(&Expr::parse(input).unwrap(), &ctx)
+            .unwrap()
+            .variables()
+            .into_iter()
+            .map(|name| name.local)
+            .collect()
+    };
+
+    assert_eq!(names("u:reads-a()"), ["a"]);
+    assert_eq!(names("u:reads-b-and-calls($c)"), ["a", "b", "c"]);
+    assert_eq!(names("for $a in 1 return u:reads-a()"), ["a"]);
+    assert!(Program::compile(&Expr::parse("u:test(1)").unwrap(), &ctx)
+        .unwrap()
+        .is_boolean_valued());
+    assert!(
+        !Program::compile(&Expr::parse("u:reads-a()").unwrap(), &ctx)
+            .unwrap()
+            .is_boolean_valued()
+    );
 }
 
 /// Corpus lines that are known not to compile. Expected to stay empty.

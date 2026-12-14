@@ -12,8 +12,9 @@ mod value;
 pub use self::ast::{Expr, ParseError, MAX_NESTING_DEPTH};
 pub use self::node::{NameRef, NodeKind, QName, XNode, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 pub use self::program::{
-    CompileError, DynamicContext, FunctionResolver, FunctionSignatures, Program, StaticContext,
-    MAX_RANGE_ITEMS,
+    CompileError, DynamicContext, FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary,
+    FunctionResolver, FunctionResult, FunctionSignatures, FunctionValue, FunctionVariable, Program,
+    StaticContext, MAX_CALL_DEPTH, MAX_RANGE_ITEMS,
 };
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 

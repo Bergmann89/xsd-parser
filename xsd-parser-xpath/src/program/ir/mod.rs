@@ -9,8 +9,10 @@ pub(crate) use self::builtin::BuiltIn;
 
 use std::collections::BTreeSet;
 use std::iter::once;
+use std::sync::Arc;
 
 use crate::node::{NameRef, QName};
+use crate::program::library::FunctionLibrary;
 use crate::program::regex::RegexCall;
 use crate::value::{AtomicType, AtomicValue};
 
@@ -191,6 +193,14 @@ pub(crate) enum Ir {
         /// The sequence type the value must match.
         target: SequenceType,
     },
+    /// Converts the value of `expr` to `type_` by the function conversion rules of `XPath`, the
+    /// way a user function converts its arguments and its result.
+    Convert {
+        /// The converted expression.
+        expr: Box<Ir>,
+        /// The type the value is converted to and has to match.
+        type_: SequenceType,
+    },
     /// The result of accumulator `index`, read from the dynamic context.
     #[cfg(feature = "stream")]
     Slot {
@@ -244,6 +254,10 @@ impl Ir {
                     | BuiltIn::StartsWith
                     | BuiltIn::EndsWith
             ),
+            Ir::Call {
+                function: FunctionRef::User(user),
+                ..
+            } => user.returns_boolean(),
             Ir::Path { steps } => matches!(steps.last(), Some(Ir::Step { .. })),
             _ => false,
         }
@@ -268,6 +282,7 @@ impl Ir {
             Ir::Filter { base: a, .. }
             | Ir::Unary { expr: a, .. }
             | Ir::Cast { expr: a, .. }
+            | Ir::Convert { expr: a, .. }
             | Ir::Castable { expr: a, .. }
             | Ir::InstanceOf { expr: a, .. }
             | Ir::Treat { expr: a, .. } => vec![a],
@@ -307,7 +322,7 @@ impl Ir {
     }
 
     /// The predicates of a step or filter, none for any other expression.
-    fn predicates(&self) -> &[Ir] {
+    pub(crate) fn predicates(&self) -> &[Ir] {
         match self {
             Ir::Step { step } => &step.predicates,
             Ir::Filter { predicates, .. } => predicates,
@@ -349,7 +364,69 @@ impl Ir {
                 for ir in other.operands().into_iter().chain(other.predicates()) {
                     ir.free_variables(bound, free);
                 }
+                if let Ir::Call {
+                    function: FunctionRef::User(user),
+                    ..
+                } = other
+                {
+                    free.extend(user.globals().iter().cloned());
+                }
             }
+        }
+    }
+
+    /// Adds the global variables the library functions called by the expression read to
+    /// `found`: unlike the variables the expression reads itself, no enclosing binding hides
+    /// them from the function.
+    pub(crate) fn called_globals(&self, found: &mut BTreeSet<QName>) {
+        if let Ir::Call {
+            function: FunctionRef::User(user),
+            ..
+        } = self
+        {
+            found.extend(user.globals().iter().cloned());
+        }
+        for ir in self.operands().into_iter().chain(self.predicates()) {
+            ir.called_globals(found);
+        }
+    }
+
+    /// Whether `test` holds for the expression or any expression below it, predicates of steps
+    /// and filters included.
+    pub(crate) fn any(&self, test: &dyn Fn(&Ir) -> bool) -> bool {
+        test(self)
+            || self
+                .operands()
+                .into_iter()
+                .chain(self.predicates())
+                .any(|ir| ir.any(test))
+    }
+
+    /// Whether the expression reads the focus it is evaluated with (the context item, position
+    /// or size), not counting the focus the steps of a path and the predicates set up
+    /// themselves.
+    pub(crate) fn uses_focus(&self) -> bool {
+        match self {
+            Ir::ContextItem | Ir::Root | Ir::Step { .. } => true,
+            Ir::Path { steps } => steps.first().is_some_and(Ir::uses_focus),
+            Ir::Filter { base, .. } => base.uses_focus(),
+            Ir::Call {
+                function: FunctionRef::BuiltIn(function),
+                args,
+            } if args.is_empty() => matches!(
+                function,
+                BuiltIn::String
+                    | BuiltIn::StringLength
+                    | BuiltIn::NormalizeSpace
+                    | BuiltIn::Number
+                    | BuiltIn::Name
+                    | BuiltIn::LocalName
+                    | BuiltIn::NamespaceUri
+                    | BuiltIn::Root
+                    | BuiltIn::Position
+                    | BuiltIn::Last
+            ),
+            other => other.operands().into_iter().any(Ir::uses_focus),
         }
     }
 }
@@ -515,6 +592,19 @@ pub(crate) enum SequenceType {
     },
 }
 
+impl SequenceType {
+    /// Whether the type allows atomic items only, so a value of it is atomized.
+    pub(crate) fn is_atomic(&self) -> bool {
+        matches!(
+            self,
+            Self::Items {
+                test: ItemTest::Atomic(_) | ItemTest::AnyAtomic,
+                ..
+            }
+        )
+    }
+}
+
 /// The item type of a sequence type.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ItemTest {
@@ -548,6 +638,63 @@ pub(crate) enum FunctionRef {
     BuiltIn(BuiltIn),
     /// One of the regular expression functions.
     Regex(RegexCall),
+    /// A function of the library of the static context, called from a program.
+    User(UserRef),
+    /// A function of the library of the running call frame, called from a function body.
+    Local(usize),
     /// A function the host resolves at evaluation time.
     Host(QName),
+}
+
+/// A function of a [`FunctionLibrary`]. The reference owns the library, so every fragment of a
+/// program stays self-contained.
+#[derive(Debug, Clone)]
+pub(crate) struct UserRef {
+    /// The library the function lives in.
+    pub(crate) library: Arc<FunctionLibrary>,
+    /// The position of the function in the library.
+    pub(crate) index: usize,
+}
+
+impl PartialEq for UserRef {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.library, &other.library) && self.index == other.index
+    }
+}
+
+impl UserRef {
+    /// Whether the function atomizes every argument, so a call streams like a built-in.
+    pub(crate) fn is_atomic(&self) -> bool {
+        self.library.is_atomic(self.index)
+    }
+
+    /// Whether the function declares an atomic result type.
+    #[cfg(feature = "stream")]
+    pub(crate) fn atomic_result(&self) -> bool {
+        self.library
+            .result(self.index)
+            .is_some_and(SequenceType::is_atomic)
+    }
+
+    /// Whether the function declares the result type `xs:boolean`.
+    pub(crate) fn returns_boolean(&self) -> bool {
+        matches!(
+            self.library.result(self.index),
+            Some(SequenceType::Items {
+                test: ItemTest::Atomic(AtomicType::Boolean),
+                ..
+            })
+        )
+    }
+
+    /// The global variables the function reads, the functions it calls included.
+    pub(crate) fn globals(&self) -> &BTreeSet<QName> {
+        self.library.globals(self.index)
+    }
+
+    /// Whether the function or a function it calls calls a host function.
+    #[cfg(feature = "stream")]
+    pub(crate) fn calls_host(&self) -> bool {
+        self.library.calls_host(self.index)
+    }
 }

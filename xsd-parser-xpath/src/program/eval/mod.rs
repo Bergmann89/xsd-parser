@@ -5,6 +5,7 @@
 //! the trees apart.
 
 mod axis;
+mod convert;
 mod functions;
 mod ops;
 mod regex;
@@ -14,13 +15,17 @@ mod stream;
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
+use std::mem::replace;
+use std::sync::Arc;
 
 use crate::node::{NodeKind, QName, XNode};
 use crate::program::context::DynamicContext;
 use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step};
+use crate::program::library::FunctionLibrary;
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 use self::axis::NodeExt;
+use self::convert::convert;
 use self::ops::text;
 
 #[cfg(feature = "stream")]
@@ -30,6 +35,13 @@ pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
 /// before anything is allocated, so an expression cannot exhaust memory. Fixed, not
 /// configurable.
 pub const MAX_RANGE_ITEMS: usize = 10_000_000;
+
+/// Deepest nesting of calls of user functions. A deeper call fails with `FOER0000` before the
+/// stack of the thread is exhausted, so a recursive function cannot crash the process. Fixed,
+/// not configurable. A call level uses about 17 KB of stack in a debug build, which overflows
+/// the 2 MiB of a test thread at about 123 levels, so 64 leaves about 1.9 times headroom in the
+/// worst case; the frames of a release build are much smaller.
+pub const MAX_CALL_DEPTH: usize = 64;
 
 /// The context item with its position and the size of the sequence it came from.
 #[derive(Debug)]
@@ -70,8 +82,13 @@ where
 pub(super) struct Evaluator<'c, 'a, N> {
     /// Host functions and variables supplied for this evaluation.
     ctx: &'c DynamicContext<'a, N>,
-    /// Variables bound by the enclosing `for` and quantified expressions, innermost last.
+    /// Variables bound by the enclosing `for`, `let` and quantified expressions, innermost last.
+    /// A call frame starts with its parameters only.
     locals: Vec<(QName, Sequence<N>)>,
+    /// The library of the running call frame, which the calls of a function body refer to.
+    library: Option<Arc<FunctionLibrary>>,
+    /// The number of call frames that run.
+    depth: usize,
 }
 
 impl<'c, 'a, N> Evaluator<'c, 'a, N>
@@ -82,6 +99,8 @@ where
         Self {
             ctx,
             locals: Vec::new(),
+            library: None,
+            depth: 0,
         }
     }
 
@@ -186,6 +205,7 @@ where
                     ))
                 }
             }
+            Ir::Convert { expr, type_ } => convert(self.eval(expr, focus)?, type_),
             Ir::Call { function, args } => self.call(function, args, focus),
             #[cfg(feature = "stream")]
             Ir::Slot { index } => Self::slot(self.ctx, *index),
@@ -260,13 +280,21 @@ where
         }
     }
 
+    /// The value of a variable: the locals first, then the variables of the dynamic context. A
+    /// call frame sees the global variables only.
     fn variable(&self, name: &QName) -> Result<Sequence<N>, EvalError> {
+        let outer = if self.depth == 0 {
+            self.ctx.variable_value(name)
+        } else {
+            self.ctx.global_value(name)
+        };
+
         self.locals
             .iter()
             .rev()
             .find(|(local, _)| local == name)
             .map(|(_, value)| value)
-            .or_else(|| self.ctx.variable_value(name))
+            .or(outer)
             .cloned()
             .ok_or_else(|| EvalError::new("XPDY0002", format!("no value for variable ${name}")))
     }
@@ -658,7 +686,53 @@ where
                 resolver.call(name, &values, self.ctx)
             }
             FunctionRef::Regex(call) => call.call(&values),
+            FunctionRef::User(user) => self.frame(&user.library, user.index, values, focus),
+            FunctionRef::Local(index) => {
+                let library = self.library.clone().ok_or_else(|| {
+                    EvalError::new("XPST0017", "a function body call outside of a call frame")
+                })?;
+
+                self.frame(&library, *index, values, focus)
+            }
         }
+    }
+
+    /// Runs the function `index` of `library` in a frame of its own: the arguments, converted to
+    /// the parameter types, are its only variables.
+    fn frame(
+        &mut self,
+        library: &Arc<FunctionLibrary>,
+        index: usize,
+        values: Vec<Sequence<N>>,
+        focus: &Focus<N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        let function = library.function(index).ok_or_else(|| {
+            EvalError::new("XPST0017", format!("no function {index} in the library"))
+        })?;
+        if self.depth >= MAX_CALL_DEPTH {
+            return Err(EvalError::new(
+                "FOER0000",
+                format!("call depth exceeds the limit of {MAX_CALL_DEPTH}"),
+            ));
+        }
+        let mut locals = Vec::with_capacity(values.len());
+        for (param, value) in function.params.iter().zip(values) {
+            let value = match &param.type_ {
+                Some(type_) => convert(value, type_)?,
+                None => value,
+            };
+            locals.push((param.name.clone(), value));
+        }
+
+        let caller = replace(&mut self.locals, locals);
+        let caller_library = self.library.replace(Arc::clone(library));
+        self.depth += 1;
+        let result = self.eval(&function.body, focus);
+        self.depth -= 1;
+        self.library = caller_library;
+        self.locals = caller;
+
+        result
     }
 }
 

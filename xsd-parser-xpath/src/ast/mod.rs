@@ -70,37 +70,56 @@ impl<'a> Expr<'a> {
     ///
     /// Returns a [`ParseError`] if `input` is not a valid expression.
     pub fn parse(input: &'a str) -> Result<Self, ParseError> {
-        let bytes = input.as_bytes();
-        match Self::nom(bytes) {
-            Ok((rest, expr)) => {
-                let rest = rest.trim_ascii_start();
-                if rest.is_empty() {
-                    Ok(expr)
-                } else {
-                    Err(ParseError {
-                        offset: bytes.len() - rest.len(),
-                        message: "unexpected trailing input".into(),
-                    })
-                }
+        parse_complete(input, Self::nom)
+    }
+}
+
+impl<'a> SequenceType<'a> {
+    /// Parses a complete sequence type, e.g. the text of an `as` attribute.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ParseError`] if `input` is not a valid sequence type.
+    pub fn parse(input: &'a str) -> Result<Self, ParseError> {
+        parse_complete(input, Self::nom)
+    }
+}
+
+/// Runs `parser` on the whole of `input`; trailing input is an error.
+fn parse_complete<'a, T>(
+    input: &'a str,
+    parser: fn(&'a [u8]) -> nom::IResult<&'a [u8], T>,
+) -> Result<T, ParseError> {
+    let bytes = input.as_bytes();
+    match parser(bytes) {
+        Ok((rest, parsed)) => {
+            let rest = rest.trim_ascii_start();
+            if rest.is_empty() {
+                Ok(parsed)
+            } else {
+                Err(ParseError {
+                    offset: bytes.len() - rest.len(),
+                    message: "unexpected trailing input".into(),
+                })
             }
-            Err(nom::Err::Error(error) | nom::Err::Failure(error)) => Err(ParseError {
-                offset: bytes.len().saturating_sub(error.input.len()),
-                message: match error.code {
-                    ErrorKind::TooLarge => {
-                        format!("expression nested too deeply (limit {MAX_NESTING_DEPTH})")
-                    }
-                    ErrorKind::LengthValue => {
-                        "decimal literal has more significant digits than xs:decimal can hold, or is out of range"
-                            .into()
-                    }
-                    code => format!("{code:?}"),
-                },
-            }),
-            Err(nom::Err::Incomplete(_)) => Err(ParseError {
-                offset: bytes.len(),
-                message: "unexpected end of input".into(),
-            }),
         }
+        Err(nom::Err::Error(error) | nom::Err::Failure(error)) => Err(ParseError {
+            offset: bytes.len().saturating_sub(error.input.len()),
+            message: match error.code {
+                ErrorKind::TooLarge => {
+                    format!("expression nested too deeply (limit {MAX_NESTING_DEPTH})")
+                }
+                ErrorKind::LengthValue => {
+                    "decimal literal has more significant digits than xs:decimal can hold, or is out of range"
+                        .into()
+                }
+                code => format!("{code:?}"),
+            },
+        }),
+        Err(nom::Err::Incomplete(_)) => Err(ParseError {
+            offset: bytes.len(),
+            message: "unexpected end of input".into(),
+        }),
     }
 }
 

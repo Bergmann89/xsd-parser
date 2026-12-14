@@ -4,6 +4,8 @@
 //! Where a value is used decides what it needs: atomizing it needs the string value of its
 //! nodes, testing its existence only the nodes themselves.
 
+use std::collections::BTreeSet;
+
 use crate::node::QName;
 use crate::program::{
     Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
@@ -297,6 +299,12 @@ impl<'g> Analyser<'g> {
                 Value::default()
             }
             Ir::Treat { expr, .. } => self.value(expr, focus),
+            Ir::Convert { expr, type_ } if type_.is_atomic() => {
+                self.atomized(expr, focus);
+
+                Value::default()
+            }
+            Ir::Convert { expr, .. } => self.value(expr, focus),
             Ir::Call { function, args } => self.call(function, args, focus),
             Ir::SlotLookup { key, .. } => {
                 self.atomized(key, focus);
@@ -370,6 +378,7 @@ impl<'g> Analyser<'g> {
             | Ir::Let { .. }
             | Ir::Quantified { .. }
             | Ir::Treat { .. }
+            | Ir::Convert { .. }
             | Ir::Slot { .. }
             | Ir::SlotLookup { .. }
             | Ir::Call { .. } => {}
@@ -390,6 +399,12 @@ impl<'g> Analyser<'g> {
         if let Some((_, value)) = bound {
             return value.clone();
         }
+
+        self.global(name)
+    }
+
+    /// The document variable `name`, `unknown` if there is none.
+    fn global(&mut self, name: &QName) -> Value {
         let Some(global) = self
             .globals
             .iter()
@@ -576,6 +591,44 @@ impl<'g> Analyser<'g> {
 
                 Value::default()
             }
+            FunctionRef::User(user) => {
+                self.library_call(user.is_atomic(), user.globals(), args, focus)
+            }
+            FunctionRef::Local(_) => self.library_call(false, &BTreeSet::new(), args, focus),
+        }
+    }
+
+    /// A call of a library function. One that atomizes every argument needs the string values of
+    /// its nodes, like a built-in. Any other navigates from its arguments as it likes, so the
+    /// document is needed if an argument holds nodes. A global variable the function reads is
+    /// the same: its nodes may be navigated from.
+    fn library_call(
+        &mut self,
+        atomic: bool,
+        globals: &BTreeSet<QName>,
+        args: &[Ir],
+        focus: &Value,
+    ) -> Value {
+        for arg in args {
+            let value = self.value(arg, focus);
+            if atomic {
+                self.atomize(&value);
+            } else {
+                self.document |= !value.paths.is_empty() || value.unknown;
+            }
+        }
+        for name in globals {
+            let value = self.global(name);
+            self.document |= !value.paths.is_empty() || value.unknown;
+        }
+
+        if atomic {
+            Value::default()
+        } else {
+            Value {
+                foreign: true,
+                ..Value::default()
+            }
         }
     }
 
@@ -583,40 +636,7 @@ impl<'g> Analyser<'g> {
         match function {
             BuiltIn::True | BuiltIn::False | BuiltIn::Position | BuiltIn::Last => {}
             BuiltIn::Root => self.document = true,
-            BuiltIn::Count
-            | BuiltIn::Boolean
-            | BuiltIn::Not
-            | BuiltIn::Exists
-            | BuiltIn::Empty
-            | BuiltIn::Name
-            | BuiltIn::LocalName
-            | BuiltIn::NamespaceUri => self.arguments(args, focus, false),
-            BuiltIn::Sum
-            | BuiltIn::Avg
-            | BuiltIn::Min
-            | BuiltIn::Max
-            | BuiltIn::Abs
-            | BuiltIn::Round
-            | BuiltIn::Floor
-            | BuiltIn::Ceiling
-            | BuiltIn::StringLength
-            | BuiltIn::StringToCodepoints
-            | BuiltIn::NormalizeSpace
-            | BuiltIn::UpperCase
-            | BuiltIn::LowerCase
-            | BuiltIn::Contains
-            | BuiltIn::StartsWith
-            | BuiltIn::EndsWith
-            | BuiltIn::Substring
-            | BuiltIn::SubstringBefore
-            | BuiltIn::SubstringAfter
-            | BuiltIn::Concat
-            | BuiltIn::StringJoin
-            | BuiltIn::String
-            | BuiltIn::Number
-            | BuiltIn::DistinctValues
-            | BuiltIn::Data
-            | BuiltIn::Constructor(_) => self.arguments(args, focus, true),
+            other => self.arguments(args, focus, other.atomizes_arguments()),
         }
     }
 

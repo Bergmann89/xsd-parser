@@ -10,13 +10,18 @@ mod compile;
 mod context;
 mod eval;
 mod ir;
+mod library;
 mod regex;
 
 #[cfg(feature = "stream")]
 mod stream;
 
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
-pub use self::eval::MAX_RANGE_ITEMS;
+pub use self::eval::{MAX_CALL_DEPTH, MAX_RANGE_ITEMS};
+pub use self::library::{
+    FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
+    FunctionValue, FunctionVariable,
+};
 
 use std::collections::BTreeSet;
 
@@ -78,14 +83,24 @@ impl Program {
         Evaluator::new(ctx).eval(&self.ir, &focus)
     }
 
-    /// The free variables: the names the program reads and does not bind itself (`for`,
-    /// quantified expressions).
+    /// The free variables: the names the program reads and does not bind itself (`for`, `let`,
+    /// quantified expressions), including the global variables read by the library functions
+    /// the program calls, transitively.
     #[must_use]
     pub fn variables(&self) -> BTreeSet<QName> {
         let mut free = BTreeSet::new();
         self.ir.free_variables(&mut Vec::new(), &mut free);
 
         free
+    }
+
+    /// The global variables the library functions the program calls read, transitively.
+    #[must_use]
+    pub fn called_globals(&self) -> BTreeSet<QName> {
+        let mut found = BTreeSet::new();
+        self.ir.called_globals(&mut found);
+
+        found
     }
 
     /// Whether the value can never be a number: a comparison, a boolean function, a path to

@@ -6,7 +6,7 @@
 
 use super::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest,
-    NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step,
+    NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step, UserRef,
 };
 use super::regex::{RegexCall, RegexFunction};
 use super::{CompileError, StaticContext};
@@ -27,16 +27,35 @@ use crate::value::{AtomicType, AtomicValue};
 pub(super) struct Compiler<'c> {
     /// Namespace prefixes, variables and host functions the expression may refer to.
     ctx: &'c StaticContext<'c>,
-    /// Variables bound by the enclosing `for` and quantified expressions, innermost last.
+    /// Variables bound by the enclosing `for`, `let` and quantified expressions, innermost last.
     scope: Vec<QName>,
+    /// The name and arity of the functions of the library whose bodies are compiled, called as
+    /// [`FunctionRef::Local`]. Empty outside of a function body.
+    functions: &'c [(QName, usize)],
 }
 
 impl<'c> Compiler<'c> {
     pub(super) fn new(ctx: &'c StaticContext<'c>) -> Self {
+        Self::for_body(ctx, &[])
+    }
+
+    /// A compiler for the bodies of the library functions `functions`, which they may call.
+    pub(super) fn for_body(ctx: &'c StaticContext<'c>, functions: &'c [(QName, usize)]) -> Self {
         Self {
             ctx,
             scope: Vec::new(),
+            functions,
         }
+    }
+
+    /// Runs `compile` with the variables `names` in scope.
+    pub(super) fn scoped<T>(&mut self, names: &[QName], compile: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = self.scope.len();
+        self.scope.extend_from_slice(names);
+        let result = compile(self);
+        self.scope.truncate(outer);
+
+        result
     }
 
     pub(super) fn expr(&mut self, expr: &Expr<'_>) -> Result<Ir, CompileError> {
@@ -620,6 +639,22 @@ impl<'c> Compiler<'c> {
                 args,
             });
         }
+        if let Some(index) = self
+            .functions
+            .iter()
+            .position(|(local, local_arity)| *local == name && *local_arity == arity)
+        {
+            return Ok(Ir::Call {
+                function: FunctionRef::Local(index),
+                args,
+            });
+        }
+        if let Some((library, index)) = self.ctx.library_function(&name, arity) {
+            return Ok(Ir::Call {
+                function: FunctionRef::User(UserRef { library, index }),
+                args,
+            });
+        }
         if self.ctx.has_function(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::Host(name),
@@ -732,7 +767,10 @@ impl<'c> Compiler<'c> {
         Ok((target, type_.optional))
     }
 
-    fn sequence_type(&self, type_: &AstSequenceType<'_>) -> Result<SequenceType, CompileError> {
+    pub(super) fn sequence_type(
+        &self,
+        type_: &AstSequenceType<'_>,
+    ) -> Result<SequenceType, CompileError> {
         let AstSequenceType::Typed {
             item_type,
             occurrence,

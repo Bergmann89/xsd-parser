@@ -1,6 +1,10 @@
+use std::thread::Builder;
+
 use xsd_parser_xpath::{
-    AtomicValue as V, DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, Item,
-    Program, QName, RoxNode, Sequence, StaticContext, XNode, FN_NAMESPACE,
+    AtomicValue as V, CompileError, DynamicContext, EvalError, Expr, FunctionBody,
+    FunctionDefinition, FunctionError, FunctionLibrary, FunctionResolver, FunctionResult,
+    FunctionSignatures, FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence,
+    StaticContext, XNode, FN_NAMESPACE, MAX_CALL_DEPTH,
 };
 
 use crate::utils::{b, dec, err, eval, one, s, value};
@@ -338,6 +342,325 @@ fn strings_count_unicode_scalars_not_bytes() {
     assert_eq!(s!("substring('\u{1F600}ab', 2)"), "ab");
     assert_eq!(s!("substring('\u{1F600}ab', 1, 1)"), "\u{1F600}");
     assert_eq!(s!("concat('it''s', 'x')"), "it'sx");
+}
+
+const U: &str = "urn:test:u";
+
+#[test]
+fn typed_params_variables_and_nested_choose() {
+    let classify = FunctionDefinition {
+        params: vec![
+            (QName::local("n"), Some("xs:integer".into())),
+            (QName::local("label"), None),
+        ],
+        result: Some("xs:string".into()),
+        body: FunctionBody {
+            variables: vec![
+                variable("double", Some("xs:integer"), "$n * 2"),
+                FunctionVariable {
+                    name: QName::local("text"),
+                    type_: None,
+                    value: FunctionValue::Text("t".into()),
+                },
+            ],
+            result: FunctionResult::Choose {
+                when: vec![(
+                    "$double gt 10".into(),
+                    FunctionBody {
+                        variables: vec![variable("v", Some("xs:string"), "concat($text, $label)")],
+                        result: FunctionResult::Sequence("$v".into()),
+                    },
+                )],
+                otherwise: Some(Box::new(select("'small'"))),
+            },
+        },
+        ..definition("classify", select("()"))
+    };
+    let optional = FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        body: FunctionBody {
+            variables: vec![],
+            result: FunctionResult::Choose {
+                when: vec![("$n gt 0".into(), select("1"))],
+                otherwise: None,
+            },
+        },
+        ..definition("optional", select("()"))
+    };
+    let run = |expr: &str| run(vec![classify.clone(), optional.clone()], expr);
+
+    assert_eq!(run("u:classify(6, 'x')").unwrap(), [V::String("tx".into())]);
+    assert_eq!(
+        run("u:classify(2, 'x')").unwrap(),
+        [V::String("small".into())]
+    );
+    assert_eq!(run("u:optional(1)").unwrap(), [int(1)]);
+    assert!(run("u:optional(0)").unwrap().is_empty());
+}
+
+#[test]
+fn a_text_variable() {
+    let text = FunctionDefinition {
+        body: FunctionBody {
+            variables: vec![FunctionVariable {
+                name: QName::local("t"),
+                type_: Some("xs:string".into()),
+                value: FunctionValue::Text("hello".into()),
+            }],
+            result: FunctionResult::Sequence("$t".into()),
+        },
+        ..definition("text", select("()"))
+    };
+
+    assert_eq!(
+        run(vec![text], "u:text()").unwrap(),
+        [V::String("hello".into())]
+    );
+}
+
+#[test]
+fn arguments_are_evaluated_in_the_caller_scope() {
+    let swap = FunctionDefinition {
+        params: vec![(QName::local("a"), None), (QName::local("b"), None)],
+        ..definition("swap", select("($a, $b)"))
+    };
+
+    assert_eq!(
+        run(vec![swap], "for $a in 1, $b in 2 return u:swap($b, $a)").unwrap(),
+        [int(2), int(1)]
+    );
+}
+
+#[test]
+fn a_global_in_the_body() {
+    let plus_one = definition("plus-one", select("$g + 1"));
+
+    assert_eq!(
+        run_bound(vec![plus_one], "u:plus-one()", &[("g", int(41))], &[]).unwrap(),
+        [int(42)]
+    );
+}
+
+#[test]
+fn the_global_bound_at_the_call_is_not_seen() {
+    let plus_one = definition("plus-one", select("$g + 1"));
+    let globals = [("g", int(10))];
+    let variables = [("g", int(99))];
+    let run = |expr: &str| run_bound(vec![plus_one.clone()], expr, &globals, &variables);
+
+    assert_eq!(run("$g").unwrap(), [int(99)]);
+    assert_eq!(run("u:plus-one()").unwrap(), [int(11)]);
+    assert_eq!(run("for $g in 1 return u:plus-one()").unwrap(), [int(11)]);
+}
+
+#[test]
+fn a_param_named_like_a_global_hides_it_in_the_body_only() {
+    let double = FunctionDefinition {
+        params: vec![(QName::local("g"), None)],
+        ..definition("double", select("$g * 2"))
+    };
+
+    assert_eq!(
+        run_bound(vec![double], "(u:double(5), $g)", &[("g", int(7))], &[]).unwrap(),
+        [int(10), int(7)]
+    );
+}
+
+#[test]
+fn recursion() {
+    assert_eq!(run(vec![sum_to()], "u:sum(10)").unwrap(), [int(55)]);
+}
+
+#[test]
+fn mutual_recursion() {
+    let parity = |name: &str, base: &str, other: &str| FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        ..definition(
+            name,
+            select(&format!("if ($n eq 0) then {base} else u:{other}($n - 1)")),
+        )
+    };
+    let definitions = || {
+        vec![
+            parity("even", "true()", "odd"),
+            parity("odd", "false()", "even"),
+        ]
+    };
+
+    assert_eq!(
+        run(definitions(), "u:even(10)").unwrap(),
+        [V::Boolean(true)]
+    );
+    assert_eq!(
+        run(definitions(), "u:odd(10)").unwrap(),
+        [V::Boolean(false)]
+    );
+    assert_eq!(run(definitions(), "u:odd(11)").unwrap(), [V::Boolean(true)]);
+}
+
+#[test]
+fn the_call_depth_is_limited() {
+    let limit = i64::try_from(MAX_CALL_DEPTH).unwrap();
+    let on_small_stack = |depth: i64| {
+        Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || run(vec![sum_to()], &format!("u:sum({depth})")))
+            .unwrap()
+            .join()
+            .unwrap()
+    };
+
+    assert_eq!(
+        on_small_stack(limit - 1).unwrap(),
+        [int(limit * (limit - 1) / 2)]
+    );
+    assert_eq!(on_small_stack(limit + 1).unwrap_err().code, "FOER0000");
+}
+
+#[test]
+fn failing_conversions() {
+    let typed = FunctionDefinition {
+        params: vec![(QName::local("n"), Some("xs:integer".into()))],
+        result: Some("xs:integer".into()),
+        ..definition("typed", select("$n"))
+    };
+    let wrong_result = FunctionDefinition {
+        result: Some("xs:integer".into()),
+        ..definition("wrong", select("'x'"))
+    };
+    let run = |expr: &str| run(vec![typed.clone(), wrong_result.clone()], expr);
+
+    assert_eq!(run("u:typed(3)").unwrap(), [int(3)]);
+    assert_eq!(run("u:typed('x')").unwrap_err().code, "XPTY0004");
+    assert_eq!(run("u:typed(1.5)").unwrap_err().code, "XPTY0004");
+    assert_eq!(run("u:typed((1, 2))").unwrap_err().code, "XPTY0004");
+    assert_eq!(run("u:wrong()").unwrap_err().code, "XPTY0004");
+}
+
+#[test]
+fn compile_rejects() {
+    let compile = |definitions: Vec<FunctionDefinition>| {
+        let ctx = StaticContext::new().namespace("u", U);
+
+        FunctionLibrary::compile(definitions, &ctx).unwrap_err()
+    };
+    let focus = CompileError::Unsupported {
+        construct: "focus in a function body",
+    };
+
+    for body in [".", "@x", "a/b", "/", "string()", "position()"] {
+        assert_eq!(
+            compile(vec![definition("f", select(body))]),
+            FunctionError::Compile {
+                function: 0,
+                error: focus.clone()
+            },
+            "{body}"
+        );
+    }
+    assert_eq!(
+        compile(vec![definition("f", select("$nope"))]),
+        FunctionError::Compile {
+            function: 0,
+            error: CompileError::UndeclaredVariable {
+                name: QName::local("nope")
+            }
+        }
+    );
+    assert_eq!(
+        compile(vec![
+            definition("f", select("1")),
+            definition("g", select("1")),
+            definition("f", select("2")),
+        ]),
+        FunctionError::Duplicate { function: 2 }
+    );
+
+    let ctx = StaticContext::new().namespace("u", U);
+    let navigating = FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        ..definition("f", select("$n/@x[. = 1]"))
+    };
+    let same_name_other_arity = FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        ..definition("f", select("$n"))
+    };
+    assert!(FunctionLibrary::compile(vec![definition("f", select("1")), navigating], &ctx).is_ok());
+    assert!(FunctionLibrary::compile(
+        vec![definition("f", select("1")), same_name_other_arity],
+        &ctx
+    )
+    .is_ok());
+}
+
+/// `u:sum($n) = if ($n le 0) then 0 else $n + u:sum($n - 1)`
+fn sum_to() -> FunctionDefinition {
+    FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        ..definition("sum", select("if ($n le 0) then 0 else $n + u:sum($n - 1)"))
+    }
+}
+
+fn u(local: &str) -> QName {
+    QName::new(U, local)
+}
+
+fn definition(name: &str, body: FunctionBody) -> FunctionDefinition {
+    FunctionDefinition {
+        name: u(name),
+        params: Vec::new(),
+        result: None,
+        body,
+        namespaces: Vec::new(),
+    }
+}
+
+fn select(expr: &str) -> FunctionBody {
+    FunctionBody {
+        variables: Vec::new(),
+        result: FunctionResult::Sequence(expr.into()),
+    }
+}
+
+fn variable(name: &str, type_: Option<&str>, select: &str) -> FunctionVariable {
+    FunctionVariable {
+        name: QName::local(name),
+        type_: type_.map(str::to_owned),
+        value: FunctionValue::Select(select.into()),
+    }
+}
+
+/// Evaluates `expr` with the user functions `definitions` on an empty document.
+fn run(definitions: Vec<FunctionDefinition>, expr: &str) -> Result<Vec<V>, EvalError> {
+    run_bound(definitions, expr, &[], &[])
+}
+
+/// Like `run` with the global variables `globals` and the variables `variables` bound; both are
+/// declared to the compiler, the functions see the globals only.
+fn run_bound(
+    definitions: Vec<FunctionDefinition>,
+    expr: &str,
+    globals: &[(&str, V)],
+    variables: &[(&str, V)],
+) -> Result<Vec<V>, EvalError> {
+    let declared = globals.iter().chain(variables);
+    let ctx = declared.fold(StaticContext::new().namespace("u", U), |ctx, (name, _)| {
+        ctx.variable(QName::local(*name))
+    });
+    let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
+    let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx.library(library)).unwrap();
+    let doc = roxmltree::Document::parse("<r/>").unwrap();
+    let mut dynamic = DynamicContext::new(RoxNode::root(&doc));
+    for (name, value) in globals {
+        dynamic = dynamic.global(QName::local(*name), Sequence::from(value.clone()));
+    }
+    for (name, value) in variables {
+        dynamic = dynamic.variable(QName::local(*name), Sequence::from(value.clone()));
+    }
+
+    program
+        .evaluate(&dynamic)
+        .map(|sequence| sequence.atomize())
 }
 
 fn int(i: i64) -> V {

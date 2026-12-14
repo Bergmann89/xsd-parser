@@ -5,8 +5,10 @@ mod stream;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Formatter, Result as FmtResult};
+use std::sync::Arc;
 
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
+use crate::program::library::FunctionLibrary;
 use crate::value::{EvalError, Sequence};
 
 #[cfg(feature = "stream")]
@@ -59,6 +61,8 @@ pub struct StaticContext<'a> {
     booleans: HashSet<QName>,
     /// The host functions an expression may call.
     functions: Option<&'a dyn FunctionSignatures>,
+    /// The user functions an expression may call.
+    library: Option<Arc<FunctionLibrary>>,
 }
 
 impl<'a> StaticContext<'a> {
@@ -79,6 +83,7 @@ impl<'a> StaticContext<'a> {
             variables: HashSet::new(),
             booleans: HashSet::new(),
             functions: None,
+            library: None,
         }
     }
 
@@ -119,11 +124,32 @@ impl<'a> StaticContext<'a> {
         self
     }
 
+    /// Sets the user functions an expression may call, compiled by
+    /// [`FunctionLibrary::compile`]. They take precedence over host functions, built-in
+    /// functions over them.
+    #[must_use]
+    pub fn library(mut self, library: Arc<FunctionLibrary>) -> Self {
+        self.library = Some(library);
+
+        self
+    }
+
     /// Whether a host function `name` with `arity` arguments is declared.
     #[must_use]
     pub fn has_function(&self, name: &QName, arity: usize) -> bool {
         self.functions
             .is_some_and(|functions| functions.has_function(name, arity))
+    }
+
+    /// The library and the position of its function `name` with `arity` arguments.
+    pub(crate) fn library_function(
+        &self,
+        name: &QName,
+        arity: usize,
+    ) -> Option<(Arc<FunctionLibrary>, usize)> {
+        let library = self.library.as_ref()?;
+
+        Some((Arc::clone(library), library.lookup(name, arity)?))
     }
 
     pub(crate) fn resolve_prefix(&self, prefix: &str) -> Option<&str> {
@@ -220,7 +246,11 @@ impl<'a, N> DynamicContext<'a, N> {
     }
 
     pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<N>> {
-        self.variables.get(name).or_else(|| self.globals.get(name))
+        self.variables.get(name).or_else(|| self.global_value(name))
+    }
+
+    pub(crate) fn global_value(&self, name: &QName) -> Option<&Sequence<N>> {
+        self.globals.get(name)
     }
 
     pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {

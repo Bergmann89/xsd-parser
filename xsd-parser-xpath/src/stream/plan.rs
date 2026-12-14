@@ -577,7 +577,8 @@ fn slot_refs(test: &Split, ids: &[AccumulatorId]) -> Vec<SlotRef> {
 }
 
 /// The positions in the plan of the document variables the `lets` and the rests of `tests` of a
-/// query read: a let shadows a variable of its name for the tests and the lets behind it.
+/// query read: a let shadows a variable of its name for the tests and the lets behind it, but not
+/// for a function the program calls, which reads the global.
 fn read_variables<'a>(
     lets: &[(QName, Program)],
     tests: impl Iterator<Item = &'a Split>,
@@ -585,9 +586,12 @@ fn read_variables<'a>(
 ) -> Vec<usize> {
     let reads = |program: &Program, shadowing: &[(QName, Program)]| -> Vec<QName> {
         let free = program.variables();
+        let called = program.called_globals();
 
         free.into_iter()
-            .filter(|name| shadowing.iter().all(|(shadowed, _)| shadowed != name))
+            .filter(|name| {
+                called.contains(name) || shadowing.iter().all(|(shadowed, _)| shadowed != name)
+            })
             .collect()
     };
     let mut names: BTreeSet<QName> = BTreeSet::new();
@@ -657,7 +661,10 @@ mod tests {
     use std::error::Error;
 
     use crate::program::{FunctionSignatures, Program, StaticContext};
-    use crate::{Expr, QName, FN_NAMESPACE};
+    use crate::{
+        Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, FunctionValue,
+        FunctionVariable, QName, FN_NAMESPACE,
+    };
 
     use super::super::projection::Anchor;
     use super::super::{Content, Hold, Need, Pattern, PinScope, Query, QueryId};
@@ -775,6 +782,79 @@ mod tests {
                 hold: Some(Hold::Up(0))
             }
         );
+
+        Ok(())
+    }
+
+    #[test]
+    fn function_classes() -> Result<(), Box<dyn Error>> {
+        let select = |expr: &str| FunctionBody {
+            variables: Vec::new(),
+            result: FunctionResult::Sequence(expr.into()),
+        };
+        let function = |name: &str, param: &str, body: FunctionBody| FunctionDefinition {
+            name: QName::new("urn:test:u", name),
+            params: vec![(QName::local(param), None)],
+            result: None,
+            body,
+            namespaces: Vec::new(),
+        };
+        // `xr:checkIBAN` of XRechnung 2.6.0, copied from the XRechnung Schematron rules
+        // `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` of
+        // `itplr-kosit/xrechnung-schematron`, license Apache 2.0.
+        let check_iban = FunctionDefinition {
+            name: QName::new("xrechnung", "checkIBAN"),
+            params: vec![(QName::local("iban"), Some("xs:string".into()))],
+            result: Some("xs:boolean".into()),
+            body: FunctionBody {
+                variables: vec![FunctionVariable {
+                    name: QName::local("normalizedIban"),
+                    type_: None,
+                    value: FunctionValue::Select(
+                        r"normalize-space(replace($iban, '([\s])', ''))".into(),
+                    ),
+                }],
+                result: FunctionResult::Sequence(
+                    "matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1".into(),
+                ),
+            },
+            namespaces: Vec::new(),
+        };
+        let definitions = vec![
+            function(
+                "decimalOrZero",
+                "element",
+                select("if (boolean($element)) then xs:decimal($element) else 0"),
+            ),
+            check_iban,
+            function("attribute", "n", select("$n/@x")),
+            function("length", "n", select("string-length($n)")),
+            function(
+                "chain",
+                "n",
+                select("if (exists($n/a)) then 1 + u:chain($n/a) else 0"),
+            ),
+            function("forward", "n", select("u:length($n)")),
+            function("early", "n", select("u:late($n) + 1")),
+            function("late", "n", select("string-length($n)")),
+        ];
+        let ctx = StaticContext::new()
+            .namespace("u", "urn:test:u")
+            .variable(QName::local("XR-IBAN-REGEX"));
+        let library = FunctionLibrary::compile(definitions, &ctx)?;
+        let atomic = |namespace: &str, name: &str, arity: usize| {
+            let index = library.lookup(&QName::new(namespace, name), arity);
+
+            index.map(|index| library.is_atomic(index))
+        };
+
+        assert_eq!(atomic("urn:test:u", "decimalOrZero", 1), Some(false));
+        assert_eq!(atomic("xrechnung", "checkIBAN", 1), Some(true));
+        assert_eq!(atomic("urn:test:u", "attribute", 1), Some(false));
+        assert_eq!(atomic("urn:test:u", "length", 1), Some(true));
+        assert_eq!(atomic("urn:test:u", "chain", 1), Some(false));
+        assert_eq!(atomic("urn:test:u", "forward", 1), Some(true));
+        assert_eq!(atomic("urn:test:u", "early", 1), Some(true));
 
         Ok(())
     }

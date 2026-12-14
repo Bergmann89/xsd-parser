@@ -261,6 +261,13 @@ impl Splitter {
                 function: function.clone(),
                 args: self.all(args, matches!(built_in, BuiltIn::Not | BuiltIn::Boolean)),
             },
+            Ir::Call {
+                function: function @ FunctionRef::User(user),
+                args,
+            } if user.is_atomic() => Ir::Call {
+                function: function.clone(),
+                args: self.all(args, false),
+            },
             _ => self.operators(ir),
         }
     }
@@ -342,6 +349,7 @@ impl Splitter {
             | Ir::For { .. }
             | Ir::Let { .. }
             | Ir::Quantified { .. }
+            | Ir::Convert { .. }
             | Ir::Call { .. } => ir.clone(),
         }
     }
@@ -779,6 +787,7 @@ impl Splitter {
         let rests = || before.iter().chain(&after);
         if rests().any(|rest| {
             rest.ir().any(&|ir| matches!(ir, Ir::Var { .. }))
+                || rest.ir().calls_global_reader()
                 || rest.projection().anchor() != Anchor::Context
         }) || nested
             .accumulators
@@ -841,6 +850,7 @@ impl Splitter {
     fn is_lookup(&self, ir: &Ir) -> bool {
         !ir.uses_focus()
             && !ir.calls_host()
+            && !ir.calls_global_reader()
             && ir.any(&|ir| matches!(ir, Ir::Var { .. }))
             && !ir.any(&|ir| matches!(ir, Ir::Var { name } if !self.bound.contains(name)))
             && self.singleton(ir)
@@ -888,6 +898,7 @@ impl Splitter {
 fn is_bound_body(body: &Ir, var: &QName) -> bool {
     !body.uses_focus()
         && !body.calls_host()
+        && !body.calls_global_reader()
         && !body.any(&|ir| matches!(ir, Ir::Var { name } if name != var))
 }
 
@@ -929,6 +940,7 @@ fn tail_program(tail: &[Ir], predicated: bool) -> Option<Ir> {
             )
         })
         && !program.calls_host()
+        && !program.calls_global_reader()
         && !program.uses_position();
 
     usable.then_some(program)
@@ -992,13 +1004,16 @@ fn atomic_valued(ir: &Ir) -> bool {
         | Ir::InstanceOf { .. }
         | Ir::Slot { .. }
         | Ir::SlotLookup { .. } => true,
+        Ir::Convert { type_, .. } => type_.is_atomic(),
         Ir::If {
             then, otherwise, ..
         } => atomic_valued(then) && atomic_valued(otherwise),
-        Ir::Call { function, .. } => !matches!(
-            function,
-            FunctionRef::Host(_) | FunctionRef::BuiltIn(BuiltIn::Root)
-        ),
+        Ir::Call { function, .. } => match function {
+            FunctionRef::BuiltIn(built_in) => *built_in != BuiltIn::Root,
+            FunctionRef::Regex(_) => true,
+            FunctionRef::User(user) => user.atomic_result(),
+            FunctionRef::Local(_) | FunctionRef::Host(_) => false,
+        },
         Ir::Empty
         | Ir::ContextItem
         | Ir::Root
@@ -1102,7 +1117,10 @@ fn cannot_fail(ir: &Ir) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::program::{BuiltIn, FunctionRef, Ir};
-    use crate::{Expr, Program, StaticContext};
+    use crate::{
+        Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, Program, QName,
+        StaticContext,
+    };
 
     use super::super::super::projection::NeedStep;
     use super::super::{Accumulator, FoldKind, Scope};
@@ -1179,10 +1197,46 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_user_call_without_an_atomic_as_is_not_atomic_valued() {
+        let ctx = library();
+
+        // both functions atomize their argument, only `typed` declares an atomic result
+        assert!(!split_in("let $v := u:untyped(count(l)) return $v = 1", &ctx).is_streamed());
+        assert!(split_in("let $v := u:typed(count(l)) return $v = 1", &ctx).is_streamed());
+        assert!(split_in("u:untyped(count(l)) = 1", &ctx).is_streamed());
+    }
+
     fn split(test: &str) -> Split {
-        let program = Program::compile(&Expr::parse(test).unwrap(), &StaticContext::new()).unwrap();
+        split_in(test, &StaticContext::new())
+    }
+
+    fn split_in(test: &str, ctx: &StaticContext<'_>) -> Split {
+        let program = Program::compile(&Expr::parse(test).unwrap(), ctx).unwrap();
 
         RuleSplit::new(&[], &[program]).tests()[0].clone()
+    }
+
+    /// `u:untyped($n)` and `u:typed($n)`, both `$n + 1`, the second declared `xs:integer`.
+    fn library() -> StaticContext<'static> {
+        let definition = |name: &str, result: Option<&str>| FunctionDefinition {
+            name: QName::new("urn:test:u", name),
+            params: vec![(QName::local("n"), None)],
+            result: result.map(str::to_owned),
+            body: FunctionBody {
+                variables: Vec::new(),
+                result: FunctionResult::Sequence("$n + 1".into()),
+            },
+            namespaces: Vec::new(),
+        };
+        let ctx = StaticContext::new().namespace("u", "urn:test:u");
+        let definitions = vec![
+            definition("untyped", None),
+            definition("typed", Some("xs:integer")),
+        ];
+        let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
+
+        ctx.library(library)
     }
 
     /// The accumulators as `count(./a/b)` and the rest with slots as `$n`.
