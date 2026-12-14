@@ -15,10 +15,11 @@ use super::{NameRef, NodeKind, XNode, XML_NAMESPACE};
 ///
 /// # Limits
 ///
-/// - roxmltree does not keep the prefix a name was written with. [`XNode::prefix`] returns the
-///   prefix in scope for the namespace of the name, which differs from the written one when
-///   several prefixes (or a prefix and the default namespace) bind the same URI; `name()` in
-///   `XPath` follows it.
+/// - roxmltree does not keep the prefix a name was written with. [`XNode::prefix`] of an element
+///   reads it from the start tag in the input text, falling back to the lookup below if the tag
+///   is not in the text. Of an attribute it is the prefix in scope for the namespace of the name,
+///   which differs from the written one when several prefixes (or a prefix and the default
+///   namespace) bind the same URI; `name()` in `XPath` follows it.
 /// - Comments and processing instructions are skipped, so text around a comment stays two text
 ///   nodes, as in XDM.
 /// - roxmltree rejects a DTD unless its parsing options allow one.
@@ -100,10 +101,22 @@ impl<'a, 'input: 'a> XNode<'a> for RoxNode<'a, 'input> {
         })
     }
 
-    /// `roxmltree` does not keep the prefix as written, so it is looked up by the namespace. For an
-    /// attribute whose namespace is also the default namespace that can be `None`.
+    /// The prefix of an element is the one of its start tag, read from the input text. Where that
+    /// fails, and for an attribute (`roxmltree` does not keep its written prefix), it is looked up
+    /// by the namespace; if the namespace is also the default namespace that can be `None`.
     fn prefix(self) -> Option<&'a str> {
         let namespace = self.name()?.namespace?;
+        let written = self.attribute.is_none().then(|| {
+            let tag = self.node.document().input_text().get(self.node.range())?;
+            let (name, _) = tag
+                .strip_prefix('<')?
+                .split_once(|c: char| c.is_whitespace() || matches!(c, '>' | '/'))?;
+
+            Some(name.split_once(':').map(|(prefix, _)| prefix))
+        });
+        if let Some(Some(prefix)) = written {
+            return prefix;
+        }
 
         self.node.lookup_prefix(namespace)
     }

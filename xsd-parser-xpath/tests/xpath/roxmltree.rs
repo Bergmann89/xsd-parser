@@ -111,15 +111,24 @@ fn names_values_and_defaults() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Documented limit: roxmltree does not keep the written prefix.
 #[test]
-fn prefix_is_recovered_from_the_namespace() -> Result<(), Box<dyn Error>> {
-    let doc = Document::parse(r#"<a:r xmlns:a="urn:x" xmlns:b="urn:x"><b:s/></a:r>"#)?;
+fn prefix_is_the_one_written_in_the_start_tag() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(r#"<a:r xmlns:a="urn:x" xmlns:b="urn:x"><b:s/><a:t/></a:r>"#)?;
     let r = RoxNode::root(&doc).children().next().ok_or("no r")?;
-    let s = r.children().next().ok_or("no s")?;
+    let children: Vec<_> = r.children().collect();
 
-    // One of `a`/`b` for both, not the written `b` for `s`.
-    assert_eq!(r.prefix(), s.prefix());
+    assert_eq!(r.prefix(), Some("a"));
+    assert_eq!(children[0].prefix(), Some("b"));
+    assert_eq!(children[1].prefix(), Some("a"));
+
+    // The default namespace re-declared on the element does not hide the written prefix.
+    let doc =
+        Document::parse(r#"<p:a xmlns:p="urn:x"><p:b xmlns="urn:x"/><b xmlns="urn:x"/></p:a>"#)?;
+    let a = RoxNode::root(&doc).children().next().ok_or("no a")?;
+    let children: Vec<_> = a.children().collect();
+
+    assert_eq!(children[0].prefix(), Some("p"));
+    assert_eq!(children[1].prefix(), None);
 
     Ok(())
 }
