@@ -72,6 +72,17 @@ const SPECS: &[Spec] = &[
     Spec::new(Some("//b"), &[], &[], &["count(//b) > 3", "sum(//b)"]),
     // the document node as context, with a relative path an accumulator reads from it
     Spec::new(None, &[], &[], &["string(/)", "count(//a)", "count(r/a)"]),
+    // string concatenation of paths, an empty operand and an operand with several items
+    Spec::new(
+        Some("//a"),
+        &[],
+        &[],
+        &[
+            "@n || '-' || b[1]",
+            "name(..) || ':' || @missing || string(c)",
+            "b || '!'",
+        ],
+    ),
 ];
 
 const DECIDED_AT_END_XML: &str = "<r><a/><b/><b/><a/></r>";
@@ -131,6 +142,15 @@ const ACCUMULATED: &[(Spec, &str)] = &[
     (
         Spec::new(Some("//i"), &[], &[], &["count(.//a) = 3"]),
         NESTED_XML,
+    ),
+    (
+        Spec::new(
+            Some("/r"),
+            &[],
+            &[],
+            &["count(l) || '-' || count(//l) || '-' || sum(l/v[. = 4]) = '3-4-0'"],
+        ),
+        ACCUMULATED_XML,
     ),
     (
         Spec::new(Some("/r"), &[], &[], &["count(../../x) = 0"]),
@@ -487,6 +507,19 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
             }
         );
     }
+
+    Ok(())
+}
+
+#[test]
+fn string_concatenation_needs_what_concat_needs() -> Result<(), Box<dyn Error>> {
+    let concatenated = open_all(&[Spec::new(Some("/r"), &[], &[], &["a/b || d"])])?;
+    let called = open_all(&[Spec::new(Some("/r"), &[], &[], &["concat(a/b, d)"])])?;
+
+    assert_eq!(concatenated, called);
+    assert_eq!(concatenated[3], Need::Drop, "{concatenated:?}");
+    assert_ne!(concatenated[2], Need::Drop, "{concatenated:?}");
+    assert_ne!(concatenated[4], Need::Drop, "{concatenated:?}");
 
     Ok(())
 }

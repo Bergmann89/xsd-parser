@@ -92,7 +92,6 @@ fn unknown_prefix_and_undeclared_variable() {
 fn unsupported_constructs() {
     for input in [
         "(1, 2) ! string()",
-        "'a' || 'b'",
         "a/comment()",
         "a/processing-instruction()",
         "a/namespace-node()",
@@ -146,6 +145,8 @@ fn supported_constructs_compile() {
         "Q{http://www.w3.org/2005/xpath-functions}count(a)",
         "xs:decimal('1')",
         "concat('a', 'b', 'c', 'd')",
+        "'a' || 'b' || (: c :) 'c'",
+        "a || b = c",
         "1.5",
         "1e3",
     ] {

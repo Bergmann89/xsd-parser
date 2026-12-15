@@ -211,11 +211,16 @@ impl<'c> Compiler<'c> {
         })
     }
 
+    /// `a || b || ..` is `fn:concat(a, b, ..)`: both atomize every operand, take at most one
+    /// item of it and read the empty sequence as the empty string.
     fn string_concat(&mut self, parts: &[RangeExpr<'_>]) -> Result<Ir, CompileError> {
         match parts {
             [] => Ok(Ir::Empty),
             [part] => self.range(part),
-            _ => Err(CompileError::unsupported("string concatenation operator")),
+            _ => Ok(Ir::Call {
+                function: FunctionRef::BuiltIn(BuiltIn::Concat),
+                args: self.all(parts, Self::range)?,
+            }),
         }
     }
 

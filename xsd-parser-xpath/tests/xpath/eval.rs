@@ -404,6 +404,65 @@ fn comments_do_not_change_the_value() {
 }
 
 #[test]
+fn string_concatenation_joins_the_atomized_operands() {
+    for (expr, expected) in [
+        ("'a' || 'b'", "ab"),
+        ("'a' || 'b' || 'c' || 'd'", "abcd"),
+        ("1 || 2", "12"),
+        ("1.50 || 2e0 || true()", "1.52true"),
+        ("() || 'x'", "x"),
+        ("'x' || ()", "x"),
+        ("() || ()", ""),
+        ("/r/d[1] || '-' || /r/d[2]", "10-20"),
+        ("/r/a[1] || '!'", "x!"),
+        ("/r/p:c/@n || '|'", " 12.50 |"),
+        ("/r/a[3] || /r/a[4] || 'z'", "z"),
+        ("'(:' || ':)'", "(::)"),
+        ("(: c :) 'a' (: c :) || (: c :) 'b'", "ab"),
+        ("count(/r/d) || '' || 1 + 1", "32"),
+    ] {
+        assert_eq!(one!(expr), text(expected), "{expr}");
+        assert_eq!(
+            one!(&format!("concat({})", expr.replace(" || ", ", "))),
+            text(expected),
+            "{expr}"
+        );
+    }
+}
+
+#[test]
+fn string_concatenation_binds_between_comparison_and_range() {
+    assert_eq!(one!("1 + 1 || 2 + 2"), text("24"));
+    assert_eq!(one!("'a' || 'b' = 'ab'"), AtomicValue::Boolean(true));
+    assert_eq!(one!("'a' = 'a' || 'b'"), AtomicValue::Boolean(false));
+    assert_eq!(
+        one!("'a' || 'b' eq 'ab' and 'c' || 'd' eq 'cd'"),
+        AtomicValue::Boolean(true)
+    );
+    assert_eq!(err!("1 to 2 || 3"), "XPTY0004");
+    assert_eq!(one!("/r/a[1]/@id || 'x'"), text("1x"));
+}
+
+#[test]
+fn string_concatenation_takes_one_item_per_operand() {
+    for expr in [
+        "(1, 2) || 'x'",
+        "'x' || (1, 2)",
+        "/r/d || 'x'",
+        "'x' || /r/d",
+        "'a' || 'b' || /r/a",
+        "1 to 2 || 3",
+    ] {
+        assert_eq!(err!(expr), "XPTY0004", "{expr}");
+        assert_eq!(
+            err!(&format!("concat({})", expr.replace(" || ", ", "))),
+            "XPTY0004",
+            "{expr}"
+        );
+    }
+}
+
+#[test]
 fn binary_operators_are_left_associative() {
     assert_eq!(one!("10 - 2 - 3"), int(5));
     assert_eq!(one!("8 div 2 div 2"), dec!("2"));
