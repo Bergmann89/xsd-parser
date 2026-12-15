@@ -274,3 +274,17 @@ pub enum ResolveErrorKind {
         at: String,
     },
 }
+
+impl ResolveErrorKind {
+    /// Creates a [`Unsupported`](Self::Unsupported) error for `construct` found at `at`.
+    pub(crate) fn unsupported<TConstruct, TAt>(construct: TConstruct, at: TAt) -> Self
+    where
+        TConstruct: Into<String>,
+        TAt: Into<String>,
+    {
+        Self::Unsupported {
+            construct: construct.into(),
+            at: at.into(),
+        }
+    }
+}

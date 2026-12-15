@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use xsd_parser_types::xml::{AnyElement, Text};
 
 use crate::models::meta::{
-    DiagnosticMeta, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta,
-    SchematronMeta, TestKind, TestMeta,
+    DiagnosticMeta, FunctionMeta, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta,
+    RuleMeta, SchematronMeta, TestKind, TestMeta,
 };
 use crate::models::schema::sch::{
     Assert, AssertContent, Diagnostic, DiagnosticContent, Diagnostics, DiagnosticsContent, Dir,
@@ -205,7 +205,7 @@ impl<'a> Resolver<'a> {
         let functions = ix
             .functions
             .iter()
-            .filter_map(|x| function::read(x, query_binding, &ix.namespaces).transpose())
+            .filter_map(|x| FunctionMeta::read(x, query_binding, &ix.namespaces).transpose())
             .collect::<Result<Vec<_>, _>>()?;
 
         self.abstract_rules = unique(
@@ -547,10 +547,7 @@ impl<'a> Resolver<'a> {
             None => (item, None),
             Some(id) => {
                 if !item.rules.is_empty() || !item.lets.is_empty() {
-                    return Err(Kind::Unsupported {
-                        construct: "rules in an is-a pattern".into(),
-                        at,
-                    });
+                    return Err(Kind::unsupported("rules in an is-a pattern", at));
                 }
                 let source = abstract_patterns
                     .get(id)
@@ -663,10 +660,7 @@ impl<'a> Resolver<'a> {
                 _ => return Err(Kind::ExtendsNonRule { href: href.clone() }),
             }
         } else {
-            return Err(Kind::Unsupported {
-                construct: "extends without rule or href".into(),
-                at: "rule".into(),
-            });
+            return Err(Kind::unsupported("extends without rule or href", "rule"));
         };
 
         self.expand(rule, frames, out)?;
@@ -771,10 +765,10 @@ fn check_test_refs(
 }
 
 fn let_meta(x: &Let, at: &str) -> Result<LetMeta, Kind> {
-    let value = x.value.clone().ok_or_else(|| Kind::Unsupported {
-        construct: "let without value".into(),
-        at: at.to_owned(),
-    })?;
+    let value = x
+        .value
+        .clone()
+        .ok_or_else(|| Kind::unsupported("let without value", at))?;
 
     Ok(LetMeta {
         name: x.name.clone(),
@@ -783,10 +777,10 @@ fn let_meta(x: &Let, at: &str) -> Result<LetMeta, Kind> {
 }
 
 fn rule_meta(rule: &Rule, expanded: &Expanded<'_>, at: &str) -> Result<RuleMeta, Kind> {
-    let context = rule.context.clone().ok_or_else(|| Kind::Unsupported {
-        construct: "rule without context".into(),
-        at: at.to_owned(),
-    })?;
+    let context = rule
+        .context
+        .clone()
+        .ok_or_else(|| Kind::unsupported("rule without context", at))?;
     let lets = expanded
         .lets
         .iter()

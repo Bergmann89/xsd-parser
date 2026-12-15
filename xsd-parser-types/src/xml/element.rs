@@ -3,8 +3,10 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 #[cfg(feature = "quick-xml")]
 use std::mem::replace;
+
 #[cfg(feature = "quick-xml")]
 use std::slice::Iter;
+
 #[cfg(feature = "quick-xml")]
 use std::str::{from_utf8, Utf8Error};
 
@@ -15,6 +17,7 @@ use quick_xml::{
 };
 
 use crate::misc::format_utf8_slice;
+
 #[cfg(feature = "quick-xml")]
 use crate::misc::{Namespace, NamespacePrefix};
 
@@ -26,6 +29,9 @@ use crate::quick_xml::{
 };
 
 use super::{Attributes, NamespacesShared, Value};
+
+#[cfg(feature = "quick-xml")]
+use super::AttributeValue;
 
 /// Represents a unstructured XML element.
 #[derive(Default, Clone, Eq, PartialEq)]
@@ -124,6 +130,66 @@ impl<'a> Element<'a> {
         self.namespaces = namespaces.into_shared();
 
         self
+    }
+}
+
+#[cfg(feature = "quick-xml")]
+impl Element<'_> {
+    /// Return the concatenated text and CDATA content of this element.
+    ///
+    /// Comments and child elements are skipped, line endings are normalized
+    /// like XML 1.0 requires.
+    #[must_use]
+    pub fn text(&self) -> String {
+        self.values
+            .iter()
+            .map(|value| match value {
+                Value::Text(x) => x.xml10_content().into_owned(),
+                Value::CData(x) => x.xml10_content().into_owned(),
+                Value::Element(_) | Value::Comment(_) => String::new(),
+            })
+            .collect()
+    }
+
+    /// Return the child elements of this element in document order.
+    ///
+    /// Text, CDATA and comments are skipped.
+    #[must_use]
+    pub fn child_elements(&self) -> Vec<&Self> {
+        self.values
+            .iter()
+            .filter_map(|value| match value {
+                Value::Element(x) => Some(x),
+                Value::Text(_) | Value::CData(_) | Value::Comment(_) => None,
+            })
+            .collect()
+    }
+
+    /// Return the unescaped value of the attribute `name`, or `None` if the
+    /// element has no such attribute.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the value could not be unescaped.
+    pub fn attribute_value(&self, name: &str) -> Result<Option<Cow<'_, str>>, Error> {
+        self.attributes
+            .get(name.as_bytes())
+            .map(AttributeValue::unescape)
+            .transpose()
+    }
+
+    /// Return the namespace the `prefix` is bound to in the context of this
+    /// element, or `None` if it is not bound. The default namespace has the
+    /// empty prefix.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the namespace is not valid UTF-8.
+    pub fn resolve_prefix(&self, prefix: &str) -> Result<Option<&str>, Utf8Error> {
+        self.namespaces
+            .get(prefix.as_bytes())
+            .map(|namespace| from_utf8(&namespace.0))
+            .transpose()
     }
 }
 
@@ -924,5 +990,53 @@ mod tests {
 
         assert!(output.contains(r#"xmlns:a="urn:a""#), "got: {output}");
         assert!(output.contains(r#"xmlns:b="urn:b""#), "got: {output}");
+    }
+
+    const ACCESSORS: &str = r#"<r xmlns="urn:d" xmlns:a="urn:a" x="1 &amp; 2" bad="&nope;">one<!--c--><a:k/>two<![CDATA[ & ]]><b/></r>"#;
+
+    fn accessors() -> Element<'static> {
+        Element::deserialize(&mut SliceReader::new(ACCESSORS)).unwrap()
+    }
+
+    #[test]
+    fn text_joins_text_and_cdata_without_comments_and_children() {
+        assert_eq!(accessors().text(), "onetwo & ");
+    }
+
+    #[test]
+    fn child_elements_skips_everything_else() {
+        let root = accessors();
+        let names: Vec<_> = root
+            .child_elements()
+            .into_iter()
+            .map(|x| x.name.as_ref())
+            .collect();
+
+        assert_eq!(names, [&b"a:k"[..], &b"b"[..]]);
+    }
+
+    #[test]
+    fn attribute_value_unescapes() {
+        let root = accessors();
+
+        assert_eq!(root.attribute_value("x").unwrap().as_deref(), Some("1 & 2"));
+        assert_eq!(root.attribute_value("missing").unwrap(), None);
+        assert!(root.attribute_value("bad").is_err());
+    }
+
+    #[test]
+    fn resolve_prefix_finds_bound_prefixes() {
+        let root = accessors();
+
+        assert_eq!(root.resolve_prefix("a").unwrap(), Some("urn:a"));
+        assert_eq!(root.resolve_prefix("").unwrap(), Some("urn:d"));
+        assert_eq!(root.resolve_prefix("unbound").unwrap(), None);
+    }
+
+    #[test]
+    fn resolve_prefix_rejects_invalid_utf8() {
+        let el = Element::new().namespace(b"p".as_ref(), b"\xFF".as_ref());
+
+        assert!(el.resolve_prefix("p").is_err());
     }
 }
