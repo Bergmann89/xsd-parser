@@ -195,6 +195,142 @@ fn xpath_31_constructs_are_rejected() {
     }
 }
 
+#[test]
+fn comments_are_ignorable_whitespace() {
+    for (commented, plain) in [
+        ("(: c :) 1 (: c :) + (: c :) 2 (: c :)", "1 + 2"),
+        ("(:c:)1(:c:)+(:c:)2(:c:)", "1+2"),
+        ("((:c:)1)", "(1)"),
+        ("count((: c :)a)", "count(a)"),
+        ("count (: c :) (a)", "count (a)"),
+        ("a(:c:)/(:c:)b", "a/b"),
+        ("a[(: p :)1(: p :)]", "a[1]"),
+        ("(: (: nested :) still a comment :) a", "a"),
+        ("(::)a(:(::):)", "a"),
+        ("(: ( : :) a", "a"),
+        ("(: ) :) a", "a"),
+        ("(: 'quote :) a", "a"),
+        (
+            "for $x (:c:) in (:c:) (1, 2) return (:c:) $x",
+            "for $x in (1, 2) return $x",
+        ),
+        (
+            "if (: c :) (1) (: c :) then (: c :) 2 else (: c :) 3",
+            "if (1) then 2 else 3",
+        ),
+        ("a (: c :) or (: c :) b (: c :) and c", "a or b and c"),
+        (
+            "1 (: c :) instance (: c :) of (: c :) xs:integer",
+            "1 instance of xs:integer",
+        ),
+        ("child (: c :) :: (: c :) a", "child::a"),
+        ("/ (: c :) a", "/a"),
+        ("a (: c :) ! (: c :) b", "a ! b"),
+        ("a (: c :) || (: c :) b", "a || b"),
+        ("document-node (: c :) ( (: c :) )", "document-node()"),
+        ("(: é :) a", "a"),
+    ] {
+        assert_eq!(Expr::parse(commented), Expr::parse(plain), "{commented}");
+        assert!(Expr::parse(commented).is_ok(), "{commented}");
+    }
+}
+
+#[test]
+fn comment_markers_are_text_inside_literals() -> Result<(), Box<dyn Error>> {
+    for (input, text) in [
+        ("'(: no :)'", "(: no :)"),
+        (r#""(: no :)""#, "(: no :)"),
+        ("'(:'", "(:"),
+        ("':)'", ":)"),
+        ("(: yes :) '(: no :)' (: yes :)", "(: no :)"),
+    ] {
+        let expr = format!("{:?}", Expr::parse(input)?);
+
+        assert!(expr.contains(text), "{input}: {expr}");
+    }
+
+    Ok(())
+}
+
+#[test]
+fn comments_are_not_allowed_inside_names_and_numbers() {
+    for (input, offset) in [
+        ("a:(:c:)b", 1),
+        ("p:(:c:)a", 1),
+        ("a(:c:):b", 6),
+        ("1(:c:)2", 6),
+        ("1.(:c:)5", 7),
+        ("1e(:c:)5", 1),
+        ("Q{urn:x}(:c:)a", 1),
+        ("child:(:c:):a", 5),
+    ] {
+        let err = Expr::parse(input).unwrap_err();
+
+        assert_eq!(err.offset, offset, "{input}: {err}");
+    }
+}
+
+#[test]
+fn an_unterminated_comment_is_an_error_at_its_start() {
+    for (input, offset) in [
+        ("(: c", 0),
+        ("(:", 0),
+        ("(:)", 0),
+        ("a (: c", 2),
+        ("a + (: c", 4),
+        ("(: (: c :)", 0),
+        ("1 + (: x (: y :) z", 4),
+        ("a[(: c", 2),
+        ("count(a (: c", 8),
+        ("'(: no :)' (: c", 11),
+    ] {
+        let err = Expr::parse(input).unwrap_err();
+
+        assert_eq!(err.offset, offset, "{input}");
+        assert_eq!(err.message, "unterminated comment", "{input}");
+    }
+}
+
+#[test]
+fn offsets_of_other_errors_refer_to_the_text_with_comments() {
+    for (input, offset, message) in [
+        ("(: c :) a b", 10, "unexpected trailing input"),
+        ("(: c :) 1 + (: d :)", 10, "unexpected trailing input"),
+        ("(: c :) )", 8, "unexpected input"),
+        ("(: é :) a b", 11, "unexpected trailing input"),
+        ("(: c :) 0.00000000000000000000000000001", 8, "decimal literal has more significant digits than xs:decimal can hold, or is out of range"),
+    ] {
+        let err = Expr::parse(input).unwrap_err();
+
+        assert_eq!(err.offset, offset, "{input}");
+        assert_eq!(err.message, message, "{input}");
+    }
+}
+
+#[test]
+fn deeply_nested_comments_do_not_exhaust_the_stack() {
+    const DEPTH: usize = 200_000;
+
+    let comment = format!("{}x{}", "(:".repeat(DEPTH), ":)".repeat(DEPTH));
+
+    assert_eq!(
+        Expr::parse(&format!("{comment} 1 {comment}")),
+        Expr::parse("1")
+    );
+    assert_eq!(
+        Expr::parse(&format!("1 + {}", "(:".repeat(DEPTH)))
+            .unwrap_err()
+            .offset,
+        4
+    );
+    assert!(Expr::parse(&nested(
+        &format!("(:{comment}:)("),
+        MAX_NESTING_DEPTH - 1,
+        ")"
+    ))
+    .is_ok());
+}
+
 fn nested(open: &str, depth: usize, close: &str) -> String {
     format!("{}1{}", open.repeat(depth), close.repeat(depth))
 }

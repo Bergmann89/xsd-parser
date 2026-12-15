@@ -387,6 +387,23 @@ fn unary_signs_may_be_separated_by_whitespace() {
 }
 
 #[test]
+fn comments_do_not_change_the_value() {
+    assert_eq!(one!("(: sum :) 1 (: a :) + (: b :) 2 (: c :)"), int(3));
+    assert_eq!(one!("count((: all :) /r/(: b :) a (: c :))"), int(2));
+    assert_eq!(one!("count(/r/a[(: second :) 2 (: c :)]/b)"), int(2));
+    assert_eq!(
+        one!("string-join(('a', (: x :) 'b'), (: sep :) '-')"),
+        text("a-b")
+    );
+    assert_eq!(one!("'(: no :)'"), text("(: no :)"));
+    assert_eq!(
+        one!("concat('(:', ':)', (: c :) '(: x :)')"),
+        text("(::)(: x :)")
+    );
+    assert_eq!(one!("(: ((: nested :)) :) 'x'"), text("x"));
+}
+
+#[test]
 fn binary_operators_are_left_associative() {
     assert_eq!(one!("10 - 2 - 3"), int(5));
     assert_eq!(one!("8 div 2 div 2"), dec!("2"));

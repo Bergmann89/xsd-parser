@@ -3,7 +3,6 @@
 use nom::{
     branch::alt,
     bytes::complete::{tag, take},
-    character::complete::multispace0,
     combinator::{opt, verify},
     error::{Error, ErrorKind},
     multi::many0,
@@ -11,7 +10,9 @@ use nom::{
     Err, IResult, Parser,
 };
 
-use super::{trim0, BracedURILiteral, EQName, Expr, KindTest, NCName, PrimaryExpr, QName};
+use super::{
+    blanks, skip, trim0, BracedURILiteral, EQName, Expr, KindTest, NCName, PrimaryExpr, QName,
+};
 
 /// Implementation of [`PathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PathExpr).
 ///
@@ -30,7 +31,7 @@ pub(crate) enum PathExpr<'a> {
 
 impl_nom_parser! {
     fn PathExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             // Match "//" RelativePathExpr
@@ -68,7 +69,7 @@ pub(crate) enum RelativePathExprOp {
 
 impl_nom_parser! {
     fn RelativePathExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, head) = StepExpr::nom.parse(rest)?;
         let (rest, tail) = many0((
@@ -85,7 +86,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn RelativePathExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("//").map(|_| Self::Descendant),
@@ -120,7 +121,7 @@ impl_nom_parser! {
             Postfix
         }
 
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let preview = alt((
             // ".." => Axis
@@ -132,11 +133,11 @@ impl_nom_parser! {
             // QName "[" => Axis
             // QName "/" => Axis
             // QName "(" => Postfix
-            (QName::nom, multispace0, alt((
+            (QName::nom, blanks, alt((
                 tag("[").map(|_| Preview::Axis),
                 tag("/").map(|_| Preview::Axis),
                 tag("(").map(|_| Preview::Postfix),
-            ))).map(|(name, _, preview)| match preview {
+            ))).map(|(name, (), preview)| match preview {
                 Preview::Postfix if name.is_reserved_function_name() => Preview::Unknown,
                 preview => preview,
             }),
@@ -241,10 +242,10 @@ impl_nom_parser! {
             s: &str,
             op: AxisStepOp,
         ) -> impl Parser<&[u8], Output = AxisStepOp, Error = Error<&[u8]>> {
-            (multispace0, tag(s), multispace0, tag("::"), multispace0).map(move |_| op)
+            (blanks, tag(s), blanks, tag("::"), blanks).map(move |_| op)
         }
 
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         #[rustfmt::skip]
         let (rest, (op, test)) = alt((
@@ -266,7 +267,7 @@ impl_nom_parser! {
             (test("preceding-sibling", AxisStepOp::PrecedingSibling), NodeTest::nom),
 
             /* AbbrevForwardStep */
-            (opt((multispace0, tag("@"))), NodeTest::nom).map(|(at, test)| {
+            (opt((blanks, tag("@"))), NodeTest::nom).map(|(at, test)| {
                 // An attribute test selects along the attribute axis by default.
                 let attribute = at.is_some()
                     || matches!(test, NodeTest::Kind(KindTest::Attribute(_)));
@@ -318,7 +319,7 @@ impl NodeTest<'_> {
 
 impl_nom_parser! {
     fn NodeTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((KindTest::nom.map(Self::Kind), NameTest::nom.map(Self::Name))).parse(rest)
     }
@@ -339,7 +340,7 @@ pub(crate) enum NameTest<'a> {
 
 impl_nom_parser! {
     fn NameTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             Wildcard::nom.map(Self::Wildcard),
@@ -371,7 +372,7 @@ pub(crate) enum Wildcard<'a> {
 
 impl_nom_parser! {
     fn Wildcard<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             // BracedURILiteral "*"
@@ -402,7 +403,7 @@ pub(crate) struct PostfixExpr<'a> {
 
 impl_nom_parser! {
     fn PostfixExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, primary) = PrimaryExpr::nom(rest)?;
         let (rest, predicates) = many0(Predicate::nom).parse(rest)?;
@@ -421,7 +422,7 @@ pub(crate) struct PredicateList<'a>(pub(crate) Vec<Predicate<'a>>);
 
 impl_nom_parser! {
     fn PredicateList<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         many0(Predicate::nom).map(Self).parse(rest)
     }
@@ -437,7 +438,7 @@ pub(crate) struct Predicate<'a>(pub(crate) Expr<'a>);
 
 impl_nom_parser! {
     fn Predicate<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         delimited(trim0(tag("[")), Expr::nom, trim0(tag("]")))
             .map(Self)

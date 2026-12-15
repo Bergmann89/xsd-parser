@@ -2,6 +2,7 @@
 //! [official specification](https://www.w3.org/TR/xpath-31/#prod-xpath31-XPath).
 //!
 //! The grammar is `XPath` 2.0 plus `let`, string concatenation and the simple map operator.
+//! Comments `(: ... :)` count as whitespace.
 //! Evaluation supports a subset only, see the crate docs.
 
 #[macro_use]
@@ -94,9 +95,9 @@ fn parse_complete<'a, T>(
     parser: fn(&'a [u8]) -> IResult<&'a [u8], T>,
 ) -> Result<T, ParseError> {
     let bytes = input.as_bytes();
-    match parser(bytes) {
+    let result = parser(bytes).and_then(|(rest, parsed)| Ok((skip(rest)?, parsed)));
+    match result {
         Ok((rest, parsed)) => {
-            let rest = rest.trim_ascii_start();
             if rest.is_empty() {
                 Ok(parsed)
             } else {
@@ -112,6 +113,7 @@ fn parse_complete<'a, T>(
                 ErrorKind::TooLarge => {
                     format!("expression nested too deeply (limit {MAX_NESTING_DEPTH})")
                 }
+                ErrorKind::Eof => "unterminated comment".into(),
                 ErrorKind::LengthValue => {
                     "decimal literal has more significant digits than xs:decimal can hold, or is out of range"
                         .into()

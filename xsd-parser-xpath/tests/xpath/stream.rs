@@ -47,6 +47,30 @@ fn predicates_decide_at_their_anchor() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn patterns_may_contain_comments() -> Result<(), Box<dyn Error>> {
+    let plain = pattern("//ram:A[ram:B = 1]/ram:C | /rsm:I")?;
+    let commented = pattern(
+        "(: any A :) //ram:A (: with B :) [ (: one :) ram:B = 1 ] / (: its C :) ram:C | (: or I :) /rsm:I (: end :)",
+    )?;
+    let i = QName::new(RSM, "I");
+    let a = QName::new(RAM, "A");
+    let c = QName::new(RAM, "C");
+
+    assert!(commented.has_predicates());
+    for path in [
+        vec![i.clone()],
+        vec![i.clone(), a.clone(), c.clone()],
+        vec![i.clone(), c],
+        vec![a],
+    ] {
+        assert_eq!(commented.matches(&path), plain.matches(&path), "{path:?}");
+    }
+    assert_eq!(commented.local_names(), plain.local_names());
+
+    Ok(())
+}
+
+#[test]
 fn unsupported_pattern_shapes_are_compile_errors() {
     for expr in [
         "ram:A/following-sibling::ram:B",

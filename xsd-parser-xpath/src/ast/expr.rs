@@ -4,7 +4,7 @@ use nom::{
     branch::alt, bytes::complete::tag, error::Error, multi::separated_list1, IResult, Parser,
 };
 
-use super::{trim0, DepthGuard, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr};
+use super::{skip, trim0, DepthGuard, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr};
 
 /// Implementation of [`Expr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Expr).
 ///
@@ -16,7 +16,7 @@ pub struct Expr<'a>(pub(crate) Vec<ExprSingle<'a>>);
 
 impl_nom_parser! {
     fn Expr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(tag(",")), ExprSingle::nom)
             .map(Self)
@@ -66,7 +66,7 @@ impl_nom_parser! {
         }
 
         let _guard = DepthGuard::enter(input)?;
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         if is_for_expr(rest) {
             ForExpr::nom.map(Box::new).map(Self::For).parse(rest)

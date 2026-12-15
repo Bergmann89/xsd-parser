@@ -3,14 +3,13 @@
 use nom::{
     branch::alt,
     bytes::complete::tag,
-    character::complete::multispace0,
     combinator::opt,
     error::Error,
     sequence::{delimited, preceded},
     IResult, Parser,
 };
 
-use super::{trim0, DepthGuard, EQName, NCName, StringLiteral};
+use super::{blanks, skip, trim0, DepthGuard, EQName, NCName, StringLiteral};
 
 /// Implementation of [`SingleType`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SingleType).
 ///
@@ -27,7 +26,7 @@ pub(crate) struct SingleType<'a> {
 
 impl_nom_parser! {
     fn SingleType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (SimpleTypeName::nom, opt(tag("?")))
             .map(|(name, opt)| Self {
@@ -58,7 +57,7 @@ pub(crate) enum SequenceType<'a> {
 
 impl_nom_parser! {
     fn SequenceType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             (
@@ -95,7 +94,7 @@ pub(crate) enum OccurrenceIndicator {
 
 impl_nom_parser! {
     fn OccurrenceIndicator::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("?").map(|_| Self::Optional),
@@ -129,7 +128,7 @@ pub(crate) enum ItemType<'a> {
 impl_nom_parser! {
     fn ItemType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let _guard = DepthGuard::enter(input)?;
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             (trim0(tag("item")), trim0(tag("(")), trim0(tag(")"))).map(|_| Self::AnyItem),
@@ -196,18 +195,18 @@ impl_nom_parser! {
     fn KindTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         fn test(s: &str) -> impl Parser<&[u8], Output = (), Error = Error<&[u8]>> {
             (
-                multispace0,
+                blanks,
                 tag(s),
-                multispace0,
+                blanks,
                 tag("("),
-                multispace0,
+                blanks,
                 tag(")"),
-                multispace0,
+                blanks,
             )
                 .map(|_| ())
         }
 
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             DocumentTest::nom.map(Self::Document),
@@ -242,7 +241,7 @@ pub(crate) enum DocumentTestEntry<'a> {
 
 impl_nom_parser! {
     fn DocumentTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (
             trim0(tag("document-node")),
@@ -275,7 +274,7 @@ pub(crate) enum PITest<'a> {
 
 impl_nom_parser! {
     fn PITest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         delimited(
             (
@@ -308,7 +307,7 @@ pub(crate) struct AttributeTest<'a> {
 
 impl_nom_parser! {
     fn AttributeTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (
             trim0(tag("attribute")),
@@ -351,7 +350,7 @@ pub(crate) enum AttribNameOrWildcard<'a> {
 
 impl_nom_parser! {
     fn AttribNameOrWildcard<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("*").map(|_| Self::Wildcard),
@@ -371,7 +370,7 @@ pub(crate) struct SchemaAttributeTest<'a>(pub(crate) AttributeDeclaration<'a>);
 
 impl_nom_parser! {
     fn SchemaAttributeTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (
             trim0(tag("schema-attribute")),
@@ -406,7 +405,7 @@ pub(crate) struct ElementTest<'a> {
 
 impl_nom_parser! {
     fn ElementTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (
             trim0(tag("element")),
@@ -450,7 +449,7 @@ pub(crate) enum ElementNameOrWildcard<'a> {
 
 impl_nom_parser! {
     fn ElementNameOrWildcard<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("*").map(|_| Self::Wildcard),
@@ -470,7 +469,7 @@ pub(crate) struct SchemaElementTest<'a>(pub(crate) ElementDeclaration<'a>);
 
 impl_nom_parser! {
     fn SchemaElementTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         (
             trim0(tag("schema-element")),
@@ -528,7 +527,7 @@ pub(crate) struct ParenthesizedItemType<'a>(pub(crate) ItemType<'a>);
 
 impl_nom_parser! {
     fn ParenthesizedItemType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         delimited(trim0(tag("(")), ItemType::nom, trim0(tag(")")))
             .map(Self)

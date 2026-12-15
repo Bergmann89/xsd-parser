@@ -3,14 +3,13 @@
 use nom::{
     branch::alt,
     bytes::complete::tag,
-    character::complete::multispace0,
     combinator::opt,
     multi::{many0, separated_list1},
     sequence::preceded,
     IResult, Parser,
 };
 
-use super::{trim0, PathExpr, SequenceType, SingleType};
+use super::{blanks, skip, trim0, PathExpr, SequenceType, SingleType};
 
 /// Implementation of [`OrExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-OrExpr).
 ///
@@ -22,7 +21,7 @@ pub(crate) struct OrExpr<'a>(pub(crate) Vec<AndExpr<'a>>);
 
 impl_nom_parser! {
     fn OrExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(tag("or")), AndExpr::nom).map(Self).parse(rest)
     }
@@ -38,7 +37,7 @@ pub(crate) struct AndExpr<'a>(pub(crate) Vec<ComparisonExpr<'a>>);
 
 impl_nom_parser! {
     fn AndExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(tag("and")), ComparisonExpr::nom).map(Self).parse(rest)
     }
@@ -97,7 +96,7 @@ pub(crate) enum ComparisonExprOp {
 
 impl_nom_parser! {
     fn ComparisonExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, head) = StringConcatExpr::nom.parse(rest)?;
         let (rest, tail) = many0((
@@ -114,7 +113,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn ComparisonExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("!=").map(|_| Self::NotEqual),
@@ -146,7 +145,7 @@ pub(crate) struct StringConcatExpr<'a>(pub(crate) Vec<RangeExpr<'a>>);
 
 impl_nom_parser! {
     fn StringConcatExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(tag("||")), RangeExpr::nom).map(Self).parse(rest)
     }
@@ -167,7 +166,7 @@ pub(crate) enum RangeExpr<'a> {
 
 impl_nom_parser! {
     fn RangeExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, first) = AdditiveExpr::nom(rest)?;
         let (rest, second) =
@@ -206,7 +205,7 @@ pub(crate) enum AdditiveExprOp {
 
 impl_nom_parser! {
     fn AdditiveExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, head) = MultiplicativeExpr::nom.parse(rest)?;
         let (rest, tail) = many0((
@@ -223,7 +222,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn AdditiveExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("+").map(|_| Self::Add),
@@ -260,7 +259,7 @@ pub(crate) enum MultiplicativeExprOp {
 
 impl_nom_parser! {
     fn MultiplicativeExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, head) = UnionExpr::nom.parse(rest)?;
         let (rest, tail) = many0((
@@ -277,7 +276,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn MultiplicativeExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("*").map(|_| Self::Mul),
@@ -298,7 +297,7 @@ pub(crate) struct UnionExpr<'a>(pub(crate) Vec<IntersectExceptExpr<'a>>);
 
 impl_nom_parser! {
     fn UnionExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(alt((tag("union"), tag("|")))), IntersectExceptExpr::nom)
             .map(Self)
@@ -330,7 +329,7 @@ pub(crate) enum IntersectExceptExprOp {
 
 impl_nom_parser! {
     fn IntersectExceptExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, head) = InstanceOfExpr::nom.parse(rest)?;
         let (rest, tail) = many0((
@@ -347,7 +346,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn IntersectExceptExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             tag("except").map(|_| Self::Except),
@@ -371,7 +370,7 @@ pub(crate) struct InstanceOfExpr<'a> {
 
 impl_nom_parser! {
     fn InstanceOfExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, expr) = TreatExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
@@ -402,7 +401,7 @@ pub(crate) struct TreatExpr<'a> {
 
 impl_nom_parser! {
     fn TreatExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, expr) = CastableExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
@@ -433,7 +432,7 @@ pub(crate) struct CastableExpr<'a> {
 
 impl_nom_parser! {
     fn CastableExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, expr) = CastExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
@@ -464,7 +463,7 @@ pub(crate) struct CastExpr<'a> {
 
 impl_nom_parser! {
     fn CastExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, expr) = UnaryExpr::nom(rest)?;
         let (rest, type_) = opt(preceded(
@@ -504,10 +503,10 @@ pub(crate) enum UnaryExprOp {
 
 impl_nom_parser! {
     fn UnaryExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, operators) = many0(preceded(
-            multispace0,
+            blanks,
             alt((
                 tag("+").map(|_| UnaryExprOp::Pos),
                 tag("-").map(|_| UnaryExprOp::Neg),
@@ -537,7 +536,7 @@ pub(crate) struct SimpleMapExpr<'a>(pub(crate) Vec<PathExpr<'a>>);
 
 impl_nom_parser! {
     fn SimpleMapExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         separated_list1(trim0(tag("!")), PathExpr::nom)
             .map(Self)

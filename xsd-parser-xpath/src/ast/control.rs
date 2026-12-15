@@ -4,7 +4,7 @@ use nom::{
     branch::alt, bytes::complete::tag, multi::separated_list1, sequence::preceded, IResult, Parser,
 };
 
-use super::{trim0, Expr, ExprSingle, VarName};
+use super::{skip, trim0, Expr, ExprSingle, VarName};
 
 /// Implementation of [`ForExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ForExpr).
 ///
@@ -21,7 +21,7 @@ pub(crate) struct ForExpr<'a> {
 
 impl_nom_parser! {
     fn ForExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (clause, _, return_expr)) = (
             SimpleForClause::nom,
@@ -50,7 +50,7 @@ pub(crate) struct SimpleForClause<'a>(pub(crate) Vec<SimpleForBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleForClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         preceded(
             trim0(tag("for")),
@@ -76,7 +76,7 @@ pub(crate) struct SimpleForBinding<'a> {
 
 impl_nom_parser! {
     fn SimpleForBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (_, var, _, in_expr)) = (
             tag("$"),
@@ -105,7 +105,7 @@ pub(crate) struct LetExpr<'a> {
 
 impl_nom_parser! {
     fn LetExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (clause, _, return_expr)) = (
             SimpleLetClause::nom,
@@ -134,7 +134,7 @@ pub(crate) struct SimpleLetClause<'a>(pub(crate) Vec<SimpleLetBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleLetClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         preceded(
             trim0(tag("let")),
@@ -160,7 +160,7 @@ pub(crate) struct SimpleLetBinding<'a> {
 
 impl_nom_parser! {
     fn SimpleLetBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (_, var, _, value)) =
             (tag("$"), VarName::nom, trim0(tag(":=")), ExprSingle::nom).parse(rest)?;
@@ -204,7 +204,7 @@ pub(crate) struct QuantifiedBinding<'a> {
 
 impl_nom_parser! {
     fn QuantifiedExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (quantifier, bindings, _, satisfies)) = (
             alt((
@@ -230,7 +230,7 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn QuantifiedBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (_, var, _, in_expr)) = (
             tag("$"),
@@ -261,7 +261,7 @@ pub(crate) struct IfExpr<'a> {
 
 impl_nom_parser! {
     fn IfExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (rest, (_, _, condition, _, _, then_, _, else_)) = (
             trim0(tag("if")),

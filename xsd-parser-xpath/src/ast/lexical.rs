@@ -7,11 +7,11 @@ use std::str::from_utf8;
 use nom::{
     branch::alt,
     bytes::complete::{tag, take_until, take_while, take_while1},
-    character::complete::{digit0, digit1, multispace0},
+    character::complete::{digit0, digit1},
     combinator::{opt, recognize},
-    error::{Error, ErrorKind, ParseError as NomParseError},
+    error::{Error, ErrorKind},
     sequence::{delimited, preceded},
-    AsChar, Err, IResult, Input, Parser,
+    Err, IResult, Parser,
 };
 use rust_decimal::Decimal;
 
@@ -32,7 +32,7 @@ pub(crate) enum EQName<'a> {
 
 impl_nom_parser! {
     fn EQName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             URIQualifiedName::nom.map(Self::URIQualifiedName),
@@ -53,7 +53,7 @@ pub(crate) struct IntegerLiteral(pub(crate) u128);
 
 impl_nom_parser! {
     fn IntegerLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         recognize(digit1)
             .map_res(|b: &[u8]| {
@@ -81,7 +81,7 @@ pub(crate) struct DecimalLiteral(pub(crate) Decimal);
 
 impl_nom_parser! {
     fn DecimalLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         let (after, literal) = recognize(alt((
             (tag("."), digit1).map(|_| ()),
@@ -115,7 +115,7 @@ pub(crate) struct DoubleLiteral(pub(crate) f64);
 
 impl_nom_parser! {
     fn DoubleLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         recognize((
             alt((
@@ -172,7 +172,7 @@ impl_nom_parser! {
             }
         }
 
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
         alt((
             (|i| quoted(i, b'"')).map(|b: &[u8]| Self(Cow::Borrowed(b), '"')),
@@ -216,9 +216,9 @@ pub(crate) struct URIQualifiedName<'a> {
 
 impl_nom_parser! {
     fn URIQualifiedName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
-        (BracedURILiteral::nom, NCName::nom)
+        (BracedURILiteral::nom, NCName::token)
             .map(|(namespace_uri, local_name)| Self {
                 namespace_uri,
                 local_name,
@@ -237,9 +237,9 @@ pub(crate) struct BracedURILiteral<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn BracedURILiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
-        delimited(trim0(tag("Q{")), take_until("}"), trim0(tag("}")))
+        delimited(tag("Q{"), take_until("}"), tag("}"))
             .map(|b: &[u8]| Self(Cow::Borrowed(b.trim_ascii())))
             .parse(rest)
     }
@@ -270,10 +270,10 @@ pub(crate) struct QName<'a> {
 
 impl_nom_parser! {
     fn QName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
+        let rest = skip(input)?;
 
-        let (rest, first) = NCName::nom(rest)?;
-        let (rest, second) = opt(preceded(tag(":"), NCName::nom)).parse(rest)?;
+        let (rest, first) = NCName::token(rest)?;
+        let (rest, second) = opt(preceded(tag(":"), NCName::token)).parse(rest)?;
 
         let ret = if let Some(local) = second {
             Self {
@@ -309,6 +309,14 @@ pub(crate) struct NCName<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn NCName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
+        Self::token(skip(input)?)
+    }
+}
+
+impl<'a> NCName<'a> {
+    /// The name at the very start of `input`: no whitespace or comment may precede it, as inside
+    /// a [`QName`].
+    fn token(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         fn is_ncname_start(b: u8) -> bool {
             b.is_ascii_alphabetic() || b == b'_'
         }
@@ -317,11 +325,9 @@ impl_nom_parser! {
             is_ncname_start(b) || b.is_ascii_digit() || b == b'-' || b == b'.'
         }
 
-        let rest = input.trim_ascii();
-
         recognize((take_while1(is_ncname_start), take_while(is_ncname_char)))
             .map(|b| Self(Cow::Borrowed(b)))
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -335,14 +341,48 @@ impl Debug for NCName<'_> {
     }
 }
 
-pub(super) fn trim0<I, E, F>(parser: F) -> impl Parser<I, Output = F::Output, Error = E>
+/// Skips the whitespace and the comments `(: ... :)` in front of a token. A comment nests; one
+/// that is not closed is a failure at its start.
+pub(super) fn skip(mut input: &[u8]) -> Result<&[u8], Err<Error<&[u8]>>> {
+    loop {
+        input = input.trim_ascii_start();
+        let Some(body) = input.strip_prefix(b"(:") else {
+            return Ok(input);
+        };
+
+        let mut depth = 1usize;
+        let mut rest = body;
+        while depth > 0 {
+            if let Some(tail) = rest.strip_prefix(b"(:") {
+                depth += 1;
+                rest = tail;
+            } else if let Some(tail) = rest.strip_prefix(b":)") {
+                depth -= 1;
+                rest = tail;
+            } else if let Some((_, tail)) = rest.split_first() {
+                rest = tail;
+            } else {
+                return Err(Err::Failure(Error::new(input, ErrorKind::Eof)));
+            }
+        }
+
+        input = rest;
+    }
+}
+
+/// [`skip`] as a parser, for the places that combine it with others.
+pub(super) fn blanks(input: &[u8]) -> IResult<&[u8], ()> {
+    skip(input).map(|rest| (rest, ()))
+}
+
+/// `parser` with the whitespace and comments around it skipped.
+pub(super) fn trim0<'a, O, F>(
+    parser: F,
+) -> impl Parser<&'a [u8], Output = O, Error = Error<&'a [u8]>>
 where
-    I: Input,
-    I::Item: AsChar,
-    E: NomParseError<I>,
-    F: Parser<I, Error = E>,
+    F: Parser<&'a [u8], Output = O, Error = Error<&'a [u8]>>,
 {
-    delimited(multispace0, parser, multispace0)
+    delimited(blanks, parser, blanks)
 }
 
 pub(super) fn format_utf8_slice(bytes: &[u8], f: &mut Formatter<'_>) -> FmtResult {
