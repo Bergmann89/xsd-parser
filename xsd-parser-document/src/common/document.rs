@@ -1,6 +1,5 @@
 //! The arena that backs a [`Document`].
 
-use std::ops::Range;
 use std::sync::Arc;
 
 use xsd_parser_xpath::{NodeKind, QName, XNode, XML_NAMESPACE};
@@ -48,26 +47,6 @@ impl Document {
             id: self.root(),
             slot: 0,
         }
-    }
-
-    /// The nodes at the slots `slots`, in document order. Slots past the end are ignored.
-    pub(super) fn nodes_at(
-        &self,
-        slots: Range<usize>,
-    ) -> impl DoubleEndedIterator<Item = Node<'_>> + '_ {
-        let from = slots.start;
-        let end = slots.end.min(self.nodes.len());
-
-        self.nodes
-            .get(from..end)
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(move |(offset, data)| Node {
-                doc: self,
-                id: data.id,
-                slot: from + offset,
-            })
     }
 
     /// Position of the node `id` in the sorted node list.

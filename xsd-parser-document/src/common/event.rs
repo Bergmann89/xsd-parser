@@ -1,4 +1,4 @@
-//! The input events of the builders and their decoding.
+//! The input events of the builders.
 
 use quick_xml::{
     escape::resolve_predefined_entity,
@@ -39,101 +39,42 @@ pub trait EventTarget {
     ///
     /// Fails like the matching call, on malformed attributes and on unknown entities.
     fn event(&mut self, event: &Event<'_>) -> Result<(), BuildError> {
-        match decode(event)? {
-            Decoded::Start {
-                name,
-                attributes,
-                empty,
-            } => {
-                let attributes: Vec<_> = attributes
-                    .iter()
-                    .map(|(key, value)| (key.as_str(), value.as_str()))
-                    .collect();
-                self.start_element(&name, &attributes)?;
+        match event {
+            Event::Start(start) => start_element(self, start),
+            Event::Empty(start) => {
+                start_element(self, start)?;
 
-                if empty {
-                    self.end_element()
-                } else {
-                    Ok(())
-                }
+                self.end_element()
             }
-            Decoded::End => self.end_element(),
-            Decoded::Text { text } => self.text(&text),
-            Decoded::Ignore => Ok(()),
-        }
-    }
-}
-
-/// A `quick-xml` event reduced to what a document builder needs.
-#[cfg(feature = "quick-xml")]
-enum Decoded {
-    /// An element start: the name as written with its prefix, the attributes as written with the
-    /// `xmlns` declarations, and whether the tag is self-closing, which is a start followed by an
-    /// end.
-    Start {
-        /// The element name as written.
-        name: String,
-        /// The attributes as written.
-        attributes: Vec<(String, String)>,
-        /// Whether the tag is self-closing.
-        empty: bool,
-    },
-    /// An element end.
-    End,
-    /// Text, a CDATA section or a resolved reference.
-    Text {
-        /// The decoded text.
-        text: String,
-    },
-    /// A comment, processing instruction, declaration, DTD or the end of the input.
-    Ignore,
-}
-
-/// Decodes one `quick-xml` event.
-///
-/// # Errors
-///
-/// Fails on malformed attributes and on unknown entities.
-#[cfg(feature = "quick-xml")]
-fn decode(event: &Event<'_>) -> Result<Decoded, BuildError> {
-    Ok(match event {
-        Event::Start(start) => decode_start(start, false)?,
-        Event::Empty(start) => decode_start(start, true)?,
-        Event::End(_) => Decoded::End,
-        Event::Text(text) => Decoded::Text {
-            text: text.xml10_content().into_owned(),
-        },
-        Event::CData(text) => Decoded::Text {
-            text: text.xml10_content().into_owned(),
-        },
-        Event::GeneralRef(reference) => {
-            if reference.is_char_ref() {
+            Event::End(_) => self.end_element(),
+            Event::Text(text) => self.text(&text.xml10_content()),
+            Event::CData(text) => self.text(&text.xml10_content()),
+            Event::GeneralRef(reference) if reference.is_char_ref() => {
                 let character = reference
                     .resolve_char_ref()?
                     .ok_or_else(|| BuildError::UnknownEntity(String::new()))?;
 
-                Decoded::Text {
-                    text: character.to_string(),
-                }
-            } else {
+                self.text(&character.to_string())
+            }
+            Event::GeneralRef(reference) => {
                 let name = reference.xml10_content();
                 let text = resolve_predefined_entity(&name)
                     .ok_or_else(|| BuildError::UnknownEntity(name.to_string()))?;
 
-                Decoded::Text {
-                    text: text.to_owned(),
-                }
+                self.text(text)
+            }
+            Event::Decl(_) | Event::DocType(_) | Event::Comment(_) | Event::PI(_) | Event::Eof => {
+                Ok(())
             }
         }
-        Event::Decl(_) | Event::DocType(_) | Event::Comment(_) | Event::PI(_) | Event::Eof => {
-            Decoded::Ignore
-        }
-    })
+    }
 }
 
-#[cfg(feature = "quick-xml")]
-fn decode_start(start: &BytesStart<'_>, empty: bool) -> Result<Decoded, BuildError> {
-    let name = start.name().as_ref().to_owned();
+/// Opens the element of `start` on `target`, with its attributes as written.
+fn start_element<T: EventTarget + ?Sized>(
+    target: &mut T,
+    start: &BytesStart<'_>,
+) -> Result<(), BuildError> {
     let mut attributes = Vec::new();
     for attribute in start.attributes() {
         let attribute = attribute.map_err(XmlError::from)?;
@@ -143,10 +84,10 @@ fn decode_start(start: &BytesStart<'_>, empty: bool) -> Result<Decoded, BuildErr
             .into_owned();
         attributes.push((key, value));
     }
+    let attributes: Vec<_> = attributes
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
 
-    Ok(Decoded::Start {
-        name,
-        attributes,
-        empty,
-    })
+    target.start_element(start.name().as_ref(), &attributes)
 }

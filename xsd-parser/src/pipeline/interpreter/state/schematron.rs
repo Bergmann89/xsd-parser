@@ -8,7 +8,7 @@
 mod function;
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use xsd_parser_types::xml::{AnyElement, Text};
 
@@ -17,12 +17,12 @@ use crate::models::meta::{
     SchematronMeta, TestKind, TestMeta,
 };
 use crate::models::schema::sch::{
-    Active, Assert, AssertContent, Diagnostic, DiagnosticContent, Diagnostics, DiagnosticsContent,
-    Dir, DirContent, Extends, Let, Ns, Param, Pattern, PatternAbstractType, PatternContent, Phase,
-    PhaseContent, Properties, Property, PropertyContent, Report, ReportContent, Rule, RuleContent,
-    Schema, SchemaContent, Span, SpanContent, Title, P,
+    Assert, AssertContent, Diagnostic, DiagnosticContent, Diagnostics, DiagnosticsContent, Dir,
+    DirContent, Extends, Let, Ns, Param, Pattern, PatternAbstractType, PatternContent, Phase,
+    PhaseContent, Property, PropertyContent, Report, ReportContent, Rule, RuleContent, Schema,
+    SchemaContent, Span, SpanContent, Target,
 };
-use crate::models::schema::{Schemas, SchematronId, SchematronInfo, SchematronRoot};
+use crate::models::schema::{Schemas, SchematronId, SchematronInfo};
 
 use super::super::{Error, ResolveErrorKind as Kind, SchematronResolveError};
 use super::State;
@@ -166,98 +166,9 @@ enum Test<'a> {
 }
 
 #[derive(Clone, Copy)]
-enum Site {
-    Schema,
-    Phase,
-    Diagnostics,
-    Pattern,
-    Rule,
-}
-
-#[derive(Clone, Copy)]
 enum Edge {
     Include,
     Extends,
-}
-
-macro_rules! targets {
-    ($($variant:ident => $name:literal),* $(,)?) => {
-        /// An element an `include` or `extends` can point to.
-        #[derive(Clone, Copy)]
-        enum Target<'a> {
-            $($variant(&'a $variant)),*
-        }
-
-        impl<'a> Target<'a> {
-            fn from_root(root: &'a SchematronRoot) -> Self {
-                match root {
-                    $(SchematronRoot::$variant(x) => Self::$variant(x)),*
-                }
-            }
-
-            fn name(self) -> &'static str {
-                match self {
-                    $(Self::$variant(_) => $name),*
-                }
-            }
-
-            fn addr(self) -> usize {
-                match self {
-                    $(Self::$variant(x) => std::ptr::from_ref(x) as usize),*
-                }
-            }
-        }
-    };
-}
-
-targets! {
-    Schema => "schema", Pattern => "pattern", Rule => "rule", Phase => "phase",
-    Diagnostics => "diagnostics", Diagnostic => "diagnostic", Properties => "properties",
-    Property => "property", Let => "let", Ns => "ns", Title => "title", P => "p",
-    Param => "param", Active => "active", Assert => "assert", Report => "report",
-    Extends => "extends",
-}
-
-impl Site {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Schema => "schema",
-            Self::Phase => "phase",
-            Self::Diagnostics => "diagnostics",
-            Self::Pattern => "pattern",
-            Self::Rule => "rule",
-        }
-    }
-
-    fn fits(self, target: Target<'_>) -> bool {
-        match self {
-            Self::Schema => matches!(
-                target,
-                Target::Pattern(_)
-                    | Target::Phase(_)
-                    | Target::Diagnostics(_)
-                    | Target::Properties(_)
-                    | Target::Let(_)
-                    | Target::Ns(_)
-                    | Target::Title(_)
-                    | Target::P(_)
-            ),
-            Self::Phase => matches!(target, Target::P(_) | Target::Let(_) | Target::Active(_)),
-            Self::Diagnostics => matches!(target, Target::Diagnostic(_)),
-            Self::Pattern => matches!(
-                target,
-                Target::Title(_)
-                    | Target::P(_)
-                    | Target::Param(_)
-                    | Target::Let(_)
-                    | Target::Rule(_)
-            ),
-            Self::Rule => matches!(
-                target,
-                Target::Let(_) | Target::Assert(_) | Target::Report(_) | Target::Extends(_)
-            ),
-        }
-    }
 }
 
 impl<'a> Resolver<'a> {
@@ -321,24 +232,17 @@ impl<'a> Resolver<'a> {
 
         let diagnostics: Vec<_> = ix.diagnostics.iter().map(|x| diagnostic_meta(x)).collect();
         let properties: Vec<_> = ix.properties.iter().map(|x| property_meta(x)).collect();
-        unique(diagnostics.iter().map(|x| (Some(x.id.as_str()), ())))?;
-        let diagnostic_ids = diagnostics.iter().map(|x| x.id.as_str()).collect();
-        unique(properties.iter().map(|x| (Some(x.id.as_str()), ())))?;
-        let property_ids = properties.iter().map(|x| x.id.as_str()).collect();
+        let diagnostic_ids = unique(diagnostics.iter().map(|x| (Some(x.id.as_str()), x)))?;
+        let property_ids = unique(properties.iter().map(|x| (Some(x.id.as_str()), x)))?;
         check_test_refs(&patterns, &diagnostic_ids, &property_ids)?;
 
-        let mut pattern_ids = BTreeSet::new();
-        for id in patterns.iter().filter_map(|x| x.id.as_deref()) {
-            if !pattern_ids.insert(id) {
-                return Err(Kind::DuplicateId { id: id.to_owned() });
-            }
-        }
+        let pattern_ids = unique(patterns.iter().map(|x| (x.id.as_deref(), x)))?;
         unique(ix.phases.iter().map(|x| (Some(x.id.as_str()), ())))?;
         for phase in &ix.phases {
             if let Some(pattern) = phase
                 .active
                 .iter()
-                .find(|x| !pattern_ids.contains(x.as_str()))
+                .find(|x| !pattern_ids.contains_key(x.as_str()))
             {
                 return Err(Kind::UnknownActivePattern {
                     phase: phase.id.clone(),
@@ -382,7 +286,7 @@ impl<'a> Resolver<'a> {
     ) -> Result<(), Kind> {
         for content in &schema.content {
             let (node, pushed) = match content {
-                SchemaContent::Include(x) => (self.include(frames, &x.href, Site::Schema)?, true),
+                SchemaContent::Include(x) => (self.follow(frames, &x.href, Edge::Include)?, true),
                 SchemaContent::Pattern(x) => (self.descend(frames, Target::Pattern(x)), true),
                 SchemaContent::Ns(x) => (Target::Ns(x), false),
                 SchemaContent::Let(x) => (Target::Let(x), false),
@@ -407,7 +311,8 @@ impl<'a> Resolver<'a> {
                 Target::Pattern(x) => self.walk_pattern(x, frames, ix)?,
                 Target::Diagnostics(x) => self.walk_diagnostics(x, frames, ix)?,
                 Target::Properties(x) => ix.properties.extend(&x.property),
-                _ => (),
+                Target::Title(_) | Target::P(_) => (),
+                other => return Err(Self::misplaced(frames, "schema", other)),
             }
             if pushed {
                 frames.pop();
@@ -427,7 +332,7 @@ impl<'a> Resolver<'a> {
 
         for content in &phase.content {
             let (node, pushed) = match content {
-                PhaseContent::Include(x) => (self.include(frames, &x.href, Site::Phase)?, true),
+                PhaseContent::Include(x) => (self.follow(frames, &x.href, Edge::Include)?, true),
                 PhaseContent::Let(x) => (Target::Let(x), false),
                 PhaseContent::Active(x) => (Target::Active(x), false),
                 PhaseContent::P(_) | PhaseContent::Any0(_) => continue,
@@ -436,7 +341,8 @@ impl<'a> Resolver<'a> {
             match node {
                 Target::Let(x) => ret.lets.push(let_meta(x, &at)?),
                 Target::Active(x) => ret.active.push(x.pattern.clone()),
-                _ => (),
+                Target::P(_) => (),
+                other => return Err(Self::misplaced(frames, "phase", other)),
             }
             if pushed {
                 frames.pop();
@@ -461,7 +367,7 @@ impl<'a> Resolver<'a> {
 
         for content in &pattern.content {
             let (node, pushed) = match content {
-                PatternContent::Include(x) => (self.include(frames, &x.href, Site::Pattern)?, true),
+                PatternContent::Include(x) => (self.follow(frames, &x.href, Edge::Include)?, true),
                 PatternContent::Rule(x) => (self.descend(frames, Target::Rule(x)), true),
                 PatternContent::Param(x) => (Target::Param(x), false),
                 PatternContent::Let(x) => (Target::Let(x), false),
@@ -484,7 +390,8 @@ impl<'a> Resolver<'a> {
                         item.rules.push(rule);
                     }
                 }
-                _ => (),
+                Target::Title(_) | Target::P(_) => (),
+                other => return Err(Self::misplaced(frames, "pattern", other)),
             }
             if pushed {
                 frames.pop();
@@ -509,10 +416,9 @@ impl<'a> Resolver<'a> {
         for content in &diagnostics.content {
             match content {
                 DiagnosticsContent::Include(x) => {
-                    if let Target::Diagnostic(x) =
-                        self.include(frames, &x.href, Site::Diagnostics)?
-                    {
-                        ix.diagnostics.push(x);
+                    match self.follow(frames, &x.href, Edge::Include)? {
+                        Target::Diagnostic(x) => ix.diagnostics.push(x),
+                        other => return Err(Self::misplaced(frames, "diagnostics", other)),
                     }
                     frames.pop();
                 }
@@ -543,11 +449,21 @@ impl<'a> Resolver<'a> {
     /// Follows `href` and pushes the target on the stack.
     fn follow(&self, frames: &mut Vec<Frame>, href: &str, edge: Edge) -> Result<Target<'a>, Kind> {
         let (file, target) = self.lookup(self.top(frames), href)?;
+        Self::push(frames, file, target.addr(), href, edge)?;
 
-        if frames
-            .iter()
-            .any(|x| x.file == file && x.node == target.addr())
-        {
+        Ok(target)
+    }
+
+    /// Pushes the node `node` of `file`, reached through `href`, on the stack. A node that is
+    /// already on the stack is a cycle.
+    fn push(
+        frames: &mut Vec<Frame>,
+        file: SchematronId,
+        node: usize,
+        href: &str,
+        edge: Edge,
+    ) -> Result<(), Kind> {
+        if frames.iter().any(|x| x.file == file && x.node == node) {
             let chain = frames
                 .iter()
                 .filter_map(|x| x.href.clone())
@@ -562,24 +478,23 @@ impl<'a> Resolver<'a> {
 
         frames.push(Frame {
             file,
-            node: target.addr(),
+            node,
             href: Some(href.to_owned()),
         });
 
-        Ok(target)
+        Ok(())
     }
 
-    fn include(&self, frames: &mut Vec<Frame>, href: &str, site: Site) -> Result<Target<'a>, Kind> {
-        let target = self.follow(frames, href, Edge::Include)?;
-
-        if site.fits(target) {
-            Ok(target)
-        } else {
-            Err(Kind::MisplacedInclude {
-                href: href.to_owned(),
-                site: site.name(),
-                target: target.name(),
-            })
+    /// The error for an `include` that was just followed, its frame is the top one, whose target
+    /// the `site` does not accept.
+    fn misplaced(frames: &[Frame], site: &'static str, target: Target<'_>) -> Kind {
+        Kind::MisplacedInclude {
+            href: frames
+                .last()
+                .and_then(|x| x.href.clone())
+                .unwrap_or_default(),
+            site,
+            target: target.name(),
         }
     }
 
@@ -603,10 +518,12 @@ impl<'a> Resolver<'a> {
 
         let target = match fragment {
             None => Target::from_root(root),
-            Some(fragment) => find_id(root, fragment).ok_or_else(|| Kind::UnknownFragment {
-                href: href.to_owned(),
-                id: fragment.to_owned(),
-            })?,
+            Some(fragment) => {
+                Target::find(root, fragment).ok_or_else(|| Kind::UnknownFragment {
+                    href: href.to_owned(),
+                    id: fragment.to_owned(),
+                })?
+            }
         };
 
         Ok((id, target))
@@ -697,7 +614,7 @@ impl<'a> Resolver<'a> {
     ) -> Result<(), Kind> {
         for content in &rule.content {
             let (node, pushed) = match content {
-                RuleContent::Include(x) => (self.include(frames, &x.href, Site::Rule)?, true),
+                RuleContent::Include(x) => (self.follow(frames, &x.href, Edge::Include)?, true),
                 RuleContent::Let(x) => (Target::Let(x), false),
                 RuleContent::Assert(x) => (Target::Assert(x), false),
                 RuleContent::Report(x) => (Target::Report(x), false),
@@ -710,7 +627,7 @@ impl<'a> Resolver<'a> {
                 Target::Assert(x) => out.tests.push(Test::Assert(x)),
                 Target::Report(x) => out.tests.push(Test::Report(x)),
                 Target::Extends(x) => self.extend(x, frames, out)?,
-                _ => (),
+                other => return Err(Self::misplaced(frames, "rule", other)),
             }
             if pushed {
                 frames.pop();
@@ -731,22 +648,13 @@ impl<'a> Resolver<'a> {
                 .abstract_rules
                 .get(id.as_str())
                 .ok_or_else(|| Kind::UnknownAbstractRule { id: id.clone() })?;
-            let node = std::ptr::from_ref(rule) as usize;
-
-            if frames.iter().any(|x| x.file == file && x.node == node) {
-                let chain = frames
-                    .iter()
-                    .filter_map(|x| x.href.clone())
-                    .chain([id.clone()])
-                    .collect();
-
-                return Err(Kind::ExtendsCycle { chain });
-            }
-            frames.push(Frame {
+            Self::push(
+                frames,
                 file,
-                node,
-                href: Some(id.clone()),
-            });
+                std::ptr::from_ref(rule) as usize,
+                id,
+                Edge::Extends,
+            )?;
 
             rule
         } else if let Some(href) = &extends.href {
@@ -834,8 +742,8 @@ fn unique<'a, T>(
 /// Every diagnostic and property a test names must exist.
 fn check_test_refs(
     patterns: &[PatternMeta],
-    diagnostics: &BTreeSet<&str>,
-    properties: &BTreeSet<&str>,
+    diagnostics: &BTreeMap<&str, &DiagnosticMeta>,
+    properties: &BTreeMap<&str, &PropertyMeta>,
 ) -> Result<(), Kind> {
     let tests = patterns
         .iter()
@@ -846,14 +754,14 @@ fn check_test_refs(
         if let Some(id) = test
             .diagnostics
             .iter()
-            .find(|x| !diagnostics.contains(x.as_str()))
+            .find(|x| !diagnostics.contains_key(x.as_str()))
         {
             return Err(Kind::UnknownDiagnostic { id: id.clone() });
         }
         if let Some(id) = test
             .properties
             .iter()
-            .find(|x| !properties.contains(x.as_str()))
+            .find(|x| !properties.contains_key(x.as_str()))
         {
             return Err(Kind::UnknownProperty { id: id.clone() });
         }
@@ -914,94 +822,6 @@ fn property_meta(x: &Property) -> PropertyMeta {
         role: x.role.clone(),
         scheme: x.scheme.clone(),
         message: message!(x.text_before, &x.content, PropertyContent, Name),
-    }
-}
-
-/// The element of `root` with the id `id`, looked up in the tree of the file itself.
-fn find_id<'a>(root: &'a SchematronRoot, id: &str) -> Option<Target<'a>> {
-    let mut nodes = Vec::new();
-
-    match root {
-        SchematronRoot::Schema(x) => {
-            nodes.push((x.id.as_deref(), Target::Schema(x)));
-            for content in &x.content {
-                match content {
-                    SchemaContent::P(x) => nodes.push((x.id.as_deref(), Target::P(x))),
-                    SchemaContent::Phase(x) => phase_nodes(x, &mut nodes),
-                    SchemaContent::Pattern(x) => pattern_nodes(x, &mut nodes),
-                    SchemaContent::Diagnostics(x) => diagnostics_nodes(x, &mut nodes),
-                    SchemaContent::Properties(x) => property_nodes(&x.property, &mut nodes),
-                    _ => (),
-                }
-            }
-        }
-        SchematronRoot::Phase(x) => phase_nodes(x, &mut nodes),
-        SchematronRoot::Pattern(x) => pattern_nodes(x, &mut nodes),
-        SchematronRoot::Rule(x) => rule_nodes(x, &mut nodes),
-        SchematronRoot::Diagnostics(x) => diagnostics_nodes(x, &mut nodes),
-        SchematronRoot::Diagnostic(x) => nodes.push((Some(&x.id), Target::Diagnostic(x))),
-        SchematronRoot::Properties(x) => property_nodes(&x.property, &mut nodes),
-        SchematronRoot::Property(x) => nodes.push((Some(&x.id), Target::Property(x))),
-        SchematronRoot::P(x) => nodes.push((x.id.as_deref(), Target::P(x))),
-        SchematronRoot::Assert(x) => nodes.push((x.id.as_deref(), Target::Assert(x))),
-        SchematronRoot::Report(x) => nodes.push((x.id.as_deref(), Target::Report(x))),
-        SchematronRoot::Let(_)
-        | SchematronRoot::Ns(_)
-        | SchematronRoot::Title(_)
-        | SchematronRoot::Param(_)
-        | SchematronRoot::Active(_)
-        | SchematronRoot::Extends(_) => (),
-    }
-
-    nodes
-        .into_iter()
-        .find_map(|(x, target)| (x == Some(id)).then_some(target))
-}
-
-type Nodes<'a> = Vec<(Option<&'a str>, Target<'a>)>;
-
-fn phase_nodes<'a>(phase: &'a Phase, nodes: &mut Nodes<'a>) {
-    nodes.push((Some(&phase.id), Target::Phase(phase)));
-    for content in &phase.content {
-        if let PhaseContent::P(x) = content {
-            nodes.push((x.id.as_deref(), Target::P(x)));
-        }
-    }
-}
-
-fn pattern_nodes<'a>(pattern: &'a Pattern, nodes: &mut Nodes<'a>) {
-    nodes.push((pattern.id.as_deref(), Target::Pattern(pattern)));
-    for content in &pattern.content {
-        match content {
-            PatternContent::P(x) => nodes.push((x.id.as_deref(), Target::P(x))),
-            PatternContent::Rule(x) => rule_nodes(x, nodes),
-            _ => (),
-        }
-    }
-}
-
-fn rule_nodes<'a>(rule: &'a Rule, nodes: &mut Nodes<'a>) {
-    nodes.push((rule.id.as_deref(), Target::Rule(rule)));
-    for content in &rule.content {
-        match content {
-            RuleContent::Assert(x) => nodes.push((x.id.as_deref(), Target::Assert(x))),
-            RuleContent::Report(x) => nodes.push((x.id.as_deref(), Target::Report(x))),
-            _ => (),
-        }
-    }
-}
-
-fn diagnostics_nodes<'a>(diagnostics: &'a Diagnostics, nodes: &mut Nodes<'a>) {
-    for content in &diagnostics.content {
-        if let DiagnosticsContent::Diagnostic(x) = content {
-            nodes.push((Some(&x.id), Target::Diagnostic(x)));
-        }
-    }
-}
-
-fn property_nodes<'a>(properties: &'a [Property], nodes: &mut Nodes<'a>) {
-    for x in properties {
-        nodes.push((Some(&x.id), Target::Property(x)));
     }
 }
 

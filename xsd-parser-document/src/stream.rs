@@ -205,10 +205,7 @@ impl ProjectedBuilder {
     ///
     /// Fails if elements are still open or the document has no root element.
     pub fn finish(mut self) -> Result<Document, BuildError> {
-        self.sweep();
-        if !self.open.is_empty() {
-            return Err(BuildError::UnclosedElements(self.open.len()));
-        }
+        self.end_document()?;
 
         self.inner.finish()
     }

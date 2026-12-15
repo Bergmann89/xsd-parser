@@ -67,6 +67,42 @@ fn a_misfit_include_is_misplaced() {
 }
 
 #[test]
+fn a_misfit_include_is_misplaced_at_the_other_sites() {
+    let rows = [
+        (
+            "misplaced_in_schema.sch",
+            "frag/assert.sch",
+            "schema",
+            "assert",
+        ),
+        (
+            "misplaced_in_phase.sch",
+            "frag/pattern.sch",
+            "phase",
+            "pattern",
+        ),
+        (
+            "misplaced_in_diagnostics.sch",
+            "frag/pattern.sch",
+            "diagnostics",
+            "pattern",
+        ),
+    ];
+
+    for (path, href, site, target) in rows {
+        assert_eq!(
+            resolve_error(path),
+            ResolveErrorKind::MisplacedInclude {
+                href: href.into(),
+                site,
+                target,
+            },
+            "{path}"
+        );
+    }
+}
+
+#[test]
 fn include_cycle_names_the_chain() {
     assert_eq!(
         resolve_error("cycle_a.sch"),

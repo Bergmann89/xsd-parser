@@ -102,16 +102,37 @@ impl RuleSet {
     /// at the document node, in the given order, so a variable may read the ones before it. Rules
     /// read them as `$name` unless a let of the same name shadows them. The programs must have
     /// declared all names at compile time. With `accumulators` the streamable parts of the tests
-    /// are computed while the events pass by.
+    /// are computed while the events pass by. Rule `k` of a group becomes its query excluding the
+    /// contexts of the rules `0..k`.
     #[must_use]
     pub fn with_variables(
         variables: Vec<(QName, Program)>,
         groups: Vec<RuleGroup>,
         accumulators: bool,
     ) -> Self {
-        Self::plan(groups, |queries| {
-            QueryPlan::with_variables(variables, queries, accumulators)
-        })
+        let mut queries = Vec::new();
+        let mut offsets = vec![0];
+        let mut infos = Vec::new();
+        for group in groups {
+            let contexts: Vec<Option<Pattern>> = group
+                .rules
+                .iter()
+                .map(|rule| rule.query.context().cloned())
+                .collect();
+            for (position, rule) in group.rules.into_iter().enumerate() {
+                let earlier = contexts.iter().take(position).flatten().cloned();
+
+                infos.push(rule.infos);
+                queries.push(earlier.fold(rule.query, Query::excluding));
+            }
+            offsets.push(queries.len());
+        }
+
+        Self {
+            plan: QueryPlan::with_variables(variables, queries, accumulators),
+            offsets,
+            infos,
+        }
     }
 
     /// How precisely the nodes `rule` needs are known, `None` for an unknown rule.
@@ -138,33 +159,6 @@ impl RuleSet {
             group,
             rule: query.0 - first,
         })
-    }
-
-    /// Rule `k` of a group becomes its query excluding the contexts of the rules `0..k`.
-    fn plan(groups: Vec<RuleGroup>, build: impl FnOnce(Vec<Query>) -> QueryPlan) -> Self {
-        let mut queries = Vec::new();
-        let mut offsets = vec![0];
-        let mut infos = Vec::new();
-        for group in groups {
-            let contexts: Vec<Option<Pattern>> = group
-                .rules
-                .iter()
-                .map(|rule| rule.query.context().cloned())
-                .collect();
-            for (position, rule) in group.rules.into_iter().enumerate() {
-                let earlier = contexts.iter().take(position).flatten().cloned();
-
-                infos.push(rule.infos);
-                queries.push(earlier.fold(rule.query, Query::excluding));
-            }
-            offsets.push(queries.len());
-        }
-
-        Self {
-            plan: build(queries),
-            offsets,
-            infos,
-        }
     }
 
     fn query_id(&self, rule: RuleId) -> Option<QueryId> {

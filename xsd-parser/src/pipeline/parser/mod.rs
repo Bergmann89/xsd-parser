@@ -29,6 +29,8 @@ use std::mem::take;
 use std::path::Path;
 
 use quick_xml::events::{BytesStart, Event};
+use quick_xml::name::{NamespaceResolver, ResolveResult};
+use quick_xml::Error as XmlError;
 use resolver::{FileResolver, NoOpResolver, ResolveRequest};
 use tracing::instrument;
 use url::Url;
@@ -40,10 +42,7 @@ use xsd_parser_types::quick_xml::{
 };
 
 use crate::models::schema::{
-    sch::{
-        Diagnostics, DiagnosticsContent, Pattern, PatternContent, Phase, PhaseContent, Rule,
-        RuleContent, SchemaContent as SchematronContent, NS_SCH,
-    },
+    sch::{Target, NS_SCH},
     xs::{Import, Schema, SchemaContent},
     NamespaceId, NamespaceInfo, Schemas,
 };
@@ -620,10 +619,7 @@ where
         let mut dependencies = BTreeMap::new();
 
         if self.resolve_includes {
-            let mut hrefs = Vec::new();
-            collect_hrefs(&root, &mut hrefs);
-
-            for href in hrefs {
+            for href in Target::hrefs(&root) {
                 let (target, _fragment) = href.split_once('#').unwrap_or((href, ""));
                 if target.is_empty() || dependencies.contains_key(href) {
                     continue;
@@ -998,87 +994,18 @@ where
     }
 }
 
-/// Returns the namespace and the local name of the root element `x`.
+/// Returns the namespace and the local name of the root element `x`, the namespace is empty if
+/// the element is not in one or its prefix is not declared on `x`.
 fn root_name(x: &BytesStart<'_>) -> Result<(Namespace, String), QuickXmlError> {
-    let name = x.name();
-    let local = name.local_name().as_ref().to_owned();
-    let prefix = name.prefix().map(|prefix| prefix.as_ref().to_owned());
+    let mut resolver = NamespaceResolver::default();
+    resolver.push(x).map_err(XmlError::from)?;
+    let (ns, local) = resolver.resolve_element(x.name());
+    let ns = match ns {
+        ResolveResult::Bound(ns) => Namespace::new(ns.into_inner().as_bytes().to_vec()),
+        ResolveResult::Unbound | ResolveResult::Unknown(_) => Namespace::EMPTY,
+    };
 
-    for a in x.attributes() {
-        let a = a?;
-        let declared = match &prefix {
-            Some(prefix) => {
-                matches!(a.key.prefix(), Some(x) if x.as_ref() == "xmlns")
-                    && a.key.local_name().as_ref() == prefix
-            }
-            None => a.key.as_ref() == "xmlns",
-        };
-
-        if declared {
-            return Ok((Namespace::new(a.value.into_owned().into_bytes()), local));
-        }
-    }
-
-    Ok((Namespace::EMPTY, local))
-}
-
-/// Collects the `href` of every `include` and `extends` of `root`.
-fn collect_hrefs<'a>(root: &'a SchematronRoot, hrefs: &mut Vec<&'a str>) {
-    match root {
-        SchematronRoot::Schema(x) => {
-            for item in &x.content {
-                match item {
-                    SchematronContent::Include(x) => hrefs.push(&x.href),
-                    SchematronContent::Phase(x) => collect_phase_hrefs(x, hrefs),
-                    SchematronContent::Pattern(x) => collect_pattern_hrefs(x, hrefs),
-                    SchematronContent::Diagnostics(x) => collect_diagnostics_hrefs(x, hrefs),
-                    _ => (),
-                }
-            }
-        }
-        SchematronRoot::Pattern(x) => collect_pattern_hrefs(x, hrefs),
-        SchematronRoot::Rule(x) => collect_rule_hrefs(x, hrefs),
-        SchematronRoot::Phase(x) => collect_phase_hrefs(x, hrefs),
-        SchematronRoot::Diagnostics(x) => collect_diagnostics_hrefs(x, hrefs),
-        SchematronRoot::Extends(x) => hrefs.extend(x.href.as_deref()),
-        _ => (),
-    }
-}
-
-fn collect_phase_hrefs<'a>(phase: &'a Phase, hrefs: &mut Vec<&'a str>) {
-    for item in &phase.content {
-        if let PhaseContent::Include(x) = item {
-            hrefs.push(&x.href);
-        }
-    }
-}
-
-fn collect_pattern_hrefs<'a>(pattern: &'a Pattern, hrefs: &mut Vec<&'a str>) {
-    for item in &pattern.content {
-        match item {
-            PatternContent::Include(x) => hrefs.push(&x.href),
-            PatternContent::Rule(x) => collect_rule_hrefs(x, hrefs),
-            _ => (),
-        }
-    }
-}
-
-fn collect_rule_hrefs<'a>(rule: &'a Rule, hrefs: &mut Vec<&'a str>) {
-    for item in &rule.content {
-        match item {
-            RuleContent::Include(x) => hrefs.push(&x.href),
-            RuleContent::Extends(x) => hrefs.extend(x.href.as_deref()),
-            _ => (),
-        }
-    }
-}
-
-fn collect_diagnostics_hrefs<'a>(diagnostics: &'a Diagnostics, hrefs: &mut Vec<&'a str>) {
-    for item in &diagnostics.content {
-        if let DiagnosticsContent::Include(x) = item {
-            hrefs.push(&x.href);
-        }
-    }
+    Ok((ns, local.as_ref().to_owned()))
 }
 
 impl SchemasBuilder {

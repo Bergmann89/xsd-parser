@@ -3,7 +3,6 @@
 use std::cmp::Ordering;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
-use std::ops::Range;
 use std::ptr::from_ref;
 
 use xsd_parser_xpath::{NameRef, NodeKind, QName, XNode};
@@ -41,12 +40,6 @@ pub struct Node<'a> {
 }
 
 impl<'a> Node<'a> {
-    /// The document this node belongs to.
-    #[must_use]
-    pub fn document(self) -> &'a Document {
-        self.doc
-    }
-
     /// Id of this node inside its document.
     #[must_use]
     pub fn id(self) -> NodeId {
@@ -68,16 +61,6 @@ impl<'a> Node<'a> {
     /// Id one past the last node of this node's subtree.
     pub(crate) fn subtree_end(self) -> NodeId {
         self.data().end
-    }
-
-    /// The slots of the descendants of this node.
-    fn descendant_slots(self) -> Range<usize> {
-        let end_id = self.data().end;
-        let beg = self.slot + 1;
-        let tail = self.doc.nodes.get(beg..).unwrap_or_default();
-        let end = beg + tail.partition_point(|node| node.id < end_id);
-
-        beg..end
     }
 
     /// The position among the siblings with the same expanded name, counted from 1, siblings
@@ -151,8 +134,19 @@ impl<'a> XNode<'a> for Node<'a> {
 
     /// The arena stores a subtree as one range of slots, so this is a slice walk.
     fn descendants(self) -> impl Iterator<Item = Self> {
-        self.doc
-            .nodes_at(self.descendant_slots())
+        let end_id = self.data().end;
+        let beg = self.slot + 1;
+        let tail = self.doc.nodes.get(beg..).unwrap_or_default();
+        let len = tail.partition_point(|node| node.id < end_id);
+
+        tail.iter()
+            .take(len)
+            .enumerate()
+            .map(move |(offset, data)| Node {
+                doc: self.doc,
+                id: data.id,
+                slot: beg + offset,
+            })
             .filter(|node| node.kind() != NodeKind::Attribute)
     }
 }

@@ -5,5 +5,7 @@
 //! [`SchematronMeta`](crate::models::meta::SchematronMeta).
 
 mod generated;
+mod target;
 
 pub use self::generated::*;
+pub(crate) use self::target::Target;

@@ -514,9 +514,6 @@ impl SchematronError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SchematronItem {
-    /// The schema itself.
-    Schema,
-
     /// A `let` of the schema.
     SchemaLet {
         /// The index of the `let` within the schema.
@@ -529,12 +526,6 @@ pub enum SchematronItem {
         phase: usize,
         /// The index of the `let` within the phase.
         index: usize,
-    },
-
-    /// A pattern.
-    Pattern {
-        /// The index of the pattern.
-        pattern: usize,
     },
 
     /// A `let` of a pattern.
@@ -601,10 +592,8 @@ pub enum SchematronItem {
 impl Display for SchematronItem {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match *self {
-            Self::Schema => write!(f, "schema"),
             Self::SchemaLet { index } => write!(f, "schema let {index}"),
             Self::PhaseLet { phase, index } => write!(f, "phase {phase}, let {index}"),
-            Self::Pattern { pattern } => write!(f, "pattern {pattern}"),
             Self::PatternLet { pattern, index } => write!(f, "pattern {pattern}, let {index}"),
             Self::Documents { pattern } => write!(f, "pattern {pattern}, documents"),
             Self::Context { pattern, rule } => write!(f, "pattern {pattern}, rule {rule}"),

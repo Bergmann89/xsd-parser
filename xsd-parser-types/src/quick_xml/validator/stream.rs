@@ -4,7 +4,6 @@ use std::fmt::{Debug, Formatter, Result as FmtResult, Write};
 use std::iter::successors;
 
 use quick_xml::events::Event;
-use thiserror::Error;
 use xsd_parser_document::{BuildError, EventTarget, Node, NodeId, ProjectedBuilder, QueryStream};
 use xsd_parser_xpath::stream::{Outcome, QueryId, QuerySink};
 use xsd_parser_xpath::{NodeKind, XNode};
@@ -40,8 +39,8 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
     /// # Errors
     ///
     /// Fails on malformed XML: unbalanced events, a second root element, an undeclared prefix.
-    pub fn event(&mut self, event: &Event<'_>) -> Result<(), StreamError> {
-        Ok(self.stream.event(event)?)
+    pub fn event(&mut self, event: &Event<'_>) -> Result<(), BuildError> {
+        self.stream.event(event)
     }
 
     /// Ends the document, runs what waited for it and returns the sink.
@@ -49,7 +48,7 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
     /// # Errors
     ///
     /// Fails if elements are still open or the document has no root element.
-    pub fn finish(self) -> Result<S, StreamError> {
+    pub fn finish(self) -> Result<S, BuildError> {
         Ok(self.stream.finish()?.sink)
     }
 
@@ -66,15 +65,6 @@ impl<S: RuleSink> Debug for RuleStream<'_, S> {
             .field("stream", &self.stream)
             .finish()
     }
-}
-
-/// The ways a stream can fail. Evaluation errors are outcomes, not stream errors.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum StreamError {
-    /// The events do not form a well-formed document.
-    #[error(transparent)]
-    Build(#[from] BuildError),
 }
 
 /// Turns query results into rule results.

@@ -73,7 +73,7 @@ pub use self::rule::{
     TestKind,
 };
 pub use self::sink::{Finding, FindingKind, RuleResult, RuleSink, TestResult};
-pub use self::stream::{RuleStream, StreamError};
+pub use self::stream::RuleStream;
 
 /// The host function resolver of a [`RuleStream`]. The stream evaluates on short borrows of its
 /// projected document, so the resolver has to work for every borrow; a resolver that owns its

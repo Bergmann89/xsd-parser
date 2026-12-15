@@ -331,9 +331,6 @@ fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
 #[test]
 fn items_and_errors_display_their_place() {
     let rows = [
-        (SchematronItem::Schema, "schema"),
-        (PATTERN, "pattern 0"),
-        (SchematronItem::Pattern { pattern: 2 }, "pattern 2"),
         (
             SchematronItem::Context {
                 pattern: 2,
@@ -508,7 +505,6 @@ fn fired(set: &RuleSet) -> Result<BTreeSet<String>, Box<dyn Error>> {
         .collect())
 }
 
-const PATTERN: SchematronItem = SchematronItem::Pattern { pattern: 0 };
 const RULE: SchematronItem = SchematronItem::Context {
     pattern: 0,
     rule: 0,

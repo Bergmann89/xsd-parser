@@ -67,18 +67,10 @@ pub fn with_line_items(xml: &str, total: usize) -> Result<String, Error> {
     ))
 }
 
-/// A [`RuleSink`] that only counts the outcomes, so the measured heap is the stream's alone.
+/// A [`RuleSink`] that drops the outcomes, so the measured heap is the stream's alone.
 #[derive(Debug, Default)]
-pub struct CountingSink {
-    /// Number of reported outcomes.
-    pub results: usize,
-    /// Number of outcomes that are not `Ok(true)`.
-    pub failed: usize,
-}
+pub struct NullSink;
 
-impl RuleSink for CountingSink {
-    fn result(&mut self, result: &TestResult<'_>) {
-        self.results += 1;
-        self.failed += usize::from(!matches!(result.outcome, Ok(true)));
-    }
+impl RuleSink for NullSink {
+    fn result(&mut self, _result: &TestResult<'_>) {}
 }

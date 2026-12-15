@@ -25,7 +25,7 @@ use xsd_parser_types::quick_xml::{
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };
 
-use crate::rule_stream::{code_lists, rule_set, with_line_items, CountingSink};
+use crate::rule_stream::{code_lists, rule_set, with_line_items, NullSink};
 
 pub mod rule_stream;
 pub mod schemas;
@@ -604,7 +604,7 @@ impl Runner {
         let xml = with_line_items(&xml, line_items)?;
         let run = || -> Result<usize, Error> {
             let mut reader = quick_xml::Reader::from_str(&xml);
-            let mut stream = RuleStream::new(&rules, Some(&code_lists), CountingSink::default());
+            let mut stream = RuleStream::new(&rules, Some(&code_lists), NullSink::default());
             loop {
                 match reader.read_event()? {
                     quick_xml::events::Event::Eof => break,
