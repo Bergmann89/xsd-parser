@@ -1,16 +1,16 @@
 //! The builder of the full document tree.
 //!
-//! A [`DocumentBuilder`] takes start, text and end calls and builds the [`Document`](crate::Document)
-//! of the whole input. With the `quick-xml` feature, `Document::from_reader` reads a whole
+//! A [`DocumentBuilder`] takes start, text and end calls and builds the [`Document`] of the whole
+//! input. With the `quick-xml` feature, `Document::from_reader` reads a whole
 //! document into memory.
-
-use crate::common::{ArenaBuilder, BuildError, Document};
 
 #[cfg(feature = "quick-xml")]
 use std::io::BufRead;
 
 #[cfg(feature = "quick-xml")]
 use quick_xml::{events::Event, Reader};
+
+use crate::common::{ArenaBuilder, BuildError, Document};
 
 #[cfg(feature = "quick-xml")]
 use crate::common::EventTarget;
@@ -116,7 +116,10 @@ impl Document {
     ///
     /// Returns a [`BuildError`] if the XML is malformed or uses an undeclared prefix or entity.
     #[cfg(feature = "quick-xml")]
-    pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, BuildError> {
+    pub fn from_reader<R>(reader: R) -> Result<Self, BuildError>
+    where
+        R: BufRead,
+    {
         let mut reader = Reader::from_reader(reader);
         let mut builder = DocumentBuilder::new();
         let mut buffer = Vec::new();
@@ -125,6 +128,7 @@ impl Document {
                 Event::Eof => break,
                 event => EventTarget::event(&mut builder, &event)?,
             }
+
             buffer.clear();
         }
 

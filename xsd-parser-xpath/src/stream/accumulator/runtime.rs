@@ -3,7 +3,7 @@
 use std::borrow::Borrow;
 use std::cmp::Reverse;
 
-use crate::node::{NameRef, QName, XNode};
+use crate::node::{QName, XNode};
 use crate::program::{DynamicContext, Program, SlotValue};
 use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
@@ -50,11 +50,13 @@ impl Accumulators {
             let Some(&(index, role)) = plan.reports.get(report.index()) else {
                 continue;
             };
+
             let (Some(planned), Some(instances)) =
                 (plan.nodes.get(index), self.open.get_mut(index))
             else {
                 continue;
             };
+
             match role {
                 Role::Scope => instances.push(Instance::new(open.len(), &planned.accumulator)),
                 Role::Candidate => {
@@ -100,6 +102,7 @@ impl Accumulators {
                     let Some(instance) = self.ending(index, open.len()) else {
                         continue;
                     };
+
                     let value = instance.state.finish();
                     if plan.nodes.get(index).is_some_and(|node| node.level > 0) {
                         nested.push((index, value));
@@ -174,11 +177,13 @@ impl Accumulators {
         else {
             return;
         };
+
         let mut entry: Option<Option<Entry>> = None;
         for instance in instances {
             if !instance.reads(&planned.accumulator, open) {
                 continue;
             }
+
             let entry = entry
                 .get_or_insert_with(|| {
                     let slots = planned
@@ -273,7 +278,7 @@ impl Instance {
         accumulator
             .candidates
             .iter()
-            .any(|steps| matches(steps, names))
+            .any(|steps| NeedStep::lead_through(steps, names))
     }
 
     /// The candidate that opened last closed with the contribution `own`, `None` if its
@@ -345,6 +350,7 @@ impl Accumulator {
                 }
             }
         }
+
         let keys = match &self.key {
             Some(key) => key
                 .path
@@ -352,6 +358,7 @@ impl Accumulator {
                 .map(|keys| keys.atomize()),
             None => Ok(Vec::new()),
         };
+
         let after = match &self.after {
             None => After::Holds,
             Some(after) => match after
@@ -396,6 +403,7 @@ impl Accumulator {
 
                 Ok(self.items(&Sequence::from(results)))
             }
+
             PerItem::Quantified {
                 every,
                 var,
@@ -412,6 +420,7 @@ impl Accumulator {
 
                 Ok(Items::Decisive(false))
             }
+
             PerItem::Compare {
                 op,
                 literals,
@@ -462,20 +471,4 @@ where
     let context = DynamicContext::new(node).variable(var.clone(), Sequence::from(vec![item]));
 
     program.evaluate(&context)
-}
-
-/// Whether `steps` lead exactly through `names`.
-fn matches<Q>(steps: &[NeedStep], names: &[Q]) -> bool
-where
-    Q: Borrow<QName>,
-{
-    match steps.split_first() {
-        None => names.is_empty(),
-        Some((NeedStep::Child(test), rest)) => names.split_first().is_some_and(|(name, tail)| {
-            test.matches_name(NameRef::from(name.borrow())) && matches(rest, tail)
-        }),
-        Some((NeedStep::Descendants, rest)) => {
-            (0..=names.len()).any(|skip| matches(rest, names.get(skip..).unwrap_or_default()))
-        }
-    }
 }

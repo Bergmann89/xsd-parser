@@ -7,8 +7,7 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::sync::Arc;
 
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
-use crate::program::library::FunctionLibrary;
-use crate::program::SlotValue;
+use crate::program::{library::FunctionLibrary, SlotValue};
 use crate::value::{EvalError, Sequence};
 
 /// The host functions a [`StaticContext`] lets an expression call, by name and arity.
@@ -83,7 +82,11 @@ impl<'a> StaticContext<'a> {
 
     /// Binds `prefix` to `uri`, replacing an existing binding.
     #[must_use]
-    pub fn namespace(mut self, prefix: impl Into<String>, uri: impl Into<String>) -> Self {
+    pub fn namespace<P, U>(mut self, prefix: P, uri: U) -> Self
+    where
+        P: Into<String>,
+        U: Into<String>,
+    {
         self.namespaces.insert(prefix.into(), uri.into());
 
         self
@@ -116,9 +119,8 @@ impl<'a> StaticContext<'a> {
         self
     }
 
-    /// Sets the user functions an expression may call, compiled by
-    /// [`FunctionLibrary::compile`]. They take precedence over host functions, built-in
-    /// functions over them.
+    /// Sets the user functions an expression may call, compiled by [`FunctionLibrary::compile`].
+    /// Built-in functions win over them, and they win over host functions.
     #[must_use]
     pub fn library(mut self, library: Arc<FunctionLibrary>) -> Self {
         self.library = Some(library);
@@ -177,14 +179,15 @@ impl Debug for StaticContext<'_> {
 pub struct DynamicContext<'a, N> {
     /// The context node.
     node: N,
-    /// Values of the declared variables.
-    variables: HashMap<QName, Sequence<N>>,
-    /// Values of the global variables, looked up after the declared ones.
-    globals: HashMap<QName, Sequence<N>>,
+    /// Values of the declared variables. Shared, so a context for another node of the same
+    /// evaluation copies no values.
+    variables: Arc<HashMap<QName, Sequence<N>>>,
+    /// Values of the global variables, looked up after the declared ones. Shared like `variables`.
+    globals: Arc<HashMap<QName, Sequence<N>>>,
     /// Host function resolver for calls that are not built in.
     resolver: Option<&'a dyn FunctionResolver<'a, N>>,
-    /// The results of the accumulators a streamed program reads.
-    slots: Vec<SlotValue>,
+    /// The results of the accumulators a streamed program reads. Shared like `variables`.
+    slots: Arc<[SlotValue]>,
 }
 
 impl<'a, N> DynamicContext<'a, N> {
@@ -193,17 +196,20 @@ impl<'a, N> DynamicContext<'a, N> {
     pub fn new(node: N) -> Self {
         Self {
             node,
-            variables: HashMap::new(),
-            globals: HashMap::new(),
+            variables: Arc::default(),
+            globals: Arc::default(),
             resolver: None,
-            slots: Vec::new(),
+            slots: Arc::default(),
         }
     }
 
     /// Binds the variable `name` to `value`.
     #[must_use]
-    pub fn variable(mut self, name: QName, value: Sequence<N>) -> Self {
-        self.variables.insert(name, value);
+    pub fn variable(mut self, name: QName, value: Sequence<N>) -> Self
+    where
+        N: Clone,
+    {
+        Arc::make_mut(&mut self.variables).insert(name, value);
 
         self
     }
@@ -212,8 +218,11 @@ impl<'a, N> DynamicContext<'a, N> {
     /// [`variable`](Self::variable) of the same name shadows it, and in the body of every library
     /// function the expression calls.
     #[must_use]
-    pub fn global(mut self, name: QName, value: Sequence<N>) -> Self {
-        self.globals.insert(name, value);
+    pub fn global(mut self, name: QName, value: Sequence<N>) -> Self
+    where
+        N: Clone,
+    {
+        Arc::make_mut(&mut self.globals).insert(name, value);
 
         self
     }

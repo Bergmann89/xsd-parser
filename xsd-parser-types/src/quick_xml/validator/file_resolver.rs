@@ -15,32 +15,10 @@ use xsd_parser_xpath::{
 /// loaded at construction as arena [`Document`]s.
 #[derive(Debug)]
 pub struct FileResolver {
+    /// The directory the files are read from.
     base: PathBuf,
+    /// The documents by the name `document()` is called with.
     documents: HashMap<String, Document>,
-}
-
-/// Error returned by [`FileResolver::with_document`] and [`FileResolver::with_document_at`].
-#[derive(Debug, Error)]
-pub enum FileResolverError {
-    /// The file could not be opened or read.
-    #[error("{}: {source}", path.display())]
-    Io {
-        /// The path that was opened.
-        path: PathBuf,
-
-        /// The underlying error.
-        source: IoError,
-    },
-
-    /// The file is not well-formed XML.
-    #[error("{}: {source}", path.display())]
-    Xml {
-        /// The path that was read.
-        path: PathBuf,
-
-        /// The underlying error.
-        source: BuildError,
-    },
 }
 
 impl FileResolver {
@@ -79,6 +57,7 @@ impl FileResolver {
             path: path.clone(),
             source,
         })?;
+
         let document = Document::from_reader(BufReader::new(file))
             .map_err(|source| FileResolverError::Xml { path, source })?;
         self.documents.insert(uri.to_owned(), document);
@@ -122,4 +101,28 @@ impl<'a> FunctionResolver<'a, Node<'a>> for FileResolver {
             )),
         }
     }
+}
+
+/// Error returned by [`FileResolver::with_document`] and [`FileResolver::with_document_at`].
+#[derive(Debug, Error)]
+pub enum FileResolverError {
+    /// The file could not be opened or read.
+    #[error("{}: {source}", path.display())]
+    Io {
+        /// The path that was opened.
+        path: PathBuf,
+
+        /// The underlying error.
+        source: IoError,
+    },
+
+    /// The file is not well-formed XML.
+    #[error("{}: {source}", path.display())]
+    Xml {
+        /// The path that was read.
+        path: PathBuf,
+
+        /// The underlying error.
+        source: BuildError,
+    },
 }

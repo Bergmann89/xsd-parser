@@ -1,5 +1,7 @@
 //! The accumulator results a streamed program reads from its dynamic context.
 
+use std::sync::Arc;
+
 use crate::program::SlotValue;
 
 use super::DynamicContext;
@@ -9,7 +11,7 @@ impl<N> DynamicContext<'_, N> {
     /// `slots[n]`.
     #[must_use]
     pub(crate) fn slots(mut self, slots: Vec<SlotValue>) -> Self {
-        self.slots = slots;
+        self.slots = slots.into();
 
         self
     }
@@ -19,16 +21,13 @@ impl<N> DynamicContext<'_, N> {
     }
 
     /// The same context with `node` as the context item.
-    pub(crate) fn with_node(&self, node: N) -> Self
-    where
-        N: Clone,
-    {
+    pub(crate) fn with_node(&self, node: N) -> Self {
         Self {
             node,
-            variables: self.variables.clone(),
-            globals: self.globals.clone(),
+            variables: Arc::clone(&self.variables),
+            globals: Arc::clone(&self.globals),
             resolver: self.resolver,
-            slots: self.slots.clone(),
+            slots: Arc::clone(&self.slots),
         }
     }
 }

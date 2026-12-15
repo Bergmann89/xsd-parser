@@ -22,12 +22,9 @@ pub(crate) struct ArenaBuilder {
     /// The id the next node gets.
     next: usize,
     /// The elements that are started but not yet ended, innermost last.
-    open: Vec<NodeRef>,
+    open: Vec<OpenElement>,
     /// Whether the root element has been started.
     root_seen: bool,
-    /// Per open element, the document level first: the children seen so far, keyed by the address
-    /// of the name's shared copy in `names`. A level is dropped when its element ends.
-    counters: Vec<HashMap<usize, u32>>,
     /// The shared copy of each expanded name.
     names: HashSet<Arc<QName>>,
 }
@@ -44,7 +41,6 @@ impl ArenaBuilder {
             next: 1,
             open: Vec::new(),
             root_seen: false,
-            counters: vec![HashMap::new()],
             names: HashSet::new(),
         }
     }
@@ -73,26 +69,27 @@ impl ArenaBuilder {
         }
 
         let (namespaces, plain) = split_declarations(attributes);
-        let outer =
-            |prefix: Option<&str>| lookup_namespace(self.open_node(), prefix).map(str::to_owned);
 
         let (prefix, local) = split_name(name);
         let namespace = match prefix {
-            Some(prefix) => Some(resolve_prefix(&namespaces, prefix, outer)?),
-            None => lookup_prefix(&namespaces, None, outer),
+            Some(prefix) => Some(self.resolve_prefix(&namespaces, prefix)?),
+            None => self.lookup_prefix(&namespaces, None),
         };
+
         let mut attribute_nodes = Vec::new();
         for (key, value) in plain {
             let (prefix, local) = split_name(key);
             let namespace = prefix
-                .map(|prefix| resolve_prefix(&namespaces, prefix, outer))
+                .map(|prefix| self.resolve_prefix(&namespaces, prefix))
                 .transpose()?;
             let name = QName {
                 namespace,
                 local: local.to_owned(),
             };
+
             attribute_nodes.push((prefix, name, value));
         }
+
         let name = QName {
             namespace,
             local: local.to_owned(),
@@ -115,7 +112,7 @@ impl ArenaBuilder {
     ) -> Result<(), BuildError> {
         self.root_seen = true;
 
-        let parent = self.open.last().copied().unwrap_or(NodeRef::DOCUMENT);
+        let parent = self.open.last().map_or(NodeRef::DOCUMENT, |open| open.node);
         let name = self.intern(start.name);
         let position = self.count_sibling(&name);
         let mut element = NodeData::new(NodeKind::Element, Some(name), start.prefix, Some(parent));
@@ -134,21 +131,25 @@ impl ArenaBuilder {
                 self.data_mut(element).attributes.push(attribute);
             }
         }
-        self.open.push(element);
-        self.counters.push(HashMap::new());
+
+        self.open.push(OpenElement {
+            node: element,
+            positions: HashMap::new(),
+        });
 
         Ok(())
     }
 
     /// Adds text to the open element. Adjacent text is merged into one text node.
     pub(crate) fn text(&mut self, text: &str) -> Result<(), BuildError> {
-        let Some(&current) = self.open.last() else {
+        let Some(current) = self.open.last().map(|open| open.node) else {
             return if text.trim_ascii().is_empty() {
                 Ok(())
             } else {
                 Err(BuildError::TextOutsideRoot)
             };
         };
+
         if text.is_empty() {
             return Ok(());
         }
@@ -172,9 +173,8 @@ impl ArenaBuilder {
     /// Closes the innermost open element.
     pub(crate) fn end_element(&mut self) -> Result<(), BuildError> {
         let element = self.open.pop().ok_or(BuildError::UnexpectedEnd)?;
-        self.counters.pop();
-        let end = node_id(self.next)?;
-        self.data_mut(element).end = end;
+        let end = NodeId::try_from(self.next)?;
+        self.data_mut(element.node).end = end;
 
         Ok(())
     }
@@ -185,10 +185,12 @@ impl ArenaBuilder {
         if !self.open.is_empty() {
             return Err(BuildError::UnclosedElements(self.open.len()));
         }
+
         if !self.root_seen {
             return Err(BuildError::MissingRoot);
         }
-        let end = node_id(self.next)?;
+
+        let end = NodeId::try_from(self.next)?;
         self.data_mut(NodeRef::DOCUMENT).end = end;
 
         Ok(())
@@ -208,16 +210,12 @@ impl ArenaBuilder {
 
     /// The innermost open element.
     pub(crate) fn current(&self) -> Option<NodeId> {
-        self.open.last().map(|node| node.id)
+        self.open.last().map(|open| open.node.id)
     }
 
     /// The innermost open element as a node.
     pub(crate) fn open_node(&self) -> Option<Node<'_>> {
-        self.open.last().map(|node| Node {
-            doc: &self.doc,
-            id: node.id,
-            slot: node.slot,
-        })
+        self.open.last().map(|open| open.node.resolve(&self.doc))
     }
 
     /// Number of nodes in the arena.
@@ -235,27 +233,18 @@ impl ArenaBuilder {
     pub(crate) fn compact(&mut self, from: NodeId, keep: &[NodeId]) {
         let start = self.doc.nodes.partition_point(|node| node.id < from);
         let parent = self.doc.nodes.get(start).and_then(|node| node.parent);
-        let remap = |node: &mut NodeRef| {
-            if node.id < from {
-                return true;
-            }
-            let Ok(index) = keep.binary_search(&node.id) else {
-                return false;
-            };
-            node.slot = start + index;
-
-            true
-        };
-
         let mut tail = self.doc.nodes.split_off(start);
         tail.retain(|node| keep.binary_search(&node.id).is_ok());
         for node in &mut tail {
-            node.children.retain_mut(remap);
-            node.attributes.retain_mut(remap);
+            node.children
+                .retain_mut(|node| node.remap(from, start, keep));
+            node.attributes
+                .retain_mut(|node| node.remap(from, start, keep));
             if let Some(parent) = &mut node.parent {
-                remap(parent);
+                parent.remap(from, start, keep);
             }
         }
+
         self.doc.nodes.append(&mut tail);
 
         let children = parent
@@ -272,12 +261,16 @@ impl ArenaBuilder {
     }
 
     /// Counts an element named `name` among the children of the innermost open element and
-    /// returns its position.
+    /// returns its position. The root element is the only child of the document node.
     fn count_sibling(&mut self, name: &Arc<QName>) -> u32 {
-        let Some(level) = self.counters.last_mut() else {
-            return 0;
+        let Some(parent) = self.open.last_mut() else {
+            return 1;
         };
-        let count = level.entry(Arc::as_ptr(name).addr()).or_insert(0);
+
+        let count = parent
+            .positions
+            .entry(Arc::as_ptr(name).addr())
+            .or_insert(0);
         *count = count.saturating_add(1);
 
         *count
@@ -288,17 +281,44 @@ impl ArenaBuilder {
         if let Some(name) = self.names.get(&name) {
             return Arc::clone(name);
         }
+
         let name = Arc::new(name);
         self.names.insert(Arc::clone(&name));
 
         name
     }
 
+    /// The namespace bound to `prefix`: the declarations of the element being opened first, then
+    /// what the open elements declare. An empty URI undeclares the binding.
+    fn lookup_prefix(
+        &self,
+        declared: &[(Option<String>, String)],
+        prefix: Option<&str>,
+    ) -> Option<String> {
+        match declared
+            .iter()
+            .find(|(bound, _)| bound.as_deref() == prefix)
+        {
+            Some((_, uri)) => Some(uri.clone()).filter(|uri| !uri.is_empty()),
+            None => lookup_namespace(self.open_node(), prefix).map(str::to_owned),
+        }
+    }
+
+    /// Like [`lookup_prefix`](Self::lookup_prefix) for a prefix that has to be declared.
+    fn resolve_prefix(
+        &self,
+        declared: &[(Option<String>, String)],
+        prefix: &str,
+    ) -> Result<String, BuildError> {
+        self.lookup_prefix(declared, Some(prefix))
+            .ok_or_else(|| BuildError::UnknownPrefix(prefix.to_owned()))
+    }
+
     fn push(&mut self, mut node: NodeData) -> Result<NodeRef, BuildError> {
-        let id = node_id(self.next)?;
+        let id = NodeId::try_from(self.next)?;
         node.id = id;
         self.next += 1;
-        node.end = node_id(self.next)?;
+        node.end = NodeId::try_from(self.next)?;
         let slot = self.doc.nodes.len();
         self.doc.nodes.push(node);
 
@@ -325,15 +345,17 @@ pub(crate) struct Start<'s> {
     attributes: Vec<(Option<&'s str>, QName, &'s str)>,
 }
 
+/// An element that is started but not yet ended.
+#[derive(Debug)]
+struct OpenElement {
+    /// The element in the arena.
+    node: NodeRef,
+    /// The children seen so far, keyed by the address of the name's shared copy in `names`.
+    positions: HashMap<usize, u32>,
+}
+
 /// The namespace declarations of one element as `(prefix, uri)`, `None` is the default namespace.
 type Declarations = Vec<(Option<String>, String)>;
-
-/// The id with the number `value`.
-fn node_id(value: usize) -> Result<NodeId, BuildError> {
-    u32::try_from(value)
-        .map(NodeId)
-        .map_err(|_| BuildError::TooManyNodes)
-}
 
 /// Splits `attributes` into the namespace declarations and the other attributes.
 fn split_declarations<'a>(
@@ -360,38 +382,6 @@ fn split_name(name: &str) -> (Option<&str>, &str) {
         Some((prefix, local)) => (Some(prefix), local),
         None => (None, name),
     }
-}
-
-/// The namespace bound to `prefix`: the declarations of the element being opened first, then
-/// what `outer` finds on the open elements. An empty URI undeclares the binding.
-fn lookup_prefix<F>(
-    declared: &[(Option<String>, String)],
-    prefix: Option<&str>,
-    outer: F,
-) -> Option<String>
-where
-    F: Fn(Option<&str>) -> Option<String>,
-{
-    match declared
-        .iter()
-        .find(|(bound, _)| bound.as_deref() == prefix)
-    {
-        Some((_, uri)) => Some(uri.clone()).filter(|uri| !uri.is_empty()),
-        None => outer(prefix),
-    }
-}
-
-/// Like [`lookup_prefix`] for a prefix that has to be declared.
-fn resolve_prefix<F>(
-    declared: &[(Option<String>, String)],
-    prefix: &str,
-    outer: F,
-) -> Result<String, BuildError>
-where
-    F: Fn(Option<&str>) -> Option<String>,
-{
-    lookup_prefix(declared, Some(prefix), outer)
-        .ok_or_else(|| BuildError::UnknownPrefix(prefix.to_owned()))
 }
 
 #[cfg(test)]

@@ -72,21 +72,27 @@ pub fn evaluate_rox<'r, 'd, 'input: 'd, S, K>(
                 current = Some(child);
                 continue;
             }
+
             evaluator.end(element, store, sink, resolver);
         }
+
         current = loop {
             if let Some(sibling) = node.next_sibling() {
                 break Some(sibling);
             }
+
             let Some(parent) = node.parent().filter(|parent| !parent.is_root()) else {
                 break None;
             };
+
             if let Some(element) = RoxNode::new(parent) {
                 evaluator.end(element, store, sink, resolver);
             }
+
             node = parent;
         };
     }
+
     evaluator.finish(document, store, sink, resolver);
 }
 

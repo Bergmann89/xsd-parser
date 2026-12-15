@@ -74,7 +74,10 @@ pub enum FunctionValue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FunctionResult {
     /// An expression (`select`).
-    Sequence(String),
+    Sequence {
+        /// The expression.
+        select: String,
+    },
     /// `xsl:choose`: the body of the first `when` whose test holds, otherwise the one of
     /// `otherwise`, the empty sequence if there is none.
     Choose {
@@ -111,6 +114,7 @@ impl FunctionLibrary {
             if signatures.contains(&signature) {
                 return Err(FunctionError::Duplicate { function });
             }
+
             signatures.push(signature);
         }
 
@@ -120,6 +124,7 @@ impl FunctionLibrary {
                 .map_err(|error| error.at(function))?;
             functions.push(compiled);
         }
+
         let mut library = Self { functions };
         library.derive_facts();
 
@@ -175,15 +180,18 @@ impl FunctionLibrary {
                     else {
                         continue;
                     };
+
                     let Some(function) = self.functions.get_mut(caller) else {
                         continue;
                     };
+
                     let known = function.globals.len();
                     function.globals.extend(globals);
                     changed |= function.globals.len() != known || (host && !function.calls_host);
                     function.calls_host |= host;
                 }
             }
+
             if !changed {
                 break;
             }
@@ -199,8 +207,10 @@ impl FunctionLibrary {
             if next == atomic {
                 break;
             }
+
             atomic = next;
         }
+
         for (function, atomic) in self.functions.iter_mut().zip(atomic) {
             function.atomic = atomic;
         }
@@ -211,20 +221,22 @@ impl FunctionLibrary {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum FunctionError {
     /// A body or a type does not parse.
-    #[error("function {function}: {error}")]
+    #[error("a body or a type of function {function} does not parse")]
     Parse {
         /// The position of the definition.
         function: usize,
         /// What is wrong.
+        #[source]
         error: ParseError,
     },
 
     /// A body or a type does not compile.
-    #[error("function {function}: {error}")]
+    #[error("a body or a type of function {function} does not compile")]
     Compile {
         /// The position of the definition.
         function: usize,
         /// What is wrong.
+        #[source]
         error: CompileError,
     },
 
@@ -280,6 +292,9 @@ pub(crate) struct Param {
 }
 
 impl Function {
+    /// Compiles one function: its variables in order, each visible to the later ones, then the
+    /// result. `signatures` are the names and arities of all functions of the library, so the body
+    /// can call any of them.
     fn compile(
         definition: FunctionDefinition,
         ctx: &StaticContext<'_>,
@@ -294,13 +309,14 @@ impl Function {
         for (name, type_) in &definition.params {
             params.push(Param {
                 name: name.clone(),
-                type_: sequence_type(&compiler, type_.as_deref())?,
+                type_: compiler.parsed_type(type_.as_deref())?,
             });
         }
-        let result = sequence_type(&compiler, definition.result.as_deref())?;
+
+        let result = compiler.parsed_type(definition.result.as_deref())?;
         let names: Vec<QName> = params.iter().map(|param| param.name.clone()).collect();
         let body = compiler.scoped(&names, |compiler| {
-            let body = body(compiler, &definition.body, 0)?;
+            let body = definition.body.compile(compiler, 0)?;
 
             Ok::<_, BodyError>(match &result {
                 Some(type_) => Ir::Convert {
@@ -310,6 +326,7 @@ impl Function {
                 None => body,
             })
         })?;
+
         if body.uses_focus() {
             return Err(CompileError::unsupported("focus in a function body").into());
         }
@@ -337,15 +354,14 @@ impl Function {
         })
     }
 
-    /// Whether the function atomizes every argument: no parameter is used other than atomized (no
-    /// step from it, no test of its existence, not returned) and every parameter type is atomic
-    /// or absent. `atomic` holds the classes assumed for the functions it calls, itself
-    /// included.
+    /// Whether the function atomizes every argument: no parameter is used other than atomized and
+    /// every parameter type is atomic or absent. `atomic` holds the classes assumed for the
+    /// functions it calls, itself included.
     fn atomizes_params(&self, atomic: &[bool]) -> bool {
         self.params.iter().all(|param| {
             param.type_.as_ref().is_none_or(SequenceType::is_atomic)
                 && !matches!(&self.body, Ir::Var { name } if *name == param.name)
-                && atomizes(&self.body, &param.name, atomic)
+                && self.body.atomizes_variable(&param.name, atomic)
         })
     }
 }
@@ -367,6 +383,19 @@ impl Ir {
         });
 
         calls.into_inner()
+    }
+
+    /// Whether every read of the variable `name` in the expression is an operand that is atomized.
+    fn atomizes_variable(&self, name: &QName, atomic: &[bool]) -> bool {
+        let atomized = self.atomizes_operands(atomic);
+
+        self.operands()
+            .into_iter()
+            .chain(self.predicates())
+            .all(|operand| match operand {
+                Ir::Var { name: read } if read == name => atomized,
+                other => other.atomizes_variable(name, atomic),
+            })
     }
 
     /// Whether the expression atomizes its operands.
@@ -391,120 +420,120 @@ impl Ir {
     }
 }
 
-/// Whether every read of the variable `name` in `ir` is an operand that is atomized.
-fn atomizes(ir: &Ir, name: &QName, atomic: &[bool]) -> bool {
-    let atomized = ir.atomizes_operands(atomic);
-
-    ir.operands()
-        .into_iter()
-        .chain(ir.predicates())
-        .all(|operand| match operand {
-            Ir::Var { name: read } if read == name => atomized,
-            other => atomizes(other, name, atomic),
-        })
-}
-
-/// The compiled type for the text of an `as` attribute.
-fn sequence_type(
-    compiler: &Compiler<'_>,
-    text: Option<&str>,
-) -> Result<Option<SequenceType>, BodyError> {
-    let Some(text) = text else {
-        return Ok(None);
-    };
-    let parsed = AstSequenceType::parse(text)?;
-
-    Ok(Some(compiler.sequence_type(&parsed)?))
-}
-
-fn body(compiler: &mut Compiler<'_>, body: &FunctionBody, depth: usize) -> Result<Ir, BodyError> {
-    variables(compiler, &body.variables, &body.result, depth)
-}
-
-/// `variables` as nested `let` expressions around the `result`.
-fn variables(
-    compiler: &mut Compiler<'_>,
-    variables: &[FunctionVariable],
-    result: &FunctionResult,
-    depth: usize,
-) -> Result<Ir, BodyError> {
-    if depth > MAX_BODY_DEPTH {
-        return Err(BodyError::TooDeep);
+impl FunctionBody {
+    /// Compiles the variables as nested `let` expressions around the result.
+    fn compile(&self, compiler: &mut Compiler<'_>, depth: usize) -> Result<Ir, BodyError> {
+        Self::compile_variables(compiler, &self.variables, &self.result, depth)
     }
-    let Some((variable, rest)) = variables.split_first() else {
-        return self::result(compiler, result, depth);
-    };
-    let value = match &variable.value {
-        FunctionValue::Select(select) => expression(compiler, select)?,
-        FunctionValue::Text(text) => Ir::Literal {
-            value: AtomicValue::String(text.clone()),
-        },
-        FunctionValue::Body(inner) => body(compiler, inner, depth + 1)?,
-    };
-    let value = match sequence_type(compiler, variable.type_.as_deref())? {
-        Some(type_) => Ir::Convert {
-            expr: Box::new(value),
-            type_,
-        },
-        None => value,
-    };
-    let scoped = compiler.scoped(from_ref(&variable.name), |compiler| {
-        self::variables(compiler, rest, result, depth + 1)
-    })?;
 
-    Ok(Ir::Let {
-        var: variable.name.clone(),
-        value: Box::new(value),
-        body: Box::new(scoped),
-    })
+    /// `variables` as nested `let` expressions around the `result`.
+    fn compile_variables(
+        compiler: &mut Compiler<'_>,
+        variables: &[FunctionVariable],
+        result: &FunctionResult,
+        depth: usize,
+    ) -> Result<Ir, BodyError> {
+        if depth > MAX_BODY_DEPTH {
+            return Err(BodyError::TooDeep);
+        }
+
+        let Some((variable, rest)) = variables.split_first() else {
+            return result.compile(compiler, depth);
+        };
+
+        let value = match &variable.value {
+            FunctionValue::Select(select) => compiler.parsed_expr(select)?,
+            FunctionValue::Text(text) => Ir::Literal {
+                value: AtomicValue::String(text.clone()),
+            },
+            FunctionValue::Body(inner) => inner.compile(compiler, depth + 1)?,
+        };
+
+        let value = match compiler.parsed_type(variable.type_.as_deref())? {
+            Some(type_) => Ir::Convert {
+                expr: Box::new(value),
+                type_,
+            },
+            None => value,
+        };
+
+        let scoped = compiler.scoped(from_ref(&variable.name), |compiler| {
+            Self::compile_variables(compiler, rest, result, depth + 1)
+        })?;
+
+        Ok(Ir::Let {
+            var: variable.name.clone(),
+            value: Box::new(value),
+            body: Box::new(scoped),
+        })
+    }
 }
 
-fn result(
-    compiler: &mut Compiler<'_>,
-    result: &FunctionResult,
-    depth: usize,
-) -> Result<Ir, BodyError> {
-    match result {
-        FunctionResult::Sequence(select) => expression(compiler, select),
-        FunctionResult::Choose { when, otherwise } => {
-            let mut branches = Vec::new();
-            for (test, inner) in when {
-                branches.push((
-                    expression(compiler, test)?,
-                    body(compiler, inner, depth + 1)?,
-                ));
-            }
-            let mut ir = match otherwise {
-                Some(inner) => body(compiler, inner, depth + 1)?,
-                None => Ir::Empty,
-            };
-            for (condition, then) in branches.into_iter().rev() {
-                ir = Ir::If {
-                    condition: Box::new(condition),
-                    then: Box::new(then),
-                    otherwise: Box::new(ir),
-                };
-            }
+impl FunctionResult {
+    /// Compiles the result of a function body, a `sequence` or a `choose` with its branches.
+    fn compile(&self, compiler: &mut Compiler<'_>, depth: usize) -> Result<Ir, BodyError> {
+        match self {
+            Self::Sequence { select } => compiler.parsed_expr(select),
+            Self::Choose { when, otherwise } => {
+                let mut branches = Vec::new();
+                for (test, inner) in when {
+                    branches.push((
+                        compiler.parsed_expr(test)?,
+                        inner.compile(compiler, depth + 1)?,
+                    ));
+                }
 
-            Ok(ir)
+                let mut ir = match otherwise {
+                    Some(inner) => inner.compile(compiler, depth + 1)?,
+                    None => Ir::Empty,
+                };
+
+                for (condition, then) in branches.into_iter().rev() {
+                    ir = Ir::If {
+                        condition: Box::new(condition),
+                        then: Box::new(then),
+                        otherwise: Box::new(ir),
+                    };
+                }
+
+                Ok(ir)
+            }
         }
     }
 }
 
-fn expression(compiler: &mut Compiler<'_>, text: &str) -> Result<Ir, BodyError> {
-    let expr = Expr::parse(text)?;
+impl Compiler<'_> {
+    /// The compiled type for the text of an `as` attribute.
+    fn parsed_type(&self, text: Option<&str>) -> Result<Option<SequenceType>, BodyError> {
+        let Some(text) = text else {
+            return Ok(None);
+        };
 
-    Ok(compiler.expr(&expr)?)
+        let parsed = AstSequenceType::parse(text)?;
+
+        Ok(Some(self.sequence_type(&parsed)?))
+    }
+
+    /// Parses and compiles the text of an expression.
+    fn parsed_expr(&mut self, text: &str) -> Result<Ir, BodyError> {
+        let expr = Expr::parse(text)?;
+
+        Ok(self.expr(&expr)?)
+    }
 }
 
 /// What stops the compilation of one function.
 enum BodyError {
+    /// An expression is not valid `XPath`.
     Parse(ParseError),
+    /// An expression does not compile.
     Compile(CompileError),
+    /// Bodies and variables are nested too deep.
     TooDeep,
 }
 
 impl BodyError {
+    /// The error of the library function at position `function`.
     fn at(self, function: usize) -> FunctionError {
         match self {
             Self::Parse(error) => FunctionError::Parse { function, error },

@@ -36,6 +36,7 @@ impl<'s> Automaton<'s> {
             states: Vec::new(),
             ids: HashMap::new(),
         };
+
         let start = (0..set.paths.len()).map(|path| (path, 0)).collect();
         automaton.intern(start);
 
@@ -52,9 +53,11 @@ impl<'s> Automaton<'s> {
         else {
             return state;
         };
+
         if let Some(&known) = entry.next.get(name) {
             return known;
         }
+
         let threads: Vec<Thread> = entry
             .state
             .threads
@@ -97,25 +100,32 @@ impl<'s> Automaton<'s> {
             {
                 threads.push(next);
             }
+
             index += 1;
         }
+
         threads.sort_unstable();
         threads.dedup();
 
         if let Some(&id) = self.ids.get(&threads) {
             return id;
         }
+
         let state = self.build(&threads);
         let id = StateId(self.states.len());
         self.states.push(StateEntry {
             state,
             next: HashMap::new(),
         });
+
         self.ids.insert(threads, id);
 
         id
     }
 
+    /// The state for a set of threads. The paths that end here decide what is kept, with the
+    /// widest content and the longest hold, and which reports fire; a thread still inside a
+    /// path keeps the state live.
     fn build(&self, threads: &[Thread]) -> AutomatonState {
         let mut state = AutomatonState {
             threads: threads.to_vec(),
@@ -125,10 +135,12 @@ impl<'s> Automaton<'s> {
             own_text_hold: None,
             reports: Vec::new(),
         };
+
         for &(path, position) in threads {
             let Some(nfa) = self.set.paths.get(path) else {
                 continue;
             };
+
             let complete = position >= nfa.steps.len();
             match nfa.report {
                 Some(id) if complete => state.reports.push(id),
@@ -147,6 +159,7 @@ impl<'s> Automaton<'s> {
                 None => state.live = true,
             }
         }
+
         state.reports.sort_unstable();
         state.reports.dedup();
 
@@ -287,6 +300,15 @@ pub enum Hold {
 }
 
 impl Hold {
+    /// The depth of the element whose close ends the hold of a node at `depth`, `0` for the end
+    /// of the document.
+    pub(in crate::stream) fn depth(self, depth: usize) -> usize {
+        match self {
+            Self::Up(levels) => depth.saturating_sub(levels),
+            Self::DocumentEnd => 0,
+        }
+    }
+
     /// The one that holds longer.
     fn max(self, other: Self) -> Self {
         match (self, other) {
@@ -342,11 +364,13 @@ impl NfaPath {
                 if above && rooted {
                     return None;
                 }
+
                 let kept = steps.len().saturating_sub(up);
                 let mut path = Vec::new();
                 if !rooted {
                     path.push(NeedStep::Descendants);
                 }
+
                 path.extend(steps.iter().take(kept).cloned());
                 let hold = match anchor {
                     _ if rooted && up == steps.len() => Hold::DocumentEnd,
@@ -360,6 +384,7 @@ impl NfaPath {
                 (path, hold)
             }
         };
+
         path.extend(need.steps.iter().cloned());
         if need.steps.contains(&NeedStep::Descendants) {
             hold = Hold::DocumentEnd;

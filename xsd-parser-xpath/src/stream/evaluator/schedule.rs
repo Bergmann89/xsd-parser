@@ -33,14 +33,14 @@ impl<H, T> Schedule<H, T> {
     /// Makes the instances the expressions of `query` read for an element opened with `scopes`
     /// wait for their results.
     pub(super) fn register(&mut self, query: &PlannedQuery, scopes: &[usize]) {
-        for key in slot_keys(query, scopes) {
+        for key in query.slot_keys(scopes) {
             self.slots.entry(key).or_default().refs += 1;
         }
     }
 
     /// Gives up the instances `register` made wait for.
     pub(super) fn discard(&mut self, query: &PlannedQuery, scopes: &[usize]) {
-        for key in slot_keys(query, scopes) {
+        for key in query.slot_keys(scopes) {
             self.release(key);
         }
     }
@@ -170,47 +170,36 @@ impl SlotKey {
             scope: None,
         }
     }
-}
 
-/// The instance `slot` reads for an element opened with `scopes`, `None` if its scope lies above
-/// the document node.
-pub(super) fn slot_key(slot: &SlotRef, scopes: &[usize]) -> Option<SlotKey> {
-    let up = match slot.anchor {
-        Anchor::Context => 0,
-        Anchor::Ancestor(levels) => levels,
-        Anchor::DocumentEnd => return Some(SlotKey::document(slot.accumulator)),
-    };
-    let depth = scopes.len().checked_sub(up)?;
-    let scope = depth.checked_sub(1).and_then(|at| scopes.get(at));
+    /// The instance `slot` reads for an element opened with `scopes`, `None` if its scope lies above
+    /// the document node.
+    pub(super) fn of(slot: &SlotRef, scopes: &[usize]) -> Option<Self> {
+        let up = match slot.anchor {
+            Anchor::Context => 0,
+            Anchor::Ancestor(levels) => levels,
+            Anchor::DocumentEnd => return Some(Self::document(slot.accumulator)),
+        };
 
-    Some(SlotKey {
-        accumulator: slot.accumulator,
-        scope: scope.copied(),
-    })
-}
+        let depth = scopes.len().checked_sub(up)?;
+        let scope = depth.checked_sub(1).and_then(|at| scopes.get(at));
 
-/// The depth of the element whose close completes what `anchor` reaches from an element at
-/// `depth`.
-pub(super) fn depth_of(anchor: Anchor, depth: usize) -> usize {
-    match anchor {
-        Anchor::Context => depth,
-        Anchor::Ancestor(levels) => depth.saturating_sub(levels),
-        Anchor::DocumentEnd => 0,
+        Some(Self {
+            accumulator: slot.accumulator,
+            scope: scope.copied(),
+        })
     }
 }
 
-/// The instances the expressions of `query` that do not fan out read for an element opened with
-/// `scopes`.
-fn slot_keys<'p>(
-    query: &'p PlannedQuery,
-    scopes: &'p [usize],
-) -> impl Iterator<Item = SlotKey> + 'p {
-    query
-        .expressions
-        .iter()
-        .filter(|expression| !expression.fans_out())
-        .flat_map(PlannedExpression::all_slots)
-        .filter_map(|slot| slot_key(slot, scopes))
+impl PlannedQuery {
+    /// The instances the expressions of `query` that do not fan out read for an element opened with
+    /// `scopes`.
+    fn slot_keys<'p>(&'p self, scopes: &'p [usize]) -> impl Iterator<Item = SlotKey> + 'p {
+        self.expressions
+            .iter()
+            .filter(|expression| !expression.fans_out())
+            .flat_map(PlannedExpression::all_slots)
+            .filter_map(|slot| SlotKey::of(slot, scopes))
+    }
 }
 
 /// A result expressions wait for and how many of them do.

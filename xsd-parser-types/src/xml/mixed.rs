@@ -15,6 +15,7 @@ use crate::quick_xml::{
 };
 
 use super::text::Text;
+
 #[cfg(feature = "quick-xml")]
 use super::text::TextDeserializer;
 

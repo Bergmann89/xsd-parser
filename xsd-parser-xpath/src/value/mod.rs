@@ -13,7 +13,7 @@ mod sequence;
 
 pub use self::atomic::{AtomicType, AtomicValue};
 pub use self::error::EvalError;
-pub use self::sequence::{Item, Sequence};
+pub use self::sequence::{Item, Nodes, Sequence};
 
 pub(crate) use self::atomic::XML_WHITESPACE;
 pub(crate) use self::decimal::{exact_decimal, DecimalError};

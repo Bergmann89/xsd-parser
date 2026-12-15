@@ -22,21 +22,13 @@ impl Document {
     /// The node with id `id`, `None` if the id does not belong to this document.
     #[must_use]
     pub fn node(&self, id: NodeId) -> Option<Node<'_>> {
-        self.slot(id).map(|slot| Node {
-            doc: self,
-            id,
-            slot,
-        })
+        self.slot(id).map(|slot| NodeRef { id, slot }.resolve(self))
     }
 
     /// The document node.
     #[must_use]
     pub fn root_node(&self) -> Node<'_> {
-        Node {
-            doc: self,
-            id: NodeId(0),
-            slot: 0,
-        }
+        NodeRef::DOCUMENT.resolve(self)
     }
 
     /// Position of the node `id` in the sorted node list.
@@ -48,6 +40,7 @@ impl Document {
         if self.nodes.get(guess).is_some_and(|node| node.id == id) {
             return Some(guess);
         }
+
         let slot = self.nodes.partition_point(|node| node.id < id);
 
         self.nodes
@@ -126,6 +119,31 @@ impl NodeRef {
         id: NodeId(0),
         slot: 0,
     };
+
+    /// The node the reference points to in `doc`.
+    pub(super) fn resolve(self, doc: &Document) -> Node<'_> {
+        Node {
+            doc,
+            id: self.id,
+            slot: self.slot,
+        }
+    }
+
+    /// Moves the reference to its place after `compact` removed the nodes from `from` on that
+    /// are not in `keep`, which starts at the slot `start`. Gives `false` for a removed node.
+    pub(super) fn remap(&mut self, from: NodeId, start: usize, keep: &[NodeId]) -> bool {
+        if self.id < from {
+            return true;
+        }
+
+        let Ok(index) = keep.binary_search(&self.id) else {
+            return false;
+        };
+
+        self.slot = start + index;
+
+        true
+    }
 }
 
 /// Innermost binding of `prefix` on `start` or its ancestors. An empty URI undeclares the prefix
@@ -143,6 +161,7 @@ pub(super) fn lookup_namespace<'n>(
         {
             return Some(uri.as_str()).filter(|uri| !uri.is_empty());
         }
+
         current = node.parent();
     }
 

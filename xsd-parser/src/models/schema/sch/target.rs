@@ -1,12 +1,15 @@
 //! The elements of a Schematron file an `include` or `extends` can point to, and the walk over
 //! them.
 
+use std::ptr::from_ref;
+
+use crate::models::schema::SchematronRoot;
+
 use super::{
     Active, Assert, Diagnostic, Diagnostics, DiagnosticsContent, Extends, Include, Let, Ns, Param,
     Pattern, PatternContent, Phase, PhaseContent, Properties, Property, Report, Rule, RuleContent,
     Schema, SchemaContent, Title, P,
 };
-use crate::models::schema::SchematronRoot;
 
 macro_rules! targets {
     ($($variant:ident => $name:literal),* $(,)?) => {
@@ -31,7 +34,7 @@ macro_rules! targets {
 
             pub(crate) fn addr(self) -> usize {
                 match self {
-                    $(Self::$variant(x) => std::ptr::from_ref(x) as usize),*
+                    $(Self::$variant(x) => from_ref(x).addr()),*
                 }
             }
         }
@@ -111,7 +114,10 @@ impl<'a> Target<'a> {
     }
 
     /// Reports `self`, then everything below it in document order.
-    fn visit(self, f: &mut impl FnMut(Item<'a>)) {
+    fn visit<F>(self, f: &mut F)
+    where
+        F: FnMut(Item<'a>),
+    {
         f(Item::Element(self));
 
         match self {
@@ -181,6 +187,7 @@ impl<'a> Target<'a> {
                     Self::Property(property).visit(f);
                 }
             }
+
             Self::Diagnostic(_)
             | Self::Property(_)
             | Self::Let(_)

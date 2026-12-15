@@ -7,13 +7,6 @@
 #[macro_use]
 mod macros;
 
-use std::cell::Cell;
-
-use nom::{
-    error::{Error, ErrorKind},
-    Err,
-};
-
 mod control;
 mod error;
 mod expr;
@@ -23,9 +16,17 @@ mod path;
 mod primary;
 mod types;
 
-pub(crate) use self::control::*;
+use std::cell::Cell;
+
+use nom::{
+    error::{Error, ErrorKind},
+    Err, IResult,
+};
+
 pub use self::error::ParseError;
 pub use self::expr::Expr;
+
+pub(crate) use self::control::*;
 pub(crate) use self::expr::*;
 pub(crate) use self::lexical::*;
 pub(crate) use self::operator::*;
@@ -90,7 +91,7 @@ impl<'a> SequenceType<'a> {
 /// Runs `parser` on the whole of `input`; trailing input is an error.
 fn parse_complete<'a, T>(
     input: &'a str,
-    parser: fn(&'a [u8]) -> nom::IResult<&'a [u8], T>,
+    parser: fn(&'a [u8]) -> IResult<&'a [u8], T>,
 ) -> Result<T, ParseError> {
     let bytes = input.as_bytes();
     match parser(bytes) {
@@ -105,7 +106,7 @@ fn parse_complete<'a, T>(
                 })
             }
         }
-        Err(nom::Err::Error(error) | nom::Err::Failure(error)) => Err(ParseError {
+        Err(Err::Error(error) | Err::Failure(error)) => Err(ParseError {
             offset: bytes.len().saturating_sub(error.input.len()),
             message: match error.code {
                 ErrorKind::TooLarge => {
@@ -115,10 +116,10 @@ fn parse_complete<'a, T>(
                     "decimal literal has more significant digits than xs:decimal can hold, or is out of range"
                         .into()
                 }
-                code => format!("{code:?}"),
+                _ => "unexpected input".into(),
             },
         }),
-        Err(nom::Err::Incomplete(_)) => Err(ParseError {
+        Err(Err::Incomplete(_)) => Err(ParseError {
             offset: bytes.len(),
             message: "unexpected end of input".into(),
         }),
@@ -132,28 +133,3 @@ impl<'a> TryFrom<&'a str> for Expr<'a> {
         Self::parse(input)
     }
 }
-
-fn is_reserved_function_name(name: &QName<'_>) -> bool {
-    name.prefix.is_none() && RESERVED_FUNCTION_NAMES.contains(&&*name.local.0)
-}
-
-const RESERVED_FUNCTION_NAMES: &[&[u8]] = &[
-    b"array",
-    b"attribute",
-    b"comment",
-    b"document-node",
-    b"element",
-    b"empty-sequence",
-    b"function",
-    b"if",
-    b"item",
-    b"map",
-    b"namespace-node",
-    b"node",
-    b"processing-instruction",
-    b"schema-attribute",
-    b"schema-element",
-    b"switch",
-    b"text",
-    b"typeswitch",
-];

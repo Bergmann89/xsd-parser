@@ -46,14 +46,11 @@ impl QueryPlan {
         Self::with_variables(Vec::new(), queries, true)
     }
 
-    /// Plans `queries` with document variables: each is evaluated once per document at the
-    /// document node, in the given order (a variable may read the ones before it), and bound in
-    /// every query and pattern that reads it. Programs must have declared all names at compile
-    /// time. With `accumulators` the streamable parts of the queries and of the variables are
-    /// computed while the document passes by.
-    ///
-    /// A variable that needs nothing of the instance is a constant, evaluated when a run first
-    /// needs it. Every other variable, and every reader of one, is decided at the document end.
+    /// Plans `queries` with document variables, each evaluated once per document at the document
+    /// node in the given order (a variable may read the ones before it) and bound in every query
+    /// and pattern that reads it. With `accumulators` the streamable parts are computed while the
+    /// document passes by. A variable that needs nothing of the instance is a constant, any other
+    /// one and its readers are decided at the document end.
     #[must_use]
     pub fn with_variables(
         variables: Vec<(QName, Program)>,
@@ -86,7 +83,10 @@ impl QueryPlan {
 
     /// A fresh evaluator for one pass, see [`Evaluator`].
     #[must_use]
-    pub fn evaluator<H: Copy + Ord, T>(&self) -> Evaluator<'_, H, T> {
+    pub fn evaluator<H, T>(&self) -> Evaluator<'_, H, T>
+    where
+        H: Copy + Ord,
+    {
         Evaluator::new(self)
     }
 
@@ -106,6 +106,13 @@ impl QueryPlan {
 
     pub(super) fn pattern(&self, pattern: PatternId) -> Option<&PlannedPattern> {
         self.patterns.get(pattern.0)
+    }
+
+    /// Whether the pattern has predicates, so its match is decided later than the open of the
+    /// element.
+    pub(super) fn is_predicated(&self, pattern: PatternId) -> bool {
+        self.pattern(pattern)
+            .is_some_and(|planned| planned.decide.is_some())
     }
 
     /// The queries whose context may match an element with the local name `local`, in query
@@ -162,6 +169,129 @@ pub(super) struct PlannedQuery {
     pub(super) let_variables: Vec<usize>,
 }
 
+/// A document variable: its value is the one expression of its query, which has no context
+/// pattern and no lets.
+#[derive(Debug)]
+pub(super) struct PlannedVariable {
+    /// The name the readers bind the value to.
+    pub(super) name: QName,
+    /// The query that evaluates the value, `variables` are the variables it reads.
+    pub(super) query: PlannedQuery,
+    /// Whether the value needs nothing of the instance: evaluated when a run first needs it.
+    /// Any other variable is evaluated at the document end.
+    pub(super) constant: bool,
+}
+
+/// When one expression of a query is evaluated and what it needs from its context element.
+#[derive(Debug)]
+pub(super) struct PlannedExpression {
+    /// The rest of the expression: what remains after the streamed parts became slots.
+    pub(super) program: Program,
+    /// When everything the rest, the accumulators and the lets of its query reach is complete.
+    pub(super) anchor: Anchor,
+    /// What a pending evaluation keeps of the context element, `None` if the expression does
+    /// not read its context: it runs on the document node and the context element is not kept
+    /// for it.
+    pub(super) pin: Option<PinScope>,
+    /// The accumulators the rest reads, in slot order.
+    pub(super) slots: Vec<SlotRef>,
+    /// The details the sink may ask for, in the order they were added.
+    pub(super) details: Vec<PlannedDetail>,
+    /// The document variables the rest and the details read and no let shadows, as positions in
+    /// the plan: a failed one is the outcome of the expression.
+    pub(super) variables: Vec<usize>,
+}
+
+/// A detail of an expression: evaluated only on demand.
+#[derive(Debug)]
+pub(super) struct PlannedDetail {
+    /// The rest of the detail, as for [`PlannedExpression::program`].
+    pub(super) program: Program,
+    /// The accumulators the rest reads, in slot order.
+    pub(super) slots: Vec<SlotRef>,
+}
+
+impl PlannedExpression {
+    /// The accumulators the expression and its details read: the instances an evaluation waits
+    /// for.
+    pub(super) fn all_slots(&self) -> impl Iterator<Item = &SlotRef> {
+        self.slots
+            .iter()
+            .chain(self.details.iter().flat_map(|detail| &detail.slots))
+    }
+
+    /// Whether the expression is evaluated once at the end of the document for all its matches:
+    /// it does not read its context and everything it reads is document-wide.
+    pub(super) fn fans_out(&self) -> bool {
+        self.pin.is_none()
+            && self.anchor == Anchor::DocumentEnd
+            && self
+                .all_slots()
+                .all(|slot| slot.anchor == Anchor::DocumentEnd)
+    }
+
+    /// Plans `owner` and its `details`, which read the accumulators of their parts and, if
+    /// `let_anchor` is `Some`, the lets of their query, whose reach ends at that anchor. What a
+    /// detail reads is read by the expression: the anchor, the pin and the context freedom are
+    /// the maximum over all of them.
+    fn new(
+        owner: &Part<'_>,
+        details: &[Part<'_>],
+        let_anchor: Option<Anchor>,
+        deferred: Anchor,
+    ) -> Self {
+        let parts: Vec<&Part<'_>> = once(owner).chain(details).collect();
+        let context_free = parts
+            .iter()
+            .all(|part| part.projection.needs_nothing() && !part.split.rest().calls_host())
+            && let_anchor.is_none();
+        let class = parts.iter().map(|part| part.projection.class()).max();
+        let pin = if context_free {
+            None
+        } else if class >= Some(ProjectionClass::Subtree) {
+            Some(PinScope::Subtree)
+        } else {
+            Some(PinScope::Node)
+        };
+
+        let reach = parts.iter().fold(
+            let_anchor.unwrap_or(Anchor::Context).max(deferred),
+            |reach, part| reach.max(part.projection.anchor()),
+        );
+
+        let slots = owner.slot_refs();
+        let details: Vec<PlannedDetail> = details
+            .iter()
+            .map(|detail| PlannedDetail {
+                program: detail.split.rest().clone(),
+                slots: detail.slot_refs(),
+            })
+            .collect();
+        let anchor = slots
+            .iter()
+            .chain(details.iter().flat_map(|detail| &detail.slots))
+            .fold(reach, |anchor, slot| anchor.max(slot.anchor));
+
+        Self {
+            program: owner.split.rest().clone(),
+            anchor,
+            pin,
+            slots,
+            details,
+            variables: Vec::new(),
+        }
+    }
+}
+
+/// An accumulator an expression reads and the scope its instance lives in.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SlotRef {
+    /// The accumulator.
+    pub(super) accumulator: AccumulatorId,
+    /// The scope element of the instance relative to the query context.
+    pub(super) anchor: Anchor,
+}
+
 /// Plans the variables and queries of a [`QueryPlan`] one after the other: what each needs from
 /// the document and the accumulators of its streamable parts.
 struct Planner {
@@ -213,8 +343,10 @@ impl Planner {
             if let Some(pattern) = &query.context {
                 self.index.add(QueryId(position), pattern);
             }
+
             planned.push(self.query(&query));
         }
+
         self.index.finish();
         for (position, planned_pattern) in self.patterns.iter().enumerate() {
             let id = Some(PatternId(position));
@@ -280,7 +412,7 @@ impl Planner {
                 decide: pattern
                     .has_predicates()
                     .then(|| pattern.projection(&self.globals).anchor()),
-                variables: positions(&pattern.variables(), &self.globals),
+                variables: self.globals.positions(&pattern.variables()),
                 pattern: pattern.clone(),
             });
 
@@ -321,6 +453,7 @@ impl Planner {
             let Some(owner) = tests.next() else {
                 break;
             };
+
             let details = tests
                 .by_ref()
                 .take(expression.details.len())
@@ -328,6 +461,7 @@ impl Planner {
                 .collect();
             groups.push((self.part(owner, target, lets), details));
         }
+
         let class = let_projections
             .iter()
             .chain(
@@ -368,6 +502,7 @@ impl Planner {
             self.projections
                 .add(target, &projection.hold_until(expressions_end));
         }
+
         for ((owner, details), expression) in groups.into_iter().zip(&expressions) {
             for part in once(owner).chain(details) {
                 self.projections
@@ -426,48 +561,6 @@ impl Planner {
     }
 }
 
-/// A document variable: its value is the one expression of its query, which has no context
-/// pattern and no lets.
-#[derive(Debug)]
-pub(super) struct PlannedVariable {
-    /// The name the readers bind the value to.
-    pub(super) name: QName,
-    /// The query that evaluates the value, `variables` are the variables it reads.
-    pub(super) query: PlannedQuery,
-    /// Whether the value needs nothing of the instance: evaluated when a run first needs it.
-    /// Any other variable is evaluated at the document end.
-    pub(super) constant: bool,
-}
-
-/// When one expression of a query is evaluated and what it needs from its context element.
-#[derive(Debug)]
-pub(super) struct PlannedExpression {
-    /// The rest of the expression: what remains after the streamed parts became slots.
-    pub(super) program: Program,
-    /// When everything the rest, the accumulators and the lets of its query reach is complete.
-    pub(super) anchor: Anchor,
-    /// What a pending evaluation keeps of the context element, `None` if the expression does
-    /// not read its context: it runs on the document node and the context element is not kept
-    /// for it.
-    pub(super) pin: Option<PinScope>,
-    /// The accumulators the rest reads, in slot order.
-    pub(super) slots: Vec<SlotRef>,
-    /// The details the sink may ask for, in the order they were added.
-    pub(super) details: Vec<PlannedDetail>,
-    /// The document variables the rest and the details read and no let shadows, as positions in
-    /// the plan: a failed one is the outcome of the expression.
-    pub(super) variables: Vec<usize>,
-}
-
-/// A detail of an expression: evaluated only on demand.
-#[derive(Debug)]
-pub(super) struct PlannedDetail {
-    /// The rest of the detail, as for [`PlannedExpression::program`].
-    pub(super) program: Program,
-    /// The accumulators the rest reads, in slot order.
-    pub(super) slots: Vec<SlotRef>,
-}
-
 /// A test with its projection and the accumulators it reads.
 struct Part<'a> {
     /// The test.
@@ -478,137 +571,19 @@ struct Part<'a> {
     accumulators: Vec<AccumulatorId>,
 }
 
-impl PlannedExpression {
-    /// Plans `owner` and its `details`, which read the accumulators of their parts and, if
-    /// `let_anchor` is `Some`, the lets of their query, whose reach ends at that anchor. What a
-    /// detail reads is read by the expression: the anchor, the pin and the context freedom are
-    /// the maximum over all of them.
-    fn new(
-        owner: &Part<'_>,
-        details: &[Part<'_>],
-        let_anchor: Option<Anchor>,
-        deferred: Anchor,
-    ) -> Self {
-        let parts: Vec<&Part<'_>> = once(owner).chain(details).collect();
-        let context_free = parts
+impl Part<'_> {
+    /// The slots of the accumulators the test reads.
+    fn slot_refs(&self) -> Vec<SlotRef> {
+        self.split
+            .accumulators()
             .iter()
-            .all(|part| part.projection.needs_nothing() && !part.split.rest().calls_host())
-            && let_anchor.is_none();
-        let class = parts.iter().map(|part| part.projection.class()).max();
-        let pin = if context_free {
-            None
-        } else if class >= Some(ProjectionClass::Subtree) {
-            Some(PinScope::Subtree)
-        } else {
-            Some(PinScope::Node)
-        };
-        let reach = parts.iter().fold(
-            let_anchor.unwrap_or(Anchor::Context).max(deferred),
-            |reach, part| reach.max(part.projection.anchor()),
-        );
-        let slots = slot_refs(owner);
-        let details: Vec<PlannedDetail> = details
-            .iter()
-            .map(|detail| PlannedDetail {
-                program: detail.split.rest().clone(),
-                slots: slot_refs(detail),
-            })
-            .collect();
-        let anchor = slots
-            .iter()
-            .chain(details.iter().flat_map(|detail| &detail.slots))
-            .fold(reach, |anchor, slot| anchor.max(slot.anchor));
-
-        Self {
-            program: owner.split.rest().clone(),
-            anchor,
-            pin,
-            slots,
-            details,
-            variables: Vec::new(),
-        }
-    }
-
-    /// The accumulators the expression and its details read: the instances an evaluation waits
-    /// for.
-    pub(super) fn all_slots(&self) -> impl Iterator<Item = &SlotRef> {
-        self.slots
-            .iter()
-            .chain(self.details.iter().flat_map(|detail| &detail.slots))
-    }
-
-    /// Whether the expression is evaluated once at the end of the document for all its matches:
-    /// it does not read its context and everything it reads is document-wide.
-    pub(super) fn fans_out(&self) -> bool {
-        self.pin.is_none()
-            && self.anchor == Anchor::DocumentEnd
-            && self
-                .all_slots()
-                .all(|slot| slot.anchor == Anchor::DocumentEnd)
-    }
-}
-
-/// An accumulator an expression reads and the scope its instance lives in.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct SlotRef {
-    /// The accumulator.
-    pub(super) accumulator: AccumulatorId,
-    /// The scope element of the instance relative to the query context.
-    pub(super) anchor: Anchor,
-}
-
-/// The slots of the accumulators `part` reads.
-fn slot_refs(part: &Part<'_>) -> Vec<SlotRef> {
-    part.split
-        .accumulators()
-        .iter()
-        .zip(&part.accumulators)
-        .map(|(accumulator, &id)| SlotRef {
-            accumulator: id,
-            anchor: accumulator.anchor(),
-        })
-        .collect()
-}
-
-/// The positions in the plan of the document variables the `lets` and the rests of `tests` of a
-/// query read: a let shadows a variable of its name for the tests and the lets behind it, but not
-/// for a function the program calls, which reads the global.
-fn read_variables<'a>(
-    lets: &[(QName, Program)],
-    tests: impl Iterator<Item = &'a Split>,
-    globals: &Globals,
-) -> Vec<usize> {
-    let reads = |program: &Program, shadowing: &[(QName, Program)]| -> Vec<QName> {
-        let free = program.variables();
-        let called = program.called_globals();
-
-        free.into_iter()
-            .filter(|name| {
-                called.contains(name) || shadowing.iter().all(|(shadowed, _)| shadowed != name)
+            .zip(&self.accumulators)
+            .map(|(accumulator, &id)| SlotRef {
+                accumulator: id,
+                anchor: accumulator.anchor(),
             })
             .collect()
-    };
-    let mut names: BTreeSet<QName> = BTreeSet::new();
-    for (position, (_, value)) in lets.iter().enumerate() {
-        names.extend(reads(value, lets.get(..position).unwrap_or_default()));
     }
-    for test in tests {
-        names.extend(reads(test.rest(), lets));
-    }
-
-    positions(&names, globals)
-}
-
-/// The positions in the plan of the variables `names`; a name that is no variable of the plan is
-/// left out, it is bound by the host.
-fn positions(names: &BTreeSet<QName>, globals: &Globals) -> Vec<usize> {
-    let mut positions: Vec<usize> = names
-        .iter()
-        .filter_map(|name| globals.index_of(name))
-        .collect();
-    positions.sort_unstable();
-
-    positions
 }
 
 /// The queries by the local name of their context.
@@ -628,6 +603,7 @@ impl QueryIndex {
                 Some(name) => self.by_name.entry(name.to_owned()).or_default(),
                 None => &mut self.wildcard,
             };
+
             if bucket.last() != Some(&query) {
                 bucket.push(query);
             }
@@ -642,6 +618,39 @@ impl QueryIndex {
             queries.dedup();
         }
     }
+}
+
+/// The positions in the plan of the document variables the `lets` and the rests of `tests` of a
+/// query read: a let shadows a variable of its name for the tests and the lets behind it, but not
+/// for a function the program calls, which reads the global.
+fn read_variables<'a, I>(lets: &[(QName, Program)], tests: I, globals: &Globals) -> Vec<usize>
+where
+    I: Iterator<Item = &'a Split>,
+{
+    let mut names: BTreeSet<QName> = BTreeSet::new();
+    for (position, (_, value)) in lets.iter().enumerate() {
+        names.extend(read_names(value, lets.get(..position).unwrap_or_default()));
+    }
+
+    for test in tests {
+        names.extend(read_names(test.rest(), lets));
+    }
+
+    globals.positions(&names)
+}
+
+/// The variables `program` reads that no entry of `shadowing` hides, except for the functions it
+/// calls.
+fn read_names(program: &Program, shadowing: &[(QName, Program)]) -> Vec<QName> {
+    let called = program.called_globals();
+
+    program
+        .variables()
+        .into_iter()
+        .filter(|name| {
+            called.contains(name) || shadowing.iter().all(|(shadowed, _)| shadowed != name)
+        })
+        .collect()
 }
 
 /// Whether two patterns can match the same element, judged by their local names.
@@ -813,9 +822,9 @@ mod tests {
                         r"normalize-space(replace($iban, '([\s])', ''))".into(),
                     ),
                 }],
-                result: FunctionResult::Sequence(
-                    "matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1".into(),
-                ),
+                result: FunctionResult::Sequence {
+                    select: "matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1".into(),
+                },
             },
             namespaces: Vec::new(),
         };

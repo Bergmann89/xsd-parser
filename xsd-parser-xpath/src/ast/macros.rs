@@ -10,6 +10,7 @@ macro_rules! impl_nom_parser {
                 $body
         }
     };
+
     (
         fn $ty:ident<'a>::$name:ident ( $input:ident: &'a [u8] ) -> IResult<&'a [u8], Self>
             $body:block

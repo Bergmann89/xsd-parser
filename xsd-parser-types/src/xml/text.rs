@@ -3,6 +3,7 @@ use std::ops::{Deref, DerefMut};
 
 #[cfg(feature = "quick-xml")]
 use std::borrow::Cow;
+
 #[cfg(feature = "quick-xml")]
 use std::mem::replace;
 

@@ -20,28 +20,19 @@
 
 use std::error::Error;
 
-use quick_xml::events::Event;
-use quick_xml::Reader;
-use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream};
-use xsd_parser_types::xpath::stream::Pattern;
-use xsd_parser_types::xpath::{Expr, Program, StaticContext};
-
-const XML: &str = r#"<doc>
-  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
-  <invoice total="5"><line amount="1"/></invoice>
-  <invoice total="0"/>
-</doc>"#;
+use quick_xml::{events::Event, Reader};
+use xsd_parser_types::{
+    quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream},
+    xpath::{stream::Pattern, Expr, Program, StaticContext},
+};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let ctx = StaticContext::new();
-    let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-        Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
-    };
 
     // One group with one rule; the tests run for every element the pattern matches.
     let rule = Rule::new(Pattern::compile(&Expr::parse("//invoice")?, &ctx)?)
-        .with_test(compile("sum(line/@amount) = xs:decimal(@total)")?)
-        .with_test(compile("count(line) > 0")?);
+        .with_test(compile("sum(line/@amount) = xs:decimal(@total)", &ctx)?)
+        .with_test(compile("count(line) > 0", &ctx)?);
     let rules = RuleSet::with_accumulators(vec![RuleGroup::new(vec![rule])]);
 
     // Feed the quick-xml events one by one; `RuleResult` is the ready-made result row.
@@ -60,3 +51,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     Ok(())
 }
+
+fn compile(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
+}
+
+const XML: &str = r#"<doc>
+  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
+  <invoice total="5"><line amount="1"/></invoice>
+  <invoice total="0"/>
+</doc>"#;

@@ -1,7 +1,6 @@
 //! The implementations of the built-in functions.
 
 use std::borrow::Cow;
-use std::cmp::Ordering;
 use std::marker::PhantomData;
 
 use rust_decimal::{Decimal, RoundingStrategy};
@@ -35,6 +34,14 @@ impl<'a, N> Functions<N>
 where
     N: XNode<'a>,
 {
+    /// The string value of a single optional item, the empty string for the empty sequence.
+    pub(super) fn text(value: &Sequence<N>) -> Result<String, EvalError> {
+        Ok(value
+            .single_atomic()?
+            .map(|value| value.to_string())
+            .unwrap_or_default())
+    }
+
     /// Calls `function` with the evaluated `args`.
     fn call(
         function: BuiltIn,
@@ -43,7 +50,7 @@ where
     ) -> Result<Sequence<N>, EvalError> {
         match function {
             B::Count => Self::integer(Self::arg(args, 0)?.len()),
-            B::Sum => total(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
+            B::Sum => ArithOp::sum(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
             B::Avg => Self::average(Self::arg(args, 0)?),
             B::Min => Self::extreme(Self::arg(args, 0)?, CompareOp::Lt),
             B::Max => Self::extreme(Self::arg(args, 0)?, CompareOp::Gt),
@@ -138,10 +145,9 @@ where
 
     /// `substring-before` (`before`) and `substring-after`, empty if the part is not found.
     fn split_at_part(args: &[Sequence<N>], before: bool) -> Result<Sequence<N>, EvalError> {
-        let (text, part) = (
-            Self::text(Self::arg(args, 0)?)?,
-            Self::text(Self::arg(args, 1)?)?,
-        );
+        let text = Self::text(Self::arg(args, 0)?)?;
+        let part = Self::text(Self::arg(args, 1)?)?;
+
         let found = text
             .split_once(&part)
             .map(|(head, tail)| if before { head } else { tail });
@@ -205,7 +211,7 @@ where
             return Ok(Sequence::new());
         }
 
-        ArithOp::mean(&total(&values)?, values.len()).map(Sequence::from)
+        ArithOp::mean(&ArithOp::sum(&values)?, values.len()).map(Sequence::from)
     }
 
     /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
@@ -219,9 +225,7 @@ where
             })
             .collect::<Result<_, _>>()?;
 
-        Ok(extreme_of(values, op)?
-            .map(Sequence::from)
-            .unwrap_or_default())
+        Ok(op.extreme(values)?.map(Sequence::from).unwrap_or_default())
     }
 
     /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
@@ -229,6 +233,7 @@ where
         let Some(value) = Self::numeric_arg(value)? else {
             return Ok(Sequence::new());
         };
+
         let result = match (function, value) {
             (B::Abs, AtomicValue::Integer(value)) => AtomicValue::Integer(
                 value
@@ -253,10 +258,11 @@ where
     /// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
     /// NaN and values of incomparable types are distinct.
     fn distinct_values(values: &Sequence<N>) -> Sequence<N> {
-        // Quadratic in the number of values; a hash on a canonical key would scale to long lists.
+        // TRADEOFF: quadratic in the number of values, a hash on a canonical key would scale to
+        // long lists.
         let mut distinct: Vec<AtomicValue> = Vec::new();
         for value in values.atomize() {
-            if !distinct.iter().any(|seen| same_value(seen, &value)) {
+            if !distinct.iter().any(|seen| seen.same_value(&value)) {
                 distinct.push(value);
             }
         }
@@ -268,10 +274,8 @@ where
     where
         F: Fn(&str, &str) -> bool,
     {
-        let (text, part) = (
-            Self::text(Self::arg(args, 0)?)?,
-            Self::text(Self::arg(args, 1)?)?,
-        );
+        let text = Self::text(Self::arg(args, 0)?)?;
+        let part = Self::text(Self::arg(args, 1)?)?;
 
         Ok(Sequence::from(test(&text, &part)))
     }
@@ -296,14 +300,6 @@ where
             .map_err(|_| EvalError::numeric_overflow())
     }
 
-    /// The string value of a single optional item, the empty string for the empty sequence.
-    pub(super) fn text(value: &Sequence<N>) -> Result<String, EvalError> {
-        Ok(value
-            .single_atomic()?
-            .map(|value| value.to_string())
-            .unwrap_or_default())
-    }
-
     /// The single numeric item of `value`, `None` if empty. Untyped values are taken as doubles.
     fn numeric_arg(value: &Sequence<N>) -> Result<Option<AtomicValue>, EvalError> {
         match value.single_atomic()? {
@@ -325,9 +321,13 @@ where
         }
     }
 
-    /// The atomized values of `value` for `sum` and `avg`, see [`numeric_value`].
+    /// The atomized values of `value` for `sum` and `avg`, see [`AtomicValue::into_numeric`].
     fn numeric_values(value: &Sequence<N>) -> Result<Vec<AtomicValue>, EvalError> {
-        value.atomize().into_iter().map(numeric_value).collect()
+        value
+            .atomize()
+            .into_iter()
+            .map(AtomicValue::into_numeric)
+            .collect()
     }
 
     fn node_arg(args: &[Sequence<N>], focus: &Focus<N>) -> Result<Option<N>, EvalError> {
@@ -354,90 +354,13 @@ where
     }
 }
 
-/// The numeric value of one item for `sum` and `avg`: untyped values become doubles and
-/// anything else that is not numeric is `FORG0006`.
-pub(crate) fn numeric_value(value: AtomicValue) -> Result<AtomicValue, EvalError> {
-    match value {
-        AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
-        value if value.is_numeric() => Ok(value),
-        _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
-    }
-}
-
-/// The minimum (`Lt`) or maximum (`Gt`) of `values`, whose untyped items are already doubles,
-/// `None` for no values.
-pub(crate) fn extreme_of(
-    values: Vec<AtomicValue>,
-    op: CompareOp,
-) -> Result<Option<AtomicValue>, EvalError> {
-    let numeric = values.iter().all(AtomicValue::is_numeric);
-    if !numeric
-        && !values
-            .iter()
-            .all(|value| matches!(value, AtomicValue::String(_)))
-    {
-        return Err(EvalError::new(
-            "FORG0006",
-            "min and max need values that are all numbers or all strings",
-        ));
-    }
-    if numeric && values.iter().any(is_nan) {
-        return Ok(Some(AtomicValue::Double(f64::NAN)));
-    }
-    let values = promote_numeric(values)?;
-
-    let mut values = values.into_iter();
-    let Some(mut best) = values.next() else {
-        return Ok(None);
-    };
-    for value in values {
-        if op.atomic(&value, &best)? {
-            best = value;
-        }
-    }
-
-    Ok(Some(best))
-}
-
-/// `sum` of already validated numeric values, `0` for no values.
-fn total(values: &[AtomicValue]) -> Result<AtomicValue, EvalError> {
-    let mut values = values.iter();
-    let Some(first) = values.next() else {
-        return Ok(AtomicValue::Integer(0));
-    };
-    let mut total = first.clone();
-    for value in values {
-        total = ArithOp::Add.apply(&total, value)?;
-    }
-
-    Ok(total)
-}
-
-/// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is
-/// one. Strings are returned unchanged.
-fn promote_numeric(values: Vec<AtomicValue>) -> Result<Vec<AtomicValue>, EvalError> {
-    let has = |ty| values.iter().any(|value| value.atomic_type() == ty);
-    let target = if has(AtomicType::Double) {
-        AtomicType::Double
-    } else if has(AtomicType::Decimal) {
-        AtomicType::Decimal
-    } else {
-        return Ok(values);
-    };
-
-    values.into_iter().map(|value| value.cast(target)).collect()
-}
-
 /// Rounds half towards positive infinity, as `XPath` 2.0 requires. `x - floor` is exact for
 /// doubles, which avoids the error of `floor(x + 0.5)` for `0.49999999999999994`.
-#[allow(
-    clippy::float_cmp,
-    reason = "comparing with zero is exact, and a zero result keeps the sign of the input"
-)]
 fn round_double(value: f64) -> f64 {
     if !value.is_finite() || value == 0.0 {
         return value;
     }
+
     let floor = value.floor();
     let rounded = if value - floor >= 0.5 {
         floor + 1.0
@@ -476,22 +399,4 @@ fn substring(text: &str, start: f64, length: Option<f64>) -> String {
             position >= start && position < end
         })
         .collect()
-}
-
-pub(crate) fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
-    match (left, right) {
-        (
-            AtomicValue::String(l) | AtomicValue::UntypedAtomic(l),
-            AtomicValue::String(r) | AtomicValue::UntypedAtomic(r),
-        ) => l == r,
-        (AtomicValue::Boolean(l), AtomicValue::Boolean(r)) => l == r,
-        (l, r) if l.is_numeric() && r.is_numeric() => {
-            l.numeric_cmp(r) == Some(Ordering::Equal) || (is_nan(l) && is_nan(r))
-        }
-        _ => false,
-    }
-}
-
-pub(crate) fn is_nan(value: &AtomicValue) -> bool {
-    value.to_double().is_some_and(f64::is_nan)
 }

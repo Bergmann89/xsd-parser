@@ -9,6 +9,7 @@ use std::str::from_utf8;
 use quick_xml::name::{QName as QuickXmlQName, ResolveResult};
 
 use crate::misc::{format_utf8_slice, Namespace};
+
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{WithDeserializerFromBytes, WithSerializeToBytes};
 

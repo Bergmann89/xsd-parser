@@ -5,10 +5,12 @@ use std::str::from_utf8;
 
 use xsd_parser_types::xml::AnyElement;
 
-use crate::models::meta::{
-    FunctionBody, FunctionMeta, FunctionParam, FunctionResult, FunctionValue, FunctionVariable,
+use crate::models::{
+    meta::{
+        FunctionBody, FunctionMeta, FunctionParam, FunctionResult, FunctionValue, FunctionVariable,
+    },
+    schema::sch::Ns,
 };
-use crate::models::schema::sch::Ns;
 
 use super::{Kind, MAX_DEPTH};
 
@@ -27,9 +29,11 @@ impl FunctionMeta {
         let Some(local) = xsl_name(element)? else {
             return Ok(None);
         };
+
         if local != "function" {
             return Err(Kind::unsupported(format!("xsl:{local}"), "schema"));
         }
+
         if !matches!(binding, Some("xslt2" | "xslt3")) {
             return Err(Kind::unsupported(
                 "xsl:function",
@@ -101,6 +105,7 @@ impl FunctionBody {
             let Some(local) = xsl_name(child)? else {
                 continue;
             };
+
             if result.is_some() {
                 return Err(Kind::unsupported(
                     format!("xsl:{local} after the result"),
@@ -115,7 +120,9 @@ impl FunctionBody {
                 }),
                 ("variable", _) => variables.push(FunctionVariable::read(child, at, depth)?),
                 ("sequence", _) => {
-                    result = Some(FunctionResult::Sequence(required(child, "select", at)?));
+                    result = Some(FunctionResult::Sequence {
+                        select: required(child, "select", at)?,
+                    });
                 }
                 ("choose", _) => result = Some(FunctionResult::read_choose(child, at, depth)?),
                 _ => return Err(Kind::unsupported(format!("xsl:{local}"), at)),
@@ -148,6 +155,8 @@ impl FunctionVariable {
 }
 
 impl FunctionResult {
+    /// Reads an `xsl:choose` with its `xsl:when` branches and the optional `xsl:otherwise`. At
+    /// least one `xsl:when` is required, any other child is unsupported.
     fn read_choose(element: &AnyElement, at: &str, depth: usize) -> Result<Self, Kind> {
         let mut when = Vec::new();
         let mut otherwise = None;
@@ -169,6 +178,7 @@ impl FunctionResult {
                 }
             }
         }
+
         if when.is_empty() {
             return Err(Kind::unsupported("xsl:choose without xsl:when", at));
         }
@@ -190,7 +200,9 @@ fn children<'a>(element: &'a AnyElement, at: &str) -> Result<Vec<&'a AnyElement>
 fn xsl_name(element: &AnyElement) -> Result<Option<String>, Kind> {
     let name = element
         .qname()
-        .map_err(|_| Kind::unsupported("name that is not UTF-8", "xsl element"))?
+        .map_err(|error| {
+            Kind::unsupported(format!("name that is not UTF-8: {error}"), "xsl element")
+        })?
         .0;
     let (prefix, local) = name.split_once(':').unwrap_or(("", name));
 
@@ -198,9 +210,9 @@ fn xsl_name(element: &AnyElement) -> Result<Option<String>, Kind> {
 }
 
 fn namespace(element: &AnyElement, prefix: &str, declared: &[Ns]) -> Result<Option<String>, Kind> {
-    let in_scope = element
-        .resolve_prefix(prefix)
-        .map_err(|_| Kind::unsupported("name that is not UTF-8", "namespace"))?;
+    let in_scope = element.resolve_prefix(prefix).map_err(|error| {
+        Kind::unsupported(format!("name that is not UTF-8: {error}"), "namespace")
+    })?;
 
     Ok(in_scope.map(ToOwned::to_owned).or_else(|| {
         declared
@@ -213,7 +225,9 @@ fn namespace(element: &AnyElement, prefix: &str, declared: &[Ns]) -> Result<Opti
 fn attribute(element: &AnyElement, name: &str) -> Result<Option<String>, Kind> {
     Ok(element
         .attribute_value(name)
-        .map_err(|_| Kind::unsupported(format!("invalid attribute {name}"), "xsl element"))?
+        .map_err(|error| {
+            Kind::unsupported(format!("invalid attribute {name}: {error}"), "xsl element")
+        })?
         .map(Cow::into_owned))
 }
 
@@ -223,7 +237,8 @@ fn required(element: &AnyElement, name: &str, at: &str) -> Result<String, Kind> 
 }
 
 fn utf8<'a>(bytes: &'a [u8], at: &str) -> Result<&'a str, Kind> {
-    from_utf8(bytes).map_err(|_| Kind::unsupported("name that is not UTF-8", at))
+    from_utf8(bytes)
+        .map_err(|error| Kind::unsupported(format!("name that is not UTF-8: {error}"), at))
 }
 
 const XSL: &str = "http://www.w3.org/1999/XSL/Transform";

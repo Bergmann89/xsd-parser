@@ -3,12 +3,14 @@
 mod analyse;
 mod automaton;
 
-pub use self::automaton::Hold;
+use std::borrow::Borrow;
+
+use crate::node::{NameRef, QName};
+use crate::program::NameTest;
 
 pub(super) use self::analyse::Globals;
+pub use self::automaton::Hold;
 pub(super) use self::automaton::{Automaton, NfaPath, ProjectionSet, ReportId, StateId};
-
-use crate::program::NameTest;
 
 /// The nodes an expression reaches, where they start and when they are complete.
 ///
@@ -62,6 +64,7 @@ impl Projection {
             class,
             document_end: false,
         };
+
         projection.update_anchor();
 
         projection
@@ -83,6 +86,7 @@ impl Projection {
                 self.needs.push(need);
             }
         }
+
         self.class = self.class.max(other.class);
         self.document_end |= other.document_end;
         self.update_anchor();
@@ -95,6 +99,7 @@ impl Projection {
                 *up = up.saturating_add(levels);
             }
         }
+
         self.update_anchor();
     }
 
@@ -113,6 +118,7 @@ impl Projection {
         if self.class != ProjectionClass::Bounded {
             return None;
         }
+
         let mut needs: Vec<Need> = Vec::new();
         for mut need in self.needs {
             if need.start == (Start::Context { up: 0 }) {
@@ -124,12 +130,21 @@ impl Projection {
                     _ => return None,
                 }
             }
+
             if !needs.contains(&need) {
                 needs.push(need);
             }
         }
 
         Some(Projection::new(needs, ProjectionClass::Bounded).with_document_end(self.document_end))
+    }
+
+    /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),
+    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value,
+    /// `" ~"` for a needed own text or `" "` for a needed existence.
+    #[cfg(test)]
+    pub(super) fn render(&self) -> Vec<String> {
+        self.needs.iter().map(Need::render).collect()
     }
 
     fn update_anchor(&mut self) {
@@ -145,14 +160,6 @@ impl Projection {
             needs.max().unwrap_or(Anchor::Context)
         };
     }
-
-    /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),
-    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value,
-    /// `" ~"` for a needed own text or `" "` for a needed existence.
-    #[cfg(test)]
-    pub(super) fn render(&self) -> Vec<String> {
-        self.needs.iter().map(Need::render).collect()
-    }
 }
 
 /// When an expression can be evaluated, relative to its context element.
@@ -167,6 +174,18 @@ pub(crate) enum Anchor {
     /// The expression reaches from the document root (`/...`), so it can be evaluated when the
     /// document ends.
     DocumentEnd,
+}
+
+impl Anchor {
+    /// The depth of the element whose close completes what the anchor reaches from an element at
+    /// `depth`.
+    pub(crate) fn depth(self, depth: usize) -> usize {
+        match self {
+            Self::Context => depth,
+            Self::Ancestor(levels) => depth.saturating_sub(levels),
+            Self::DocumentEnd => 0,
+        }
+    }
 }
 
 /// How precisely the needs of an expression are known, ordered from cheap to expensive.
@@ -231,6 +250,23 @@ pub(super) enum NeedStep {
     Descendants,
 }
 
+impl NeedStep {
+    /// Whether `steps` lead exactly through `names`.
+    pub(super) fn lead_through<Q>(steps: &[Self], names: &[Q]) -> bool
+    where
+        Q: Borrow<QName>,
+    {
+        match steps.split_first() {
+            None => names.is_empty(),
+            Some((Self::Child(test), rest)) => names.split_first().is_some_and(|(name, tail)| {
+                test.matches_name(NameRef::from(name.borrow())) && Self::lead_through(rest, tail)
+            }),
+            Some((Self::Descendants, rest)) => (0..=names.len())
+                .any(|skip| Self::lead_through(rest, names.get(skip..).unwrap_or_default())),
+        }
+    }
+}
+
 #[cfg(test)]
 impl Need {
     fn render(&self) -> String {
@@ -239,10 +275,12 @@ impl Need {
             Start::Context { up } => vec![".."; up].join("/"),
             Start::Root => String::new(),
         };
+
         render_steps(&mut text, &self.steps);
         if text.is_empty() {
             text.push('/');
         }
+
         text.push_str(match self.content {
             Content::Element => " ",
             Content::OwnText => " ~",

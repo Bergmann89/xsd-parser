@@ -5,8 +5,10 @@ use std::iter::successors;
 
 use quick_xml::events::Event;
 use xsd_parser_document::{BuildError, EventTarget, Node, NodeId, ProjectedBuilder, QueryStream};
-use xsd_parser_xpath::stream::{Outcome, QueryId, QuerySink};
-use xsd_parser_xpath::{NodeKind, XNode};
+use xsd_parser_xpath::{
+    stream::{Outcome, QueryId, QuerySink},
+    NodeKind, XNode,
+};
 
 use super::rule::RuleSet;
 use super::sink::{RuleSink, TestResult};
@@ -18,16 +20,22 @@ use super::Resolver;
 /// winning rule of a group run when everything they reach is complete, usually when the
 /// context element closes, on a tree that holds only the nodes the rules need. The outcome of
 /// every test goes to the [`RuleSink`] together with the location of the context element.
-pub struct RuleStream<'r, S: RuleSink> {
+pub struct RuleStream<'r, S>
+where
+    S: RuleSink,
+{
     /// Runs the queries of the rules and reports to the adapter.
-    stream: QueryStream<'r, 'r, Rules<'r, S>>,
+    stream: QueryStream<'r, 'r, RuleAdapter<'r, S>>,
 }
 
-impl<'r, S: RuleSink> RuleStream<'r, S> {
+impl<'r, S> RuleStream<'r, S>
+where
+    S: RuleSink,
+{
     /// Creates a stream that reports to `sink`. Functions the compiled programs call that the
     /// evaluator does not know are resolved by `resolver`.
     pub fn new(rules: &'r RuleSet, resolver: Option<&'r Resolver>, sink: S) -> Self {
-        let adapter = Rules { rules, sink };
+        let adapter = RuleAdapter { rules, sink };
 
         Self {
             stream: QueryStream::new(&rules.plan, resolver, adapter),
@@ -59,7 +67,10 @@ impl<'r, S: RuleSink> RuleStream<'r, S> {
     }
 }
 
-impl<S: RuleSink> Debug for RuleStream<'_, S> {
+impl<S> Debug for RuleStream<'_, S>
+where
+    S: RuleSink,
+{
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("RuleStream")
             .field("stream", &self.stream)
@@ -68,14 +79,17 @@ impl<S: RuleSink> Debug for RuleStream<'_, S> {
 }
 
 /// Turns query results into rule results.
-struct Rules<'r, S> {
+struct RuleAdapter<'r, S> {
     /// Maps queries back to rules.
     rules: &'r RuleSet,
     /// Receives the rule results.
     sink: S,
 }
 
-impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
+impl<S> QuerySink<ProjectedBuilder> for RuleAdapter<'_, S>
+where
+    S: RuleSink,
+{
     /// The location of the context element. The evaluator shares every tag in an `Rc` already,
     /// a second one would cost an allocation per pending candidate.
     type Tag = Box<str>;
@@ -84,29 +98,23 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
         location(node).into_boxed_str()
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, N>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Box<str>,
         outcome: Outcome<'_, 'n, N>,
-    ) {
+    ) where
+        N: XNode<'n>,
+    {
         let Some(planned) = self.rules.planned(query) else {
             return;
         };
+
         let Some(info) = planned.infos.get(expression) else {
             return;
         };
-        let messages = |index| {
-            outcome.detail(index).map(|value| {
-                value.map(|sequence| {
-                    let items: Vec<_> =
-                        sequence.atomize().iter().map(ToString::to_string).collect();
 
-                    items.join(" ")
-                })
-            })
-        };
         let result = TestResult {
             rule: planned.id,
             test: expression,
@@ -117,8 +125,18 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
                 .clone()
                 .and_then(|sequence| sequence.effective_boolean_value()),
             info,
-            messages: &messages,
+            messages: &|index| {
+                outcome.detail(index).map(|value| {
+                    value.map(|sequence| {
+                        let items: Vec<_> =
+                            sequence.atomize().iter().map(ToString::to_string).collect();
+
+                        items.join(" ")
+                    })
+                })
+            },
         };
+
         self.sink.result(&result);
     }
 }

@@ -125,6 +125,7 @@ impl TestResult<'_> {
                         if !(is_space && space) {
                             text.push(if is_space { ' ' } else { c });
                         }
+
                         space = is_space;
                     }
                 }
@@ -135,6 +136,7 @@ impl TestResult<'_> {
                         text.push_str(error.code);
                         text.push('}');
                     }
+
                     None => {}
                 },
             }

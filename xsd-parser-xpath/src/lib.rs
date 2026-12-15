@@ -15,7 +15,7 @@ pub use self::program::{
     FunctionResolver, FunctionResult, FunctionSignatures, FunctionValue, FunctionVariable, Program,
     StaticContext, MAX_BODY_DEPTH, MAX_CALL_DEPTH, MAX_RANGE_ITEMS,
 };
-pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Nodes, Sequence};
 
 #[cfg(feature = "roxmltree")]
 pub use self::node::RoxNode;

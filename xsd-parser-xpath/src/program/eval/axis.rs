@@ -3,7 +3,7 @@
 use std::iter::{once, successors};
 
 use crate::node::{NodeKind, XNode};
-use crate::program::ir::{Axis, ItemTest, NameTest, NodeTest, Occurrence, SequenceType};
+use crate::program::ir::{Axis, ItemTest, NameTest, NodeTest, Occurrence, SequenceType, Step};
 use crate::value::{AtomicType, AtomicValue, Item, Sequence};
 
 impl Axis {
@@ -39,6 +39,34 @@ impl Axis {
             }
             Axis::Following => node.following(),
             Axis::Preceding => node.preceding(),
+        }
+    }
+}
+
+impl Step {
+    /// The nodes on the axis of `node` that pass the test, in axis order. Child and attribute
+    /// nodes are tested while they are iterated.
+    pub(super) fn axis_items<'a, N>(&self, principal: NodeKind, node: N) -> Vec<Item<N>>
+    where
+        N: XNode<'a>,
+    {
+        match self.axis {
+            Axis::Child => node
+                .children()
+                .filter(|node| self.test.matches(principal, *node))
+                .map(Item::Node)
+                .collect(),
+            Axis::Attribute => node
+                .attributes()
+                .filter(|node| self.test.matches(principal, *node))
+                .map(Item::Node)
+                .collect(),
+            axis => axis
+                .nodes(node)
+                .into_iter()
+                .filter(|node| self.test.matches(principal, *node))
+                .map(Item::Node)
+                .collect(),
         }
     }
 }
@@ -83,6 +111,8 @@ where
         }
     }
 
+    /// The nodes after `self` in document order that are not its descendants, in document order. An
+    /// attribute follows the descendants of its element.
     fn following(self) -> Vec<Self> {
         let mut nodes = Vec::new();
         let mut current = self;
@@ -92,6 +122,7 @@ where
                 current = element;
             }
         }
+
         while let Some(parent) = current.parent() {
             for sibling in parent
                 .children()
@@ -101,12 +132,15 @@ where
                 nodes.push(sibling);
                 nodes.extend(sibling.descendants());
             }
+
             current = parent;
         }
 
         nodes
     }
 
+    /// The nodes before `self` in document order that are not its ancestors, in reverse document
+    /// order.
     fn preceding(self) -> Vec<Self> {
         let mut nodes = Vec::new();
         let mut current = if self.kind() == NodeKind::Attribute {
@@ -117,6 +151,7 @@ where
         } else {
             self
         };
+
         while let Some(parent) = current.parent() {
             let before: Vec<Self> = parent
                 .children()
@@ -128,6 +163,7 @@ where
                 nodes.extend(below);
                 nodes.push(sibling);
             }
+
             current = parent;
         }
 
@@ -194,9 +230,10 @@ impl ItemTest {
     {
         match (self, item) {
             (Self::AnyItem, _) | (Self::AnyAtomic, Item::Atomic(_)) => true,
-            (Self::Atomic(ty), Item::Atomic(value)) => {
-                value.atomic_type() == *ty
-                    || (matches!(value, AtomicValue::Integer(_)) && *ty == AtomicType::Decimal)
+            (Self::Atomic(atomic_type), Item::Atomic(value)) => {
+                value.atomic_type() == *atomic_type
+                    || (matches!(value, AtomicValue::Integer(_))
+                        && *atomic_type == AtomicType::Decimal)
             }
             (Self::Node(test), Item::Node(node)) => test.matches(NodeKind::Element, *node),
             _ => false,

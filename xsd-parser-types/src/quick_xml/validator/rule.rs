@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use xsd_parser_xpath::stream::{
-    Pattern, ProjectionClass, Query, QueryExpression, QueryId, QueryPlan,
+use xsd_parser_xpath::{
+    stream::{Pattern, ProjectionClass, Query, QueryExpression, QueryId, QueryPlan},
+    Program, QName,
 };
-use xsd_parser_xpath::{Program, QName};
 
 /// A rule: a context pattern, variables and tests.
 ///
@@ -126,6 +126,7 @@ impl RuleSet {
                     },
                     infos: rule.infos,
                 });
+
                 queries.push(earlier.fold(rule.query, Query::excluding));
             }
         }

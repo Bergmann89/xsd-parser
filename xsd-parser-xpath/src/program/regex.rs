@@ -1,14 +1,14 @@
 //! The regular expression functions `matches`, `replace` and `tokenize`.
 
-use std::fmt::Write;
+use std::fmt::{Error as FmtError, Write};
 use std::iter::Peekable;
 use std::mem::take;
 use std::str::Chars;
 
-use ::regex::Regex;
+use ::regex::{escape as escape_literal, Regex};
 
 use crate::node::{QName, FN_NAMESPACE};
-use crate::value::AtomicValue;
+use crate::value::EvalError;
 
 use super::ir::Ir;
 use super::CompileError;
@@ -51,14 +51,13 @@ impl RegexFunction {
     }
 
     /// The regular expression of `pattern` and `flags` for this function.
-    pub(crate) fn compile(
-        self,
-        pattern: &str,
-        flags: &str,
-    ) -> Result<CompiledRegex, (&'static str, String)> {
+    pub(crate) fn compile(self, pattern: &str, flags: &str) -> Result<CompiledRegex, EvalError> {
         let compiled = CompiledRegex::new(pattern, flags)?;
         if self != Self::Matches && compiled.regex.is_match("") {
-            return Err(("FORX0003", "the pattern matches the empty string".into()));
+            return Err(EvalError::new(
+                "FORX0003",
+                "the pattern matches the empty string",
+            ));
         }
 
         Ok(compiled)
@@ -80,14 +79,18 @@ impl RegexCall {
     pub(crate) fn new(function: RegexFunction, args: &[Ir]) -> Result<Self, CompileError> {
         let flags = match args.get(function.flags_index()) {
             None => Some(""),
-            ir => literal(ir),
+            ir => ir.and_then(Ir::string_literal),
         };
-        let compiled = match (literal(args.get(1)), flags) {
-            (Some(pattern), Some(flags)) => Some(
-                function
-                    .compile(pattern, flags)
-                    .map_err(|(code, message)| CompileError::InvalidRegex { code, message })?,
-            ),
+
+        let compiled = match (args.get(1).and_then(Ir::string_literal), flags) {
+            (Some(pattern), Some(flags)) => {
+                Some(function.compile(pattern, flags).map_err(|error| {
+                    CompileError::InvalidRegex {
+                        code: error.code,
+                        message: error.message,
+                    }
+                })?)
+            }
             _ => None,
         };
 
@@ -108,7 +111,7 @@ pub(crate) struct CompiledRegex {
 
 impl CompiledRegex {
     /// Translates and compiles `pattern` with `flags`; the error is the W3C code and a message.
-    pub(crate) fn new(pattern: &str, flags: &str) -> Result<Self, (&'static str, String)> {
+    pub(crate) fn new(pattern: &str, flags: &str) -> Result<Self, EvalError> {
         let mut inline = String::new();
         let mut quoted = false;
         for flag in flags.chars() {
@@ -116,23 +119,26 @@ impl CompiledRegex {
                 'q' => quoted = true,
                 's' | 'm' | 'i' | 'x' if !inline.contains(flag) => inline.push(flag),
                 's' | 'm' | 'i' | 'x' => {}
-                _ => return Err(("FORX0001", format!("unknown flag `{flag}`"))),
+                _ => return Err(EvalError::new("FORX0001", format!("unknown flag `{flag}`"))),
             }
         }
 
         let body = if quoted {
             inline.retain(|flag| flag == 'i');
 
-            ::regex::escape(pattern)
+            escape_literal(pattern)
         } else {
-            translate(pattern, &inline).map_err(|message| ("FORX0002", message))?
+            translate(pattern, &inline).map_err(|error| EvalError::new("FORX0002", error.0))?
         };
+
         let source = if inline.is_empty() {
             body
         } else {
             format!("(?{inline}){body}")
         };
-        let regex = Regex::new(&source).map_err(|err| ("FORX0002", err.to_string()))?;
+
+        let regex =
+            Regex::new(&source).map_err(|error| EvalError::new("FORX0002", error.to_string()))?;
 
         Ok(Self {
             pattern: pattern.into(),
@@ -148,10 +154,31 @@ impl PartialEq for CompiledRegex {
     }
 }
 
+/// Why a pattern cannot be translated to the syntax of the regex crate.
+struct PatternError(String);
+
+impl From<&str> for PatternError {
+    fn from(message: &str) -> Self {
+        Self(message.to_owned())
+    }
+}
+
+impl From<String> for PatternError {
+    fn from(message: String) -> Self {
+        Self(message)
+    }
+}
+
+impl From<FmtError> for PatternError {
+    fn from(error: FmtError) -> Self {
+        Self(error.to_string())
+    }
+}
+
 /// Rewrites an `XPath` pattern to the syntax of the regex crate. The `XPath` meaning of `.`, `\s`
 /// and `\w`, of `#` and whitespace under `x` and of the class operators is kept, constructs the
 /// crate cannot express the `XPath` way are rejected. `flags` are the inline flags in force.
-fn translate(pattern: &str, flags: &str) -> Result<String, String> {
+fn translate(pattern: &str, flags: &str) -> Result<String, PatternError> {
     let extended = flags.contains('x');
     let dot_all = flags.contains('s');
     let mut out = String::with_capacity(pattern.len());
@@ -168,6 +195,7 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
         if take(&mut after_subtraction) && c != ']' {
             return Err("a character class subtraction must end its class".into());
         }
+
         match c {
             '\\' => escape(&mut chars, &mut out, in_class)?,
             '[' if in_class && hyphen_before => {
@@ -179,11 +207,13 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
                 } else {
                     out.push_str("-[");
                 }
+
                 class_start = true;
                 let negate = chars.next_if_eq(&'^').is_some();
                 if negate {
                     out.push('^');
                 }
+
                 negated.push(negate);
             }
             '[' if in_class => return Err("unescaped `[` in a character class".into()),
@@ -194,6 +224,7 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
                 if negate {
                     out.push('^');
                 }
+
                 negated.push(negate);
             }
             ']' if in_class && at_start => return Err("empty character class".into()),
@@ -219,6 +250,7 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
                     if chars.next_if_eq(&':').is_none() {
                         return Err("only the group `(?:` is supported".into());
                     }
+
                     out.push_str("?:");
                 }
             }
@@ -228,7 +260,7 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
                 && c.is_whitespace()
                 && (in_class || !matches!(c, ' ' | '\t' | '\n' | '\r')) =>
             {
-                write!(out, "\\x{{{:x}}}", u32::from(c)).map_err(|err| err.to_string())?;
+                write!(out, "\\x{{{:x}}}", u32::from(c))?;
             }
             c => out.push(c),
         }
@@ -238,7 +270,11 @@ fn translate(pattern: &str, flags: &str) -> Result<String, String> {
 }
 
 /// Translates the escape after a backslash.
-fn escape(chars: &mut Peekable<Chars<'_>>, out: &mut String, in_class: bool) -> Result<(), String> {
+fn escape(
+    chars: &mut Peekable<Chars<'_>>,
+    out: &mut String,
+    in_class: bool,
+) -> Result<(), PatternError> {
     let c = chars
         .next()
         .ok_or("a pattern must not end in a backslash")?;
@@ -249,55 +285,48 @@ fn escape(chars: &mut Peekable<Chars<'_>>, out: &mut String, in_class: bool) -> 
         'W' => out.push_str("[\\p{P}\\p{Z}\\p{C}]"),
         '1'..='9' => return Err("back-references are not supported".into()),
         'i' | 'c' if in_class => out.push_str(if c == 'i' { NAME_START } else { NAME_CHAR }),
-        'i' | 'c' => write!(out, "[{}]", if c == 'i' { NAME_START } else { NAME_CHAR })
-            .map_err(|err| err.to_string())?,
-        'I' | 'C' => write!(out, "[^{}]", if c == 'I' { NAME_START } else { NAME_CHAR })
-            .map_err(|err| err.to_string())?,
+        'i' | 'c' => write!(out, "[{}]", if c == 'i' { NAME_START } else { NAME_CHAR })?,
+        'I' | 'C' => write!(out, "[^{}]", if c == 'I' { NAME_START } else { NAME_CHAR })?,
         'p' | 'P' => {
             let mut name = String::new();
             if chars.next() != Some('{') {
-                return Err(format!("`\\{c}` needs a property in braces"));
+                return Err(format!("`\\{c}` needs a property in braces").into());
             }
+
             let mut closed = false;
             for next in chars.by_ref() {
                 if next == '}' {
                     closed = true;
                     break;
                 }
+
                 name.push(next);
             }
+
             if !closed {
-                return Err(format!("`\\{c}{{` is not closed"));
+                return Err(format!("`\\{c}{{` is not closed").into());
             }
+
             if name.starts_with("Is") {
-                return Err(format!(
-                    "the block escape `\\{c}{{{name}}}` is not supported"
-                ));
+                return Err(format!("the block escape `\\{c}{{{name}}}` is not supported").into());
             }
+
             if !CATEGORIES.contains(&name.as_str()) {
-                return Err(format!("`{name}` is not a general category"));
+                return Err(format!("`{name}` is not a general category").into());
             }
-            write!(out, "\\{c}{{{name}}}").map_err(|err| err.to_string())?;
+
+            write!(out, "\\{c}{{{name}}}")?;
         }
+
         'n' | 'r' | 't' | 'd' | 'D' | '\\' | '|' | '.' | '-' | '^' | '?' | '*' | '+' | '{'
         | '}' | '(' | ')' | '[' | ']' | '$' => {
             out.push('\\');
             out.push(c);
         }
-        c => return Err(format!("`\\{c}` is not an escape of the pattern syntax")),
+        c => return Err(format!("`\\{c}` is not an escape of the pattern syntax").into()),
     }
 
     Ok(())
-}
-
-/// The text of a string literal argument.
-fn literal(ir: Option<&Ir>) -> Option<&str> {
-    match ir {
-        Some(Ir::Literal {
-            value: AtomicValue::String(text),
-        }) => Some(text),
-        _ => None,
-    }
 }
 
 /// The members of `\i` as a string literal, so [`NAME_START`] and [`NAME_CHAR`] share it.

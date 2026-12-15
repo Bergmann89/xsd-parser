@@ -10,8 +10,7 @@ use nom::{
 };
 
 use super::{
-    is_reserved_function_name, trim0, DecimalLiteral, DoubleLiteral, EQName, Expr, ExprSingle,
-    IntegerLiteral, StringLiteral,
+    trim0, DecimalLiteral, DoubleLiteral, EQName, Expr, ExprSingle, IntegerLiteral, StringLiteral,
 };
 
 /// Implementation of [`ArgumentList`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ArgumentList).
@@ -188,7 +187,7 @@ impl_nom_parser! {
 
         (
             verify(EQName::nom, |name: &EQName<'_>| {
-                !matches!(name, EQName::QName(name) if is_reserved_function_name(name))
+                !matches!(name, EQName::QName(name) if name.is_reserved_function_name())
             }),
             ArgumentList::nom,
         )

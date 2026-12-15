@@ -57,9 +57,11 @@
 
 mod rule_set;
 
-pub use self::rule_set::{SchematronError, SchematronItem};
+pub use xsd_parser_types::quick_xml::validator::TestKind;
 
 use crate::models::schema::sch::Ns;
+
+pub use self::rule_set::{SchematronError, SchematronItem};
 
 /// A resolved Schematron `schema`.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -187,16 +189,6 @@ pub struct TestMeta {
     pub properties: Vec<String>,
 }
 
-/// Kind of a [`TestMeta`].
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum TestKind {
-    /// An `assert`.
-    Assert,
-
-    /// A `report`.
-    Report,
-}
-
 /// A part of a message.
 ///
 /// The text of `emph`, `dir` and `span` is joined into the surrounding
@@ -204,7 +196,10 @@ pub enum TestKind {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum MessagePart {
     /// Literal text.
-    Text(String),
+    Text {
+        /// The text.
+        text: String,
+    },
 
     /// A `value-of` element.
     ValueOf {
@@ -316,8 +311,11 @@ pub enum FunctionValue {
 /// The result of a [`FunctionBody`].
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum FunctionResult {
-    /// A `sequence` with its `select` expression.
-    Sequence(String),
+    /// A `sequence`.
+    Sequence {
+        /// The `select` expression.
+        select: String,
+    },
 
     /// A `choose`.
     Choose {

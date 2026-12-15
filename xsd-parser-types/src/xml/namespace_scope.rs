@@ -6,6 +6,7 @@ use std::ops::{Deref, DerefMut};
 
 #[cfg(feature = "quick-xml")]
 use std::borrow::Cow;
+
 #[cfg(feature = "quick-xml")]
 use std::fmt::{Formatter, Result as FmtResult};
 

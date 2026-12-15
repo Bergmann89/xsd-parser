@@ -188,7 +188,7 @@ fn normalize(meta: &mut SchematronMeta) {
     let message = |parts: &mut Vec<MessagePart>| {
         for part in parts {
             match part {
-                MessagePart::Text(_) | MessagePart::Name { path: None } => {}
+                MessagePart::Text { .. } | MessagePart::Name { path: None } => {}
                 MessagePart::ValueOf { select: text } | MessagePart::Name { path: Some(text) } => {
                     space(text);
                 }

@@ -11,10 +11,7 @@ use nom::{
     Err, IResult, Parser,
 };
 
-use super::{
-    is_reserved_function_name, trim0, BracedURILiteral, EQName, Expr, KindTest, NCName,
-    PrimaryExpr, QName,
-};
+use super::{trim0, BracedURILiteral, EQName, Expr, KindTest, NCName, PrimaryExpr, QName};
 
 /// Implementation of [`PathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PathExpr).
 ///
@@ -140,7 +137,7 @@ impl_nom_parser! {
                 tag("/").map(|_| Preview::Axis),
                 tag("(").map(|_| Preview::Postfix),
             ))).map(|(name, _, preview)| match preview {
-                Preview::Postfix if is_reserved_function_name(&name) => Preview::Unknown,
+                Preview::Postfix if name.is_reserved_function_name() => Preview::Unknown,
                 preview => preview,
             }),
         )).parse(rest).map_or(Preview::Unknown, |(_, p)| p);

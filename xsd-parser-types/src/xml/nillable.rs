@@ -11,6 +11,7 @@ use quick_xml::events::{BytesStart, Event};
 
 #[cfg(feature = "quick-xml")]
 use crate::misc::Namespace;
+
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     CollectNamespaces, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,

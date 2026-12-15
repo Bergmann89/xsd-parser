@@ -6,6 +6,10 @@
 //! The parser supports various input sources (e.g., files, strings, URLs) and
 //! handles `<import>` and `<include>` logic using pluggable [`Resolver`] implementations.
 //!
+//! With the feature `validator` it also loads Schematron files (`.sch`) into
+//! `Schemas::schematrons`, following their `include` and `extends` targets through the same
+//! resolvers.
+//!
 //! Parsed schemas can be passed to the [`Interpreter`](crate::Interpreter) for
 //! further transformation into semantic types.
 //!
@@ -73,6 +77,7 @@ use self::schematron::SchematronEntry;
 pub struct Parser<TResolver = NoOpResolver> {
     cache: HashMap<(SchemaKind, Url), CacheEntry>,
     entries: Vec<ParserEntry>,
+    /// The Schematron files loaded so far.
     #[cfg(feature = "validator")]
     schematrons: Vec<SchematronEntry>,
     pending: VecDeque<(TempSchemaId, SchemaKind, ResolveRequest)>,
@@ -110,6 +115,7 @@ enum ParserEntry {
 struct SchemasBuilder {
     schemas: Schemas,
     entries: Vec<ParserEntry>,
+    /// The Schematron files, added when the builder finishes.
     #[cfg(feature = "validator")]
     schematrons: Vec<SchematronEntry>,
 
@@ -124,7 +130,9 @@ struct SchemasBuilder {
 /// The kind of document a location is loaded as.
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq)]
 enum SchemaKind {
+    /// An XML Schema.
     Xsd,
+    /// A Schematron file.
     #[cfg(feature = "validator")]
     Schematron,
 }
@@ -666,7 +674,10 @@ where
 /// The declared and the effective target namespace of a loaded schema.
 #[derive(Default)]
 struct TargetNamespaces {
+    /// The `targetNamespace` the file declares.
     declared: Option<Namespace>,
+    /// The namespace the file is loaded into, which differs from the declared one for a
+    /// chameleon include.
     effective: Option<Namespace>,
 }
 

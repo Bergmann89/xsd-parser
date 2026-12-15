@@ -10,14 +10,6 @@ use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
 use super::functions::Functions;
 
-/// A part of a replacement string.
-enum Piece {
-    /// Text taken as is.
-    Text(String),
-    /// The text of a capturing group, empty if it did not take part in the match.
-    Group(usize),
-}
-
 impl RegexCall {
     /// Calls the regex function with the evaluated `args`.
     pub(super) fn call<'a, N>(&self, args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError>
@@ -35,14 +27,12 @@ impl RegexCall {
             None => {
                 let pattern = required(args, 1)?.unwrap_or_default();
                 let flags = required(args, self.function.flags_index())?.unwrap_or_default();
-                owned = self
-                    .function
-                    .compile(&pattern, &flags)
-                    .map_err(|(code, message)| EvalError::new(code, message))?;
+                owned = self.function.compile(&pattern, &flags)?;
 
                 &owned
             }
         };
+
         let regex = &compiled.regex;
 
         Ok(match self.function {
@@ -57,7 +47,7 @@ impl RegexCall {
                     ));
                 }
 
-                let pieces = pieces(&replacement, regex.captures_len())?;
+                let pieces = Piece::parse(&replacement, regex.captures_len())?;
                 let replaced = regex.replace_all(&input, |captures: &Captures<'_>| {
                     let mut out = String::new();
                     for piece in &pieces {
@@ -85,6 +75,58 @@ impl RegexCall {
     }
 }
 
+/// A part of a replacement string.
+enum Piece {
+    /// Text taken as is.
+    Text(String),
+    /// The text of a capturing group, empty if it did not take part in the match.
+    Group(usize),
+}
+
+impl Piece {
+    /// Splits `replacement` into text and group references; `groups` counts group 0, the whole
+    /// match. A reference takes as many digits as still name an existing group.
+    fn parse(replacement: &str, groups: usize) -> Result<Vec<Self>, EvalError> {
+        let mut pieces = Vec::new();
+        let mut text = String::new();
+        let mut chars = replacement.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => match chars.next() {
+                    Some(escaped @ ('\\' | '$')) => text.push(escaped),
+                    _ => {
+                        return Err(EvalError::invalid_replacement(
+                            "a backslash must be followed by `\\` or `$`",
+                        ))
+                    }
+                },
+                '$' => {
+                    let mut index = chars.next().and_then(digit).ok_or_else(|| {
+                        EvalError::invalid_replacement("a `$` must be followed by a digit")
+                    })?;
+                    while let Some(next) = chars.peek().copied().and_then(digit) {
+                        let longer = index.saturating_mul(10).saturating_add(next);
+                        if longer >= groups {
+                            break;
+                        }
+
+                        index = longer;
+                        chars.next();
+                    }
+
+                    pieces.push(Self::Text(take(&mut text)));
+                    pieces.push(Self::Group(index));
+                }
+                c => text.push(c),
+            }
+        }
+
+        pieces.push(Self::Text(text));
+
+        Ok(pieces)
+    }
+}
+
 /// The text of argument `index`, `None` if the call has no such argument. These arguments are
 /// required strings, so the empty sequence is a type error.
 fn required<'a, N>(args: &[Sequence<N>], index: usize) -> Result<Option<String>, EvalError>
@@ -103,43 +145,6 @@ where
             Functions::<N>::text(value)
         })
         .transpose()
-}
-
-/// Splits `replacement` into text and group references; `groups` counts group 0, the whole
-/// match. A reference takes as many digits as still name an existing group.
-fn pieces(replacement: &str, groups: usize) -> Result<Vec<Piece>, EvalError> {
-    let invalid = |message: &str| EvalError::new("FORX0004", message);
-    let mut pieces = Vec::new();
-    let mut text = String::new();
-    let mut chars = replacement.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next() {
-                Some(escaped @ ('\\' | '$')) => text.push(escaped),
-                _ => return Err(invalid("a backslash must be followed by `\\` or `$`")),
-            },
-            '$' => {
-                let mut index = chars
-                    .next()
-                    .and_then(digit)
-                    .ok_or_else(|| invalid("a `$` must be followed by a digit"))?;
-                while let Some(next) = chars.peek().copied().and_then(digit) {
-                    let longer = index.saturating_mul(10).saturating_add(next);
-                    if longer >= groups {
-                        break;
-                    }
-                    index = longer;
-                    chars.next();
-                }
-                pieces.push(Piece::Text(take(&mut text)));
-                pieces.push(Piece::Group(index));
-            }
-            c => text.push(c),
-        }
-    }
-    pieces.push(Piece::Text(text));
-
-    Ok(pieces)
 }
 
 /// The value of a decimal digit.

@@ -75,6 +75,7 @@ impl<'a, 'input: 'a> XNode<'a> for RoxNode<'a, 'input> {
         if self.attribute.is_some() {
             return NodeKind::Attribute;
         }
+
         match self.node.node_type() {
             NodeType::Root => NodeKind::Document,
             NodeType::Element => NodeKind::Element,
@@ -114,6 +115,7 @@ impl<'a, 'input: 'a> XNode<'a> for RoxNode<'a, 'input> {
 
             Some(name.split_once(':').map(|(prefix, _)| prefix))
         });
+
         if let Some(Some(prefix)) = written {
             return prefix;
         }

@@ -20,16 +20,12 @@
 use std::error::Error;
 
 use roxmltree::Document;
-use xsd_parser_xpath::stream::{
-    evaluate_rox, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+use xsd_parser_xpath::{
+    stream::{
+        evaluate_rox, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+    },
+    AtomicValue, EvalError, Expr, Program, RoxNode, StaticContext, XNode,
 };
-use xsd_parser_xpath::{AtomicValue, EvalError, Expr, Program, RoxNode, StaticContext, XNode};
-
-const XML: &str = r#"<doc>
-  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
-  <invoice total="5"><line amount="1"/></invoice>
-  <invoice total="0"/>
-</doc>"#;
 
 /// Prints every result with the element it belongs to.
 ///
@@ -49,13 +45,15 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Print {
         handle
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, N>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
         outcome: Outcome<'_, 'n, N>,
-    ) {
+    ) where
+        N: XNode<'n>,
+    {
         let values: Result<Vec<AtomicValue>, EvalError> =
             outcome.into_value().map(|sequence| sequence.atomize());
 
@@ -69,18 +67,17 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Print {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let ctx = StaticContext::new();
-    let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-        Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
-    };
+
     // No context pattern: the first query runs once, at the document node.
     // The second one runs for every `invoice` element.
     let plan = QueryPlan::with_accumulators(vec![
-        Query::new().with_expression(compile("sum(//line/@amount)")?),
+        Query::new().with_expression(compile("sum(//line/@amount)", &ctx)?),
         Query::new()
             .with_context(Pattern::compile(&Expr::parse("//invoice")?, &ctx)?)
-            .with_expression(compile("count(line)")?)
-            .with_expression(compile("sum(line/@amount) = xs:decimal(@total)")?),
+            .with_expression(compile("count(line)", &ctx)?)
+            .with_expression(compile("sum(line/@amount) = xs:decimal(@total)", &ctx)?),
     ]);
+
     // `Some(true)`: the expression is computed while the document streams by.
     for (query, expressions) in [(0, 1), (1, 2)] {
         for expression in 0..expressions {
@@ -105,3 +102,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     Ok(())
 }
+
+fn compile(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
+}
+
+const XML: &str = r#"<doc>
+  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
+  <invoice total="5"><line amount="1"/></invoice>
+  <invoice total="0"/>
+</doc>"#;

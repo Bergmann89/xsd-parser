@@ -4,12 +4,6 @@
 //! rejects every construct outside the supported `XPath` 2.0 subset with a
 //! [`CompileError::Unsupported`], so the evaluator never meets a construct it cannot run.
 
-use super::ir::{
-    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest,
-    NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step, UserRef,
-};
-use super::regex::{RegexCall, RegexFunction};
-use super::{CompileError, StaticContext};
 use crate::ast::{
     AdditiveExpr, AdditiveExprOp, AndExpr, AttribNameOrWildcard, AxisStep, AxisStepOp, CastExpr,
     CastableExpr, ComparisonExpr, ComparisonExprOp, EQName, ElementNameOrWildcard, Expr,
@@ -22,6 +16,13 @@ use crate::ast::{
 };
 use crate::node::{QName, FN_NAMESPACE, XS_NAMESPACE};
 use crate::value::{AtomicType, AtomicValue};
+
+use super::ir::{
+    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest,
+    NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step, UserRef,
+};
+use super::regex::{RegexCall, RegexFunction};
+use super::{CompileError, StaticContext};
 
 /// Lowers a syntax tree into [`Ir`], resolving names against a static context.
 pub(super) struct Compiler<'c> {
@@ -49,7 +50,10 @@ impl<'c> Compiler<'c> {
     }
 
     /// Runs `compile` with the variables `names` in scope.
-    pub(super) fn scoped<T>(&mut self, names: &[QName], compile: impl FnOnce(&mut Self) -> T) -> T {
+    pub(super) fn scoped<T, F>(&mut self, names: &[QName], compile: F) -> T
+    where
+        F: FnOnce(&mut Self) -> T,
+    {
         let outer = self.scope.len();
         self.scope.extend_from_slice(names);
         let result = compile(self);
@@ -71,6 +75,33 @@ impl<'c> Compiler<'c> {
         })
     }
 
+    pub(super) fn sequence_type(
+        &self,
+        type_: &AstSequenceType<'_>,
+    ) -> Result<SequenceType, CompileError> {
+        let AstSequenceType::Typed {
+            item_type,
+            occurrence,
+        } = type_
+        else {
+            return Ok(SequenceType::Empty);
+        };
+
+        let occurrence = match occurrence {
+            None => Occurrence::One,
+            Some(OccurrenceIndicator::Optional) => Occurrence::Optional,
+            Some(OccurrenceIndicator::ZeroOrMore) => Occurrence::ZeroOrMore,
+            Some(OccurrenceIndicator::OneOrMore) => Occurrence::OneOrMore,
+        };
+
+        Ok(SequenceType::Items {
+            test: self.item_test(item_type)?,
+            occurrence,
+        })
+    }
+
+    /// Lowers one `ExprSingle`: `if`, `for`, `let` and the quantified expressions are lowered here,
+    /// the operator expressions through the level of their precedence.
     fn single(&mut self, expr: &ExprSingle<'_>) -> Result<Ir, CompileError> {
         match expr {
             ExprSingle::If(expr) => Ok(Ir::If {
@@ -151,13 +182,13 @@ impl<'c> Compiler<'c> {
     fn or_expr(&mut self, expr: &OrExpr<'_>) -> Result<Ir, CompileError> {
         let items = self.all(&expr.0, Self::and_expr)?;
 
-        Ok(join(items, |operands| Ir::Or { operands }))
+        Ok(Ir::join(items, |operands| Ir::Or { operands }))
     }
 
     fn and_expr(&mut self, expr: &AndExpr<'_>) -> Result<Ir, CompileError> {
         let items = self.all(&expr.0, Self::comparison)?;
 
-        Ok(join(items, |operands| Ir::And { operands }))
+        Ok(Ir::join(items, |operands| Ir::And { operands }))
     }
 
     fn comparison(&mut self, expr: &ComparisonExpr<'_>) -> Result<Ir, CompileError> {
@@ -169,8 +200,9 @@ impl<'c> Compiler<'c> {
                 Err(CompileError::unsupported("chained comparison"))
             };
         };
-        let right = self.string_concat(&right.0)?;
-        let (left, right) = (Box::new(head), Box::new(right));
+
+        let right = Box::new(self.string_concat(&right.0)?);
+        let left = Box::new(head);
 
         Ok(match Comparison::from(*op) {
             Comparison::General(op) => Ir::GeneralCompare { op, left, right },
@@ -208,7 +240,7 @@ impl<'c> Compiler<'c> {
             Ok((op, this.multiplicative(right)?))
         })?;
 
-        Ok(chain(head, tail, |head, tail| Ir::Arithmetic {
+        Ok(Ir::chain(head, tail, |head, tail| Ir::Arithmetic {
             head,
             tail,
         }))
@@ -227,7 +259,7 @@ impl<'c> Compiler<'c> {
             Ok((op, this.union(right)?))
         })?;
 
-        Ok(chain(head, tail, |head, tail| Ir::Arithmetic {
+        Ok(Ir::chain(head, tail, |head, tail| Ir::Arithmetic {
             head,
             tail,
         }))
@@ -238,9 +270,10 @@ impl<'c> Compiler<'c> {
         let Some(head) = items.next() else {
             return Ok(Ir::Empty);
         };
+
         let tail = items.map(|item| (SetOp::Union, item)).collect();
 
-        Ok(chain(head, tail, |head, tail| Ir::Set { head, tail }))
+        Ok(Ir::chain(head, tail, |head, tail| Ir::Set { head, tail }))
     }
 
     fn intersect_except(&mut self, expr: &IntersectExceptExpr<'_>) -> Result<Ir, CompileError> {
@@ -254,7 +287,7 @@ impl<'c> Compiler<'c> {
             Ok((op, this.instance_of(right)?))
         })?;
 
-        Ok(chain(head, tail, |head, tail| Ir::Set { head, tail }))
+        Ok(Ir::chain(head, tail, |head, tail| Ir::Set { head, tail }))
     }
 
     fn instance_of(&mut self, expr: &InstanceOfExpr<'_>) -> Result<Ir, CompileError> {
@@ -320,6 +353,7 @@ impl<'c> Compiler<'c> {
         if expr.operators.is_empty() {
             return Ok(inner);
         }
+
         let negations = expr
             .operators
             .iter()
@@ -340,6 +374,8 @@ impl<'c> Compiler<'c> {
         }
     }
 
+    /// Lowers a path expression. An absolute path starts with `Ir::Root`, a leading `//` is
+    /// expanded to a descendant-or-self step.
     fn path(&mut self, expr: &PathExpr<'_>) -> Result<Ir, CompileError> {
         match expr {
             PathExpr::Root(None) => Ok(Ir::Root),
@@ -350,7 +386,7 @@ impl<'c> Compiler<'c> {
                 Ok(Ir::Path { steps })
             }
             PathExpr::Descendant(path) => {
-                let mut steps = vec![Ir::Root, descendant_or_self_step()];
+                let mut steps = vec![Ir::Root, Ir::descendant_or_self_step()];
                 self.relative(path, &mut steps)?;
 
                 Ok(Ir::Path { steps })
@@ -376,8 +412,9 @@ impl<'c> Compiler<'c> {
         steps.push(self.step(&expr.head)?);
         for (op, step) in &expr.tail {
             if matches!(op, RelativePathExprOp::Descendant) {
-                steps.push(descendant_or_self_step());
+                steps.push(Ir::descendant_or_self_step());
             }
+
             steps.push(self.step(step)?);
         }
 
@@ -391,6 +428,7 @@ impl<'c> Compiler<'c> {
         }
     }
 
+    /// Lowers an axis step with its node test and predicates. The namespace axis is unsupported.
     fn axis_step(&mut self, step: &AxisStep<'_>) -> Result<Ir, CompileError> {
         let axis = match step.op {
             AxisStepOp::Child => Axis::Child,
@@ -407,10 +445,12 @@ impl<'c> Compiler<'c> {
             AxisStepOp::Preceding => Axis::Preceding,
             AxisStepOp::AncestorOrSelf => Axis::AncestorOrSelf,
         };
+
         let test = match &step.test {
             AstNodeTest::Kind(kind) => self.kind_test(kind)?,
             AstNodeTest::Name(name) => NodeTest::Name(self.name_test(name)?),
         };
+
         let predicates = self.all(&step.predicates.0, |this, predicate| {
             this.predicate(&predicate.0)
         })?;
@@ -491,6 +531,9 @@ impl<'c> Compiler<'c> {
         Ok(Ir::Literal { value })
     }
 
+    /// Lowers a function call. The name is looked up in this order: built-in functions, the regular
+    /// expression functions, the functions of the library being compiled, the user functions of the
+    /// context and its host functions. A name none of them knows is an error.
     fn function_call(&mut self, call: &FunctionCall<'_>) -> Result<Ir, CompileError> {
         let mut args = Vec::new();
         let name = self.resolve(&call.name, Some(FN_NAMESPACE))?;
@@ -505,12 +548,14 @@ impl<'c> Compiler<'c> {
                 args,
             });
         }
+
         if let Some(function) = RegexFunction::lookup(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::Regex(RegexCall::new(function, &args)?),
                 args,
             });
         }
+
         if let Some(index) = self
             .functions
             .iter()
@@ -521,12 +566,14 @@ impl<'c> Compiler<'c> {
                 args,
             });
         }
+
         if let Some((library, index)) = self.ctx.library_function(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::User(UserRef { library, index }),
                 args,
             });
         }
+
         if self.ctx.has_function(&name, arity) {
             return Ok(Ir::Call {
                 function: FunctionRef::Host(name),
@@ -537,6 +584,8 @@ impl<'c> Compiler<'c> {
         Err(CompileError::UnknownFunction { name, arity })
     }
 
+    /// Lowers a kind test. Tests that name a type, or a schema element or attribute, are
+    /// unsupported.
     fn kind_test(&self, test: &KindTest<'_>) -> Result<NodeTest, CompileError> {
         match test {
             KindTest::AnyKind => Ok(NodeTest::AnyKind),
@@ -549,6 +598,7 @@ impl<'c> Compiler<'c> {
                 if element.type_name.is_some() {
                     return Err(CompileError::unsupported("typed element or attribute test"));
                 }
+
                 let name = match &element.name {
                     Some(ElementNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
                     Some(ElementNameOrWildcard::Wildcard) | None => None,
@@ -560,6 +610,7 @@ impl<'c> Compiler<'c> {
                 if attribute.type_name.is_some() {
                     return Err(CompileError::unsupported("typed element or attribute test"));
                 }
+
                 let name = match &attribute.name {
                     Some(AttribNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
                     Some(AttribNameOrWildcard::Wildcard) | None => None,
@@ -575,6 +626,7 @@ impl<'c> Compiler<'c> {
         }
     }
 
+    /// Lowers a name test, resolving the prefix of a wildcard like `p:*` through the static context.
     fn name_test(&self, test: &AstNameTest<'_>) -> Result<NameTest, CompileError> {
         match test {
             AstNameTest::EQName(name) => self.exact_name(name),
@@ -620,30 +672,6 @@ impl<'c> Compiler<'c> {
             AtomicType::from_qname(&name).ok_or(CompileError::unsupported("cast target type"))?;
 
         Ok((target, type_.optional))
-    }
-
-    pub(super) fn sequence_type(
-        &self,
-        type_: &AstSequenceType<'_>,
-    ) -> Result<SequenceType, CompileError> {
-        let AstSequenceType::Typed {
-            item_type,
-            occurrence,
-        } = type_
-        else {
-            return Ok(SequenceType::Empty);
-        };
-        let occurrence = match occurrence {
-            None => Occurrence::One,
-            Some(OccurrenceIndicator::Optional) => Occurrence::Optional,
-            Some(OccurrenceIndicator::ZeroOrMore) => Occurrence::ZeroOrMore,
-            Some(OccurrenceIndicator::OneOrMore) => Occurrence::OneOrMore,
-        };
-
-        Ok(SequenceType::Items {
-            test: self.item_test(item_type)?,
-            occurrence,
-        })
     }
 
     fn item_test(&self, item_type: &ItemType<'_>) -> Result<ItemTest, CompileError> {
@@ -708,36 +736,43 @@ impl<'c> Compiler<'c> {
     }
 }
 
+impl Ir {
+    /// Lowers `ast` without wrapping it in a [`Program`](super::Program).
+    pub(crate) fn compile(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Self, CompileError> {
+        Compiler::new(ctx).expr(ast)
+    }
+
+    /// The operand list as one n-ary node; a single operand is returned as is.
+    fn join(mut items: Vec<Ir>, make: fn(Vec<Ir>) -> Ir) -> Self {
+        match items.len() {
+            0 => Self::Empty,
+            1 => items.remove(0),
+            _ => make(items),
+        }
+    }
+
+    /// `head` alone when there is no operator, otherwise the whole chain as one node.
+    fn chain<Op>(head: Ir, tail: Vec<(Op, Ir)>, make: fn(Box<Ir>, Vec<(Op, Ir)>) -> Ir) -> Self {
+        if tail.is_empty() {
+            head
+        } else {
+            make(Box::new(head), tail)
+        }
+    }
+
+    fn descendant_or_self_step() -> Self {
+        Self::Step {
+            step: Step {
+                axis: Axis::DescendantOrSelf,
+                test: NodeTest::AnyKind,
+                predicates: Vec::new(),
+            },
+        }
+    }
+}
+
 /// A variable name with the expression it iterates over in a `for` or quantified clause.
 type Binding<'e, 'a> = (&'e EQName<'a>, &'e ExprSingle<'a>);
-
-/// The operand list as one n-ary node; a single operand is returned as is.
-fn join(mut items: Vec<Ir>, make: fn(Vec<Ir>) -> Ir) -> Ir {
-    match items.len() {
-        0 => Ir::Empty,
-        1 => items.remove(0),
-        _ => make(items),
-    }
-}
-
-/// `head` alone when there is no operator, otherwise the whole chain as one node.
-fn chain<Op>(head: Ir, tail: Vec<(Op, Ir)>, make: fn(Box<Ir>, Vec<(Op, Ir)>) -> Ir) -> Ir {
-    if tail.is_empty() {
-        head
-    } else {
-        make(Box::new(head), tail)
-    }
-}
-
-fn descendant_or_self_step() -> Ir {
-    Ir::Step {
-        step: Step {
-            axis: Axis::DescendantOrSelf,
-            test: NodeTest::AnyKind,
-            predicates: Vec::new(),
-        },
-    }
-}
 
 /// The input is a `&str`, so the bytes are always valid UTF-8 and nothing is replaced.
 fn text(bytes: &[u8]) -> String {
@@ -746,8 +781,11 @@ fn text(bytes: &[u8]) -> String {
 
 /// The kind of comparison a [`ComparisonExprOp`] stands for, with its operator.
 enum Comparison {
+    /// `=`, `!=`, `<`, `<=`, `>` and `>=`.
     General(CompareOp),
+    /// `eq`, `ne`, `lt`, `le`, `gt` and `ge`.
     Value(CompareOp),
+    /// `is`, `<<` and `>>`.
     Node(NodeCompareOp),
 }
 

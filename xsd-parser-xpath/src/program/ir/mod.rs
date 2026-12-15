@@ -3,16 +3,15 @@
 mod builtin;
 mod stream;
 
-pub(crate) use self::builtin::BuiltIn;
-
 use std::collections::BTreeSet;
 use std::iter::once;
 use std::sync::Arc;
 
 use crate::node::{NameRef, QName};
-use crate::program::library::FunctionLibrary;
-use crate::program::regex::RegexCall;
+use crate::program::{library::FunctionLibrary, regex::RegexCall};
 use crate::value::{AtomicType, AtomicValue};
+
+pub(crate) use self::builtin::BuiltIn;
 
 /// A compiled expression the evaluator walks.
 #[derive(Debug, Clone, PartialEq)]
@@ -259,6 +258,16 @@ impl Ir {
         }
     }
 
+    /// The text of a string literal.
+    pub(crate) fn string_literal(&self) -> Option<&str> {
+        match self {
+            Ir::Literal {
+                value: AtomicValue::String(text),
+            } => Some(text),
+            _ => None,
+        }
+    }
+
     /// The direct operands of the expression, without the predicates of steps and filters.
     pub(crate) fn operands(&self) -> Vec<&Ir> {
         match self {
@@ -333,6 +342,7 @@ impl Ir {
                     free.insert(name.clone());
                 }
             }
+
             Ir::For {
                 var,
                 source,
@@ -358,6 +368,7 @@ impl Ir {
                 for ir in other.operands().into_iter().chain(other.predicates()) {
                     ir.free_variables(bound, free);
                 }
+
                 if let Ir::Call {
                     function: FunctionRef::User(user),
                     ..
@@ -380,6 +391,7 @@ impl Ir {
         {
             found.extend(user.globals().iter().cloned());
         }
+
         for ir in self.operands().into_iter().chain(self.predicates()) {
             ir.called_globals(found);
         }
@@ -492,6 +504,11 @@ pub(crate) struct NameTest {
 }
 
 impl NameTest {
+    /// Whether the test selects one expanded name.
+    pub(crate) fn is_exact(&self) -> bool {
+        self.local.is_some() && !matches!(self.namespace, NamespaceTest::Any)
+    }
+
     /// Whether the expanded name `name` passes the test.
     pub(crate) fn matches_name(&self, name: NameRef<'_>) -> bool {
         self.local

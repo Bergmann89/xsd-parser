@@ -94,6 +94,7 @@ impl BuiltIn {
         if let Some(target) = AtomicType::from_qname(name) {
             return (arity == 1).then_some(Self::Constructor(target));
         }
+
         if name.namespace.as_deref() != Some(FN_NAMESPACE) {
             return None;
         }

@@ -7,12 +7,6 @@ mod store;
 #[cfg(feature = "roxmltree")]
 mod rox;
 
-pub use self::run::Outcome;
-pub use self::store::{NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver};
-
-#[cfg(feature = "roxmltree")]
-pub use self::rox::{evaluate_rox, RoxStore};
-
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::mem::take;
 use std::rc::Rc;
@@ -24,6 +18,12 @@ use super::pattern::Pattern;
 use super::plan::{PatternId, QueryPlan};
 use super::projection::{Automaton, Content, Hold, StateId};
 use super::query::QueryId;
+
+pub use self::run::Outcome;
+pub use self::store::{NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver};
+
+#[cfg(feature = "roxmltree")]
+pub use self::rox::{evaluate_rox, RoxStore};
 
 use self::run::{Constants, Event, Run};
 use self::schedule::{Candidate, Decision, Schedule, SlotKey, Work};
@@ -62,14 +62,13 @@ pub struct Evaluator<'p, H, T> {
     constants: Constants,
 }
 
-impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
+impl<'p, H, T> Evaluator<'p, H, T>
+where
+    H: Copy + Ord,
+{
     /// Answers what the source keeps of the element called `name`, whose parent was kept.
     pub fn open(&mut self, name: &QName) -> Need {
         let depth = self.open.len() + 1;
-        let hold_of = |hold| match hold {
-            Hold::Up(levels) => depth.saturating_sub(levels),
-            Hold::DocumentEnd => 0,
-        };
         let shell_hold = self
             .open
             .last_mut()
@@ -81,12 +80,13 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
             None => root
                 .needed()
                 .filter(|_| root.content() == Content::Subtree)
-                .map(hold_of),
+                .map(|hold| hold.depth(depth)),
         };
+
         let from = parent.map_or(Automaton::ROOT, |parent| parent.state);
         let state = self.automaton.step(from, name);
         let info = self.automaton.state(state);
-        let needed = info.needed().map(hold_of);
+        let needed = info.needed().map(|hold| hold.depth(depth));
         let kept = parent.is_none()
             || inherited.is_some()
             || needed.is_some()
@@ -95,6 +95,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         if !kept && !info.runs() {
             return Need::Drop;
         }
+
         let keep_all = inherited.is_some() || info.content() == Content::Subtree;
         let own_text = !keep_all && info.content() == Content::OwnText;
         let hold = [inherited, needed, shell_hold]
@@ -108,7 +109,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
             name: name.clone(),
             state,
             keep_all,
-            shell_hold: own_text.then(|| info.own_text_hold().map_or(hold, hold_of)),
+            shell_hold: own_text.then(|| info.own_text_hold().map_or(hold, |own| own.depth(depth))),
             base: hold,
             serial,
         });
@@ -143,6 +144,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         let Some(top) = self.open.last() else {
             return;
         };
+
         let names: Vec<&QName> = self.open.iter().map(|open| &open.name).collect();
         let reports = self.automaton.state(top.state).reports();
         if !reports.is_empty() {
@@ -154,21 +156,25 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         if candidates.is_empty() {
             return;
         }
+
         let Some(node) = store.node(element) else {
             return;
         };
+
         let scopes: Rc<[usize]> = self.open.iter().map(|open| open.serial).collect();
         let mut pending = Vec::new();
         for query in candidates {
             let Some(planned) = self.plan.query(query) else {
                 continue;
             };
+
             self.schedule.register(planned, &scopes);
             pending.push(Candidate {
                 query,
                 tag: Rc::new(sink.candidate(query, element, node)),
             });
         }
+
         store.pin(element, PinScope::Node);
         let work = vec![Work::Decide(Decision {
             node: element,
@@ -197,6 +203,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         let Some(top) = self.open.last() else {
             return;
         };
+
         let reports = self.automaton.state(top.state).reports();
         if let (false, Some(node)) = (reports.is_empty(), store.node(element)) {
             let names: Vec<&QName> = self.open.iter().map(|open| &open.name).collect();
@@ -214,6 +221,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 self.schedule.deliver(SlotKey { accumulator, scope }, value);
             }
         }
+
         let work = self.schedule.work.remove(&depth).unwrap_or_default();
         self.run(Some(depth), element, work, store, sink, resolver);
         self.open.pop();
@@ -238,6 +246,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 let Some(planned) = self.plan.query(query) else {
                     continue;
                 };
+
                 self.schedule.register(planned, &[]);
                 pending.push(Candidate {
                     query,
@@ -245,6 +254,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 });
             }
         }
+
         if !pending.is_empty() {
             // Decided before the results arrive: launching a fan-out makes its document-wide
             // instances wait for them.
@@ -256,6 +266,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 patterns: Vec::new(),
                 pending,
             };
+
             self.run(
                 None,
                 document,
@@ -265,10 +276,12 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 resolver,
             );
         }
+
         for finished in self.accumulators.finish(&self.plan.accumulators) {
             self.schedule
                 .deliver(SlotKey::document(finished.accumulator), finished.value);
         }
+
         let work = take(&mut self.schedule.work)
             .into_values()
             .flatten()
@@ -317,31 +330,30 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 matched
             }
         };
+
         let mut candidates = Vec::new();
         let mut patterns: Vec<(PatternId, Option<bool>)> = Vec::new();
         for &id in self.plan.candidates(&name.local) {
             let Some(query) = self.plan.query(id) else {
                 continue;
             };
+
             let Some(context) = query.context else {
                 continue;
             };
-            let predicated = |pattern: PatternId| {
-                self.plan
-                    .pattern(pattern)
-                    .is_some_and(|planned| planned.decide.is_some())
-            };
+
             let excluded = query
                 .excluding
                 .iter()
-                .any(|&pattern| !predicated(pattern) && matches(pattern));
+                .any(|&pattern| !self.plan.is_predicated(pattern) && matches(pattern));
             if !matches(context) || excluded {
                 continue;
             }
+
             candidates.push(id);
             for &pattern in query.excluding.iter().chain([&context]) {
                 let listed = patterns.iter().any(|&(known, _)| known == pattern);
-                if predicated(pattern) && matches(pattern) && !listed {
+                if self.plan.is_predicated(pattern) && matches(pattern) && !listed {
                     patterns.push((pattern, None));
                 }
             }
@@ -376,13 +388,16 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
                 sink,
                 &mut self.constants,
             );
+
             run.process(work);
 
             (run.pinned, run.released)
         };
+
         for (node, scope) in pinned {
             store.pin(node, scope);
         }
+
         for (node, scope) in released {
             store.unpin(node, scope);
         }

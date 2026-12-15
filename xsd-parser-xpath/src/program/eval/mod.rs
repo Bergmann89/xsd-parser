@@ -17,16 +17,14 @@ use std::mem::replace;
 use std::sync::Arc;
 
 use crate::node::{NodeKind, QName, XNode};
-use crate::program::context::DynamicContext;
-use crate::program::ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step};
-use crate::program::library::FunctionLibrary;
+use crate::program::{
+    context::DynamicContext,
+    ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step},
+    library::FunctionLibrary,
+};
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 use self::axis::NodeExt;
-use self::convert::convert;
-use self::ops::text;
-
-pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
 
 /// Largest number of items a `to` range may produce. A larger range fails with `XPDY0130`
 /// before anything is allocated, so an expression cannot exhaust memory. Fixed, not
@@ -34,10 +32,8 @@ pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
 pub const MAX_RANGE_ITEMS: usize = 10_000_000;
 
 /// Deepest nesting of calls of user functions. A deeper call fails with `FOER0000` before the
-/// stack of the thread is exhausted, so a recursive function cannot crash the process. Fixed,
-/// not configurable. A call level uses about 17 KB of stack in a debug build, which overflows
-/// the 2 MiB of a test thread at about 123 levels, so 64 leaves about 1.9 times headroom in the
-/// worst case; the frames of a release build are much smaller.
+/// stack of the thread is exhausted. A call level uses about 17 KB of stack in a debug build,
+/// which overflows the 2 MiB of a test thread at about 123 levels, so 64 leaves headroom.
 pub const MAX_CALL_DEPTH: usize = 64;
 
 /// The context item with its position and the size of the sequence it came from.
@@ -63,6 +59,7 @@ where
                 "the context item of `/` must be a node",
             ));
         };
+
         let top = node.top();
         if top.kind() != NodeKind::Document {
             return Err(EvalError::new(
@@ -101,6 +98,8 @@ where
         }
     }
 
+    /// Evaluates `ir` with the context `focus`. Dispatches on the form of the expression, the
+    /// longer forms have their own method.
     pub(super) fn eval(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         match ir {
             Ir::Literal { value } => Ok(Sequence::from(value.clone())),
@@ -144,7 +143,7 @@ where
                 then,
                 otherwise,
             } => {
-                let branch = if self.ebv(condition, focus)? {
+                let branch = if self.effective_boolean(condition, focus)? {
                     then
                 } else {
                     otherwise
@@ -202,7 +201,7 @@ where
                     ))
                 }
             }
-            Ir::Convert { expr, type_ } => convert(self.eval(expr, focus)?, type_),
+            Ir::Convert { expr, type_ } => type_.convert(self.eval(expr, focus)?),
             Ir::Call { function, args } => self.call(function, args, focus),
             Ir::Slot { index } => Self::slot(self.ctx, *index),
             Ir::SlotLookup { index, key } => self.slot_lookup(*index, key, focus),
@@ -218,7 +217,7 @@ where
         focus: &Focus<N>,
     ) -> Result<Sequence<N>, EvalError> {
         for operand in operands {
-            if self.ebv(operand, focus)? == stop_on {
+            if self.effective_boolean(operand, focus)? == stop_on {
                 return Ok(Sequence::from(stop_on));
             }
         }
@@ -235,6 +234,7 @@ where
         let Some(value) = self.atomic(expr, focus)? else {
             return Ok(Sequence::new());
         };
+
         let result = if negate { value.negate() } else { value.plus() };
 
         result.map(Sequence::from)
@@ -337,10 +337,12 @@ where
         self.eval(ir, focus)?.single_atomic()
     }
 
-    fn ebv(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<bool, EvalError> {
+    fn effective_boolean(&mut self, ir: &Ir, focus: &Focus<N>) -> Result<bool, EvalError> {
         self.eval(ir, focus)?.effective_boolean_value()
     }
 
+    /// Evaluates an axis step on the context node, which has to be a node: the nodes on the axis that
+    /// pass the node test and the predicates, in document order.
     fn step(&mut self, step: &Step, focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
         let Item::Node(node) = &focus.item else {
             return Err(EvalError::new(
@@ -348,15 +350,18 @@ where
                 "the context item of an axis step must be a node",
             ));
         };
+
         let principal = if step.axis == Axis::Attribute {
             NodeKind::Attribute
         } else {
             NodeKind::Element
         };
-        let mut items = axis_items(step, principal, *node);
+
+        let mut items = step.axis_items(principal, *node);
         for predicate in &step.predicates {
             items = self.predicate(items, predicate)?;
         }
+
         let mut nodes: Vec<N> = items
             .into_iter()
             .filter_map(|item| match item {
@@ -373,6 +378,7 @@ where
         let Some((first, rest)) = steps.split_first() else {
             return Ok(Sequence::new());
         };
+
         let mut current = self.eval(first, focus)?;
         for step in rest {
             current = self.path_step(current, step)?;
@@ -404,18 +410,21 @@ where
                 position: index + 1,
                 size,
             };
+
             items.extend(self.eval(step, &inner)?.into_items());
         }
 
         if items.iter().all(|item| matches!(item, Item::Atomic(_))) {
             return Ok(Sequence::from(items));
         }
+
         if items.iter().any(|item| matches!(item, Item::Atomic(_))) {
             return Err(EvalError::new(
                 "XPTY0018",
                 "the last step of a path must not mix nodes and atomic values",
             ));
         }
+
         let mut nodes: Vec<N> = Sequence::from(items).nodes().collect();
         nodes.sort();
         nodes.dedup();
@@ -423,6 +432,8 @@ where
         Ok(Sequence::from(nodes))
     }
 
+    /// Applies one predicate to `items`. A numeric result selects the item at that position, any
+    /// other result its effective boolean value.
     fn predicate(
         &mut self,
         items: Vec<Item<N>>,
@@ -431,6 +442,7 @@ where
         if let Some(kept) = self.attribute_equals(&items, predicate)? {
             return Ok(kept);
         }
+
         let size = items.len();
         let mut kept = Vec::new();
         for (index, item) in items.into_iter().enumerate() {
@@ -440,6 +452,7 @@ where
                 position,
                 size,
             };
+
             let result = self.eval(predicate, &inner)?;
             let keep = match result.items() {
                 [Item::Atomic(value)] if value.is_numeric() => {
@@ -449,6 +462,7 @@ where
                 }
                 _ => result.effective_boolean_value()?,
             };
+
             if keep {
                 kept.push(item);
             }
@@ -474,27 +488,34 @@ where
         else {
             return Ok(None);
         };
+
         let (Ir::Step { step }, Ir::Var { .. } | Ir::Literal { .. }) = (&**left, &**right) else {
             return Ok(None);
         };
+
         if step.axis != Axis::Attribute || !step.predicates.is_empty() {
             return Ok(None);
         }
+
         let Some(first) = items.first() else {
             return Ok(None);
         };
+
         if items.iter().any(|item| matches!(item, Item::Atomic(_))) {
             return Ok(None);
         }
+
         let focus = Focus {
             item: first.clone(),
             position: 1,
             size: items.len(),
         };
+
         let values = self.eval(right, &focus)?.into_atomized();
-        if !values.iter().all(|value| text(value).is_some()) {
+        if !values.iter().all(|value| value.text().is_some()) {
             return Ok(None);
         }
+
         let kept = items
             .iter()
             .filter(|item| match item {
@@ -502,7 +523,7 @@ where
                     step.test.matches(NodeKind::Attribute, attribute)
                         && values
                             .iter()
-                            .filter_map(text)
+                            .filter_map(AtomicValue::text)
                             .any(|value| value == attribute.value())
                 }),
                 Item::Atomic(_) => false,
@@ -517,9 +538,11 @@ where
         let (Some(from), Some(to)) = (self.integer(from, focus)?, self.integer(to, focus)?) else {
             return Ok(Sequence::new());
         };
+
         if from > to {
             return Ok(Sequence::new());
         }
+
         let count = i128::from(to) - i128::from(from) + 1;
         if usize::try_from(count).map_or(true, |count| count > MAX_RANGE_ITEMS) {
             return Err(EvalError::new(
@@ -542,7 +565,11 @@ where
 
         match value {
             AtomicValue::Integer(value) => Ok(Some(value)),
-            _ => Err(EvalError::new(
+            AtomicValue::String(_)
+            | AtomicValue::Boolean(_)
+            | AtomicValue::Decimal(_)
+            | AtomicValue::Double(_)
+            | AtomicValue::UntypedAtomic(_) => Err(EvalError::new(
                 "XPTY0004",
                 "the operands of `to` must be integers",
             )),
@@ -555,16 +582,16 @@ where
         tail: &[(ArithOp, Ir)],
         focus: &Focus<N>,
     ) -> Result<Sequence<N>, EvalError> {
-        let mut acc = self.atomic(head, focus)?;
+        let mut accumulated = self.atomic(head, focus)?;
         for (op, operand) in tail {
             let right = self.atomic(operand, focus)?;
-            acc = match (acc, right) {
+            accumulated = match (accumulated, right) {
                 (Some(left), Some(right)) => Some(op.apply(&left, &right)?),
                 _ => None,
             };
         }
 
-        Ok(acc.map(Sequence::from).unwrap_or_default())
+        Ok(accumulated.map(Sequence::from).unwrap_or_default())
     }
 
     fn value_compare(
@@ -611,6 +638,8 @@ where
         }
     }
 
+    /// Evaluates a chain of `union`, `intersect` and `except`. The operands have to be nodes, the
+    /// result is in document order without duplicates.
     fn set(
         &mut self,
         head: &Ir,
@@ -639,6 +668,7 @@ where
                         .collect()
                 }
             };
+
             nodes.sort();
             nodes.dedup();
         }
@@ -660,6 +690,7 @@ where
             .collect()
     }
 
+    /// Evaluates the arguments of a call, then calls the built-in, user or host function.
     fn call(
         &mut self,
         function: &FunctionRef,
@@ -704,18 +735,21 @@ where
         let function = library.function(index).ok_or_else(|| {
             EvalError::new("XPST0017", format!("no function {index} in the library"))
         })?;
+
         if self.depth >= MAX_CALL_DEPTH {
             return Err(EvalError::new(
                 "FOER0000",
                 format!("call depth exceeds the limit of {MAX_CALL_DEPTH}"),
             ));
         }
+
         let mut locals = Vec::with_capacity(values.len());
         for (param, value) in function.params.iter().zip(values) {
             let value = match &param.type_ {
-                Some(type_) => convert(value, type_)?,
+                Some(type_) => type_.convert(value)?,
                 None => value,
             };
+
             locals.push((param.name.clone(), value));
         }
 
@@ -728,25 +762,6 @@ where
         self.locals = caller;
 
         result
-    }
-}
-
-/// The nodes on the axis of `node` that pass the test of `step`, in axis order. Child and attribute
-/// nodes are tested while they are iterated.
-fn axis_items<'a, N>(step: &Step, principal: NodeKind, node: N) -> Vec<Item<N>>
-where
-    N: XNode<'a>,
-{
-    let test = |node: &N| step.test.matches(principal, *node);
-    match step.axis {
-        Axis::Child => node.children().filter(test).map(Item::Node).collect(),
-        Axis::Attribute => node.attributes().filter(test).map(Item::Node).collect(),
-        axis => axis
-            .nodes(node)
-            .into_iter()
-            .filter(test)
-            .map(Item::Node)
-            .collect(),
     }
 }
 

@@ -30,18 +30,23 @@
 //!
 //! struct Counts(Vec<String>);
 //!
-//! impl<S: NodeStore> QuerySink<S> for Counts {
+//! impl<S> QuerySink<S> for Counts
+//! where
+//!     S: NodeStore,
+//! {
 //!     type Tag = ();
 //!
 //!     fn candidate(&mut self, _: QueryId, _: S::Handle, _: NodeType<'_, S>) {}
 //!
-//!     fn result<'n, N: XNode<'n>>(
+//!     fn result<'n, N>(
 //!         &mut self,
 //!         _: QueryId,
 //!         _: usize,
 //!         (): &(),
 //!         outcome: Outcome<'_, 'n, N>,
-//!     ) {
+//!     ) where
+//!         N: XNode<'n>,
+//!     {
 //!         self.0.push(format!("{:?}", outcome.into_value().map(|sequence| sequence.atomize())));
 //!     }
 //! }

@@ -71,10 +71,10 @@ pub trait EventTarget {
 }
 
 /// Opens the element of `start` on `target`, with its attributes as written.
-fn start_element<T: EventTarget + ?Sized>(
-    target: &mut T,
-    start: &BytesStart<'_>,
-) -> Result<(), BuildError> {
+fn start_element<T>(target: &mut T, start: &BytesStart<'_>) -> Result<(), BuildError>
+where
+    T: EventTarget + ?Sized,
+{
     let mut attributes = Vec::new();
     for attribute in start.attributes() {
         let attribute = attribute.map_err(XmlError::from)?;
@@ -84,6 +84,7 @@ fn start_element<T: EventTarget + ?Sized>(
             .into_owned();
         attributes.push((key, value));
     }
+
     let attributes: Vec<_> = attributes
         .iter()
         .map(|(key, value)| (key.as_str(), value.as_str()))

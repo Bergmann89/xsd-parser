@@ -1,5 +1,8 @@
 //! Items and sequences.
 
+use std::iter::FilterMap;
+use std::slice::Iter;
+
 use crate::node::XNode;
 
 use super::{AtomicValue, EvalError};
@@ -11,6 +14,19 @@ pub enum Item<N> {
     Node(N),
     /// An atomic value.
     Atomic(AtomicValue),
+}
+
+impl<N> Item<N> {
+    /// The node, `None` for an atomic value.
+    fn node(&self) -> Option<N>
+    where
+        N: Copy,
+    {
+        match self {
+            Self::Node(node) => Some(*node),
+            Self::Atomic(_) => None,
+        }
+    }
 }
 
 /// A flat sequence of items. All nodes of one sequence have the same node type.
@@ -72,14 +88,11 @@ impl<N> Sequence<N> {
     }
 
     /// The node items, skipping atomic values.
-    pub fn nodes(&self) -> impl Iterator<Item = N> + '_
+    pub fn nodes(&self) -> Nodes<'_, N>
     where
         N: Copy,
     {
-        self.0.iter().filter_map(|item| match item {
-            Item::Node(node) => Some(*node),
-            Item::Atomic(_) => None,
-        })
+        self.0.iter().filter_map(Item::node)
     }
 
     /// Atomizes the sequence: nodes become `xs:untypedAtomic` values of their string value.
@@ -123,6 +136,9 @@ impl<N> Sequence<N> {
         Ok(self.atomize().pop())
     }
 }
+
+/// The iterator of [`Sequence::nodes`].
+pub type Nodes<'s, N> = FilterMap<Iter<'s, Item<N>>, fn(&Item<N>) -> Option<N>>;
 
 impl<N> Default for Sequence<N> {
     fn default() -> Self {

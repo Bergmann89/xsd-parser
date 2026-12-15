@@ -2,10 +2,10 @@
 
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-use xsd_parser_xpath::stream::{
-    Evaluator, NodeType, Outcome, QueryId, QueryPlan, QuerySink, Resolver,
+use xsd_parser_xpath::{
+    stream::{Evaluator, NodeType, Outcome, QueryId, QueryPlan, QuerySink, Resolver},
+    AtomicValue, EvalError, XNode,
 };
-use xsd_parser_xpath::{AtomicValue, EvalError, XNode};
 
 use crate::common::{BuildError, NodeId};
 use crate::stream::ProjectedBuilder;
@@ -51,7 +51,10 @@ use crate::common::EventTarget;
 /// # Ok(())
 /// # }
 /// ```
-pub struct QueryStream<'p, 'r, K: QuerySink<ProjectedBuilder>> {
+pub struct QueryStream<'p, 'r, K>
+where
+    K: QuerySink<ProjectedBuilder>,
+{
     /// Builds the tree of the nodes the queries need.
     builder: ProjectedBuilder,
     /// Decides what the builder keeps and evaluates the queries.
@@ -62,7 +65,10 @@ pub struct QueryStream<'p, 'r, K: QuerySink<ProjectedBuilder>> {
     sink: K,
 }
 
-impl<'p, 'r, K: QuerySink<ProjectedBuilder>> QueryStream<'p, 'r, K> {
+impl<'p, 'r, K> QueryStream<'p, 'r, K>
+where
+    K: QuerySink<ProjectedBuilder>,
+{
     /// Creates a stream that reports to `sink`. Functions the compiled programs call that the
     /// evaluator does not know are resolved by `resolver`.
     pub fn new(
@@ -152,6 +158,7 @@ impl<'p, 'r, K: QuerySink<ProjectedBuilder>> QueryStream<'p, 'r, K> {
             resolver,
             mut sink,
         } = self;
+
         let document = builder.end_document()?;
         evaluator.finish::<ProjectedBuilder, K>(document, &mut builder, &mut sink, resolver);
         builder.finish()?;
@@ -161,7 +168,10 @@ impl<'p, 'r, K: QuerySink<ProjectedBuilder>> QueryStream<'p, 'r, K> {
 }
 
 #[cfg(feature = "quick-xml")]
-impl<K: QuerySink<ProjectedBuilder>> EventTarget for QueryStream<'_, '_, K> {
+impl<K> EventTarget for QueryStream<'_, '_, K>
+where
+    K: QuerySink<ProjectedBuilder>,
+{
     fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
         Self::start_element(self, name, attributes)
     }
@@ -175,7 +185,10 @@ impl<K: QuerySink<ProjectedBuilder>> EventTarget for QueryStream<'_, '_, K> {
     }
 }
 
-impl<K: QuerySink<ProjectedBuilder>> Debug for QueryStream<'_, '_, K> {
+impl<K> Debug for QueryStream<'_, '_, K>
+where
+    K: QuerySink<ProjectedBuilder>,
+{
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("QueryStream")
             .field("evaluator", &self.evaluator)
@@ -200,13 +213,15 @@ impl QuerySink<ProjectedBuilder> for Vec<QueryResult> {
         handle
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, N>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &NodeId,
         outcome: Outcome<'_, 'n, N>,
-    ) {
+    ) where
+        N: XNode<'n>,
+    {
         self.push((
             query,
             expression,

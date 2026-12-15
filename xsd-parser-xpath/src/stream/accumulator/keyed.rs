@@ -65,6 +65,7 @@ impl KeyedFold {
                 });
             }
         };
+
         self.first_multi.get_or_insert(keys.len() > 1);
         let mut texts: Vec<String> = Vec::new();
         for key in keys {
@@ -83,6 +84,7 @@ impl KeyedFold {
                         applies: Applies::NotString,
                         before: Vec::new(),
                     });
+
                     self.add_strings(texts, Some(outcome));
                 }
                 _ => self.record(KeyError {
@@ -94,9 +96,11 @@ impl KeyedFold {
 
             return;
         }
+
         if keys.is_empty() {
             return;
         }
+
         if self.key_type != KeyType::Untyped {
             self.record(KeyError {
                 error: EvalError::new("XPTY0004", "a key and a lookup value are not comparable"),
@@ -104,6 +108,7 @@ impl KeyedFold {
                 before: Vec::new(),
             });
         }
+
         let outcome = match after {
             After::Holds => Some(outcome),
             After::Fails => None,
@@ -117,6 +122,7 @@ impl KeyedFold {
                 None
             }
         };
+
         match self.key_type {
             KeyType::Untyped => {
                 self.add_strings(texts, outcome);
@@ -135,14 +141,12 @@ impl KeyedFold {
 
     /// The finished aggregates.
     pub(super) fn finish(self) -> SlotValue {
-        let finish = |fold: Fold| fold.finish();
-
         SlotValue::keyed(KeyedValue {
             key_type: self.key_type,
             entries: self
                 .entries
                 .into_iter()
-                .map(|(key, fold)| (key, finish(fold)))
+                .map(|(key, fold)| (key, fold.finish()))
                 .collect(),
             nothing: Fold::new(&self.kind).finish(),
             errors: self.errors,
@@ -154,12 +158,7 @@ impl KeyedFold {
 
     fn add_strings(&mut self, texts: Vec<String>, outcome: Option<&Outcome>) {
         for text in texts {
-            fold_into(
-                &mut self.entries,
-                EntryKey::String(text),
-                &self.kind,
-                outcome,
-            );
+            self.fold_into(EntryKey::String(text), outcome);
         }
     }
 
@@ -169,12 +168,7 @@ impl KeyedFold {
         for value in keys.iter().filter_map(AtomicValue::to_decimal) {
             if !seen.contains(&value) {
                 seen.push(value);
-                fold_into(
-                    &mut self.entries,
-                    EntryKey::Decimal(value),
-                    &self.kind,
-                    outcome,
-                );
+                self.fold_into(EntryKey::Decimal(value), outcome);
             }
         }
     }
@@ -189,14 +183,10 @@ impl KeyedFold {
                     let Some(bits) = KeyedValue::canonical(value) else {
                         continue;
                     };
+
                     if !before.contains(&bits) {
                         before.push(bits);
-                        fold_into(
-                            &mut self.entries,
-                            EntryKey::Double(bits),
-                            &self.kind,
-                            outcome,
-                        );
+                        self.fold_into(EntryKey::Double(bits), outcome);
                     }
                 }
                 Ok(None) => {}
@@ -220,12 +210,7 @@ impl KeyedFold {
                     let key = KeyedValue::boolean_key(value);
                     if !before.contains(&key) {
                         before.push(key);
-                        fold_into(
-                            &mut self.entries,
-                            EntryKey::Boolean(value),
-                            &self.kind,
-                            outcome,
-                        );
+                        self.fold_into(EntryKey::Boolean(value), outcome);
                     }
                 }
                 Ok(_) => {}
@@ -240,12 +225,22 @@ impl KeyedFold {
         }
     }
 
+    /// Adds `outcome`, if there is one, to the fold of `key`.
+    fn fold_into(&mut self, key: EntryKey, outcome: Option<&Outcome>) {
+        if let Some(outcome) = outcome {
+            self.entries
+                .entry(key)
+                .or_insert_with(|| Fold::new(&self.kind))
+                .add(outcome);
+        }
+    }
+
     /// Notes an error unless an earlier one applies to the same lookups for every key.
     fn record(&mut self, record: KeyError) {
         let covered = self
             .errors
             .iter()
-            .any(|kept| kept.before.is_empty() && covers(&kept.applies, &record.applies));
+            .any(|kept| kept.before.is_empty() && kept.applies.covers(&record.applies));
         if !covered {
             self.errors.push(record);
         }
@@ -261,32 +256,4 @@ pub(super) enum After {
     Fails,
     /// One fails with an error, which is raised for the lookups the keys of the candidate equal.
     Raises(EvalError),
-}
-
-/// Whether an error that applies to `earlier` is also raised for every lookup `later` applies
-/// to.
-fn covers(earlier: &Applies, later: &Applies) -> bool {
-    match earlier {
-        Applies::Any => true,
-        Applies::NotString => matches!(
-            later,
-            Applies::NotString | Applies::Numeric | Applies::Boolean
-        ),
-        Applies::Numeric | Applies::Boolean | Applies::Route => earlier == later,
-        Applies::Replay(_) => false,
-    }
-}
-
-fn fold_into(
-    folds: &mut HashMap<EntryKey, Fold>,
-    key: EntryKey,
-    kind: &FoldKind,
-    outcome: Option<&Outcome>,
-) {
-    if let Some(outcome) = outcome {
-        folds
-            .entry(key)
-            .or_insert_with(|| Fold::new(kind))
-            .add(outcome);
-    }
 }

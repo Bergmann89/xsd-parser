@@ -6,20 +6,26 @@ use std::io::BufRead;
 use std::mem::take;
 use std::path::Path;
 
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::name::{NamespaceResolver, ResolveResult};
-use quick_xml::Error as XmlError;
+use quick_xml::{
+    events::{BytesStart, Event},
+    name::{NamespaceResolver, ResolveResult},
+    Error as XmlError,
+};
 use tracing::instrument;
 use url::Url;
 
-use xsd_parser_types::misc::Namespace;
-use xsd_parser_types::quick_xml::{
-    DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, SliceReader, XmlReader,
-    XmlReaderSync,
+use xsd_parser_types::{
+    misc::Namespace,
+    quick_xml::{
+        DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, SliceReader, XmlReader,
+        XmlReaderSync,
+    },
 };
 
-use crate::models::schema::sch::{Target, NS_SCH};
-use crate::models::schema::{SchematronId, SchematronInfo, SchematronRoot};
+use crate::models::schema::{
+    sch::{Target, NS_SCH},
+    SchematronId, SchematronInfo, SchematronRoot,
+};
 
 use super::resolver::{ResolveRequest, ResolveRequestType};
 use super::{
@@ -30,10 +36,15 @@ use super::{
 /// A loaded Schematron file, its `include` and `extends` targets are still temporary ids.
 #[derive(Debug)]
 pub(super) struct SchematronEntry {
+    /// The temporary id of the file.
     id: TempSchemaId,
+    /// The name the file was added with.
     name: Option<String>,
+    /// The location the file was loaded from, `None` for a string or a reader.
     location: Option<Url>,
+    /// The root element, any element an `include` can target.
     root: SchematronRoot,
+    /// The temporary id of the file each `include` and `extends` `href` points to, by `href`.
     dependencies: BTreeMap<String, TempSchemaId>,
 }
 
@@ -215,6 +226,8 @@ where
         Ok(TargetNamespaces::default())
     }
 
+    /// Stores the file and queues the files its `href`s point to for loading, when includes are
+    /// resolved. An `href` without a file part points into the file itself and is not queued.
     fn add_schematron(
         &mut self,
         id: TempSchemaId,
@@ -249,7 +262,9 @@ where
 }
 
 impl SchemasBuilder {
-    /// Adds the Schematron files in load order and resolves their dependencies to ids.
+    /// Adds the Schematron files in load order and resolves their dependencies to ids. A file
+    /// that was loaded twice under different temporary ids keeps one id, and a dependency that
+    /// was never loaded is left out.
     pub(super) fn build_schematrons(&mut self) {
         let mut ids = HashMap::new();
 
@@ -274,6 +289,7 @@ impl SchemasBuilder {
             let Some(&id) = ids.get(&entry.id) else {
                 crate::unreachable!()
             };
+
             let dependencies = entry
                 .dependencies
                 .into_iter()
@@ -296,12 +312,16 @@ impl SchemasBuilder {
 /// Reader that has read up to the root element of a Schematron file and hands the root start
 /// tag out again.
 struct RootReader<R> {
+    /// The reader behind.
     inner: R,
+    /// The root start tag, until it is handed out again.
     root: Option<Event<'static>>,
 }
 
 impl<R> RootReader<R> {
-    /// Reads a Schematron file; the root element is any element an `include` can target.
+    /// Reads a Schematron file; the root element is any element an `include` can target. The
+    /// root has to be in the Schematron namespace, the first start tag decides which type the
+    /// rest of the file is read as.
     fn read<'a>(reader: R) -> Result<SchematronRoot, QuickXmlError>
     where
         R: XmlReaderSync<'a>,
@@ -310,6 +330,7 @@ impl<R> RootReader<R> {
             inner: reader,
             root: None,
         };
+
         let start = reader.peek_root()?;
         let (ns, local) = Self::root_name(&start)?;
         let mut reader = reader.with_error_info();

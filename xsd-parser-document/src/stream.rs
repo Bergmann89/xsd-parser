@@ -5,17 +5,19 @@
 //! an [`Evaluator`](xsd_parser_xpath::stream::Evaluator) asks for, in one shared arena: it hands
 //! the name of every element to the evaluator and keeps what the answer, a
 //! [`Need`](xsd_parser_xpath::stream::Need), says. When an element closes it removes the nodes of
-//! its subtree nobody needs anymore, without renumbering the others. It is the
-//! [`NodeStore`](xsd_parser_xpath::stream::NodeStore) of the evaluator: pinned nodes stay alive, and
-//! [`ProjectedBuilder::peak_nodes`] reports the memory use.
+//! its subtree nobody needs anymore, without renumbering the others. It is the [`NodeStore`] of
+//! the evaluator: pinned nodes stay alive, and [`ProjectedBuilder::peak_nodes`] reports the
+//! memory use.
 //!
 //! [`QueryStream`](crate::QueryStream) wires builder and evaluator together; drive the two by hand
 //! only to inspect the arena while elements are open.
 
 use std::collections::BTreeMap;
 
-use xsd_parser_xpath::stream::{Content, Hold, Need, NodeOf, NodeStore, PinScope};
-use xsd_parser_xpath::{NodeKind, QName, XNode};
+use xsd_parser_xpath::{
+    stream::{Content, Hold, Need, NodeOf, NodeStore, PinScope},
+    NodeKind, QName, XNode,
+};
 
 use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
 
@@ -27,15 +29,11 @@ use crate::common::{ArenaBuilder, BuildError, Document, Node, NodeId};
 /// kept beyond its end, but still checked: an undeclared prefix is an error also in a dropped
 /// subtree, and so are unbalanced events.
 ///
-/// The kept nodes live in one arena in document order. When an element closes, everything in its
-/// subtree that no open element and no pin still needs is removed from the arena, so the arena
-/// only holds what is still in use. The nodes that stay keep their [`NodeId`]; ids are neither
-/// renumbered nor reused, so ids held by pending evaluations stay valid and the arena has gaps.
-/// [`peak_nodes`](Self::peak_nodes) is the largest size it had.
-///
-/// The compaction of a closed element happens when the next event (or
-/// [`finish`](Self::finish)) arrives, so the caller can evaluate what is due at the close
-/// before the data goes.
+/// When an element closes, what its subtree holds that no open element and no pin needs is
+/// removed from the arena. The nodes that stay keep their [`NodeId`], ids are neither renumbered
+/// nor reused, so the arena has gaps. The removal happens when the next event or
+/// [`finish`](Self::finish) arrives, so the caller can evaluate what is due at the close first.
+/// [`peak_nodes`](Self::peak_nodes) is the largest size the arena had.
 #[derive(Debug)]
 pub struct ProjectedBuilder {
     /// The tree of the kept nodes.
@@ -95,6 +93,7 @@ impl ProjectedBuilder {
             Some(parent) if parent.dropped => Need::Drop,
             _ => need(&start.name),
         };
+
         let (kept, content, hold) = match need {
             Need::Drop => (false, Content::Element, depth),
             Need::Keep { content, hold } => (
@@ -116,12 +115,14 @@ impl ProjectedBuilder {
             parent.content = Content::Element;
             self.remove_text();
         }
+
         self.inner.open_element(start, kept)?;
         self.peak = self.peak.max(self.inner.len());
         let node = self.inner.current();
         if kept {
             self.holds.extend(node.map(|node| (node, hold)));
         }
+
         let dropped = need == Need::Drop;
         self.open.push(Open { content, dropped });
 
@@ -175,9 +176,9 @@ impl ProjectedBuilder {
         self.inner.document()
     }
 
-    /// Ends the document: checks that no element is open and the root element exists, and gives
-    /// the document node its final extent, so evaluations at the end see the whole tree.
-    /// Returns the document node for [`Evaluator::finish`](xsd_parser_xpath::stream::Evaluator::finish);
+    /// Ends the document and gives the document node its final extent, so evaluations at the end
+    /// see the whole tree. Returns the document node for
+    /// [`Evaluator::finish`](xsd_parser_xpath::stream::Evaluator::finish);
     /// [`finish`](Self::finish) may follow.
     ///
     /// # Errors
@@ -188,6 +189,7 @@ impl ProjectedBuilder {
         if !self.open.is_empty() {
             return Err(BuildError::UnclosedElements(self.open.len()));
         }
+
         self.inner.end_document()?;
 
         Ok(self.inner.document().root_node().id())
@@ -232,6 +234,7 @@ impl ProjectedBuilder {
         let Some(closed) = self.closed.take() else {
             return;
         };
+
         if closed.depth <= 1 {
             return;
         }
@@ -245,6 +248,7 @@ impl ProjectedBuilder {
             let Some(node) = doc.node(id).filter(|_| survivor.alive) else {
                 continue;
             };
+
             keep.push(id);
             keep.extend(node.attributes().map(Node::id));
             if survivor.needed {
@@ -255,6 +259,7 @@ impl ProjectedBuilder {
                 );
             }
         }
+
         keep.sort_unstable();
 
         self.holds.extend(
@@ -262,6 +267,7 @@ impl ProjectedBuilder {
                 .zip(survivors)
                 .filter_map(|(hold, survivor)| survivor.alive.then_some(hold)),
         );
+
         self.inner.compact(closed.node, &keep);
     }
 
@@ -284,6 +290,7 @@ impl ProjectedBuilder {
                 tail.binary_search_by_key(&pin, |&(id, _)| id)
                     .map_or(0, |index| index.saturating_add(1))
             };
+
             for pinned in survivors.get_mut(from..to).unwrap_or_default() {
                 *pinned = Survivor::new(true);
             }
@@ -293,6 +300,7 @@ impl ProjectedBuilder {
             if !survivors[index].alive {
                 continue;
             }
+
             let parent = doc.node(tail[index].0).and_then(Node::parent).map(Node::id);
             let above = parent.and_then(|id| tail.binary_search_by_key(&id, |&(id, _)| id).ok());
             if let Some(above) = above {

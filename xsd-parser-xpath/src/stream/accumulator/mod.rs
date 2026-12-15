@@ -16,9 +16,6 @@ mod keyed;
 mod runtime;
 mod split;
 
-pub(crate) use self::runtime::{Accumulators, Finished};
-pub(crate) use self::split::{RuleSplit, Split};
-
 use crate::node::QName;
 use crate::program::{CompareOp, Ir, KeyType, Program};
 use crate::value::AtomicValue;
@@ -28,6 +25,9 @@ use super::projection::{
     Anchor, Content, NeedStep, NfaPath, Projection, ProjectionSet, ReportId, Start,
 };
 use super::Hold;
+
+pub(crate) use self::runtime::{Accumulators, Finished};
+pub(crate) use self::split::{RuleSplit, Split};
 
 /// A streamable subexpression of a test with the state it needs, computed by
 /// [`Accumulators`] while the events pass by.
@@ -67,70 +67,20 @@ impl Accumulator {
     /// What the programs run on a candidate read of its subtree.
     fn projections(&self) -> Vec<Projection> {
         let candidate = Program::from_ir(Ir::ContextItem);
-        let bound = |var: &QName, program: &Program| {
-            program.projection_with(&[(var.clone(), candidate.clone())])
-        };
         let mut all: Vec<Projection> = self.value.iter().map(Program::projection).collect();
         all.extend(self.filter.iter().map(|filter| filter.rest().projection()));
         all.extend(self.key.iter().map(|key| key.path.projection()));
         all.extend(self.after.iter().map(Program::projection));
         match &self.per_item {
             PerItem::For { var, program } | PerItem::Quantified { var, program, .. } => {
-                all.push(bound(var, program));
+                all.push(program.projection_with(&[(var.clone(), candidate)]));
             }
+
             PerItem::Items | PerItem::Compare { .. } => {}
         }
 
         all
     }
-}
-
-/// What is done with the source items of a candidate.
-#[derive(Debug, Clone)]
-enum PerItem {
-    /// The items are what the fold combines.
-    Items,
-    /// `for $var in items return program`: the results are what the fold combines.
-    For {
-        /// The variable bound to each item.
-        var: QName,
-        /// The body, evaluated with the variable bound.
-        program: Program,
-    },
-    /// `some` or `every`: a candidate decides if an item makes `program` true (`some`) or false
-    /// (`every`).
-    Quantified {
-        /// Whether the quantifier is `every`.
-        every: bool,
-        /// The variable bound to each item.
-        var: QName,
-        /// The condition, evaluated with the variable bound.
-        program: Program,
-    },
-    /// A general comparison of the items with literals: a candidate decides if some pair
-    /// compares true.
-    Compare {
-        /// The operator.
-        op: CompareOp,
-        /// The atomized literals.
-        literals: Vec<AtomicValue>,
-        /// Whether the literals are the left operand.
-        literal_left: bool,
-    },
-}
-
-/// The key of a keyed accumulator: the candidates are folded under the values of the path
-/// `K` of their predicate `K = E`.
-#[derive(Debug, Clone)]
-struct Key {
-    /// `K` relative to the candidate.
-    path: Program,
-    /// The type of the values of `K`.
-    key_type: KeyType,
-    /// Whether the predicate is a value comparison (`eq`) instead of a general one.
-    value_comparison: bool,
-    /// Whether `K` is the left operand.
-    key_first: bool,
 }
 
 /// Identifies an accumulator registered in an [`AccumulatorPlan`].
@@ -197,6 +147,7 @@ impl AccumulatorPlan {
             children: Vec::new(),
             opens_at_document: false,
         });
+
         let scope_id = self.report(node, Role::Scope);
         let candidate_id = self.report(node, Role::Candidate);
         let needs = accumulator.projections();
@@ -205,6 +156,7 @@ impl AccumulatorPlan {
             if !prefix.is_empty() {
                 set.push(NfaPath::report_path(prefix.clone(), scope_id));
             }
+
             for candidate in &accumulator.candidates {
                 let path: Vec<NeedStep> = prefix.iter().chain(candidate).cloned().collect();
                 set.push(NfaPath::report_path(path.clone(), candidate_id));
@@ -215,10 +167,12 @@ impl AccumulatorPlan {
                         Hold::Up(0),
                     ));
                 }
+
                 for need in needs.iter().flat_map(Projection::needs) {
                     if need.start != (Start::Context { up: 0 }) {
                         continue;
                     }
+
                     // The distance from a descendant match to the candidate is not fixed, so
                     // these nodes are held to the document end (memory only, not the results).
                     let hold = if need.steps.contains(&NeedStep::Descendants) {
@@ -226,12 +180,15 @@ impl AccumulatorPlan {
                     } else {
                         Hold::Up(need.steps.len())
                     };
+
                     let steps = path.iter().chain(&need.steps).cloned().collect();
                     set.push(NfaPath::keep_path(steps, need.content, hold));
                 }
+
                 candidate_paths.push(path);
             }
         }
+
         if let Some(filter) = &accumulator.filter {
             let children = filter
                 .accumulators()
@@ -251,6 +208,54 @@ impl AccumulatorPlan {
 
         ReportId::new(self.reports.len().saturating_sub(1))
     }
+}
+
+/// What is done with the source items of a candidate.
+#[derive(Debug, Clone)]
+enum PerItem {
+    /// The items are what the fold combines.
+    Items,
+    /// `for $var in items return program`: the results are what the fold combines.
+    For {
+        /// The variable bound to each item.
+        var: QName,
+        /// The body, evaluated with the variable bound.
+        program: Program,
+    },
+    /// `some` or `every`: a candidate decides if an item makes `program` true (`some`) or false
+    /// (`every`).
+    Quantified {
+        /// Whether the quantifier is `every`.
+        every: bool,
+        /// The variable bound to each item.
+        var: QName,
+        /// The condition, evaluated with the variable bound.
+        program: Program,
+    },
+    /// A general comparison of the items with literals: a candidate decides if some pair
+    /// compares true.
+    Compare {
+        /// The operator.
+        op: CompareOp,
+        /// The atomized literals.
+        literals: Vec<AtomicValue>,
+        /// Whether the literals are the left operand.
+        literal_left: bool,
+    },
+}
+
+/// The key of a keyed accumulator: the candidates are folded under the values of the path
+/// `K` of their predicate `K = E`.
+#[derive(Debug, Clone)]
+struct Key {
+    /// `K` relative to the candidate.
+    path: Program,
+    /// The type of the values of `K`.
+    key_type: KeyType,
+    /// Whether the predicate is a value comparison (`eq`) instead of a general one.
+    value_comparison: bool,
+    /// Whether `K` is the left operand.
+    key_first: bool,
 }
 
 /// Where an accumulator's instance lives, relative to the rule context.
@@ -273,14 +278,17 @@ impl Scope {
         let Self::Context { up } = self else {
             return Some(Vec::new());
         };
+
         if rooted && up > steps.len() {
             return None;
         }
+
         let mut prefix = if rooted {
             Vec::new()
         } else {
             vec![NeedStep::Descendants]
         };
+
         prefix.extend(steps.iter().take(steps.len().saturating_sub(up)).cloned());
 
         Some(prefix)

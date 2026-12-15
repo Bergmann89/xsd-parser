@@ -9,8 +9,10 @@ use crate::misc::format_utf8_slice;
 
 #[cfg(feature = "quick-xml")]
 use encoding_rs::{Encoding, UTF_8};
+
 #[cfg(feature = "quick-xml")]
 use indexmap::map::Entry;
+
 #[cfg(feature = "quick-xml")]
 use quick_xml::{
     encoding::decode,
@@ -21,6 +23,7 @@ use quick_xml::{
 
 #[cfg(feature = "quick-xml")]
 use crate::misc::RawByteStr;
+
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{Error, ErrorKind};
 

@@ -39,7 +39,7 @@ fn include_puts_the_target_at_each_site() -> Result<(), Box<dyn StdError>> {
         meta.diagnostics,
         [DiagnosticMeta {
             id: "inc-d".into(),
-            message: vec![MessagePart::Text("d".into())],
+            message: vec![MessagePart::Text { text: "d".into() }],
         }]
     );
 
@@ -540,7 +540,7 @@ fn functions_are_read_from_foreign_elements() -> Result<(), Box<dyn StdError>> {
         ),
     );
 
-    let sequence = |x: &str| FunctionResult::Sequence(x.into());
+    let sequence = |x: &str| FunctionResult::Sequence { select: x.into() };
     let body = |variables, result| FunctionBody { variables, result };
     let expected = FunctionMeta {
         namespace: Some("urn:u".into()),
@@ -747,11 +747,13 @@ fn message_parts_join_inline_markup() -> Result<(), Box<dyn StdError>> {
     assert_eq!(
         meta.patterns[0].rules[0].tests[0].message,
         [
-            MessagePart::Text("a b c d ".into()),
+            MessagePart::Text {
+                text: "a b c d ".into()
+            },
             MessagePart::ValueOf {
                 select: "@n".into()
             },
-            MessagePart::Text(" e ".into()),
+            MessagePart::Text { text: " e ".into() },
             MessagePart::Name { path: None },
         ]
     );

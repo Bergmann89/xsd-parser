@@ -7,7 +7,7 @@ use std::slice::from_ref;
 use crate::ast::Expr;
 use crate::node::{NameRef, NodeKind, QName, XNode};
 use crate::program::{
-    compile_ir, Axis, BuiltIn, CompareOp, CompileError, DynamicContext, FunctionRef, Ir, NameTest,
+    Axis, BuiltIn, CompareOp, CompileError, DynamicContext, FunctionRef, Ir, NameTest,
     NamespaceTest, NodeTest, Program, SetOp, StaticContext, Step,
 };
 use crate::value::{AtomicValue, EvalError};
@@ -41,7 +41,7 @@ impl Pattern {
     /// the siblings: a predicate only sees the step element.
     pub fn compile(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Pattern, CompileError> {
         let mut alternatives = Vec::new();
-        Alternative::collect(&compile_ir(ast, ctx)?, &mut alternatives)?;
+        Alternative::collect(&Ir::compile(ast, ctx)?, &mut alternatives)?;
 
         Ok(Pattern { alternatives })
     }
@@ -85,7 +85,7 @@ impl Pattern {
             match alternative.evaluate(node, ctx) {
                 Ok(true) => return Ok(true),
                 Ok(false) => {}
-                Err(e) => error = error.or(Some(e)),
+                Err(failure) => error = error.or(Some(failure)),
             }
         }
 
@@ -128,11 +128,13 @@ impl Pattern {
         } else {
             Content::Element
         };
+
         let element = Need {
             start: Start::Context { up: 0 },
             steps: Vec::new(),
             content,
         };
+
         let mut projection = Projection::new(vec![element], ProjectionClass::Bounded);
         for (alternative, leaf) in self.alternatives.iter().zip(leaves) {
             for (levels, step) in alternative.steps.iter().rev().enumerate() {
@@ -215,17 +217,20 @@ impl Alternative {
                     let Some(last) = alternative.steps.last_mut() else {
                         return Err(CompileError::unsupported("pattern"));
                     };
+
                     last.predicates.extend(PatternStep::predicates(predicates)?);
                 }
 
                 Ok(())
             }
+
             Ir::Path { steps }
                 if matches!(steps.first(), Some(Ir::Set { .. } | Ir::Filter { .. })) =>
             {
                 let [head, rest @ ..] = steps.as_slice() else {
                     return Err(CompileError::unsupported("pattern"));
                 };
+
                 let first = alternatives.len();
                 Self::collect(head, alternatives)?;
                 let rest = rest
@@ -259,9 +264,11 @@ impl Alternative {
             [Ir::Root, rest @ ..] => (true, rest),
             _ => (false, steps),
         };
+
         if steps.is_empty() {
             return Err(CompileError::unsupported("pattern"));
         }
+
         let steps = steps
             .iter()
             .map(PatternStep::new)
@@ -289,6 +296,8 @@ impl Alternative {
                 .all(|(step, name)| step.test.matches_name(NameRef::from(name.borrow())))
     }
 
+    /// Whether the pattern matches `node` on the tree: the steps from the last one up through the
+    /// ancestors, with the predicates evaluated on each matched element.
     fn evaluate<'a, N>(&self, node: N, ctx: &DynamicContext<'a, N>) -> Result<bool, EvalError>
     where
         N: XNode<'a>,
@@ -299,15 +308,18 @@ impl Alternative {
                 node.kind() == NodeKind::Element
                     && node.name().is_some_and(|name| step.test.matches_name(name))
             });
+
             let Some(element) = element else {
                 return Ok(false);
             };
+
             let step_ctx = ctx.with_node(element);
             for predicate in &step.predicates {
                 if !predicate.evaluate(&step_ctx)?.effective_boolean_value()? {
                     return Ok(false);
                 }
             }
+
             current = element.parent();
         }
 
@@ -330,6 +342,7 @@ impl PatternStep {
         let Ir::Step { step } = ir else {
             return Err(CompileError::unsupported("pattern step"));
         };
+
         let (Axis::Child, NodeTest::Name(test) | NodeTest::Element(Some(test))) =
             (step.axis, &step.test)
         else {
@@ -374,6 +387,7 @@ impl PatternStep {
         if !operands.iter().flatten().any(|ir| ir.is_leaf_test()) {
             return None;
         }
+
         let mut reduced = Projection::new(Vec::new(), ProjectionClass::Bounded);
         for operands in operands {
             let mut rest: Vec<Ir> = operands
@@ -386,6 +400,7 @@ impl PatternStep {
                 1 => rest.remove(0),
                 _ => Ir::And { operands: rest },
             };
+
             reduced.merge(Program::from_ir(ir).projection_in(&[], globals));
         }
 

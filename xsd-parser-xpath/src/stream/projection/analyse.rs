@@ -7,9 +7,7 @@
 use std::collections::BTreeSet;
 
 use crate::node::QName;
-use crate::program::{
-    Axis, BuiltIn, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, Step,
-};
+use crate::program::{Axis, BuiltIn, FunctionRef, Ir, NameTest, NodeTest, Program, Step};
 
 use super::{Anchor, Content, Need, NeedStep, Projection, ProjectionClass, Start};
 
@@ -20,9 +18,8 @@ impl Program {
         self.projection_with(&[])
     }
 
-    /// Like [`projection`](Self::projection), for a program that runs with the variables
-    /// `lets` bound to the values of the given programs. The lets are analysed in order, each
-    /// sees the ones before it; a node-valued let feeds the needs of the program that uses it.
+    /// Like [`projection`](Self::projection), with the variables `lets` bound to the values of the
+    /// given programs, analysed in order, each seeing the ones before it.
     #[must_use]
     pub(crate) fn projection_with(&self, lets: &[(QName, Program)]) -> Projection {
         self.projection_in(lets, &Globals::default())
@@ -39,6 +36,7 @@ impl Program {
             let value = analyser.value(value.ir(), &context);
             analyser.bindings.push((name.clone(), value));
         }
+
         let result = analyser.value(self.ir(), &context);
         analyser.exists(&result);
 
@@ -71,6 +69,18 @@ impl Globals {
     /// The position of the variable `name`.
     pub(crate) fn index_of(&self, name: &QName) -> Option<usize> {
         self.entries.iter().position(|global| global.name == *name)
+    }
+
+    /// The positions in the plan of the variables `names`; a name that is no variable of the plan
+    /// is left out, it is bound by the host.
+    pub(crate) fn positions(&self, names: &BTreeSet<QName>) -> Vec<usize> {
+        let mut positions: Vec<usize> = names
+            .iter()
+            .filter_map(|name| self.index_of(name))
+            .collect();
+        positions.sort_unstable();
+
+        positions
     }
 
     /// Whether the variable at `index` needs the instance, so it is decided at the document end.
@@ -156,6 +166,34 @@ impl Path {
             ..self.clone()
         }
     }
+
+    /// Adds the child (or descendant) nodes of the path that pass `test` to `result`.
+    fn down(&self, test: &NodeTest, descend: bool, result: &mut Value) {
+        if self.kind != PathKind::Element {
+            return;
+        }
+
+        let base = if descend {
+            self.with_step(PathStep::Descendants)
+        } else {
+            self.clone()
+        };
+
+        match test {
+            NodeTest::Text => result.paths.push(base.with_kind(PathKind::Text)),
+            NodeTest::Name(name) | NodeTest::Element(Some(name)) if name.is_exact() => {
+                result
+                    .paths
+                    .push(base.with_step(PathStep::Child(name.clone())));
+            }
+
+            NodeTest::Name(_)
+            | NodeTest::Element(_)
+            | NodeTest::AnyKind
+            | NodeTest::Document
+            | NodeTest::Attribute(_) => result.paths.push(base.with_step(PathStep::Any)),
+        }
+    }
 }
 
 /// A step of a [`Path`].
@@ -233,6 +271,8 @@ impl<'g> Analyser<'g> {
         Projection::new(self.needs, self.class).with_document_end(self.document_end)
     }
 
+    /// The value `ir` produces when the context is `focus`: the paths it reaches. Records what the
+    /// expression needs of the nodes on the way.
     fn value(&mut self, ir: &Ir, focus: &Value) -> Value {
         match ir {
             Ir::Literal { .. } | Ir::Empty | Ir::Slot { .. } => Value::default(),
@@ -246,6 +286,7 @@ impl<'g> Analyser<'g> {
                     if index > 0 && !matches!(step, Ir::Step { .. }) {
                         self.exists(&current);
                     }
+
                     current = self.value(step, &current);
                 }
 
@@ -266,6 +307,7 @@ impl<'g> Analyser<'g> {
 
                 value
             }
+
             Ir::If {
                 condition,
                 then,
@@ -286,6 +328,7 @@ impl<'g> Analyser<'g> {
 
                 result
             }
+
             Ir::Quantified {
                 var, source, test, ..
             } => {
@@ -307,6 +350,7 @@ impl<'g> Analyser<'g> {
 
                 Value::default()
             }
+
             Ir::Range { .. }
             | Ir::Arithmetic { .. }
             | Ir::Unary { .. }
@@ -338,6 +382,7 @@ impl<'g> Analyser<'g> {
                 self.atomized(a, focus);
                 self.atomized(b, focus);
             }
+
             Ir::NodeCompare {
                 left: a, right: b, ..
             } => {
@@ -359,6 +404,7 @@ impl<'g> Analyser<'g> {
                     self.existence(operand, focus);
                 }
             }
+
             Ir::Literal { .. }
             | Ir::Empty
             | Ir::ContextItem
@@ -409,6 +455,7 @@ impl<'g> Analyser<'g> {
         else {
             return Value::unknown();
         };
+
         self.document_end |= global.document_end;
 
         global.value.clone()
@@ -456,6 +503,7 @@ impl<'g> Analyser<'g> {
         if cut {
             self.class = self.class.max(ProjectionClass::Subtree);
         }
+
         let content =
             if cut || path.kind == PathKind::Text || (atomize && path.kind == PathKind::Element) {
                 Content::Subtree
@@ -467,6 +515,7 @@ impl<'g> Analyser<'g> {
             steps,
             content,
         };
+
         if !self.needs.contains(&need) {
             self.needs.push(need);
         }
@@ -482,6 +531,7 @@ impl<'g> Analyser<'g> {
         {
             self.exists(focus);
         }
+
         for predicate in predicates {
             self.existence(predicate, focus);
         }
@@ -493,19 +543,22 @@ impl<'g> Analyser<'g> {
             unknown: focus.unknown && upward,
             ..Value::default()
         };
+
         self.document |= focus.unknown && !upward;
         for path in &focus.paths {
             self.axis(step.axis, &step.test, path, &mut result);
         }
+
         self.predicates(&step.predicates, &result);
 
         result
     }
 
+    /// Adds the paths the step `axis::test` reaches from `path` to `result`.
     fn axis(&mut self, axis: Axis, test: &NodeTest, path: &Path, result: &mut Value) {
         match axis {
-            Axis::Child => down(path, test, false, result),
-            Axis::Descendant => down(path, test, true, result),
+            Axis::Child => path.down(test, false, result),
+            Axis::Descendant => path.down(test, true, result),
             Axis::DescendantOrSelf => {
                 if matches!(test, NodeTest::AnyKind) {
                     result.paths.push(if path.kind == PathKind::Element {
@@ -515,7 +568,7 @@ impl<'g> Analyser<'g> {
                     });
                 } else {
                     result.paths.push(path.clone());
-                    down(path, test, true, result);
+                    path.down(test, true, result);
                 }
             }
             Axis::Self_ => result.paths.push(path.clone()),
@@ -535,6 +588,7 @@ impl<'g> Analyser<'g> {
         }
     }
 
+    /// Adds the parent of `path` to `result`.
     fn up(&mut self, path: &Path, result: &mut Value) {
         if path.kind != PathKind::Element {
             self.record(path, false);
@@ -542,6 +596,7 @@ impl<'g> Analyser<'g> {
 
             return;
         }
+
         let mut parent = path.clone();
         match parent.steps.pop() {
             Some(PathStep::Descendants) => self.document = true,
@@ -557,12 +612,16 @@ impl<'g> Analyser<'g> {
                     parent.start = Start::Context {
                         up: up.saturating_add(1),
                     };
+
                     result.paths.push(parent);
                 }
             }
         }
     }
 
+    /// The value of a call. A host function needs the document if an argument holds nodes, a
+    /// built-in and a regular expression function need what they read of their arguments, a
+    /// library function is analysed by [`library_call`](Self::library_call).
     fn call(&mut self, function: &FunctionRef, args: &[Ir], focus: &Value) -> Value {
         match function {
             FunctionRef::Host(_) => {
@@ -609,6 +668,7 @@ impl<'g> Analyser<'g> {
                 self.document |= !value.paths.is_empty() || value.unknown;
             }
         }
+
         for name in globals {
             let value = self.global(name);
             self.document |= !value.paths.is_empty() || value.unknown;
@@ -630,6 +690,7 @@ impl<'g> Analyser<'g> {
         if args.is_empty() {
             self.used(focus, atomize);
         }
+
         for arg in args {
             let value = self.value(arg, focus);
             self.used(&value, atomize);
@@ -643,34 +704,4 @@ impl<'g> Analyser<'g> {
             self.exists(value);
         }
     }
-}
-
-/// The child (or descendant) nodes of `path` that pass `test`.
-fn down(path: &Path, test: &NodeTest, descend: bool, result: &mut Value) {
-    if path.kind != PathKind::Element {
-        return;
-    }
-    let base = if descend {
-        path.with_step(PathStep::Descendants)
-    } else {
-        path.clone()
-    };
-    match test {
-        NodeTest::Text => result.paths.push(base.with_kind(PathKind::Text)),
-        NodeTest::Name(name) | NodeTest::Element(Some(name)) if is_exact(name) => {
-            result
-                .paths
-                .push(base.with_step(PathStep::Child(name.clone())));
-        }
-        NodeTest::Name(_)
-        | NodeTest::Element(_)
-        | NodeTest::AnyKind
-        | NodeTest::Document
-        | NodeTest::Attribute(_) => result.paths.push(base.with_step(PathStep::Any)),
-    }
-}
-
-/// Whether the name test selects one expanded name.
-fn is_exact(name: &NameTest) -> bool {
-    name.local.is_some() && !matches!(name.namespace, NamespaceTest::Any)
 }

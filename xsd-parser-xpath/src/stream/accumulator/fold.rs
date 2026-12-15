@@ -1,6 +1,6 @@
 //! The state of one accumulator instance and the order its errors win in.
 
-use crate::program::{extreme_of, is_nan, numeric_value, same_value, ArithOp, CompareOp, Scalar};
+use crate::program::{ArithOp, CompareOp, Scalar};
 use crate::value::{AtomicType, AtomicValue, EvalError};
 
 use super::FoldKind;
@@ -90,25 +90,186 @@ pub(super) struct Fold {
     error: Staged,
 }
 
+impl Fold {
+    /// The state of an instance that has seen nothing.
+    pub(super) fn new(kind: &FoldKind) -> Self {
+        let state = match kind {
+            FoldKind::Count => State::Count { count: 0 },
+            FoldKind::Exists => State::Exists { seen: false },
+            FoldKind::Sum => State::Sum {
+                total: Total::default(),
+            },
+            FoldKind::Avg => State::Avg {
+                total: Total::default(),
+                count: 0,
+            },
+            FoldKind::Min | FoldKind::Max => State::Extreme {
+                extreme: Extreme::new(if matches!(kind, FoldKind::Min) {
+                    CompareOp::Lt
+                } else {
+                    CompareOp::Gt
+                }),
+            },
+            FoldKind::Distinct(inner) => State::Distinct {
+                seen: Vec::new(),
+                inner: (**inner).clone(),
+            },
+            FoldKind::Single => State::Single {
+                first: None,
+                more: false,
+            },
+            FoldKind::Any | FoldKind::All => State::Decide {
+                every: matches!(kind, FoldKind::All),
+                decided: false,
+                stopped: false,
+            },
+        };
+
+        Self {
+            state,
+            error: Staged::default(),
+        }
+    }
+
+    /// Folds what one candidate contributes.
+    pub(super) fn add(&mut self, outcome: &Outcome) {
+        match outcome {
+            Ok(items) => self.add_items(items),
+            Err(Failure { stage, error }) => self.fail(*stage, error.clone()),
+        }
+    }
+
+    /// Records that a candidate failed in `stage`. A failing decision of `some` or `every`
+    /// ends the fold, later decisions are masked.
+    pub(super) fn fail(&mut self, stage: Stage, error: EvalError) {
+        if let State::Decide { stopped, .. } = &mut self.state {
+            if stage == Stage::Combine {
+                if *stopped {
+                    return;
+                }
+
+                *stopped = true;
+            }
+        }
+
+        self.error.record(stage, error);
+    }
+
+    /// The result of the instance.
+    pub(super) fn finish(self) -> Scalar {
+        let Self { state, error } = self;
+        if let Some(error) = error.into_error() {
+            return Err(error);
+        }
+
+        match state {
+            State::Count { count } => i64::try_from(count)
+                .map_err(|_| EvalError::numeric_overflow())
+                .map(|count| vec![AtomicValue::Integer(count)]),
+            State::Exists { seen } => Ok(vec![AtomicValue::Boolean(seen)]),
+            State::Sum { total } => Ok(vec![total.value.unwrap_or(AtomicValue::Integer(0))]),
+            State::Avg { total, count } => total.average(count),
+            State::Extreme { extreme } => extreme.finish(),
+            State::Distinct { seen, inner } => {
+                let mut inner = Self::new(&inner);
+                inner.add_items(&Items::Atoms(seen));
+
+                inner.finish()
+            }
+            State::Single { first, more } => {
+                if more {
+                    return Err(EvalError::several_items());
+                }
+
+                Ok(first.into_iter().collect())
+            }
+            State::Decide { every, decided, .. } => {
+                Ok(vec![AtomicValue::Boolean(decided != every)])
+            }
+        }
+    }
+
+    /// Adds the items of one candidate to the fold. An error is recorded and does not stop the
+    /// fold, it surfaces when the rest program reads the result.
+    fn add_items(&mut self, items: &Items) {
+        let Self { state, error } = self;
+        match state {
+            State::Count { count } => *count = count.saturating_add(items.len()),
+            State::Exists { seen } => *seen |= items.len() > 0,
+            State::Sum { total } => {
+                for item in items.atoms() {
+                    total.add(item, error);
+                }
+            }
+            State::Avg { total, count } => {
+                for item in items.atoms() {
+                    total.add(item, error);
+                    *count = count.saturating_add(1);
+                }
+            }
+            State::Extreme { extreme } => {
+                for item in items.atoms() {
+                    extreme.add(item, error);
+                }
+            }
+            State::Distinct { seen, .. } => {
+                for item in items.atoms() {
+                    if !seen.iter().any(|kept| kept.same_value(item)) {
+                        seen.push(item.clone());
+                    }
+                }
+            }
+            State::Single { first, more } => {
+                for item in items.atoms() {
+                    if first.is_none() {
+                        *first = Some(item.clone());
+                    } else {
+                        *more = true;
+                    }
+                }
+            }
+
+            State::Decide {
+                decided, stopped, ..
+            } => {
+                if !*stopped && items.decisive() {
+                    *decided = true;
+                    *stopped = true;
+                }
+            }
+        }
+    }
+}
+
 /// What a fold has folded so far.
 #[derive(Debug)]
 enum State {
     /// The number of items.
-    Count(usize),
+    Count {
+        /// The items counted.
+        count: usize,
+    },
     /// Whether there is an item.
-    Exists(bool),
+    Exists {
+        /// Whether an item was seen.
+        seen: bool,
+    },
     /// The sum of the items.
-    Sum(Total),
+    Sum {
+        /// The running sum.
+        total: Total,
+    },
     /// The sum and the number of the items.
-    Avg(Total, usize),
+    Avg {
+        /// The running sum.
+        total: Total,
+        /// The items summed.
+        count: usize,
+    },
     /// The best value per atomic type, in the order the types appeared.
     Extreme {
-        /// `Lt` for the minimum, `Gt` for the maximum.
-        op: CompareOp,
-        /// One representative per type.
-        reps: Vec<AtomicValue>,
-        /// Whether a NaN was seen.
-        nan: bool,
+        /// The best values seen.
+        extreme: Extreme,
     },
     /// The values by first appearance, for the fold that runs on them at the end.
     Distinct {
@@ -144,166 +305,19 @@ struct Total {
     stopped: bool,
 }
 
-impl Fold {
-    /// The state of an instance that has seen nothing.
-    pub(super) fn new(kind: &FoldKind) -> Self {
-        let state = match kind {
-            FoldKind::Count => State::Count(0),
-            FoldKind::Exists => State::Exists(false),
-            FoldKind::Sum => State::Sum(Total::default()),
-            FoldKind::Avg => State::Avg(Total::default(), 0),
-            FoldKind::Min | FoldKind::Max => State::Extreme {
-                op: if matches!(kind, FoldKind::Min) {
-                    CompareOp::Lt
-                } else {
-                    CompareOp::Gt
-                },
-                reps: Vec::new(),
-                nan: false,
-            },
-            FoldKind::Distinct(inner) => State::Distinct {
-                seen: Vec::new(),
-                inner: (**inner).clone(),
-            },
-            FoldKind::Single => State::Single {
-                first: None,
-                more: false,
-            },
-            FoldKind::Any | FoldKind::All => State::Decide {
-                every: matches!(kind, FoldKind::All),
-                decided: false,
-                stopped: false,
-            },
-        };
-
-        Self {
-            state,
-            error: Staged::default(),
-        }
-    }
-
-    /// Folds what one candidate contributes.
-    pub(super) fn add(&mut self, outcome: &Outcome) {
-        match outcome {
-            Ok(items) => self.add_items(items),
-            Err(Failure { stage, error }) => self.fail(*stage, error.clone()),
-        }
-    }
-
-    fn add_items(&mut self, items: &Items) {
-        let Self { state, error } = self;
-        match state {
-            State::Count(count) => *count = count.saturating_add(items.len()),
-            State::Exists(seen) => *seen |= items.len() > 0,
-            State::Sum(total) => {
-                for item in items.atoms() {
-                    total.add(item, error);
-                }
-            }
-            State::Avg(total, count) => {
-                for item in items.atoms() {
-                    total.add(item, error);
-                    *count = count.saturating_add(1);
-                }
-            }
-            State::Extreme { op, reps, nan } => {
-                for item in items.atoms() {
-                    extend_extreme(*op, reps, nan, item, error);
-                }
-            }
-            State::Distinct { seen, .. } => {
-                for item in items.atoms() {
-                    if !seen.iter().any(|kept| same_value(kept, item)) {
-                        seen.push(item.clone());
-                    }
-                }
-            }
-            State::Single { first, more } => {
-                for item in items.atoms() {
-                    if first.is_none() {
-                        *first = Some(item.clone());
-                    } else {
-                        *more = true;
-                    }
-                }
-            }
-            State::Decide {
-                decided, stopped, ..
-            } => {
-                if !*stopped && items.decisive() {
-                    *decided = true;
-                    *stopped = true;
-                }
-            }
-        }
-    }
-
-    /// Records that a candidate failed in `stage`. A failing decision of `some` or `every`
-    /// ends the fold, later decisions are masked.
-    pub(super) fn fail(&mut self, stage: Stage, error: EvalError) {
-        if let State::Decide { stopped, .. } = &mut self.state {
-            if stage == Stage::Combine {
-                if *stopped {
-                    return;
-                }
-                *stopped = true;
-            }
-        }
-        self.error.record(stage, error);
-    }
-
-    /// The result of the instance.
-    pub(super) fn finish(self) -> Scalar {
-        let Self { state, error } = self;
-        if let Some(error) = error.into_error() {
-            return Err(error);
-        }
-
-        match state {
-            State::Count(count) => i64::try_from(count)
-                .map_err(|_| EvalError::numeric_overflow())
-                .map(|count| vec![AtomicValue::Integer(count)]),
-            State::Exists(seen) => Ok(vec![AtomicValue::Boolean(seen)]),
-            State::Sum(total) => Ok(vec![total.value.unwrap_or(AtomicValue::Integer(0))]),
-            State::Avg(total, count) => average(total, count),
-            State::Extreme { op, mut reps, nan } => {
-                if nan {
-                    reps.push(AtomicValue::Double(f64::NAN));
-                }
-
-                extreme_of(reps, op).map(|best| best.into_iter().collect())
-            }
-            State::Distinct { seen, inner } => {
-                let mut inner = Self::new(&inner);
-                inner.add_items(&Items::Atoms(seen));
-
-                inner.finish()
-            }
-            State::Single { first, more } => {
-                if more {
-                    return Err(EvalError::several_items());
-                }
-
-                Ok(first.into_iter().collect())
-            }
-            State::Decide { every, decided, .. } => {
-                Ok(vec![AtomicValue::Boolean(decided != every)])
-            }
-        }
-    }
-}
-
 impl Total {
     /// Adds `item`: a conversion error is recorded at its stage, a failing addition ends the
     /// sum.
     fn add(&mut self, item: &AtomicValue, error: &mut Staged) {
-        let value = match numeric_value(item.clone()) {
+        let value = match item.clone().into_numeric() {
             Ok(value) => value,
             Err(failure) => return error.record(Stage::Convert, failure),
         };
+
         if self.stopped {
             return;
         }
+
         self.value = match self.value.take() {
             None => Some(value),
             Some(total) => match ArithOp::Add.apply(&total, &value) {
@@ -317,46 +331,76 @@ impl Total {
             },
         };
     }
-}
 
-/// `sum div count`, nothing for no items.
-fn average(total: Total, count: usize) -> Scalar {
-    let Some(sum) = total.value else {
-        return Ok(Vec::new());
-    };
+    /// `sum div count`, nothing for no items.
+    fn average(self, count: usize) -> Scalar {
+        let Some(sum) = self.value else {
+            return Ok(Vec::new());
+        };
 
-    ArithOp::mean(&sum, count).map(|average| vec![average])
-}
-
-/// Keeps the best value of the type of `item` in `reps`, and remembers a NaN.
-fn extend_extreme(
-    op: CompareOp,
-    reps: &mut Vec<AtomicValue>,
-    nan: &mut bool,
-    item: &AtomicValue,
-    error: &mut Staged,
-) {
-    let value = match item {
-        AtomicValue::UntypedAtomic(_) => match item.cast(AtomicType::Double) {
-            Ok(value) => value,
-            Err(failure) => return error.record(Stage::Convert, failure),
-        },
-        other => other.clone(),
-    };
-    if is_nan(&value) {
-        *nan = true;
-
-        return;
+        ArithOp::mean(&sum, count).map(|average| vec![average])
     }
-    match reps
-        .iter_mut()
-        .find(|rep| rep.atomic_type() == value.atomic_type())
-    {
-        Some(rep) => match op.atomic(&value, rep) {
-            Ok(true) => *rep = value,
-            Ok(false) => {}
-            Err(failure) => error.record(Stage::Combine, failure),
-        },
-        None => reps.push(value),
+}
+
+/// The best value of every atomic type seen by `min` or `max`, and whether there was a NaN.
+#[derive(Debug)]
+struct Extreme {
+    /// `Lt` for the minimum, `Gt` for the maximum.
+    op: CompareOp,
+    /// One representative per type, in the order the types appeared.
+    representatives: Vec<AtomicValue>,
+    /// Whether a NaN was seen.
+    nan: bool,
+}
+
+impl Extreme {
+    /// An extreme that has seen nothing.
+    fn new(op: CompareOp) -> Self {
+        Self {
+            op,
+            representatives: Vec::new(),
+            nan: false,
+        }
+    }
+
+    /// Keeps the best value of the type of `item`, and remembers a NaN.
+    fn add(&mut self, item: &AtomicValue, error: &mut Staged) {
+        let value = match item {
+            AtomicValue::UntypedAtomic(_) => match item.cast(AtomicType::Double) {
+                Ok(value) => value,
+                Err(failure) => return error.record(Stage::Convert, failure),
+            },
+            other => other.clone(),
+        };
+
+        if value.is_nan() {
+            self.nan = true;
+
+            return;
+        }
+
+        match self
+            .representatives
+            .iter_mut()
+            .find(|rep| rep.atomic_type() == value.atomic_type())
+        {
+            Some(rep) => match self.op.atomic(&value, rep) {
+                Ok(true) => *rep = value,
+                Ok(false) => {}
+                Err(failure) => error.record(Stage::Combine, failure),
+            },
+            None => self.representatives.push(value),
+        }
+    }
+
+    /// The extreme of the values seen, nothing for no values.
+    fn finish(mut self) -> Scalar {
+        if self.nan {
+            self.representatives.push(AtomicValue::Double(f64::NAN));
+        }
+
+        self.op
+            .extreme(self.representatives)
+            .map(|best| best.into_iter().collect())
     }
 }

@@ -8,6 +8,7 @@ use std::ptr::from_ref;
 use xsd_parser_xpath::{NameRef, NodeKind, QName, XNode};
 
 use super::document::{lookup_namespace, Document, NodeData, NodeRef};
+use super::BuildError;
 
 /// Id of a node in one [`Document`]. Ids increase in document order and are never reused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -19,6 +20,16 @@ impl NodeId {
     #[must_use]
     pub fn index(self) -> usize {
         self.0 as usize
+    }
+}
+
+impl TryFrom<usize> for NodeId {
+    type Error = BuildError;
+
+    fn try_from(value: usize) -> Result<Self, BuildError> {
+        u32::try_from(value)
+            .map(Self)
+            .map_err(|_| BuildError::TooManyNodes)
     }
 }
 
@@ -58,16 +69,16 @@ impl<'a> Node<'a> {
         &self.data().namespaces
     }
 
-    /// Id one past the last node of this node's subtree.
-    pub(crate) fn subtree_end(self) -> NodeId {
-        self.data().end
-    }
-
     /// The position among the siblings with the same expanded name, counted from 1, siblings
     /// the projected builder dropped included; `0` for every node that is not an element.
     #[must_use]
     pub fn position(self) -> u32 {
         self.data().position
+    }
+
+    /// Id one past the last node of this node's subtree.
+    pub(crate) fn subtree_end(self) -> NodeId {
+        self.data().end
     }
 
     fn data(self) -> &'a NodeData {
@@ -76,11 +87,7 @@ impl<'a> Node<'a> {
     }
 
     fn resolve(self, node: NodeRef) -> Node<'a> {
-        Node {
-            doc: self.doc,
-            id: node.id,
-            slot: node.slot,
-        }
+        node.resolve(self.doc)
     }
 
     fn key(self) -> (usize, NodeId) {
@@ -132,7 +139,8 @@ impl<'a> XNode<'a> for Node<'a> {
         lookup_namespace(start, prefix)
     }
 
-    /// The arena stores a subtree as one range of slots, so this is a slice walk.
+    /// The arena stores a subtree as one range of slots, so this is a slice walk. It is empty for
+    /// an element that is still open, because its `end` is not final yet.
     fn descendants(self) -> impl Iterator<Item = Self> {
         let end_id = self.data().end;
         let beg = self.slot + 1;
@@ -142,10 +150,12 @@ impl<'a> XNode<'a> for Node<'a> {
         tail.iter()
             .take(len)
             .enumerate()
-            .map(move |(offset, data)| Node {
-                doc: self.doc,
-                id: data.id,
-                slot: beg + offset,
+            .map(move |(offset, data)| {
+                NodeRef {
+                    id: data.id,
+                    slot: beg + offset,
+                }
+                .resolve(self.doc)
             })
             .filter(|node| node.kind() != NodeKind::Attribute)
     }

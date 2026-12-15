@@ -53,7 +53,10 @@ pub type NodeType<'n, S> = <S as NodeOf<'n>>::Node;
 pub type Resolver<'r, S> = dyn for<'n> FunctionResolver<'n, NodeType<'n, S>> + 'r;
 
 /// Receives the candidates and the results of an [`Evaluator`](super::Evaluator).
-pub trait QuerySink<S: NodeStore> {
+pub trait QuerySink<S>
+where
+    S: NodeStore,
+{
     /// What the sink remembers about a candidate, handed back with each of its results.
     type Tag;
 
@@ -65,11 +68,12 @@ pub trait QuerySink<S: NodeStore> {
     /// The outcome of `expression` of `query` at the candidate of `tag`, with its details on
     /// demand. The nodes in it are valid only during the call. The order of results is
     /// unspecified.
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, N>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
         outcome: Outcome<'_, 'n, N>,
-    );
+    ) where
+        N: XNode<'n>;
 }

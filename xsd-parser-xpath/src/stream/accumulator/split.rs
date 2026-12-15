@@ -5,8 +5,7 @@ use std::slice::from_ref;
 
 use crate::node::QName;
 use crate::program::{
-    Axis, BuiltIn, CompareOp, FunctionRef, Ir, KeyType, NameTest, NamespaceTest, NodeTest, Program,
-    SetOp,
+    Axis, BuiltIn, CompareOp, FunctionRef, Ir, KeyType, NodeTest, Program, SetOp,
 };
 use crate::value::AtomicValue;
 
@@ -37,10 +36,10 @@ impl RuleSplit {
                     .get(position + 1..)
                     .unwrap_or_default()
                     .iter()
-                    .any(|(_, later)| reads_variable(later.ir(), name));
+                    .any(|(_, later)| later.ir().reads_variable(name));
                 let named_once = lets.iter().filter(|(other, _)| other == name).count() == 1;
 
-                cannot_fail(value.ir()) && !read_later && named_once
+                value.ir().cannot_fail() && !read_later && named_once
             })
             .map(|(_, (name, value))| (name.clone(), value.ir().clone()))
             .collect();
@@ -54,6 +53,7 @@ impl RuleSplit {
                         .collect(),
                     ..Splitter::default()
                 };
+
                 let rest = splitter.rest(test.ir(), true);
 
                 Split {
@@ -67,10 +67,7 @@ impl RuleSplit {
             .filter(|(name, _)| {
                 let inlined = inlinable.iter().any(|(inlined, _)| inlined == name);
 
-                !inlined
-                    || tests
-                        .iter()
-                        .any(|test| reads_variable(test.rest.ir(), name))
+                !inlined || tests.iter().any(|test| test.rest.ir().reads_variable(name))
             })
             .cloned()
             .collect();
@@ -142,57 +139,20 @@ struct Splitter {
     scope: Vec<(QName, Binding)>,
 }
 
-/// What a variable in scope stands for.
-enum Binding {
-    /// A let that cannot fail: read through its value wherever it is read at the rule context.
-    Inlined(Ir),
-    /// A variable of a `for` or quantified expression: one item.
-    Item,
-    /// A let that is evaluated.
-    Value,
-}
-
-/// A path split into the parts of an accumulator.
-struct Form {
-    /// Where the instance lives.
-    scope: Scope,
-    /// The paths from the scope to the candidates.
-    candidates: Vec<Vec<NeedStep>>,
-    /// The predicate of the candidate.
-    filter: Option<Box<Split>>,
-    /// The steps after the candidate, `None` if the candidate itself is the item.
-    tail: Option<Ir>,
-    /// The predicate as a key comparison.
-    key: Option<KeyForm>,
-    /// The conjuncts behind the key comparison.
-    after: Option<Program>,
-}
-
-/// The predicate `K = E` of a candidate that is looked up by `E`.
-struct KeyForm {
-    /// `K`, atomized.
-    path: Ir,
-    /// The type of the values of `K`.
-    key_type: KeyType,
-    /// `E`, evaluated by the rest.
-    lookup: Ir,
-    /// Whether the comparison is a value comparison.
-    value_comparison: bool,
-    /// Whether `K` is the left operand.
-    key_first: bool,
-}
-
 impl Splitter {
-    /// The rest of `ir`; `ebv` is true where only the effective boolean value is used.
-    fn rest(&mut self, ir: &Ir, ebv: bool) -> Ir {
+    /// The rest of `ir`; `effective_boolean` is true where only the effective boolean value is
+    /// used.
+    fn rest(&mut self, ir: &Ir, effective_boolean: bool) -> Ir {
         if let Ir::Var { name } = ir {
             if let Some(value) = self.let_value(name).cloned() {
-                return self.rest(&value, ebv);
+                return self.rest(&value, effective_boolean);
             }
         }
-        if let Some(slot) = self.accumulator(ir, ebv) {
+
+        if let Some(slot) = self.accumulator(ir, effective_boolean) {
             return slot;
         }
+
         match ir {
             Ir::And { operands } => Ir::And {
                 operands: self.all(operands, true),
@@ -206,8 +166,8 @@ impl Splitter {
                 otherwise,
             } => Ir::If {
                 condition: Box::new(self.rest(condition, true)),
-                then: Box::new(self.rest(then, ebv)),
-                otherwise: Box::new(self.rest(otherwise, ebv)),
+                then: Box::new(self.rest(then, effective_boolean)),
+                otherwise: Box::new(self.rest(otherwise, effective_boolean)),
             },
             Ir::Sequence { items } => Ir::Sequence {
                 items: self.all(items, false),
@@ -224,12 +184,13 @@ impl Splitter {
                     body: Box::new(body),
                 }
             }
-            Ir::Let { var, value, body } if atomic_valued(value) => {
+            Ir::Let { var, value, body } if value.atomic_valued() => {
                 let value = self.rest(value, false);
                 let shadows = !self.is_bound(var);
                 if shadows {
                     self.scope.push((var.clone(), Binding::Value));
                 }
+
                 let body = self.rest(body, false);
                 if shadows {
                     self.scope.pop();
@@ -241,6 +202,7 @@ impl Splitter {
                     body: Box::new(body),
                 }
             }
+
             Ir::Quantified {
                 every,
                 var,
@@ -259,6 +221,7 @@ impl Splitter {
                     test: Box::new(test),
                 }
             }
+
             Ir::Call {
                 function: function @ FunctionRef::BuiltIn(built_in),
                 args,
@@ -360,13 +323,15 @@ impl Splitter {
     }
 
     /// The rest of every operand of `irs`.
-    fn all(&mut self, irs: &[Ir], ebv: bool) -> Vec<Ir> {
-        irs.iter().map(|ir| self.rest(ir, ebv)).collect()
+    fn all(&mut self, irs: &[Ir], effective_boolean: bool) -> Vec<Ir> {
+        irs.iter()
+            .map(|ir| self.rest(ir, effective_boolean))
+            .collect()
     }
 
     /// The expression reading the accumulator for `ir` if it is an accumulator form, registering
     /// the accumulator.
-    fn accumulator(&mut self, ir: &Ir, ebv: bool) -> Option<Ir> {
+    fn accumulator(&mut self, ir: &Ir, effective_boolean: bool) -> Option<Ir> {
         match ir {
             Ir::Call {
                 function: FunctionRef::BuiltIn(built_in),
@@ -380,7 +345,9 @@ impl Splitter {
                 source,
                 test,
             } => self.quantified(*every, var, source, test),
-            Ir::Step { .. } | Ir::Path { .. } | Ir::Set { .. } | Ir::Filter { .. } if ebv => {
+            Ir::Step { .. } | Ir::Path { .. } | Ir::Set { .. } | Ir::Filter { .. }
+                if effective_boolean =>
+            {
                 self.node_slot(ir)
             }
             _ => None,
@@ -392,6 +359,7 @@ impl Splitter {
         let [arg] = args else {
             return None;
         };
+
         let (fold, negate) = match built_in {
             BuiltIn::Count => (FoldKind::Count, false),
             BuiltIn::Exists | BuiltIn::Boolean => (FoldKind::Exists, false),
@@ -402,6 +370,7 @@ impl Splitter {
             BuiltIn::Max => (FoldKind::Max, false),
             _ => return None,
         };
+
         let slot = if matches!(built_in, BuiltIn::Boolean | BuiltIn::Not) {
             self.node_slot(arg)?
         } else {
@@ -433,12 +402,13 @@ impl Splitter {
                 self.slot(inner, FoldKind::Distinct(Box::new(fold)))
             }
             Ir::For { var, source, body } if !matches!(fold, FoldKind::Exists) => {
-                if !is_bound_body(body, var) {
+                if !body.is_bound_to(var) {
                     return None;
                 }
+
                 let form = self.path_form(source)?;
                 let program = if fold.needs_values() {
-                    data(body)
+                    body.data()
                 } else {
                     (**body).clone()
                 };
@@ -479,11 +449,12 @@ impl Splitter {
 
     /// The accumulator for the general comparison of a path with literals.
     fn compare(&mut self, op: CompareOp, left: &Ir, right: &Ir) -> Option<Ir> {
-        let (path, literals, literal_left) = match (literal_values(left), literal_values(right)) {
+        let (path, literals, literal_left) = match (left.literal_values(), right.literal_values()) {
             (None, Some(literals)) => (left, literals, false),
             (Some(literals), None) if literals.len() == 1 => (right, literals, true),
             _ => return None,
         };
+
         let form = self.path_form(path)?;
 
         self.register(
@@ -500,12 +471,13 @@ impl Splitter {
     /// A value comparison of a path with a literal: the path becomes a slot of at most one item,
     /// the comparison stays.
     fn value_compare(&mut self, op: CompareOp, left: &Ir, right: &Ir) -> Option<Ir> {
-        let single = |ir: &Ir| literal_values(ir).is_some_and(|literals| literals.len() == 1);
-        let (path, literal, literal_left) = match (single(left), single(right)) {
-            (false, true) => (left, right, false),
-            (true, false) => (right, left, true),
-            _ => return None,
-        };
+        let (path, literal, literal_left) =
+            match (left.is_single_literal(), right.is_single_literal()) {
+                (false, true) => (left, right, false),
+                (true, false) => (right, left, true),
+                _ => return None,
+            };
+
         let slot = self.slot(path, FoldKind::Single)?;
         let (left, right) = if literal_left {
             (literal.clone(), slot)
@@ -522,9 +494,10 @@ impl Splitter {
 
     /// The accumulator for `some` or `every` over a path with a test on the variable only.
     fn quantified(&mut self, every: bool, var: &QName, source: &Ir, test: &Ir) -> Option<Ir> {
-        if !is_bound_body(test, var) {
+        if !test.is_bound_to(var) {
             return None;
         }
+
         let form = self.path_form(source)?;
 
         self.register(
@@ -548,11 +521,13 @@ impl Splitter {
             },
             _ => return None,
         };
+
         let mut steps = match self.let_value(name)? {
             Ir::Path { steps } => steps.clone(),
             value @ Ir::Step { .. } => vec![value.clone()],
             _ => return None,
         };
+
         steps.extend_from_slice(rest);
 
         Some(Ir::Path { steps })
@@ -585,15 +560,17 @@ impl Splitter {
         let atomize =
             matches!(per_item, PerItem::Items | PerItem::Compare { .. }) && fold.needs_values();
         let value = match (form.tail, atomize) {
-            (tail, true) => Some(data(&tail.unwrap_or(Ir::ContextItem))),
+            (tail, true) => Some(tail.unwrap_or(Ir::ContextItem).data()),
             (tail, false) => tail,
         };
+
         let key = form.key.as_ref().map(|key| Key {
-            path: Program::from_ir(data(&key.path)),
+            path: Program::from_ir(key.path.data()),
             key_type: key.key_type,
             value_comparison: key.value_comparison,
             key_first: key.key_first,
         });
+
         let accumulator = Accumulator {
             scope: form.scope,
             candidates: form.candidates,
@@ -604,6 +581,7 @@ impl Splitter {
             after: form.after,
             fold,
         };
+
         if accumulator
             .projections()
             .iter()
@@ -611,6 +589,7 @@ impl Splitter {
         {
             return None;
         }
+
         self.accumulators.push(accumulator);
         let index = self.accumulators.len().saturating_sub(1);
 
@@ -628,9 +607,11 @@ impl Splitter {
         let Ir::Set { head, tail } = ir else {
             return self.single_form(ir);
         };
+
         if !tail.iter().all(|(op, _)| matches!(op, SetOp::Union)) {
             return None;
         }
+
         let mut forms = once(&**head)
             .chain(tail.iter().map(|(_, operand)| operand))
             .map(|operand| self.single_form(operand));
@@ -640,8 +621,10 @@ impl Splitter {
             if form.scope != union.scope {
                 return None;
             }
+
             union.candidates.extend(form.candidates);
         }
+
         let plain = union.filter.is_none() && union.tail.is_none() && union.key.is_none();
 
         plain.then_some(union)
@@ -652,13 +635,16 @@ impl Splitter {
         let Ir::Filter { base, predicates } = ir else {
             return self.steps_form(ir);
         };
+
         let [predicate] = predicates.as_slice() else {
             return None;
         };
+
         let mut form = self.steps_form(base)?;
         if form.tail.is_some() || form.filter.is_some() || form.key.is_some() {
             return None;
         }
+
         self.attach(&mut form, predicate)?;
 
         Some(form)
@@ -677,6 +663,7 @@ impl Splitter {
             Ir::Step { .. } => from_ref(ir),
             _ => return None,
         };
+
         let scope = if let [Ir::Root, rest @ ..] = steps {
             steps = rest;
 
@@ -685,6 +672,7 @@ impl Splitter {
             if let [Ir::ContextItem, rest @ ..] = steps {
                 steps = rest;
             }
+
             let mut up = 0;
             while let [Ir::Step { step }, rest @ ..] = steps {
                 if step.axis != Axis::Parent
@@ -693,6 +681,7 @@ impl Splitter {
                 {
                     break;
                 }
+
                 up += 1;
                 steps = rest;
             }
@@ -708,13 +697,14 @@ impl Splitter {
                 cut = position;
                 break;
             };
+
             match (step.axis, &step.test) {
-                (Axis::Child, test) if element_test(test).is_some() => {
-                    candidates.push(NeedStep::Child(element_test(test)?));
+                (Axis::Child, test) if test.element_name().is_some() => {
+                    candidates.push(NeedStep::Child(test.element_name()?));
                 }
-                (Axis::Descendant, test) if element_test(test).is_some() => {
+                (Axis::Descendant, test) if test.element_name().is_some() => {
                     candidates.push(NeedStep::Descendants);
-                    candidates.push(NeedStep::Child(element_test(test)?));
+                    candidates.push(NeedStep::Child(test.element_name()?));
                 }
                 (Axis::DescendantOrSelf, NodeTest::AnyKind) if step.predicates.is_empty() => {
                     candidates.push(NeedStep::Descendants);
@@ -724,27 +714,30 @@ impl Splitter {
                     break;
                 }
             }
+
             if let [one] = step.predicates.as_slice() {
                 predicate = Some(one);
                 cut = position + 1;
                 break;
             }
+
             if !step.predicates.is_empty() {
                 return None;
             }
         }
+
         if !matches!(candidates.last(), Some(NeedStep::Child(_))) {
             return None;
         }
 
         let tail = steps.get(cut..).unwrap_or_default();
-        let descends = |ir: &Ir| matches!(ir, Ir::Step { step } if matches!(step.axis, Axis::Descendant | Axis::DescendantOrSelf));
         if predicate.is_some()
             && candidates.contains(&NeedStep::Descendants)
-            && tail.iter().any(descends)
+            && tail.iter().any(Ir::is_descendant_step)
         {
             return None;
         }
+
         let mut form = Form {
             scope,
             candidates: vec![candidates],
@@ -752,11 +745,12 @@ impl Splitter {
             tail: if tail.is_empty() {
                 None
             } else {
-                Some(tail_program(tail, predicate.is_some())?)
+                Some(Ir::tail_program(tail, predicate.is_some())?)
             },
             key: None,
             after: None,
         };
+
         if let Some(predicate) = predicate {
             self.attach(&mut form, predicate)?;
         }
@@ -771,10 +765,12 @@ impl Splitter {
         if !predicate.is_boolean_valued() || predicate.uses_position() || predicate.calls_host() {
             return None;
         }
+
         let operands = match predicate {
             Ir::And { operands } => operands.as_slice(),
             single => from_ref(single),
         };
+
         let key = operands
             .iter()
             .enumerate()
@@ -787,6 +783,7 @@ impl Splitter {
             }
             None => (operands, [].as_slice()),
         };
+
         if key
             .as_ref()
             .is_some_and(|(_, key)| key.value_comparison && !after.is_empty())
@@ -796,11 +793,13 @@ impl Splitter {
 
         let mut nested = Splitter::default();
         let mut rest = |parts: &[Ir]| {
-            (!parts.is_empty()).then(|| Program::from_ir(nested.rest(&conjunction(parts), true)))
+            (!parts.is_empty())
+                .then(|| Program::from_ir(nested.rest(&Ir::conjunction(parts), true)))
         };
-        let (before, after) = (rest(before), rest(after));
-        let rests = || before.iter().chain(&after);
-        if rests().any(|rest| {
+
+        let before = rest(before);
+        let after = rest(after);
+        if before.iter().chain(&after).any(|rest| {
             rest.ir().any(&|ir| matches!(ir, Ir::Var { .. }))
                 || rest.ir().calls_global_reader()
                 || rest.projection().anchor() != Anchor::Context
@@ -811,17 +810,18 @@ impl Splitter {
         {
             return None;
         }
+
         if before.is_some() || after.is_some() {
-            let literal = || {
-                Program::from_ir(Ir::Literal {
-                    value: AtomicValue::Boolean(true),
-                })
-            };
             form.filter = Some(Box::new(Split {
-                rest: before.unwrap_or_else(literal),
+                rest: before.unwrap_or_else(|| {
+                    Program::from_ir(Ir::Literal {
+                        value: AtomicValue::Boolean(true),
+                    })
+                }),
                 accumulators: nested.accumulators,
             }));
         }
+
         form.after = after;
         form.key = key.map(|(_, key)| key);
 
@@ -848,7 +848,8 @@ impl Splitter {
         [(left, right, true), (right, left, false)]
             .into_iter()
             .find_map(|(key, lookup, key_first)| {
-                let key_type = key_type(key)
+                let key_type = key
+                    .key_type()
                     .filter(|&key_type| !value_comparison || key_type == KeyType::Untyped)?;
 
                 self.is_lookup(lookup).then(|| KeyForm {
@@ -880,6 +881,7 @@ impl Splitter {
             Ir::Arithmetic { head, tail } => {
                 self.singleton(head) && tail.iter().all(|(_, operand)| self.singleton(operand))
             }
+
             Ir::Call {
                 function: FunctionRef::BuiltIn(function),
                 args,
@@ -908,228 +910,44 @@ impl Splitter {
     }
 }
 
-/// Whether `body` can run on the candidate: it neither reads a focus nor calls the host and
-/// reads no variable but `var`.
-fn is_bound_body(body: &Ir, var: &QName) -> bool {
-    !body.uses_focus()
-        && !body.calls_host()
-        && !body.calls_global_reader()
-        && !body.any(&|ir| matches!(ir, Ir::Var { name } if name != var))
+/// What a variable in scope stands for.
+enum Binding {
+    /// A let that cannot fail: read through its value wherever it is read at the rule context.
+    Inlined(Ir),
+    /// A variable of a `for` or quantified expression: one item.
+    Item,
+    /// A let that is evaluated.
+    Value,
 }
 
-/// Whether `ir` reads the variable `name`, bound or not.
-fn reads_variable(ir: &Ir, name: &QName) -> bool {
-    ir.any(&|ir| matches!(ir, Ir::Var { name: var } if var == name))
+/// A path split into the parts of an accumulator.
+struct Form {
+    /// Where the instance lives.
+    scope: Scope,
+    /// The paths from the scope to the candidates.
+    candidates: Vec<Vec<NeedStep>>,
+    /// The predicate of the candidate.
+    filter: Option<Box<Split>>,
+    /// The steps after the candidate, `None` if the candidate itself is the item.
+    tail: Option<Ir>,
+    /// The predicate as a key comparison.
+    key: Option<KeyForm>,
+    /// The conjuncts behind the key comparison.
+    after: Option<Program>,
 }
 
-/// The non-empty steps after the candidate as one program, `None` if they cannot be evaluated on
-/// the candidate. A plain path allows an attribute step and an atomic
-/// step, a path with a predicate any steps without predicates; the last one must be all nodes
-/// or all atomic values, and a descendant step is only safe if the candidates cannot nest.
-fn tail_program(tail: &[Ir], predicated: bool) -> Option<Ir> {
-    let (last, init) = tail.split_last()?;
-    let is_attribute = |ir: &Ir| matches!(ir, Ir::Step { step } if step.axis == Axis::Attribute);
-    let shape = if predicated {
-        init.iter().all(is_step) && (is_step(last) || atomic_valued(last))
-    } else {
-        match tail {
-            [one] => is_attribute(one) || atomic_valued(one),
-            [first, second] => is_attribute(first) && atomic_valued(second),
-            _ => false,
-        }
-    };
-    let steps_only = |ir: &Ir| !matches!(ir, Ir::Step { .. }) || is_step(ir);
-    let program = match tail {
-        [one] => one.clone(),
-        many => Ir::Path {
-            steps: many.to_vec(),
-        },
-    };
-    let usable = shape
-        && tail.iter().all(steps_only)
-        && !program.any(&|ir| {
-            matches!(
-                ir,
-                Ir::Var { .. } | Ir::Root | Ir::Slot { .. } | Ir::SlotLookup { .. }
-            )
-        })
-        && !program.calls_host()
-        && !program.calls_global_reader()
-        && !program.uses_position();
-
-    usable.then_some(program)
-}
-
-/// Whether `ir` is a step without predicates.
-fn is_step(ir: &Ir) -> bool {
-    matches!(ir, Ir::Step { step } if step.predicates.is_empty())
-}
-
-/// The type of the keys `ir` evaluates to on a candidate, `None` if it is no key: a path of steps
-/// without predicates gives the untyped values of its nodes, a cast or constructor of such a
-/// path, or a path ending in one, gives values of its type.
-fn key_type(ir: &Ir) -> Option<KeyType> {
-    let operand = |ir: &Ir| match ir {
-        Ir::ContextItem => true,
-        Ir::Path { steps } => steps.iter().all(is_step),
-        other => is_step(other),
-    };
-
-    match ir {
-        Ir::Step { .. } => is_step(ir).then_some(KeyType::Untyped),
-        Ir::Path { steps } => {
-            let (last, init) = steps.split_last()?;
-
-            init.iter().all(is_step).then(|| key_type(last))?
-        }
-        Ir::Cast { expr, target, .. } => operand(expr).then(|| KeyType::of(*target)),
-        Ir::Call {
-            function: FunctionRef::BuiltIn(BuiltIn::Constructor(target)),
-            args,
-        } => match args.as_slice() {
-            [arg] if operand(arg) => Some(KeyType::of(*target)),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// The conjunction of `parts`, which are not empty.
-fn conjunction(parts: &[Ir]) -> Ir {
-    match parts {
-        [one] => one.clone(),
-        many => Ir::And {
-            operands: many.to_vec(),
-        },
-    }
-}
-
-/// Whether `ir` evaluates to atomic values only, whatever the input.
-fn atomic_valued(ir: &Ir) -> bool {
-    match ir {
-        Ir::Literal { .. }
-        | Ir::Range { .. }
-        | Ir::Arithmetic { .. }
-        | Ir::Unary { .. }
-        | Ir::GeneralCompare { .. }
-        | Ir::ValueCompare { .. }
-        | Ir::NodeCompare { .. }
-        | Ir::And { .. }
-        | Ir::Or { .. }
-        | Ir::Quantified { .. }
-        | Ir::Cast { .. }
-        | Ir::Castable { .. }
-        | Ir::InstanceOf { .. }
-        | Ir::Slot { .. }
-        | Ir::SlotLookup { .. } => true,
-        Ir::Convert { type_, .. } => type_.is_atomic(),
-        Ir::If {
-            then, otherwise, ..
-        } => atomic_valued(then) && atomic_valued(otherwise),
-        Ir::Call { function, .. } => match function {
-            FunctionRef::BuiltIn(built_in) => *built_in != BuiltIn::Root,
-            FunctionRef::Regex(_) => true,
-            FunctionRef::User(user) => user.atomic_result(),
-            FunctionRef::Local(_) | FunctionRef::Host(_) => false,
-        },
-        Ir::Empty
-        | Ir::ContextItem
-        | Ir::Root
-        | Ir::Var { .. }
-        | Ir::Step { .. }
-        | Ir::Path { .. }
-        | Ir::Filter { .. }
-        | Ir::Sequence { .. }
-        | Ir::For { .. }
-        | Ir::Let { .. }
-        | Ir::Set { .. }
-        | Ir::Treat { .. } => false,
-    }
-}
-
-/// `data(ir)`: the atomized items of `ir`.
-fn data(ir: &Ir) -> Ir {
-    Ir::Call {
-        function: FunctionRef::BuiltIn(BuiltIn::Data),
-        args: vec![ir.clone()],
-    }
-}
-
-/// The values of a literal, a negated literal or a sequence of them.
-fn literal_values(ir: &Ir) -> Option<Vec<AtomicValue>> {
-    match ir {
-        Ir::Literal { value } => Some(vec![value.clone()]),
-        Ir::Empty => Some(Vec::new()),
-        Ir::Unary { negate, expr } => match literal_values(expr)?.as_slice() {
-            [value] => Some(vec![if *negate {
-                value.negate().ok()?
-            } else {
-                value.plus().ok()?
-            }]),
-            _ => None,
-        },
-        Ir::Sequence { items } => {
-            let mut values = Vec::new();
-            for item in items {
-                values.extend(literal_values(item)?);
-            }
-
-            Some(values)
-        }
-        _ => None,
-    }
-}
-
-/// The name test of an element step, `None` for a test that is not about elements.
-fn element_test(test: &NodeTest) -> Option<NameTest> {
-    match test {
-        NodeTest::Name(test) | NodeTest::Element(Some(test)) => Some(test.clone()),
-        NodeTest::Element(None) => Some(NameTest {
-            namespace: NamespaceTest::Any,
-            local: None,
-        }),
-        NodeTest::AnyKind | NodeTest::Text | NodeTest::Document | NodeTest::Attribute(_) => None,
-    }
-}
-
-/// Whether `ir` is a path of forward steps without predicates, a literal or a count of one: it
-/// cannot raise an error.
-fn cannot_fail(ir: &Ir) -> bool {
-    let forward = |ir: &Ir| match ir {
-        Ir::ContextItem => true,
-        Ir::Step { step } => {
-            step.predicates.is_empty()
-                && matches!(
-                    step.axis,
-                    Axis::Child
-                        | Axis::Descendant
-                        | Axis::Attribute
-                        | Axis::Self_
-                        | Axis::DescendantOrSelf
-                )
-        }
-        _ => false,
-    };
-    let path = |ir: &Ir| match ir {
-        Ir::Path { steps } => steps.iter().all(forward),
-        other => forward(other),
-    };
-
-    match ir {
-        Ir::Literal { .. } => true,
-        Ir::Call {
-            function:
-                FunctionRef::BuiltIn(
-                    BuiltIn::Count
-                    | BuiltIn::Exists
-                    | BuiltIn::Empty
-                    | BuiltIn::Boolean
-                    | BuiltIn::Not,
-                ),
-            args,
-        } => matches!(args.as_slice(), [arg] if path(arg)),
-        other => path(other),
-    }
+/// The predicate `K = E` of a candidate that is looked up by `E`.
+struct KeyForm {
+    /// `K`, atomized.
+    path: Ir,
+    /// The type of the values of `K`.
+    key_type: KeyType,
+    /// `E`, evaluated by the rest.
+    lookup: Ir,
+    /// Whether the comparison is a value comparison.
+    value_comparison: bool,
+    /// Whether `K` is the left operand.
+    key_first: bool,
 }
 
 #[cfg(test)]

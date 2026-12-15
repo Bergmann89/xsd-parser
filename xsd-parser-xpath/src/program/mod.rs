@@ -15,13 +15,6 @@ mod regex;
 mod slot;
 mod stream;
 
-pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
-pub use self::eval::{MAX_CALL_DEPTH, MAX_RANGE_ITEMS};
-pub use self::library::{
-    FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
-    FunctionValue, FunctionVariable, MAX_BODY_DEPTH,
-};
-
 use std::collections::BTreeSet;
 
 use thiserror::Error;
@@ -30,16 +23,20 @@ use crate::ast::Expr;
 use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
+pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
+pub use self::eval::{MAX_CALL_DEPTH, MAX_RANGE_ITEMS};
+pub use self::library::{
+    FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
+    FunctionValue, FunctionVariable, MAX_BODY_DEPTH,
+};
+
 pub(crate) use self::ir::Ir;
-
-use self::compile::Compiler;
-use self::eval::{Evaluator, Focus};
-
-pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
 pub(crate) use self::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, NameTest, NamespaceTest, NodeTest, SetOp, Step,
 };
 pub(crate) use self::slot::{Applies, Key, KeyError, KeyType, KeyedValue, Scalar, SlotValue};
+
+use self::eval::{Evaluator, Focus};
 
 /// An expression compiled to an owned, shareable program.
 #[derive(Debug, Clone, PartialEq)]
@@ -57,7 +54,7 @@ impl Program {
     /// outside the supported subset.
     pub fn compile(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Program, CompileError> {
         Ok(Program {
-            ir: compile_ir(ast, ctx)?,
+            ir: Ir::compile(ast, ctx)?,
         })
     }
 
@@ -159,9 +156,4 @@ impl CompileError {
     pub(crate) fn unsupported(construct: &'static str) -> Self {
         Self::Unsupported { construct }
     }
-}
-
-/// Lowers `ast` without wrapping it in a [`Program`].
-pub(crate) fn compile_ir(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Ir, CompileError> {
-    Compiler::new(ctx).expr(ast)
 }

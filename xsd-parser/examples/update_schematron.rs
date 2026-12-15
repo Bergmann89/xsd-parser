@@ -4,8 +4,6 @@
 //! It generates types from the Schematron schema with deserialization support
 //! enabled.
 
-#![allow(missing_docs)]
-
 use std::env::{args, current_dir};
 use std::fs::write;
 use std::path::PathBuf;
@@ -14,15 +12,18 @@ use anyhow::Error;
 use quote::ToTokens;
 use tracing_subscriber::{fmt, EnvFilter};
 
-use xsd_parser::config::{
-    Config, Generate, GeneratorFlags, IdentQuadruple, InterpreterFlags, OptimizerFlags,
-    ParserFlags, Resolver, Schema,
-};
-use xsd_parser::models::meta::{ElementMeta, ElementMetaVariant, MetaTypeVariant};
-use xsd_parser::models::schema::xs::{BasicNamespaceListItemType, NamespaceListType};
 use xsd_parser::{
+    config::{
+        Config, Generate, GeneratorFlags, IdentQuadruple, InterpreterFlags, OptimizerFlags,
+        ParserFlags, Resolver, Schema,
+    },
     exec_generator_with_ident_cache, exec_interpreter_with_ident_cache, exec_optimizer,
-    exec_parser, exec_render, IdentType,
+    exec_parser, exec_render,
+    models::{
+        meta::{ElementMeta, ElementMetaVariant, MetaTypeVariant},
+        schema::xs::{BasicNamespaceListItemType, NamespaceListType},
+    },
+    IdentType,
 };
 
 fn is_local_any(element: &ElementMeta) -> bool {
@@ -60,6 +61,7 @@ fn main() -> Result<(), Error> {
         cwd.join("schema/schematron.xsd"),
         cwd.join("schema/xml.xsd"),
     ];
+
     let output = match args.next() {
         Some(output) => PathBuf::from(output),
         None => cwd.join("src/models/schema/sch_generated_new.rs"),
@@ -82,15 +84,8 @@ fn main() -> Result<(), Error> {
     // Enables all optimizer flags (refer to the flags documentation for details).
     config.optimizer.flags = OptimizerFlags::all() - OptimizerFlags::SIMPLIFY_MIXED_TYPES;
 
-    // The generator configuration sets the following:
-    //   -  Enables all generator flags except the separate modules per schema, the
-    //      support types for `any`, mixed and nillable content, absolute paths, and
-    //      advanced enums.
-    //   -  Disables name postfixing for elements and element types, as the schema
-    //      already uses distinct names.
-    //   -  Instructs the generator to produce code for the sch:schema element and
-    //      its dependent types.
-    //   -  Derives the generated types from `Debug`, `Clone`, `Eq`, and `PartialEq`.
+    // The schema already uses distinct names, so no postfixes. Only `sch:schema` and the types it
+    // needs are generated.
     config.generator.flags = GeneratorFlags::all()
         - GeneratorFlags::USE_MODULES
         - GeneratorFlags::USE_TYPE_MODULES
@@ -104,6 +99,7 @@ fn main() -> Result<(), Error> {
         IdentType::ElementType,
         "sch:schema",
     ))]);
+
     config.renderer.derive = Some(
         ["Debug", "Clone", "Eq", "PartialEq"]
             .into_iter()
@@ -116,11 +112,10 @@ fn main() -> Result<(), Error> {
         exec_interpreter_with_ident_cache(config.interpreter, &schemas)?;
     let mut meta_types = meta_types;
 
-    // The generated code does not check the namespace of `xs:any`, so the
-    // `##local` wildcard of `sch:foreign-element` would only add a second,
-    // identical variant to every content enum.
-    for ty in meta_types.items.values_mut() {
-        if let MetaTypeVariant::Choice(group) = &mut ty.variant {
+    // The generated code does not check the namespace of `xs:any`: the `##local` wildcard would
+    // only add a second, identical variant to every content enum.
+    for meta_type in meta_types.items.values_mut() {
+        if let MetaTypeVariant::Choice(group) = &mut meta_type.variant {
             group.elements.0.retain(|element| !is_local_any(element));
         }
     }
@@ -132,6 +127,7 @@ fn main() -> Result<(), Error> {
         Some(&ident_cache),
         &meta_types,
     )?;
+
     let module = exec_render(config.renderer, &data_types)?;
     let code = module.to_token_stream().to_string();
 

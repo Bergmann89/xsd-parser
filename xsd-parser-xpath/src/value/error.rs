@@ -19,7 +19,10 @@ pub struct EvalError {
 
 impl EvalError {
     /// Creates an error with the given W3C `code`.
-    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+    pub fn new<M>(code: &'static str, message: M) -> Self
+    where
+        M: Into<String>,
+    {
         Self {
             code,
             message: message.into(),
@@ -37,6 +40,16 @@ impl EvalError {
             "XPTY0004",
             "a single item was expected, found a sequence of several",
         )
+    }
+
+    /// `XPDY0002`: the dynamic context holds no value for slot `index`.
+    pub(crate) fn missing_slot(index: usize) -> Self {
+        Self::new("XPDY0002", format!("no value for slot {index}"))
+    }
+
+    /// `FORX0004`: a replacement string of `replace` is malformed.
+    pub(crate) fn invalid_replacement(message: &'static str) -> Self {
+        Self::new("FORX0004", message)
     }
 
     /// `FOAR0001`: division by zero.

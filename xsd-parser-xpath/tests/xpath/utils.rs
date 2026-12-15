@@ -20,7 +20,9 @@ pub(crate) fn function(
         result: result.map(str::to_owned),
         body: FunctionBody {
             variables: Vec::new(),
-            result: FunctionResult::Sequence(body.into()),
+            result: FunctionResult::Sequence {
+                select: body.into(),
+            },
         },
         namespaces: Vec::new(),
     }

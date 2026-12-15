@@ -1,7 +1,7 @@
 //! Names, literals, comments and the low-level token helpers.
 
 use std::borrow::Cow;
-use std::fmt::{Formatter, Result as FmtResult};
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::str::from_utf8;
 
 use nom::{
@@ -110,7 +110,7 @@ impl_nom_parser! {
 /// [115] DoubleLiteral ::= (("." Digits) | (Digits ("." [0-9]*)?)) [eE] [+-]? Digits
 /// [125] Digits        ::= [0-9]+
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct DoubleLiteral(pub(crate) f64);
 
 impl_nom_parser! {
@@ -136,13 +136,8 @@ impl_nom_parser! {
     }
 }
 
+// A literal is parsed from digits and never NaN, so equality is reflexive.
 impl Eq for DoubleLiteral {}
-
-impl PartialEq for DoubleLiteral {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.eq(&other.0)
-    }
-}
 
 /// Implementation of [`StringLiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-StringLiteral).
 ///
@@ -158,17 +153,17 @@ impl_nom_parser! {
     fn StringLiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         /// The text between the quotes, with a doubled quote kept as two quotes.
         fn quoted(input: &[u8], quote: u8) -> IResult<&[u8], &[u8]> {
-            let fail = || Err::Error(Error::new(input, ErrorKind::Tag));
-            let body = input.strip_prefix(&[quote]).ok_or_else(fail)?;
+            let fail = Err::Error(Error::new(input, ErrorKind::Tag));
+            let body = input.strip_prefix(&[quote]).ok_or(fail.clone())?;
             let mut start = 0;
             loop {
                 let offset = body
                     .get(start..)
                     .and_then(|tail| tail.iter().position(|&c| c == quote))
-                    .ok_or_else(fail)?;
+                    .ok_or(fail.clone())?;
                 let close = start + offset;
                 let (text, rest) = body.split_at(close);
-                let rest = rest.get(1..).ok_or_else(fail)?;
+                let rest = rest.get(1..).ok_or(fail.clone())?;
                 if rest.first() == Some(&quote) {
                     start = close + 2;
                 } else {
@@ -196,7 +191,7 @@ impl StringLiteral<'_> {
     }
 }
 
-impl std::fmt::Debug for StringLiteral<'_> {
+impl Debug for StringLiteral<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "StringLiteral(\"")?;
         format_utf8_slice(&self.0, f)?;
@@ -250,7 +245,7 @@ impl_nom_parser! {
     }
 }
 
-impl std::fmt::Debug for BracedURILiteral<'_> {
+impl Debug for BracedURILiteral<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "BracedURILiteral(\"")?;
         format_utf8_slice(&self.0, f)?;
@@ -296,6 +291,14 @@ impl_nom_parser! {
     }
 }
 
+impl QName<'_> {
+    /// Whether the name is a keyword that starts a kind test or a construct, so no function of
+    /// this name can be called.
+    pub(super) fn is_reserved_function_name(&self) -> bool {
+        self.prefix.is_none() && RESERVED_FUNCTION_NAMES.contains(&&*self.local.0)
+    }
+}
+
 /// Implementation of [`NCName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-NCName).
 ///
 /// ```text
@@ -322,7 +325,7 @@ impl_nom_parser! {
     }
 }
 
-impl std::fmt::Debug for NCName<'_> {
+impl Debug for NCName<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "NCName(\"")?;
         format_utf8_slice(&self.0, f)?;
@@ -345,3 +348,25 @@ where
 pub(super) fn format_utf8_slice(bytes: &[u8], f: &mut Formatter<'_>) -> FmtResult {
     f.write_str(&String::from_utf8_lossy(bytes))
 }
+
+/// The names of the kind tests and the other constructs written like a function call.
+const RESERVED_FUNCTION_NAMES: &[&[u8]] = &[
+    b"array",
+    b"attribute",
+    b"comment",
+    b"document-node",
+    b"element",
+    b"empty-sequence",
+    b"function",
+    b"if",
+    b"item",
+    b"map",
+    b"namespace-node",
+    b"node",
+    b"processing-instruction",
+    b"schema-attribute",
+    b"schema-element",
+    b"switch",
+    b"text",
+    b"typeswitch",
+];

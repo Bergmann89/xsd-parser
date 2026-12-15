@@ -368,7 +368,9 @@ fn typed_params_variables_and_nested_choose() {
                     "$double gt 10".into(),
                     FunctionBody {
                         variables: vec![variable("v", Some("xs:string"), "concat($text, $label)")],
-                        result: FunctionResult::Sequence("$v".into()),
+                        result: FunctionResult::Sequence {
+                            select: "$v".into(),
+                        },
                     },
                 )],
                 otherwise: Some(Box::new(select("'small'"))),
@@ -407,7 +409,9 @@ fn a_text_variable() {
                 type_: Some("xs:string".into()),
                 value: FunctionValue::Text("hello".into()),
             }],
-            result: FunctionResult::Sequence("$t".into()),
+            result: FunctionResult::Sequence {
+                select: "$t".into(),
+            },
         },
         ..definition("text", select("()"))
     };
@@ -633,7 +637,7 @@ fn nested(depth: usize) -> FunctionBody {
             type_: None,
             value: FunctionValue::Body(Box::new(inner)),
         }],
-        result: FunctionResult::Sequence("1".into()),
+        result: FunctionResult::Sequence { select: "1".into() },
     })
 }
 
@@ -643,7 +647,7 @@ fn variables(count: usize) -> FunctionBody {
         variables: (0..count)
             .map(|index| variable(&format!("v{index}"), None, "1"))
             .collect(),
-        result: FunctionResult::Sequence("1".into()),
+        result: FunctionResult::Sequence { select: "1".into() },
     }
 }
 
@@ -660,7 +664,9 @@ fn definition(name: &str, body: FunctionBody) -> FunctionDefinition {
 fn select(expr: &str) -> FunctionBody {
     FunctionBody {
         variables: Vec::new(),
-        result: FunctionResult::Sequence(expr.into()),
+        result: FunctionResult::Sequence {
+            select: expr.into(),
+        },
     }
 }
 

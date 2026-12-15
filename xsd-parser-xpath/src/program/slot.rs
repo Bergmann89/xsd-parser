@@ -15,15 +15,6 @@ use super::CompareOp;
 #[derive(Debug, Clone)]
 pub(crate) struct SlotValue(SlotInner);
 
-/// The kinds of slot values.
-#[derive(Debug, Clone)]
-enum SlotInner {
-    /// The atomic items of a path aggregate, or the error it ended with.
-    Scalar(Scalar),
-    /// The aggregates of the candidates of a path by the keys of their predicate.
-    Keyed(Box<KeyedValue>),
-}
-
 /// The atomic items of an aggregate, or the error it ended with.
 pub(crate) type Scalar = Result<Vec<AtomicValue>, EvalError>;
 
@@ -105,6 +96,9 @@ impl KeyedValue {
         u64::from(value)
     }
 
+    /// The aggregate a lookup of `key` reads in the rest program, the aggregate of nothing for an
+    /// empty key. The lookup fails with the first recorded error that applies to the key, as the
+    /// evaluation without accumulators would have failed.
     fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>) -> Scalar {
         let key = match key {
             Ok(key) => key,
@@ -112,11 +106,13 @@ impl KeyedValue {
             Err(error) if self.candidates => return Err(error),
             Err(_) => return self.nothing.clone(),
         };
+
         let value = match key.as_slice() {
             [] => None,
             [value] => Some(value),
             _ => return Err(EvalError::several_items()),
         };
+
         let route = value.map(|value| self.route(value));
         let index = route.as_ref().and_then(|route| route.as_ref().ok());
         let comparison_error = route.as_ref().and_then(|route| route.as_ref().err());
@@ -125,6 +121,7 @@ impl KeyedValue {
             Some(Index::Boolean(value)) => Some(Self::boolean_key(*value)),
             Some(Index::String(_) | Index::Exact(_)) | None => None,
         };
+
         let failed = self.errors.iter().find_map(|record| {
             let applies = match &record.applies {
                 Applies::Any => true,
@@ -144,6 +141,7 @@ impl KeyedValue {
             (applies && !canonical.is_some_and(|key| record.before.contains(&key)))
                 .then(|| record.error.clone())
         });
+
         if let Some(error) = failed {
             return Err(error);
         }
@@ -158,10 +156,6 @@ impl KeyedValue {
 
     /// The index `value` reads, or the error comparing it with a key raises.
     fn route(&self, value: &AtomicValue) -> Result<Index, EvalError> {
-        let double =
-            |value: &AtomicValue| Index::Double(value.to_double().and_then(Self::canonical));
-        let cast = |target| value.cast(target);
-
         match (self.key_type, value) {
             (
                 KeyType::Untyped | KeyType::String,
@@ -170,22 +164,33 @@ impl KeyedValue {
             (KeyType::Untyped | KeyType::Boolean, AtomicValue::Boolean(value)) => {
                 Ok(Index::Boolean(*value))
             }
-            (KeyType::Boolean, AtomicValue::UntypedAtomic(_)) => match cast(AtomicType::Boolean)? {
-                AtomicValue::Boolean(value) => Ok(Index::Boolean(value)),
-                _ => Err(self.mismatch(value)),
-            },
+            (KeyType::Boolean, AtomicValue::UntypedAtomic(_)) => {
+                match value.cast(AtomicType::Boolean)? {
+                    AtomicValue::Boolean(value) => Ok(Index::Boolean(value)),
+                    AtomicValue::String(_)
+                    | AtomicValue::Integer(_)
+                    | AtomicValue::Decimal(_)
+                    | AtomicValue::Double(_)
+                    | AtomicValue::UntypedAtomic(_) => Err(self.mismatch(value)),
+                }
+            }
             (KeyType::Exact, AtomicValue::Integer(_) | AtomicValue::Decimal(_)) => value
                 .to_decimal()
                 .map(Index::Exact)
                 .ok_or_else(|| self.mismatch(value)),
             (KeyType::Exact | KeyType::Double, AtomicValue::UntypedAtomic(_)) => {
-                Ok(double(&cast(AtomicType::Double)?))
+                Ok(Self::double_index(&value.cast(AtomicType::Double)?))
             }
             (KeyType::Untyped | KeyType::Exact | KeyType::Double, value) if value.is_numeric() => {
-                Ok(double(value))
+                Ok(Self::double_index(value))
             }
             _ => Err(self.mismatch(value)),
         }
+    }
+
+    /// The index of the canonical double `value` converts to.
+    fn double_index(value: &AtomicValue) -> Index {
+        Index::Double(value.to_double().and_then(Self::canonical))
     }
 
     fn mismatch(&self, value: &AtomicValue) -> EvalError {
@@ -271,6 +276,30 @@ pub(crate) enum Applies {
     /// Lookups that equal one of these keys: the candidate passed the comparison and failed
     /// a conjunct behind it.
     Replay(Vec<AtomicValue>),
+}
+
+impl Applies {
+    /// Whether an error that applies to `self` is also raised for every lookup `later` applies to.
+    pub(crate) fn covers(&self, later: &Applies) -> bool {
+        match self {
+            Applies::Any => true,
+            Applies::NotString => matches!(
+                later,
+                Applies::NotString | Applies::Numeric | Applies::Boolean
+            ),
+            Applies::Numeric | Applies::Boolean | Applies::Route => self == later,
+            Applies::Replay(_) => false,
+        }
+    }
+}
+
+/// The kinds of slot values.
+#[derive(Debug, Clone)]
+enum SlotInner {
+    /// The atomic items of a path aggregate, or the error it ended with.
+    Scalar(Scalar),
+    /// The aggregates of the candidates of a path by the keys of their predicate.
+    Keyed(Box<KeyedValue>),
 }
 
 /// A lookup value reduced to the index it reads.

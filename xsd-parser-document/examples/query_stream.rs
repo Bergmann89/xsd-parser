@@ -17,32 +17,24 @@
 
 use std::error::Error;
 
-use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{events::Event, Reader};
 use xsd_parser_document::{EventTarget, QueryResult, QueryStream};
-use xsd_parser_xpath::stream::{Pattern, Query, QueryPlan};
-use xsd_parser_xpath::{Expr, Program, StaticContext};
-
-const XML: &str = r#"<doc>
-  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
-  <invoice total="5"><line amount="1"/></invoice>
-  <invoice total="0"/>
-</doc>"#;
+use xsd_parser_xpath::{
+    stream::{Pattern, Query, QueryPlan},
+    Expr, Program, StaticContext,
+};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let ctx = StaticContext::new();
-    let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-        Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
-    };
 
     // The first query has no context pattern and runs once at the document node, the second one
     // runs for every `invoice` element.
     let plan = QueryPlan::with_accumulators(vec![
-        Query::new().with_expression(compile("sum(//line/@amount)")?),
+        Query::new().with_expression(compile("sum(//line/@amount)", &ctx)?),
         Query::new()
             .with_context(Pattern::compile(&Expr::parse("//invoice")?, &ctx)?)
-            .with_expression(compile("count(line)")?)
-            .with_expression(compile("sum(line/@amount) = xs:decimal(@total)")?),
+            .with_expression(compile("count(line)", &ctx)?)
+            .with_expression(compile("sum(line/@amount) = xs:decimal(@total)", &ctx)?),
     ]);
 
     // Feed the quick-xml events one by one; `QueryResult` is the ready-made result row.
@@ -64,7 +56,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             node.index()
         );
     }
+
     println!("peak nodes: {peak}");
 
     Ok(())
 }
+
+fn compile(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
+}
+
+const XML: &str = r#"<doc>
+  <invoice total="30"><line amount="10"/><line amount="20"/></invoice>
+  <invoice total="5"><line amount="1"/></invoice>
+  <invoice total="0"/>
+</doc>"#;
