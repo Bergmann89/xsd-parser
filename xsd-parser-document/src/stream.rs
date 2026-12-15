@@ -190,7 +190,7 @@ impl ProjectedBuilder {
         }
         self.inner.end_document()?;
 
-        Ok(self.inner.document().root())
+        Ok(self.inner.document().root_node().id())
     }
 
     /// The largest number of nodes the document held at any time, the document node included.

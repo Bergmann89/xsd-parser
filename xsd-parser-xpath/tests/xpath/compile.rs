@@ -1,9 +1,8 @@
 use xsd_parser_xpath::{
-    CompileError, Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, Program,
-    QName, StaticContext, FN_NAMESPACE,
+    CompileError, Expr, FunctionLibrary, Program, QName, StaticContext, FN_NAMESPACE,
 };
 
-use crate::utils::{corpus, factur_x_context};
+use crate::utils::{self, corpus, factur_x_context};
 
 #[test]
 fn corpus_compiles() {
@@ -11,14 +10,11 @@ fn corpus_compiles() {
     let mut failures = Vec::new();
     for xpath in corpus() {
         let result = Program::compile(&Expr::parse(&xpath).unwrap(), &ctx);
-        match (UNSUPPORTED.contains(&xpath.as_str()), result) {
-            (false, Err(err)) => failures.push(format!("{err}: {xpath}")),
-            (true, Ok(_)) => failures.push(format!("listed as unsupported but compiles: {xpath}")),
-            _ => {}
+        if let Err(err) = result {
+            failures.push(format!("{err}: {xpath}"));
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
-    assert!(UNSUPPORTED.is_empty());
 }
 
 #[test]
@@ -180,20 +176,9 @@ fn boolean_valued_programs_are_never_numbers() {
 
 #[test]
 fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls() {
-    let function =
-        |name: &str, params: &[&str], result: Option<&str>, body: &str| FunctionDefinition {
-            name: QName::new("urn:test:u", name),
-            params: params
-                .iter()
-                .map(|param| (QName::local(*param), None))
-                .collect(),
-            result: result.map(str::to_owned),
-            body: FunctionBody {
-                variables: Vec::new(),
-                result: FunctionResult::Sequence(body.into()),
-            },
-            namespaces: Vec::new(),
-        };
+    let function = |name: &str, params: &[&str], result: Option<&str>, body: &str| {
+        utils::function("urn:test:u", name, params, result, body)
+    };
     let ctx = ["a", "b", "c"]
         .into_iter()
         .fold(StaticContext::new(), |ctx, name| {
@@ -228,9 +213,6 @@ fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls() {
             .is_boolean_valued()
     );
 }
-
-/// Corpus lines that are known not to compile. Expected to stay empty.
-const UNSUPPORTED: &[&str] = &[];
 
 fn compile(input: &str) -> Result<Program, CompileError> {
     let ctx = factur_x_context()

@@ -4,10 +4,10 @@ use xsd_parser_xpath::{
     AtomicValue as V, CompileError, DynamicContext, EvalError, Expr, FunctionBody,
     FunctionDefinition, FunctionError, FunctionLibrary, FunctionResolver, FunctionResult,
     FunctionSignatures, FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence,
-    StaticContext, XNode, FN_NAMESPACE, MAX_CALL_DEPTH,
+    StaticContext, XNode, MAX_CALL_DEPTH,
 };
 
-use crate::utils::{b, dec, err, eval, one, s, value};
+use crate::utils::{b, dec, err, eval, one, s, value, DocumentFunction};
 
 const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d><u>&#228;&#246;&#252;</u></r>"#;
 
@@ -212,7 +212,7 @@ struct CodeLists {
 
 impl FunctionSignatures for CodeLists {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+        DocumentFunction.has_function(name, arity)
     }
 }
 

@@ -4,6 +4,7 @@ use std::error::Error;
 use std::fmt::Write;
 use std::mem::discriminant;
 
+use crate::utils::program;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use xsd_parser_document::{
@@ -25,7 +26,7 @@ fn skips_unneeded_subtrees_and_keeps_text_only_for_value_needs() -> Result<(), B
         r#"<r xmlns:ram="{RAM}"><ram:A><ram:B>1</ram:B><ram:N>x<ram:Z/></ram:N></ram:A><ram:Q>skip</ram:Q></r>"#
     );
     let plan = plan(&[("/r", "ram:A/ram:B = 1 and ram:A/ram:N")])?;
-    let test = program("ram:A/ram:B = 1 and ram:A/ram:N")?;
+    let test = program("ram:A/ram:B = 1 and ram:A/ram:N", &static_context())?;
     let doc = projected(&plan, &xml)?;
 
     assert_eq!(names(&doc), ["r", "A", "B", "N"]);
@@ -187,16 +188,13 @@ fn ids_stay_stable_and_found_after_a_tail_is_compacted() -> Result<(), Box<dyn E
     assert_eq!(max, 3 + 99 * 5 + 2);
     for node in nodes {
         assert_eq!(doc.node(node.id()), Some(node));
-        assert_eq!(node.parent().is_some(), node.id() != doc.root());
+        assert_eq!(node.parent().is_some(), node.id() != doc.root_node().id());
     }
 
-    let ctx = static_context();
-    let test = Program::compile(
-        &Expr::parse(
-            "count(i/*) = 100 and count(i[100]/preceding::k) = 99 and count(i[1]/following::k) = 99 \
-             and sum(i[100]/preceding::k) = 4851",
-        )?,
-        &ctx,
+    let test = program(
+        "count(i/*) = 100 and count(i[100]/preceding::k) = 99 and count(i[1]/following::k) = 99 \
+         and sum(i[100]/preceding::k) = 4851",
+        &static_context(),
     )?;
     assert!(eval(&test, &doc, "t")?);
 
@@ -394,15 +392,11 @@ fn plan(rules: &[(&str, &str)]) -> Result<QueryPlan, Box<dyn Error>> {
         .map(|(context, test)| {
             Ok(Query::new()
                 .with_context(Pattern::compile(&Expr::parse(context)?, &ctx)?)
-                .with_expression(Program::compile(&Expr::parse(test)?, &ctx)?))
+                .with_expression(program(test, &ctx)?))
         })
         .collect::<Result<_, Box<dyn Error>>>()?;
 
     Ok(QueryPlan::new(queries))
-}
-
-fn program(source: &str) -> Result<Program, Box<dyn Error>> {
-    Ok(Program::compile(&Expr::parse(source)?, &static_context())?)
 }
 
 /// Reads the events of `xml` without checking the end of the document, so fragments work.

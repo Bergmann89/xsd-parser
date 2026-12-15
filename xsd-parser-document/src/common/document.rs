@@ -19,16 +19,6 @@ pub struct Document {
 }
 
 impl Document {
-    /// Id of the document node.
-    #[must_use]
-    #[allow(
-        clippy::unused_self,
-        reason = "the document node is always the first node"
-    )]
-    pub fn root(&self) -> NodeId {
-        NodeId(0)
-    }
-
     /// The node with id `id`, `None` if the id does not belong to this document.
     #[must_use]
     pub fn node(&self, id: NodeId) -> Option<Node<'_>> {
@@ -44,7 +34,7 @@ impl Document {
     pub fn root_node(&self) -> Node<'_> {
         Node {
             doc: self,
-            id: self.root(),
+            id: NodeId(0),
             slot: 0,
         }
     }

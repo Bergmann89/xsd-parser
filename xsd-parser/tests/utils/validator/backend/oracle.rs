@@ -13,11 +13,11 @@ use roxmltree::Document;
 use xsd_parser::models::meta::{FunctionMeta, PatternMeta, PhaseMeta, SchematronMeta};
 use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
-    DynamicContext, EvalError, Expr, FunctionLibrary, NodeKind, Program, QName, RoxNode, Sequence,
+    DynamicContext, EvalError, FunctionLibrary, NodeKind, Program, QName, RoxNode, Sequence,
     StaticContext, XNode,
 };
 
-use super::super::OracleResolver;
+use super::super::{program, OracleResolver};
 
 /// Runs every group of `meta` on `xml`; the first rule of a group whose context selects an
 /// element is the one that applies. A dynamic error in a context fails the run.
@@ -63,7 +63,7 @@ pub(crate) fn run(
                 format!("//{}", rule.context)
             };
             let ctx = rule.declare_lets(&base);
-            let program = Program::compile(&Expr::parse(&source)?, &ctx)?;
+            let program = program(&source, &ctx)?;
             let dynamic = globals.bind(DynamicContext::new(root).resolver(resolver));
             let nodes: BTreeSet<_> = if globals.failure(&program).is_some() {
                 BTreeSet::new()
@@ -102,13 +102,10 @@ fn evaluate<'a>(
     (ctx, globals): (&StaticContext<'_>, &Globals<'a>),
     resolver: &'a OracleResolver,
 ) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
-    let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-        Ok(Program::compile(&Expr::parse(source)?, ctx)?)
-    };
     let mut dynamic = globals.bind(DynamicContext::new(element).resolver(resolver));
     let mut let_error = None;
     for &(name, value) in &rule.lets {
-        let value = compile(value)?;
+        let value = program(value, ctx)?;
         match globals.run(&value, &dynamic) {
             Ok(value) => dynamic = dynamic.variable(QName::local(name), value),
             Err(error) => {
@@ -124,7 +121,7 @@ fn evaluate<'a>(
             Ok(match &let_error {
                 Some(error) => Err(error.clone()),
                 None => globals
-                    .run(&compile(test)?, &dynamic)
+                    .run(&program(test, ctx)?, &dynamic)
                     .and_then(|value| value.effective_boolean_value()),
             })
         })
@@ -147,12 +144,7 @@ impl<'a> Globals<'a> {
     ) -> Result<Self, Box<dyn Error>> {
         let mut pending = lets
             .iter()
-            .map(|&(name, value)| {
-                Ok((
-                    QName::local(name),
-                    Program::compile(&Expr::parse(value)?, base)?,
-                ))
-            })
+            .map(|&(name, value)| Ok((QName::local(name), program(value, base)?)))
             .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
         let mut globals = Self {
             values: Vec::new(),

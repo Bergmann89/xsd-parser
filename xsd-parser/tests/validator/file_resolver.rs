@@ -7,10 +7,9 @@ use tempfile::tempdir;
 
 use xsd_parser_types::document::Document;
 use xsd_parser_types::quick_xml::validator::{FileResolver, FileResolverError};
-use xsd_parser_xpath::{
-    DynamicContext, EvalError, Expr, FunctionSignatures, Program, QName, StaticContext,
-    FN_NAMESPACE,
-};
+use xsd_parser_xpath::{EvalError, FunctionSignatures, QName, FN_NAMESPACE};
+
+use crate::utils::validator::eval_on;
 
 const BASE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -176,14 +175,8 @@ fn is_send_and_sync() {
 
 /// Evaluates `source` on a small document and returns the atomized items as text.
 fn eval(resolver: &FileResolver, source: &str) -> Result<Vec<String>, EvalError> {
-    let failed = |error: &dyn Error| EvalError::new("TEST", error.to_string());
-    let ctx = StaticContext::new().resolver(resolver);
-    let expr = Expr::parse(source).map_err(|error| failed(&error))?;
-    let program = Program::compile(&expr, &ctx).map_err(|error| failed(&error))?;
-    let document = Document::from_reader("<r/>".as_bytes()).map_err(|error| failed(&error))?;
-    let dynamic = DynamicContext::new(document.root_node()).resolver(resolver);
+    let document = Document::from_reader("<r/>".as_bytes())
+        .map_err(|error| EvalError::new("TEST", error.to_string()))?;
 
-    let items = program.evaluate(&dynamic)?;
-
-    Ok(items.atomize().iter().map(ToString::to_string).collect())
+    eval_on(resolver, document.root_node(), source)
 }

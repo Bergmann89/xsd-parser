@@ -8,41 +8,53 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use roxmltree::Document as RoxDocument;
 use xsd_parser_types::document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{Resolver, Rule, RuleResult, RuleSet, RuleStream};
+use xsd_parser_types::quick_xml::validator::{
+    Resolver, Rule, RuleResult, RuleSet, RuleSink, RuleStream,
+};
 use xsd_parser_xpath::stream::Pattern;
 use xsd_parser_xpath::{
     DynamicContext, EvalError, Expr, FunctionResolver, FunctionSignatures, Program, QName, RoxNode,
-    Sequence, StaticContext, FN_NAMESPACE,
+    Sequence, StaticContext, XNode, FN_NAMESPACE,
 };
 
 use self::schematron::{RAM, RSM};
 
-pub(crate) fn context() -> StaticContext<'static> {
-    StaticContext::new()
-        .namespace("rsm", RSM)
-        .namespace("ram", RAM)
-        .resolver(&*RESOLVER)
-}
-
 /// Compiles `pattern` as context and every entry of `tests` into a rule.
 pub(crate) fn rule(pattern: &str, tests: &[&str]) -> Rule {
-    rule_with_lets(pattern, &[], tests)
+    let ctx = StaticContext::new()
+        .namespace("rsm", RSM)
+        .namespace("ram", RAM)
+        .resolver(&*RESOLVER);
+    let context = Pattern::compile(&Expr::parse(pattern).unwrap(), &ctx).unwrap();
+
+    tests.iter().fold(Rule::new(context), |rule, test| {
+        rule.with_test(program(test, &ctx).unwrap())
+    })
 }
 
-/// Like [`rule`], with the variables `lets` as `(name, expression)`, declared for all programs.
-pub(crate) fn rule_with_lets(pattern: &str, lets: &[(&str, &str)], tests: &[&str]) -> Rule {
-    let ctx = lets.iter().fold(context(), |ctx, (name, _)| {
-        ctx.variable(QName::local(*name))
-    });
-    let compile = |source: &str| Program::compile(&Expr::parse(source).unwrap(), &ctx).unwrap();
-    let context = Pattern::compile(&Expr::parse(pattern).unwrap(), &ctx).unwrap();
-    let rule = lets.iter().fold(Rule::new(context), |rule, (name, value)| {
-        rule.with_let(QName::local(*name), compile(value))
-    });
+/// Compiles `source` in `ctx`.
+pub(crate) fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
+}
 
-    tests
-        .iter()
-        .fold(rule, |rule, test| rule.with_test(compile(test)))
+/// Evaluates `source` with `root` as the context node and `resolver` as host functions, and
+/// returns the atomized items as text.
+pub(crate) fn eval_on<'a, N, R>(
+    resolver: &'a R,
+    root: N,
+    source: &str,
+) -> Result<Vec<String>, EvalError>
+where
+    N: XNode<'a>,
+    R: FunctionResolver<'a, N>,
+{
+    let ctx = StaticContext::new().resolver(resolver);
+    let program =
+        program(source, &ctx).map_err(|error| EvalError::new("TEST", error.to_string()))?;
+    let dynamic = DynamicContext::new(root).resolver(resolver);
+    let items = program.evaluate(&dynamic)?;
+
+    Ok(items.atomize().iter().map(ToString::to_string).collect())
 }
 
 /// Reads `xml` with quick-xml and feeds the events to a stream over `set`.
@@ -56,16 +68,7 @@ pub(crate) fn run_with(
     resolver: Option<&Resolver>,
     xml: &str,
 ) -> Result<Vec<RuleResult>, Box<dyn Error>> {
-    let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(set, resolver, Vec::<RuleResult>::new());
-    loop {
-        match reader.read_event()? {
-            Event::Eof => break,
-            event => stream.event(&event)?,
-        }
-    }
-
-    Ok(stream.finish()?)
+    Ok(feed(set, resolver, Vec::new(), xml)?.finish()?)
 }
 
 /// Feeds `xml` to a stream over `set` and returns `peak_nodes` before the stream finishes.
@@ -74,23 +77,41 @@ pub(crate) fn peak_nodes(
     resolver: Option<&Resolver>,
     xml: &str,
 ) -> Result<usize, Box<dyn Error>> {
-    let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(set, resolver, Vec::<RuleResult>::new());
-    loop {
-        match reader.read_event()? {
-            Event::Eof => break,
-            event => stream.event(&event)?,
-        }
-    }
+    let stream = feed(set, resolver, Vec::<RuleResult>::new(), xml)?;
     let peak = stream.peak_nodes();
     stream.finish()?;
 
     Ok(peak)
 }
 
+/// Reads `xml` with quick-xml and feeds the events to a stream over `set` that collects into
+/// `sink`, the stream is not finished yet.
+pub(crate) fn feed<'r, S: RuleSink>(
+    set: &'r RuleSet,
+    resolver: Option<&'r Resolver>,
+    sink: S,
+    xml: &str,
+) -> Result<RuleStream<'r, S>, Box<dyn Error>> {
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(set, resolver, sink);
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+
+    Ok(stream)
+}
+
 /// Orders results by `(rule, location, test)` so the stream and the oracle can be compared.
 pub(crate) fn sort(results: &mut [RuleResult]) {
     results.sort_by(|a, b| (a.0, &a.2, a.1).cmp(&(b.0, &b.2, b.1)));
+}
+
+/// Whether `name` with `arity` arguments is `document#1`.
+fn is_document(name: &QName, arity: usize) -> bool {
+    *name == QName::new(FN_NAMESPACE, "document") && arity == 1
 }
 
 /// The hand-written code list [`TestResolver`] returns for every `document()` argument.
@@ -119,7 +140,7 @@ pub(crate) static RESOLVER: LazyLock<TestResolver> = LazyLock::new(|| TestResolv
 
 impl FunctionSignatures for TestResolver {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+        is_document(name, arity)
     }
 }
 
@@ -168,7 +189,7 @@ impl OracleFile {
 
 impl FunctionSignatures for OracleFile {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
+        is_document(name, arity)
     }
 }
 

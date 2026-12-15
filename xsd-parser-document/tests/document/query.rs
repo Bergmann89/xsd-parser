@@ -1,8 +1,8 @@
 //! The query stream against the plain evaluator on the full tree.
 
 use std::error::Error;
-use std::iter::successors;
 
+use crate::utils::{path, path_with, program};
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use xsd_parser_document::{
@@ -219,10 +219,6 @@ fn pattern(source: &str, ctx: &StaticContext<'_>) -> Result<Pattern, Box<dyn Err
     Ok(Pattern::compile(&Expr::parse(source)?, ctx)?)
 }
 
-fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, Box<dyn Error>> {
-    Ok(Program::compile(&Expr::parse(source)?, ctx)?)
-}
-
 fn feed<T: EventTarget>(target: &mut T, xml: &str) -> Result<(), Box<dyn Error>> {
     let mut reader = Reader::from_str(xml);
     loop {
@@ -242,8 +238,9 @@ fn reference(specs: &[Spec], doc: &Document) -> Result<Vec<Row>, Box<dyn Error>>
         let compiled = spec.compile()?;
         let contexts: Vec<Node<'_>> = match &compiled.context {
             None => vec![doc.root_node()],
-            Some(context) => descendants(doc.root_node())
-                .into_iter()
+            Some(context) => doc
+                .root_node()
+                .descendants()
                 .filter(|node| node.kind() == NodeKind::Element)
                 .filter(|&node| {
                     let ctx = DynamicContext::new(node);
@@ -258,46 +255,13 @@ fn reference(specs: &[Spec], doc: &Document) -> Result<Vec<Row>, Box<dyn Error>>
         };
         for node in contexts {
             for (expression, outcome) in compiled.outcomes(node).into_iter().enumerate() {
-                rows.push((query, expression, counted_path(node), outcome));
+                rows.push((query, expression, path(node), outcome));
             }
         }
     }
     rows.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
 
     Ok(rows)
-}
-
-fn descendants(node: Node<'_>) -> Vec<Node<'_>> {
-    node.children()
-        .flat_map(|child| [child].into_iter().chain(descendants(child)))
-        .collect()
-}
-
-fn counted_path(node: Node<'_>) -> String {
-    let mut segments: Vec<String> = successors(Some(node), |node| node.parent())
-        .filter(|node| node.kind() == NodeKind::Element)
-        .map(|node| {
-            let name = node.qname();
-            let before = node.parent().map_or(0, |parent| {
-                parent
-                    .children()
-                    .take_while(|sibling| *sibling != node)
-                    .filter(|sibling| {
-                        sibling.kind() == NodeKind::Element && sibling.qname() == name
-                    })
-                    .count()
-            });
-
-            format!("/{}[{}]", name.map_or("", |name| &name.local), before + 1)
-        })
-        .collect();
-    segments.reverse();
-
-    if segments.is_empty() {
-        String::from("/")
-    } else {
-        segments.concat()
-    }
 }
 
 /// Reports the location of every candidate, built from [`Node::position`].
@@ -317,21 +281,7 @@ impl QuerySink<ProjectedBuilder> for Located {
     type Tag = String;
 
     fn candidate(&mut self, _: QueryId, _: NodeId, node: NodeType<'_, ProjectedBuilder>) -> String {
-        let mut segments: Vec<String> = successors(Some(node), |node| node.parent())
-            .filter(|node| node.kind() == NodeKind::Element)
-            .map(|node| {
-                let local = node.qname().map_or("", |name| &name.local);
-
-                format!("/{local}[{}]", node.position())
-            })
-            .collect();
-        segments.reverse();
-
-        if segments.is_empty() {
-            String::from("/")
-        } else {
-            segments.concat()
-        }
+        path_with(node, &|node| node.position() as usize)
     }
 
     fn result<'n, N: XNode<'n>>(

@@ -660,28 +660,20 @@ fn overlap(left: &[Option<&str>], right: &[Option<&str>]) -> bool {
 mod tests {
     use std::error::Error;
 
-    use crate::program::{FunctionSignatures, Program, StaticContext};
+    use crate::program::{Program, StaticContext};
+    use crate::test_support::{function, DocumentFunction};
     use crate::{
         Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, FunctionValue,
-        FunctionVariable, QName, FN_NAMESPACE,
+        FunctionVariable, QName,
     };
 
     use super::super::projection::Anchor;
     use super::super::{Content, Hold, Need, Pattern, PinScope, Query, QueryId};
     use super::QueryPlan;
 
-    /// Declares `document#1`.
-    struct Documents;
-
-    impl FunctionSignatures for Documents {
-        fn has_function(&self, name: &QName, arity: usize) -> bool {
-            *name == QName::new(FN_NAMESPACE, "document") && arity == 1
-        }
-    }
-
     #[test]
     fn host_calls_keep_their_context() -> Result<(), Box<dyn Error>> {
-        let ctx = StaticContext::new().resolver(&Documents);
+        let ctx = StaticContext::new().resolver(&DocumentFunction);
         let context = Pattern::compile(&Expr::parse("//line")?, &ctx)?;
         let test = Program::compile(&Expr::parse("count(document('x')//enumeration) > 1")?, &ctx)?;
         let plan = QueryPlan::with_accumulators(vec![Query::new()
@@ -788,17 +780,7 @@ mod tests {
 
     #[test]
     fn function_classes() -> Result<(), Box<dyn Error>> {
-        let select = |expr: &str| FunctionBody {
-            variables: Vec::new(),
-            result: FunctionResult::Sequence(expr.into()),
-        };
-        let function = |name: &str, param: &str, body: FunctionBody| FunctionDefinition {
-            name: QName::new("urn:test:u", name),
-            params: vec![(QName::local(param), None)],
-            result: None,
-            body,
-            namespaces: Vec::new(),
-        };
+        let function = |name: &str, body: &str| function("urn:test:u", name, &["n"], None, body);
         // `xr:checkIBAN` of XRechnung 2.6.0, copied from the XRechnung Schematron rules
         // `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` of
         // `itplr-kosit/xrechnung-schematron`, license Apache 2.0.
@@ -823,20 +805,15 @@ mod tests {
         let definitions = vec![
             function(
                 "decimalOrZero",
-                "element",
-                select("if (boolean($element)) then xs:decimal($element) else 0"),
+                "if (boolean($n)) then xs:decimal($n) else 0",
             ),
             check_iban,
-            function("attribute", "n", select("$n/@x")),
-            function("length", "n", select("string-length($n)")),
-            function(
-                "chain",
-                "n",
-                select("if (exists($n/a)) then 1 + u:chain($n/a) else 0"),
-            ),
-            function("forward", "n", select("u:length($n)")),
-            function("early", "n", select("u:late($n) + 1")),
-            function("late", "n", select("string-length($n)")),
+            function("attribute", "$n/@x"),
+            function("length", "string-length($n)"),
+            function("chain", "if (exists($n/a)) then 1 + u:chain($n/a) else 0"),
+            function("forward", "u:length($n)"),
+            function("early", "u:late($n) + 1"),
+            function("late", "string-length($n)"),
         ];
         let ctx = StaticContext::new()
             .namespace("u", "urn:test:u")

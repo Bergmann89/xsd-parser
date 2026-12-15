@@ -52,12 +52,17 @@ impl CountingAlloc {
     }
 }
 
+/// Counts `size` more live bytes and raises the peak.
+fn grow(size: usize) {
+    let current = CURRENT.fetch_add(size, Ordering::Relaxed) + size;
+    PEAK.fetch_max(current, Ordering::Relaxed);
+}
+
 unsafe impl GlobalAlloc for CountingAlloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let ptr = unsafe { SystemAlloc.alloc(layout) };
         if !ptr.is_null() {
-            let current = CURRENT.fetch_add(layout.size(), Ordering::Relaxed) + layout.size();
-            PEAK.fetch_max(current, Ordering::Relaxed);
+            grow(layout.size());
         }
 
         ptr
@@ -71,8 +76,7 @@ unsafe impl GlobalAlloc for CountingAlloc {
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
         let ptr = unsafe { SystemAlloc.alloc_zeroed(layout) };
         if !ptr.is_null() {
-            let current = CURRENT.fetch_add(layout.size(), Ordering::Relaxed) + layout.size();
-            PEAK.fetch_max(current, Ordering::Relaxed);
+            grow(layout.size());
         }
 
         ptr
@@ -82,8 +86,7 @@ unsafe impl GlobalAlloc for CountingAlloc {
         let new = unsafe { SystemAlloc.realloc(ptr, layout, new_size) };
         if !new.is_null() {
             CURRENT.fetch_sub(layout.size(), Ordering::Relaxed);
-            let current = CURRENT.fetch_add(new_size, Ordering::Relaxed) + new_size;
-            PEAK.fetch_max(current, Ordering::Relaxed);
+            grow(new_size);
         }
 
         new
@@ -691,11 +694,10 @@ impl Runner {
         let avg = Cell::new(avg).set_alignment(CellAlignment::Right);
         let mdn = Cell::new(mdn).set_alignment(CellAlignment::Right);
         let max = Cell::new(max).set_alignment(CellAlignment::Right);
-        let stack = stack.map_or_else(|| String::from("-"), |b| ByteSize::b(b as u64).to_string());
-        let stack = Cell::new(stack).set_alignment(CellAlignment::Right);
         let bytes = |n: Option<usize>, f: fn(usize) -> String| {
             Cell::new(n.map_or_else(|| String::from("-"), f)).set_alignment(CellAlignment::Right)
         };
+        let stack = bytes(stack, |b| ByteSize::b(b as u64).to_string());
         let heap = bytes(heap, |b| ByteSize::b(b as u64).to_string());
         let nodes = bytes(nodes, |n| n.to_string());
 

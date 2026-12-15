@@ -11,10 +11,12 @@ use xsd_parser_xpath::stream::{
     PinScope, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
-    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
-    FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures, NodeKind, Program,
-    QName, RoxNode, Sequence, StaticContext, XNode,
+    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionDefinition,
+    FunctionLibrary, FunctionResolver, FunctionSignatures, NodeKind, Program, QName, RoxNode,
+    Sequence, StaticContext, XNode,
 };
+
+use crate::utils;
 
 const NS: &str = "urn:test:h";
 
@@ -161,9 +163,16 @@ fn accumulated_tests_equal_the_reference() -> Result<(), Box<dyn Error>> {
         let expected = reference(&specs, &doc)?;
 
         for accumulators in [false, true] {
+            let plan = plan(&specs, accumulators)?;
             let mut store = TestStore::new(&doc);
-            let rows = run(&plan(&specs, accumulators)?, &doc, &mut store, None);
+            let rows = run(&plan, &doc, &mut store, None);
 
+            assert_eq!(
+                plan.is_streamed(QueryId(0), 0),
+                Some(accumulators),
+                "{:?}, accumulators: {accumulators}",
+                spec.expressions
+            );
             assert!(!rows.rows.is_empty(), "{:?}", spec.expressions);
             assert_eq!(
                 rows.rows, expected,
@@ -1186,11 +1195,7 @@ impl Compiled {
         node: RoxNode<'n, 'i>,
         globals: &[(QName, Sequence<RoxNode<'n, 'i>>)],
     ) -> Vec<Outcome> {
-        let mut ctx = globals
-            .iter()
-            .fold(DynamicContext::new(node), |ctx, (name, value)| {
-                ctx.global(name.clone(), value.clone())
-            });
+        let mut ctx = bind(globals, node);
         let mut failed = None;
         for (name, value) in &self.lets {
             match value.evaluate(&ctx) {
@@ -1243,13 +1248,7 @@ impl WithDetails {
     }
 
     fn plan(&self, accumulators: bool) -> QueryPlan {
-        let queries = vec![self.query.clone()];
-
-        if accumulators {
-            QueryPlan::with_accumulators(queries)
-        } else {
-            QueryPlan::new(queries)
-        }
+        query_plan(vec![self.query.clone()], accumulators)
     }
 
     /// The outcome of every detail with `node` as context, lets first.
@@ -1329,11 +1328,28 @@ fn plan(specs: &[Spec], accumulators: bool) -> Result<QueryPlan, Box<dyn Error>>
         .map(|spec| Ok(spec.compile()?.query()))
         .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
 
-    Ok(if accumulators {
+    Ok(query_plan(queries, accumulators))
+}
+
+/// The plan of `queries` with or without accumulators.
+fn query_plan(queries: Vec<Query>, accumulators: bool) -> QueryPlan {
+    if accumulators {
         QueryPlan::with_accumulators(queries)
     } else {
         QueryPlan::new(queries)
-    })
+    }
+}
+
+/// The dynamic context for `node` with the document variables `globals` bound.
+fn bind<'n, 'i>(
+    globals: &[(QName, Sequence<RoxNode<'n, 'i>>)],
+    node: RoxNode<'n, 'i>,
+) -> DynamicContext<'n, RoxNode<'n, 'i>> {
+    globals
+        .iter()
+        .fold(DynamicContext::new(node), |ctx, (name, value)| {
+            ctx.global(name.clone(), value.clone())
+        })
 }
 
 /// Document variables as `XPath` text, in evaluation order, and which of them are declared
@@ -1367,12 +1383,7 @@ impl Variables {
         let root = RoxNode::root(doc);
         let mut globals: Vec<(QName, Sequence<RoxNode<'_, '_>>)> = Vec::new();
         for (name, value) in self.compile()? {
-            let ctx = globals
-                .iter()
-                .fold(DynamicContext::new(root), |ctx, (name, value)| {
-                    ctx.global(name.clone(), value.clone())
-                });
-            if let Ok(value) = value.evaluate(&ctx) {
+            if let Ok(value) = value.evaluate(&bind(&globals, root)) {
                 globals.push((name, value));
             }
         }
@@ -1429,20 +1440,9 @@ fn no_functions() -> Vec<FunctionDefinition> {
 /// The functions `h:double`, `h:attribute`, `h:chain`, `h:cousin-v`, `h:decimal-or-zero` and
 /// `h:total`.
 fn user_functions() -> Vec<FunctionDefinition> {
-    let function =
-        |name: &str, params: &[&str], result: Option<&str>, body: &str| FunctionDefinition {
-            name: QName::new(NS, name),
-            params: params
-                .iter()
-                .map(|param| (QName::local(*param), None))
-                .collect(),
-            result: result.map(str::to_owned),
-            body: FunctionBody {
-                variables: Vec::new(),
-                result: FunctionResult::Sequence(body.into()),
-            },
-            namespaces: Vec::new(),
-        };
+    let function = |name: &str, params: &[&str], result: Option<&str>, body: &str| {
+        utils::function(NS, name, params, result, body)
+    };
 
     vec![
         function("double", &["n"], Some("xs:integer"), "xs:integer($n) * 2"),
@@ -1473,16 +1473,7 @@ fn inner_first() -> Vec<FunctionDefinition> {
 
 /// `h:outer` calls `h:inner`, which atomizes its argument.
 fn outer_first() -> Vec<FunctionDefinition> {
-    let function = |name: &str, body: &str| FunctionDefinition {
-        name: QName::new(NS, name),
-        params: vec![(QName::local("n"), None)],
-        result: None,
-        body: FunctionBody {
-            variables: Vec::new(),
-            result: FunctionResult::Sequence(body.into()),
-        },
-        namespaces: Vec::new(),
-    };
+    let function = |name: &str, body: &str| utils::function(NS, name, &["n"], None, body);
 
     vec![
         function("outer", "h:inner($n) + 1"),
@@ -1566,13 +1557,6 @@ fn reference_with<'n, 'i>(
     globals: &[(QName, Sequence<RoxNode<'n, 'i>>)],
 ) -> Result<Vec<Row>, Box<dyn Error>> {
     let root = RoxNode::root(doc);
-    let bound = |node| {
-        globals
-            .iter()
-            .fold(DynamicContext::new(node), |ctx, (name, value)| {
-                ctx.global(name.clone(), value.clone())
-            })
-    };
     let mut rows = Vec::new();
     for (query, spec) in specs.iter().enumerate() {
         let compiled = compile(spec)?;
@@ -1582,7 +1566,7 @@ fn reference_with<'n, 'i>(
                 .descendants()
                 .filter(|node| node.kind() == NodeKind::Element)
                 .filter(|&node| {
-                    let ctx = bound(node);
+                    let ctx = bind(globals, node);
 
                     context.evaluate(&ctx) == Ok(true)
                         && compiled

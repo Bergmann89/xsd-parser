@@ -239,15 +239,7 @@ impl Need {
             Start::Context { up } => vec![".."; up].join("/"),
             Start::Root => String::new(),
         };
-        for step in &self.steps {
-            match step {
-                NeedStep::Child(test) => {
-                    text.push('/');
-                    text.push_str(test.local.as_deref().unwrap_or("*"));
-                }
-                NeedStep::Descendants => text.push('/'),
-            }
-        }
+        render_steps(&mut text, &self.steps);
         if text.is_empty() {
             text.push('/');
         }
@@ -261,9 +253,24 @@ impl Need {
     }
 }
 
+/// Appends `steps` to `path`: `/name` for a child step, `/` for a descendants step.
+#[cfg(test)]
+pub(super) fn render_steps(path: &mut String, steps: &[NeedStep]) {
+    for step in steps {
+        match step {
+            NeedStep::Child(test) => {
+                path.push('/');
+                path.push_str(test.local.as_deref().unwrap_or("*"));
+            }
+            NeedStep::Descendants => path.push('/'),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::{Expr, FunctionSignatures, Program, QName, StaticContext, FN_NAMESPACE};
+    use crate::test_support::DocumentFunction;
+    use crate::{Expr, Program, QName, StaticContext};
 
     use super::{Anchor, Projection, ProjectionClass};
 
@@ -403,14 +410,5 @@ mod tests {
         StaticContext::new()
             .namespace("ram", "urn:ram")
             .namespace("rsm", "urn:rsm")
-    }
-
-    /// Declares `document#1`.
-    struct DocumentFunction;
-
-    impl FunctionSignatures for DocumentFunction {
-        fn has_function(&self, name: &QName, arity: usize) -> bool {
-            *name == QName::new(FN_NAMESPACE, "document") && arity == 1
-        }
     }
 }

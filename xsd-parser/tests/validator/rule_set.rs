@@ -6,20 +6,18 @@ use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt::Write;
 
-use quick_xml::events::Event;
-use quick_xml::Reader;
 use xsd_parser::models::meta::{SchematronError, SchematronItem, SchematronMeta};
 use xsd_parser_types::document::Node;
 use xsd_parser_types::quick_xml::validator::{
-    Finding, FindingKind, RuleResult, RuleSet, RuleSink, RuleStream, TestKind,
+    Finding, FindingKind, RuleResult, RuleSet, RuleSink, TestKind,
 };
 use xsd_parser_types::xpath::{
     CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence,
 };
 
-use crate::utils::validator::backend::{check, err, ok, Backend};
-use crate::utils::validator::schematron::{parse, schema, SchRule};
-use crate::utils::validator::{run_with, RESOLVER};
+use crate::utils::validator::backend::{check, err, ok};
+use crate::utils::validator::schematron::parse;
+use crate::utils::validator::{feed, run_with, RESOLVER};
 
 #[test]
 fn tests_are_numbered_across_assert_and_report() -> Result<(), Box<dyn Error>> {
@@ -57,17 +55,17 @@ fn an_empty_pattern_keeps_the_group_index() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn ns_reaches_the_tests() -> Result<(), Box<dyn Error>> {
+fn every_ns_reaches_the_tests() -> Result<(), Box<dyn Error>> {
     let schema = parse(&format!(
         r#"<schema {SCHEMA}>
-            <ns prefix="p" uri="urn:x"/>
-            <pattern><rule context="/p:r"><assert test="p:a = 1"/></rule></pattern>
+            <ns prefix="p" uri="urn:x"/><ns prefix="q" uri="urn:y"/>
+            <pattern><rule context="/p:r"><assert test="p:a = 1 and q:a = 1"/></rule></pattern>
         </schema>"#
     ))?;
 
     check(
         &schema,
-        r#"<p:r xmlns:p="urn:x"><p:a>1</p:a></p:r>"#,
+        r#"<p:r xmlns:p="urn:x" xmlns:q="urn:y"><p:a>1</p:a><q:a>1</q:a></p:r>"#,
         &[ok(0, 0, 0, "/p:r[1]", true)],
     )
 }
@@ -83,30 +81,6 @@ fn the_default_phase_selects_its_patterns() -> Result<(), Box<dyn Error>> {
     ))?;
 
     check(&schema, "<r/>", &[ok(0, 0, 0, "/r[1]", false)])
-}
-
-#[test]
-fn new_and_with_accumulators_agree() -> Result<(), Box<dyn Error>> {
-    let schema = schema(vec![vec![SchRule::new(
-        "//l",
-        &[],
-        &["count(v) = 2", "@a = 'x'"],
-    )]]);
-    let xml = r#"<r><l a="x"><v/><v/></l><l a="y"><v/></l></r>"#;
-
-    let projection = Backend::Projection.run(&schema, xml)?;
-    assert_eq!(
-        projection,
-        [
-            ok(0, 0, 0, "/r[1]/l[1]", true),
-            ok(0, 0, 1, "/r[1]/l[1]", true),
-            ok(0, 0, 0, "/r[1]/l[2]", false),
-            ok(0, 0, 1, "/r[1]/l[2]", false),
-        ]
-    );
-    assert_eq!(Backend::Accumulators.run(&schema, xml)?, projection);
-
-    Ok(())
 }
 
 #[test]
@@ -207,22 +181,6 @@ fn lets_are_incremental_and_scoped_per_rule() -> Result<(), Box<dyn Error>> {
     );
 
     Ok(())
-}
-
-#[test]
-fn two_ns_declarations_both_resolve() -> Result<(), Box<dyn Error>> {
-    let schema = parse(&format!(
-        r#"<schema {SCHEMA}>
-            <ns prefix="p" uri="urn:x"/><ns prefix="q" uri="urn:y"/>
-            <pattern><rule context="/p:r"><assert test="q:a = 1"/></rule></pattern>
-        </schema>"#
-    ))?;
-
-    check(
-        &schema,
-        r#"<p:r xmlns:p="urn:x" xmlns:q="urn:y"><q:a>1</q:a></p:r>"#,
-        &[ok(0, 0, 0, "/p:r[1]", true)],
-    )
 }
 
 #[test]
@@ -550,16 +508,9 @@ fn collect<S: RuleSink + Default>(body: &str, xml: &str) -> Result<(S, usize), B
     ))?;
     let ticks = Ticks::default();
     let set = schema.rule_set(&ticks, false, None)?;
-    let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(&set, Some(&ticks), S::default());
-    loop {
-        match reader.read_event()? {
-            Event::Eof => break,
-            event => stream.event(&event)?,
-        }
-    }
+    let sink = feed(&set, Some(&ticks), S::default(), xml)?.finish()?;
 
-    Ok((stream.finish()?, ticks.0.get()))
+    Ok((sink, ticks.0.get()))
 }
 
 fn messages(body: &str, xml: &str) -> Result<Vec<String>, Box<dyn Error>> {
@@ -1285,16 +1236,8 @@ fn functions_schema(functions: &str, body: &str) -> Result<SchematronMeta, Box<d
 /// The findings of `meta` on `xml`.
 fn findings_of(meta: &SchematronMeta, xml: &str) -> Result<Vec<Finding>, Box<dyn Error>> {
     let set = meta.rule_set(&*RESOLVER, false, None)?;
-    let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(&set, None, Vec::<Finding>::new());
-    loop {
-        match reader.read_event()? {
-            Event::Eof => break,
-            event => stream.event(&event)?,
-        }
-    }
 
-    Ok(stream.finish()?)
+    Ok(feed(&set, None, Vec::new(), xml)?.finish()?)
 }
 
 /// `u:f($n)` is the sum of `1` to `$n`.

@@ -1,6 +1,7 @@
 //! Integration tests of `xsd-parser-xpath`.
 
 mod compile;
+mod corpus;
 mod eval;
 mod factur_x;
 mod functions;

@@ -9,9 +9,11 @@ use std::fs::read_to_string;
 
 use xsd_parser_document::Document;
 use xsd_parser_xpath::{
-    DynamicContext, Expr, FunctionSignatures, Item, NodeKind, Program, QName, RoxNode,
-    StaticContext, XNode, FN_NAMESPACE,
+    DynamicContext, Expr, Item, NodeKind, Program, RoxNode, StaticContext, XNode,
 };
+
+use crate::corpus::{corpus, factur_x_context};
+use crate::utils::path;
 
 /// One entry per context node of the document, in document order: the rendered items of the
 /// result or the error code.
@@ -46,12 +48,6 @@ const EXPRESSIONS: &[&str] = &[
     "data(//@*)",
 ];
 
-const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
-const QDT: &str = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100";
-const RAM: &str =
-    "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
-const UDT: &str = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100";
-
 #[test]
 fn arena_and_roxmltree_agree_on_a_synthetic_document() -> Result<(), Box<dyn Error>> {
     let ctx = StaticContext::new().namespace("p", "urn:p");
@@ -69,25 +65,21 @@ fn arena_and_roxmltree_agree_on_a_synthetic_document() -> Result<(), Box<dyn Err
 
 #[test]
 fn arena_and_roxmltree_agree_on_the_factur_x_corpus() -> Result<(), Box<dyn Error>> {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-    let xml = without_comments(&read_to_string(format!(
-        "{root}/xsd-parser/tests/schema/factur_x/examples/en16931.xml"
+    let xml = without_comments(&read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../xsd-parser/tests/schema/factur_x/examples/en16931.xml"
     ))?);
     let ctx = factur_x_context();
-    let mut compared = 0;
-    for line in read_to_string(format!("{root}/xsd-parser-xpath/tests/xpaths"))?.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let program = Program::compile(&Expr::parse(&unescape(line))?, &ctx)?;
+    let corpus = corpus();
+    for line in &corpus {
+        let program = Program::compile(&Expr::parse(line)?, &ctx)?;
         assert_eq!(
             on_arena(&program, &xml)?,
             on_roxmltree(&program, &xml)?,
             "{line}"
         );
-        compared += 1;
     }
+    let compared = corpus.len();
 
     assert!(compared > 300, "only {compared} corpus expressions");
 
@@ -135,77 +127,6 @@ where
                 .map_err(|error| error.code)
         })
         .collect()
-}
-
-/// The path of `node`: `/`, `/a[1]/b[2]`, `/a[1]/@id`, `/a[1]/text()[2]`. The position counts the
-/// preceding siblings of the same kind and name.
-fn path<'a, N>(node: N) -> String
-where
-    N: XNode<'a>,
-{
-    let Some(parent) = node.parent() else {
-        return "/".to_owned();
-    };
-    let head = match parent.parent() {
-        Some(_) => path(parent),
-        None => String::new(),
-    };
-    let local = node.name().map_or("", |name| name.local);
-    let step = match node.kind() {
-        NodeKind::Attribute => format!("@{local}"),
-        NodeKind::Text => format!("text()[{}]", position(node, parent)),
-        NodeKind::Document | NodeKind::Element => format!("{local}[{}]", position(node, parent)),
-    };
-
-    format!("{head}/{step}")
-}
-
-fn position<'a, N>(node: N, parent: N) -> usize
-where
-    N: XNode<'a>,
-{
-    let before = parent
-        .children()
-        .take_while(|sibling| *sibling != node)
-        .filter(|sibling| sibling.kind() == node.kind() && sibling.name() == node.name());
-
-    before.count() + 1
-}
-
-/// The Factur-X prefixes, the Schematron `let` variables of the corpus and the declared
-/// `document#1`, which neither tree can resolve: both report `XPST0017`.
-fn factur_x_context() -> StaticContext<'static> {
-    let ctx = StaticContext::new()
-        .namespace("rsm", RSM)
-        .namespace("qdt", QDT)
-        .namespace("ram", RAM)
-        .namespace("udt", UDT)
-        .resolver(&DocumentFunction);
-
-    (1..=45).fold(ctx, |ctx, i| {
-        ctx.variable(QName::local(format!("codeValue{i}")))
-    })
-}
-
-/// Declares `document#1` without providing it.
-struct DocumentFunction;
-
-impl FunctionSignatures for DocumentFunction {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(FN_NAMESPACE, "document") && arity == 1
-    }
-}
-
-/// Resolves the entities the corpus file is written with: the five predefined ones and the
-/// character references for line feed and carriage return.
-fn unescape(line: &str) -> String {
-    line.replace("&#10;", "\n")
-        .replace("&#13;", "\r")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&apos;", "'")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
 }
 
 /// `xml` without its comments.

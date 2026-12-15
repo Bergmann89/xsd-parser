@@ -4,22 +4,17 @@
 
 use std::error::Error;
 use std::fs::read_to_string;
-#[cfg(feature = "update-expectations")]
-use std::fs::{create_dir_all, write};
 use std::path::{Path, PathBuf};
 
-use quick_xml::events::Event;
-use quick_xml::Reader;
 use xsd_parser::models::meta::SchematronMeta;
-use xsd_parser_types::quick_xml::validator::{
-    Finding, FindingKind, Resolver, RuleId, RuleSet, RuleStream,
-};
+use xsd_parser_types::quick_xml::validator::{Finding, FindingKind, Resolver, RuleId, RuleSet};
 
-use super::{sort, OracleResolver, RESOLVER};
+use super::{feed, peak_nodes, run_with, sort, OracleResolver, RESOLVER};
 
-pub(crate) mod accumulators;
+#[cfg(feature = "update-expectations")]
+use std::fs::{create_dir_all, write};
+
 pub(crate) mod oracle;
-pub(crate) mod projection;
 
 /// One result: rule, test, location and outcome with the error reduced to its code.
 pub(crate) type Outcome = (RuleId, usize, String, Result<bool, String>);
@@ -76,8 +71,11 @@ impl Backend {
     ) -> Result<Vec<Outcome>, Box<dyn Error>> {
         let mut results = match self {
             Self::Oracle => oracle::run(meta, xml, documents.oracle)?,
-            Self::Projection => projection::run(meta, xml, documents.stream)?,
-            Self::Accumulators => accumulators::run(meta, xml, documents.stream)?,
+            Self::Projection | Self::Accumulators => {
+                let set = meta.rule_set(documents.stream, self == Self::Accumulators, None)?;
+
+                run_with(&set, Some(documents.stream), xml)?
+            }
         };
         sort(&mut results);
 
@@ -110,11 +108,12 @@ impl Backend {
         xml: &str,
         documents: Documents<'_>,
     ) -> Result<Option<usize>, Box<dyn Error>> {
-        Ok(match self {
-            Self::Oracle => None,
-            Self::Projection => Some(projection::peak_nodes(meta, xml, documents.stream)?),
-            Self::Accumulators => Some(accumulators::peak_nodes(meta, xml, documents.stream)?),
-        })
+        if self == Self::Oracle {
+            return Ok(None);
+        }
+        let set = meta.rule_set(documents.stream, self == Self::Accumulators, None)?;
+
+        Ok(Some(peak_nodes(&set, Some(documents.stream), xml)?))
     }
 }
 
@@ -172,13 +171,29 @@ pub(crate) fn check_snapshot(
     name: &str,
     documents: Documents<'_>,
 ) -> Result<(), Box<dyn Error>> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/validator/expected")
-        .join(format!("{name}.txt"));
+    let path = snapshot_path(name);
     let expected = snapshot(meta, xml, &path, documents)?;
     assert!(!expected.is_empty(), "empty snapshot {name}");
 
     check_labeled(meta, xml, &expected, &format!("on {name}"), documents)
+}
+
+/// The snapshot file `name` of the validator tests.
+fn snapshot_path(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/validator/expected")
+        .join(format!("{name}.txt"))
+}
+
+/// Writes `text` to the snapshot file at `path`.
+#[cfg(feature = "update-expectations")]
+fn write_snapshot(path: &Path, text: &str) -> Result<(), Box<dyn Error>> {
+    if let Some(parent) = path.parent() {
+        create_dir_all(parent)?;
+    }
+    write(path, text)?;
+
+    Ok(())
 }
 
 #[cfg(feature = "update-expectations")]
@@ -189,10 +204,7 @@ fn snapshot(
     documents: Documents<'_>,
 ) -> Result<Vec<Outcome>, Box<dyn Error>> {
     let outcomes = Backend::Oracle.run_with(meta, xml, documents)?;
-    if let Some(parent) = path.parent() {
-        create_dir_all(parent)?;
-    }
-    write(path, outcomes.iter().map(render).collect::<String>())?;
+    write_snapshot(path, &outcomes.iter().map(render).collect::<String>())?;
 
     Ok(outcomes)
 }
@@ -253,16 +265,7 @@ pub(crate) fn findings(
     resolver: &Resolver,
     xml: &str,
 ) -> Result<Vec<Finding>, Box<dyn Error>> {
-    let mut reader = Reader::from_str(xml);
-    let mut stream = RuleStream::new(set, Some(resolver), Vec::<Finding>::new());
-    loop {
-        match reader.read_event()? {
-            Event::Eof => break,
-            event => stream.event(&event)?,
-        }
-    }
-
-    Ok(stream.finish()?)
+    Ok(feed(set, Some(resolver), Vec::new(), xml)?.finish()?)
 }
 
 /// Compares the findings of every backend with the findings snapshot `name`; with the
@@ -278,9 +281,7 @@ pub(crate) fn check_findings_snapshot(
     name: &str,
     documents: Documents<'_>,
 ) -> Result<(), Box<dyn Error>> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/validator/expected")
-        .join(format!("{name}.txt"));
+    let path = snapshot_path(name);
     let lines = |accumulators| -> Result<Vec<String>, Box<dyn Error>> {
         let set = meta.rule_set(documents.stream, accumulators, None)?;
         let mut lines = findings(&set, documents.stream, xml)?
@@ -294,16 +295,13 @@ pub(crate) fn check_findings_snapshot(
 
     let projection = lines(false)?;
     #[cfg(feature = "update-expectations")]
-    {
-        if let Some(parent) = path.parent() {
-            create_dir_all(parent)?;
-        }
-        let text: String = projection
+    write_snapshot(
+        &path,
+        &projection
             .iter()
             .flat_map(|line| [line.as_str(), "\n"])
-            .collect();
-        write(&path, text)?;
-    }
+            .collect::<String>(),
+    )?;
     let expected = read_to_string(&path)?;
     let expected: Vec<_> = expected.lines().map(str::to_owned).collect();
 

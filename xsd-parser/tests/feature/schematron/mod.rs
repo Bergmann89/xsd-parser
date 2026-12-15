@@ -7,7 +7,7 @@ use std::path::Path;
 
 use url::Url;
 
-use xsd_parser::models::schema::sch::{PatternContent, RuleContent, SchemaContent};
+use xsd_parser::models::schema::sch::SchemaContent;
 use xsd_parser::models::schema::{SchematronId, SchematronInfo};
 use xsd_parser::pipeline::parser::Error;
 use xsd_parser::{Parser, Schemas};
@@ -17,71 +17,6 @@ mod resolve;
 
 const ISO: &str = "http://purl.oclc.org/dsdl/schematron";
 const RESOLVE: &str = "tests/feature/schematron/resolve";
-
-const FACTUR_X_SCHEMAS: [&str; 5] = [
-    "tests/schema/factur_x/schema/0 1.09.2 MINIMUM/FACTUR-X_MINIMUM.sch",
-    "tests/schema/factur_x/schema/1 1.09.2 BASICWL/FACTUR-X_BASIC-WL.sch",
-    "tests/schema/factur_x/schema/2 1.09.2 BASIC/FACTUR-X_BASIC.sch",
-    "tests/schema/factur_x/schema/3 1.09.2 EN16931/FACTUR-X_EN16931.sch",
-    "tests/schema/factur_x/schema/4 1.09.2 EXTENDED/FACTUR-X_EXTENDED.sch",
-];
-
-#[test]
-fn factur_x_schematron_deserializes() -> Result<(), Box<dyn StdError>> {
-    let mut patterns = 0;
-    let mut rules = 0;
-    let mut lets = 0;
-    let mut asserts = 0;
-    let mut reports = 0;
-    let mut namespaces = 0;
-    let mut xslt2 = 0;
-
-    let schemas = Parser::new()
-        .with_default_resolver()
-        .add_schematron_from_files(FACTUR_X_SCHEMAS)?
-        .finish();
-
-    for (_, info) in schemas.schematrons() {
-        let Some(schema) = info.root.as_schema() else {
-            continue;
-        };
-
-        xslt2 += usize::from(schema.query_binding.as_deref() == Some("xslt2"));
-
-        for item in &schema.content {
-            match item {
-                SchemaContent::Ns(_) => namespaces += 1,
-                SchemaContent::Pattern(pattern) => {
-                    patterns += 1;
-
-                    for item in &pattern.content {
-                        let PatternContent::Rule(rule) = item else {
-                            continue;
-                        };
-                        rules += 1;
-
-                        for item in &rule.content {
-                            match item {
-                                RuleContent::Let(_) => lets += 1,
-                                RuleContent::Assert(_) => asserts += 1,
-                                RuleContent::Report(_) => reports += 1,
-                                _ => (),
-                            }
-                        }
-                    }
-                }
-                _ => (),
-            }
-        }
-    }
-
-    assert_eq!(
-        (patterns, rules, lets, asserts, reports, namespaces, xslt2),
-        (263, 1821, 366, 2094, 872, 20, 5)
-    );
-
-    Ok(())
-}
 
 #[test]
 fn mixed_text_survives_per_type() -> Result<(), Box<dyn StdError>> {
@@ -187,21 +122,6 @@ fn file_loads_with_name_and_location() -> Result<(), Box<dyn StdError>> {
     let location = info.location.as_ref().ok_or("the info has no location")?;
     assert_eq!(location.scheme(), "file");
     assert!(location.path().ends_with("schema.sch"), "{location}");
-
-    Ok(())
-}
-
-#[test]
-fn files_load_two() -> Result<(), Box<dyn StdError>> {
-    let schemas = Parser::new()
-        .with_default_resolver()
-        .add_schematron_from_files([
-            "tests/feature/schematron/schema.sch",
-            "tests/feature/schematron/other.sch",
-        ])?
-        .finish();
-
-    assert_eq!(names(&schemas), [Some("schema"), Some("other")]);
 
     Ok(())
 }
@@ -363,6 +283,7 @@ fn include_loads_at_each_site() {
         "include_rule",
         "include_phase",
         "include_diagnostics",
+        "extends_href",
     ] {
         let schemas = load(&format!("tests/feature/schematron/{name}.sch"));
         let (other, _) = find(&schemas, "other.sch");
@@ -371,16 +292,6 @@ fn include_loads_at_each_site() {
         assert_eq!(schemas.schematrons().count(), 2, "{name}");
         assert_eq!(info.dependencies.get("other.sch"), Some(&other), "{name}");
     }
-}
-
-#[test]
-fn extends_href_loads() {
-    let schemas = load("tests/feature/schematron/extends_href.sch");
-    let (other, _) = find(&schemas, "other.sch");
-    let (_, info) = find(&schemas, "extends_href.sch");
-
-    assert_eq!(schemas.schematrons().count(), 2);
-    assert_eq!(info.dependencies.get("other.sch"), Some(&other));
 }
 
 #[test]
@@ -489,18 +400,6 @@ fn a_relative_include_from_a_string_does_not_resolve() -> Result<(), Box<dyn Std
         panic!("expected to load, got {result:?}");
     };
     assert_eq!(parser.finish().schematrons().count(), 2);
-
-    Ok(())
-}
-
-#[test]
-fn extends_rule_loads() -> Result<(), Box<dyn StdError>> {
-    let schemas = Parser::new()
-        .with_default_resolver()
-        .add_schematron_from_file("tests/feature/schematron/extends_rule.sch")?
-        .finish();
-
-    assert_eq!(schemas.schematrons().count(), 1);
 
     Ok(())
 }

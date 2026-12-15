@@ -2,9 +2,10 @@
 use std::error::Error;
 
 use xsd_parser_document::{BuildError, Document, DocumentBuilder, Node};
+use xsd_parser_xpath::{NodeKind, QName, XNode};
+
 #[cfg(feature = "quick-xml")]
 use xsd_parser_xpath::AtomicValue as V;
-use xsd_parser_xpath::{NodeKind, QName, XNode};
 
 #[cfg(feature = "quick-xml")]
 use crate::utils::eval;
@@ -24,7 +25,7 @@ fn builds_elements_attributes_and_text_in_document_order() {
 
     let root = doc.root_node();
     assert_eq!(root.kind(), NodeKind::Document);
-    assert_eq!(doc.node(doc.root()), Some(root));
+    assert_eq!(doc.node(root.id()), Some(root));
     let r = children(root)[0];
     assert_eq!(r.qname(), Some(&QName::new("urn:p", "r")));
     assert_eq!(r.prefix(), Some("p"));

@@ -19,3 +19,6 @@ pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
 
 #[cfg(feature = "roxmltree")]
 pub use self::node::RoxNode;
+
+#[cfg(test)]
+mod test_support;

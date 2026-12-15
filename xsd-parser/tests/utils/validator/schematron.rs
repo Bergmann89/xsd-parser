@@ -7,8 +7,10 @@ use std::path::Path;
 
 use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser::{Interpreter, Parser};
+
+use super::program;
 use xsd_parser_types::xpath::stream::{Pattern, Query, QueryId, QueryPlan};
-use xsd_parser_types::xpath::{Expr, FunctionSignatures, Program, QName, StaticContext};
+use xsd_parser_types::xpath::{Expr, FunctionSignatures, QName, StaticContext};
 
 /// The `rsm` namespace of the Factur-X files.
 pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
@@ -55,17 +57,14 @@ impl SchRule {
             .lets
             .iter()
             .fold(base, |ctx, (name, _)| ctx.variable(QName::local(name)));
-        let compile = |source: &str| -> Result<Program, Box<dyn Error>> {
-            Ok(Program::compile(&Expr::parse(source)?, &ctx)?)
-        };
 
         let mut query =
             Query::new().with_context(Pattern::compile(&Expr::parse(&self.context)?, &ctx)?);
         for (name, value) in &self.lets {
-            query = query.with_let(QName::local(name), compile(value)?);
+            query = query.with_let(QName::local(name), program(value, &ctx)?);
         }
         for test in &self.tests {
-            query = query.with_expression(compile(test)?);
+            query = query.with_expression(program(test, &ctx)?);
         }
         let plan = QueryPlan::with_accumulators(vec![query]);
 
@@ -132,7 +131,7 @@ pub(crate) fn load_schematron(path: &Path) -> Result<SchematronMeta, Box<dyn Err
 }
 
 /// The only Schematron schema of the parser, resolved by the interpreter.
-pub(crate) fn first_meta<T>(parser: Parser<T>) -> Result<SchematronMeta, Box<dyn Error>> {
+fn first_meta<T>(parser: Parser<T>) -> Result<SchematronMeta, Box<dyn Error>> {
     let schemas = parser.finish();
     let (types, _) = Interpreter::new(&schemas).finish()?;
 

@@ -1117,12 +1117,11 @@ fn cannot_fail(ir: &Ir) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::program::{BuiltIn, FunctionRef, Ir};
-    use crate::{
-        Expr, FunctionBody, FunctionDefinition, FunctionLibrary, FunctionResult, Program, QName,
-        StaticContext,
-    };
+    use crate::{Expr, FunctionLibrary, Program, StaticContext};
 
-    use super::super::super::projection::NeedStep;
+    use crate::test_support::function;
+
+    use super::super::super::projection::render_steps;
     use super::super::{Accumulator, FoldKind, Scope};
     use super::{RuleSplit, Split};
 
@@ -1219,15 +1218,8 @@ mod tests {
 
     /// `u:untyped($n)` and `u:typed($n)`, both `$n + 1`, the second declared `xs:integer`.
     fn library() -> StaticContext<'static> {
-        let definition = |name: &str, result: Option<&str>| FunctionDefinition {
-            name: QName::new("urn:test:u", name),
-            params: vec![(QName::local("n"), None)],
-            result: result.map(str::to_owned),
-            body: FunctionBody {
-                variables: Vec::new(),
-                result: FunctionResult::Sequence("$n + 1".into()),
-            },
-            namespaces: Vec::new(),
+        let definition = |name: &str, result: Option<&str>| {
+            function("urn:test:u", name, &["n"], result, "$n + 1")
         };
         let ctx = StaticContext::new().namespace("u", "urn:test:u");
         let definitions = vec![
@@ -1252,15 +1244,7 @@ mod tests {
             Scope::Context { up: 0 } => ".".to_owned(),
             Scope::Context { up } => vec![".."; up].join("/"),
         };
-        for step in &accumulator.candidates[0] {
-            match step {
-                NeedStep::Child(test) => {
-                    path.push('/');
-                    path.push_str(test.local.as_deref().unwrap_or("*"));
-                }
-                NeedStep::Descendants => path.push('/'),
-            }
-        }
+        render_steps(&mut path, &accumulator.candidates[0]);
         if accumulator.value.is_some() {
             path.push_str("/@t");
         }

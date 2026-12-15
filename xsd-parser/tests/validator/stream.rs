@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
@@ -386,281 +387,47 @@ fn a_path_tail_with_one_item_per_node_keeps_the_nodes_without_a_need() -> Result
     Ok(())
 }
 
-/// Document of the axis matrix: text only in the first `a`, an empty `b` between two texts,
+/// Document of the axis paths: text only in the first `a`, an empty `b` between two texts,
 /// attributes on empty elements and siblings without children.
 const AXES: &str = r#"<r><a x="1">t<b/>u</a><a/><a x="2"/><e/></r>"#;
 
-/// Paths from `/r` that go up (`..`, `parent`, `ancestor`, `ancestor-or-self`) or stay (`self`,
-/// `.`) from every kind of node, one and two steps up, with the number of nodes they select.
-/// `self::*` is only tried directly on the start, not as a follow-up step.
-const AXIS_COUNTS: &[(&str, usize)] = &[
-    ("./..", 1),
-    ("./../..", 0),
-    ("./parent::*", 0),
-    ("./parent::*/parent::*", 0),
-    ("./parent::node()", 1),
-    ("./parent::node()/parent::node()", 0),
-    ("./parent::a", 0),
-    ("./parent::a/parent::a", 0),
-    ("./ancestor::*", 0),
-    ("./ancestor::*/ancestor::*", 0),
-    ("./ancestor::node()", 1),
-    ("./ancestor::node()/ancestor::node()", 0),
-    ("./ancestor-or-self::*", 1),
-    ("./ancestor-or-self::*/ancestor-or-self::*", 1),
+/// Start paths from `/r`, one for every kind of node an up step can come from: the context, an
+/// element, an empty one, a text node, an attribute and the document node.
+const AXIS_STARTS: [&str; 6] = [".", "a", "a/b", "a/text()", "a/@x", ".."];
+
+/// Steps that go up or stay, tried alone after every start.
+const AXIS_STEPS: [&str; 11] = [
+    "..",
+    "parent::*",
+    "parent::node()",
+    "parent::a",
+    "ancestor::*",
+    "ancestor::node()",
+    "ancestor-or-self::*",
+    "ancestor-or-self::node()",
+    "self::node()",
+    "self::*",
+    ".",
+];
+
+/// Steps tried in pairs after every start.
+const AXIS_PAIR_STEPS: [&str; 6] = [
+    "..",
+    "parent::a",
+    "ancestor::node()",
+    "ancestor-or-self::*",
+    "self::node()",
+    ".",
+];
+
+/// Paths with the number of nodes the oracle has to select, one per kind of start.
+const AXIS_COUNTS: [(&str, usize); 6] = [
     ("./ancestor-or-self::node()", 2),
-    ("./ancestor-or-self::node()/ancestor-or-self::node()", 2),
-    ("./self::node()", 1),
-    ("./self::node()/self::node()", 1),
-    ("./self::*", 1),
-    ("./../self::node()", 1),
-    ("./../.", 1),
-    ("./../../.", 0),
-    ("./parent::*/self::node()", 0),
-    ("./parent::*/.", 0),
-    ("./parent::*/parent::*/.", 0),
-    ("./parent::node()/self::node()", 1),
-    ("./parent::node()/.", 1),
-    ("./parent::node()/parent::node()/.", 0),
-    ("./parent::a/self::node()", 0),
-    ("./parent::a/.", 0),
-    ("./parent::a/parent::a/.", 0),
-    ("./ancestor::*/self::node()", 0),
-    ("./ancestor::*/.", 0),
-    ("./ancestor::*/ancestor::*/.", 0),
-    ("./ancestor::node()/self::node()", 1),
-    ("./ancestor::node()/.", 1),
-    ("./ancestor::node()/ancestor::node()/.", 0),
-    ("./ancestor-or-self::*/self::node()", 1),
-    ("./ancestor-or-self::*/.", 1),
-    ("./ancestor-or-self::*/ancestor-or-self::*/.", 1),
-    ("./ancestor-or-self::node()/self::node()", 2),
-    ("./ancestor-or-self::node()/.", 2),
-    ("./ancestor-or-self::node()/ancestor-or-self::node()/.", 2),
-    ("a/..", 1),
-    ("a/../..", 1),
-    ("a/parent::*", 1),
-    ("a/parent::*/parent::*", 0),
-    ("a/parent::node()", 1),
-    ("a/parent::node()/parent::node()", 1),
-    ("a/parent::a", 0),
-    ("a/parent::a/parent::a", 0),
-    ("a/ancestor::*", 1),
-    ("a/ancestor::*/ancestor::*", 0),
-    ("a/ancestor::node()", 2),
-    ("a/ancestor::node()/ancestor::node()", 1),
-    ("a/ancestor-or-self::*", 4),
-    ("a/ancestor-or-self::*/ancestor-or-self::*", 4),
-    ("a/ancestor-or-self::node()", 5),
-    ("a/ancestor-or-self::node()/ancestor-or-self::node()", 5),
-    ("a/self::node()", 3),
-    ("a/self::node()/self::node()", 3),
-    ("a/self::*", 3),
-    ("a/../self::node()", 1),
-    ("a/../.", 1),
-    ("a/../../.", 1),
-    ("a/parent::*/self::node()", 1),
-    ("a/parent::*/.", 1),
-    ("a/parent::*/parent::*/.", 0),
-    ("a/parent::node()/self::node()", 1),
-    ("a/parent::node()/.", 1),
-    ("a/parent::node()/parent::node()/.", 1),
-    ("a/parent::a/self::node()", 0),
-    ("a/parent::a/.", 0),
-    ("a/parent::a/parent::a/.", 0),
-    ("a/ancestor::*/self::node()", 1),
-    ("a/ancestor::*/.", 1),
-    ("a/ancestor::*/ancestor::*/.", 0),
-    ("a/ancestor::node()/self::node()", 2),
-    ("a/ancestor::node()/.", 2),
-    ("a/ancestor::node()/ancestor::node()/.", 1),
-    ("a/ancestor-or-self::*/self::node()", 4),
-    ("a/ancestor-or-self::*/.", 4),
-    ("a/ancestor-or-self::*/ancestor-or-self::*/.", 4),
-    ("a/ancestor-or-self::node()/self::node()", 5),
-    ("a/ancestor-or-self::node()/.", 5),
-    ("a/ancestor-or-self::node()/ancestor-or-self::node()/.", 5),
-    ("a/b/..", 1),
-    ("a/b/../..", 1),
-    ("a/b/parent::*", 1),
-    ("a/b/parent::*/parent::*", 1),
-    ("a/b/parent::node()", 1),
-    ("a/b/parent::node()/parent::node()", 1),
     ("a/b/parent::a", 1),
-    ("a/b/parent::a/parent::a", 0),
-    ("a/b/ancestor::*", 2),
-    ("a/b/ancestor::*/ancestor::*", 1),
-    ("a/b/ancestor::node()", 3),
-    ("a/b/ancestor::node()/ancestor::node()", 2),
-    ("a/b/ancestor-or-self::*", 3),
-    ("a/b/ancestor-or-self::*/ancestor-or-self::*", 3),
-    ("a/b/ancestor-or-self::node()", 4),
-    ("a/b/ancestor-or-self::node()/ancestor-or-self::node()", 4),
-    ("a/b/self::node()", 1),
-    ("a/b/self::node()/self::node()", 1),
-    ("a/b/self::*", 1),
-    ("a/b/../self::node()", 1),
-    ("a/b/../.", 1),
-    ("a/b/../../.", 1),
-    ("a/b/parent::*/self::node()", 1),
-    ("a/b/parent::*/.", 1),
-    ("a/b/parent::*/parent::*/.", 1),
-    ("a/b/parent::node()/self::node()", 1),
-    ("a/b/parent::node()/.", 1),
-    ("a/b/parent::node()/parent::node()/.", 1),
-    ("a/b/parent::a/self::node()", 1),
-    ("a/b/parent::a/.", 1),
-    ("a/b/parent::a/parent::a/.", 0),
-    ("a/b/ancestor::*/self::node()", 2),
-    ("a/b/ancestor::*/.", 2),
-    ("a/b/ancestor::*/ancestor::*/.", 1),
-    ("a/b/ancestor::node()/self::node()", 3),
-    ("a/b/ancestor::node()/.", 3),
-    ("a/b/ancestor::node()/ancestor::node()/.", 2),
-    ("a/b/ancestor-or-self::*/self::node()", 3),
-    ("a/b/ancestor-or-self::*/.", 3),
-    ("a/b/ancestor-or-self::*/ancestor-or-self::*/.", 3),
-    ("a/b/ancestor-or-self::node()/self::node()", 4),
-    ("a/b/ancestor-or-self::node()/.", 4),
-    ("a/b/ancestor-or-self::node()/ancestor-or-self::node()/.", 4),
-    ("a/text()/..", 1),
-    ("a/text()/../..", 1),
-    ("a/text()/parent::*", 1),
-    ("a/text()/parent::*/parent::*", 1),
-    ("a/text()/parent::node()", 1),
-    ("a/text()/parent::node()/parent::node()", 1),
-    ("a/text()/parent::a", 1),
-    ("a/text()/parent::a/parent::a", 0),
-    ("a/text()/ancestor::*", 2),
-    ("a/text()/ancestor::*/ancestor::*", 1),
-    ("a/text()/ancestor::node()", 3),
-    ("a/text()/ancestor::node()/ancestor::node()", 2),
-    ("a/text()/ancestor-or-self::*", 2),
-    ("a/text()/ancestor-or-self::*/ancestor-or-self::*", 2),
     ("a/text()/ancestor-or-self::node()", 5),
-    (
-        "a/text()/ancestor-or-self::node()/ancestor-or-self::node()",
-        5,
-    ),
-    ("a/text()/self::node()", 2),
-    ("a/text()/self::node()/self::node()", 2),
     ("a/text()/self::*", 0),
-    ("a/text()/../self::node()", 1),
-    ("a/text()/../.", 1),
-    ("a/text()/../../.", 1),
-    ("a/text()/parent::*/self::node()", 1),
-    ("a/text()/parent::*/.", 1),
-    ("a/text()/parent::*/parent::*/.", 1),
-    ("a/text()/parent::node()/self::node()", 1),
-    ("a/text()/parent::node()/.", 1),
-    ("a/text()/parent::node()/parent::node()/.", 1),
-    ("a/text()/parent::a/self::node()", 1),
-    ("a/text()/parent::a/.", 1),
-    ("a/text()/parent::a/parent::a/.", 0),
-    ("a/text()/ancestor::*/self::node()", 2),
-    ("a/text()/ancestor::*/.", 2),
-    ("a/text()/ancestor::*/ancestor::*/.", 1),
-    ("a/text()/ancestor::node()/self::node()", 3),
-    ("a/text()/ancestor::node()/.", 3),
-    ("a/text()/ancestor::node()/ancestor::node()/.", 2),
-    ("a/text()/ancestor-or-self::*/self::node()", 2),
-    ("a/text()/ancestor-or-self::*/.", 2),
-    ("a/text()/ancestor-or-self::*/ancestor-or-self::*/.", 2),
-    ("a/text()/ancestor-or-self::node()/self::node()", 5),
-    ("a/text()/ancestor-or-self::node()/.", 5),
-    (
-        "a/text()/ancestor-or-self::node()/ancestor-or-self::node()/.",
-        5,
-    ),
-    ("a/@x/..", 2),
-    ("a/@x/../..", 1),
-    ("a/@x/parent::*", 2),
-    ("a/@x/parent::*/parent::*", 1),
-    ("a/@x/parent::node()", 2),
-    ("a/@x/parent::node()/parent::node()", 1),
-    ("a/@x/parent::a", 2),
-    ("a/@x/parent::a/parent::a", 0),
-    ("a/@x/ancestor::*", 3),
-    ("a/@x/ancestor::*/ancestor::*", 1),
     ("a/@x/ancestor::node()", 4),
-    ("a/@x/ancestor::node()/ancestor::node()", 2),
-    ("a/@x/ancestor-or-self::*", 3),
-    ("a/@x/ancestor-or-self::*/ancestor-or-self::*", 3),
-    ("a/@x/ancestor-or-self::node()", 6),
-    ("a/@x/ancestor-or-self::node()/ancestor-or-self::node()", 6),
-    ("a/@x/self::node()", 2),
-    ("a/@x/self::node()/self::node()", 2),
-    ("a/@x/self::*", 0),
-    ("a/@x/../self::node()", 2),
-    ("a/@x/../.", 2),
-    ("a/@x/../../.", 1),
-    ("a/@x/parent::*/self::node()", 2),
-    ("a/@x/parent::*/.", 2),
-    ("a/@x/parent::*/parent::*/.", 1),
-    ("a/@x/parent::node()/self::node()", 2),
-    ("a/@x/parent::node()/.", 2),
-    ("a/@x/parent::node()/parent::node()/.", 1),
-    ("a/@x/parent::a/self::node()", 2),
-    ("a/@x/parent::a/.", 2),
-    ("a/@x/parent::a/parent::a/.", 0),
-    ("a/@x/ancestor::*/self::node()", 3),
-    ("a/@x/ancestor::*/.", 3),
-    ("a/@x/ancestor::*/ancestor::*/.", 1),
-    ("a/@x/ancestor::node()/self::node()", 4),
-    ("a/@x/ancestor::node()/.", 4),
-    ("a/@x/ancestor::node()/ancestor::node()/.", 2),
-    ("a/@x/ancestor-or-self::*/self::node()", 3),
-    ("a/@x/ancestor-or-self::*/.", 3),
-    ("a/@x/ancestor-or-self::*/ancestor-or-self::*/.", 3),
-    ("a/@x/ancestor-or-self::node()/self::node()", 6),
-    ("a/@x/ancestor-or-self::node()/.", 6),
-    (
-        "a/@x/ancestor-or-self::node()/ancestor-or-self::node()/.",
-        6,
-    ),
-    ("../..", 0),
-    ("../../..", 0),
-    ("../parent::*", 0),
-    ("../parent::*/parent::*", 0),
-    ("../parent::node()", 0),
-    ("../parent::node()/parent::node()", 0),
-    ("../parent::a", 0),
-    ("../parent::a/parent::a", 0),
-    ("../ancestor::*", 0),
-    ("../ancestor::*/ancestor::*", 0),
-    ("../ancestor::node()", 0),
-    ("../ancestor::node()/ancestor::node()", 0),
-    ("../ancestor-or-self::*", 0),
-    ("../ancestor-or-self::*/ancestor-or-self::*", 0),
     ("../ancestor-or-self::node()", 1),
-    ("../ancestor-or-self::node()/ancestor-or-self::node()", 1),
-    ("../self::node()", 1),
-    ("../self::node()/self::node()", 1),
-    ("../self::*", 0),
-    ("../../self::node()", 0),
-    ("../../.", 0),
-    ("../../../.", 0),
-    ("../parent::*/self::node()", 0),
-    ("../parent::*/.", 0),
-    ("../parent::*/parent::*/.", 0),
-    ("../parent::node()/self::node()", 0),
-    ("../parent::node()/.", 0),
-    ("../parent::node()/parent::node()/.", 0),
-    ("../parent::a/self::node()", 0),
-    ("../parent::a/.", 0),
-    ("../parent::a/parent::a/.", 0),
-    ("../ancestor::*/self::node()", 0),
-    ("../ancestor::*/.", 0),
-    ("../ancestor::*/ancestor::*/.", 0),
-    ("../ancestor::node()/self::node()", 0),
-    ("../ancestor::node()/.", 0),
-    ("../ancestor::node()/ancestor::node()/.", 0),
-    ("../ancestor-or-self::*/self::node()", 0),
-    ("../ancestor-or-self::*/.", 0),
-    ("../ancestor-or-self::*/ancestor-or-self::*/.", 0),
-    ("../ancestor-or-self::node()/self::node()", 1),
-    ("../ancestor-or-self::node()/.", 1),
-    ("../ancestor-or-self::node()/ancestor-or-self::node()/.", 1),
 ];
 
 #[test]
@@ -669,9 +436,41 @@ fn the_axes_going_up_select_the_same_nodes_from_every_kind_of_node() -> Result<(
         let test = format!("count({path}) = {count}");
         let schema = schema(vec![vec![SchRule::new("/r", &[], &[&test])]]);
 
-        check(&schema, AXES, &[ok(0, 0, 0, "/r[1]", true)])
-            .map_err(|error| format!("{test}: {error}"))?;
+        check(&schema, AXES, &[ok(0, 0, 0, "/r[1]", true)])?;
+    }
+
+    for start in AXIS_STARTS {
+        let singles = AXIS_STEPS.iter().map(|step| format!("{start}/{step}"));
+        let pairs = AXIS_PAIR_STEPS.iter().flat_map(|first| {
+            AXIS_PAIR_STEPS
+                .iter()
+                .map(move |second| format!("{start}/{first}/{second}"))
+        });
+        for path in singles.chain(pairs) {
+            let schema = axis_schema(&path);
+            let oracle = Backend::Oracle.run(&schema, AXES)?;
+
+            assert_eq!(
+                oracle
+                    .iter()
+                    .filter(|outcome| outcome.3 == Ok(true))
+                    .count(),
+                1,
+                "{path}"
+            );
+            for backend in [Backend::Projection, Backend::Accumulators] {
+                assert_eq!(backend.run(&schema, AXES)?, oracle, "{path} {backend:?}");
+            }
+        }
     }
 
     Ok(())
+}
+
+/// A rule on `/r` whose test number `n` is `count(path) = n`, for `n` up to 7, more than any path selects in [`AXES`].
+fn axis_schema(path: &str) -> SchematronMeta {
+    let tests: Vec<String> = (0..=7).map(|n| format!("count({path}) = {n}")).collect();
+    let tests: Vec<&str> = tests.iter().map(String::as_str).collect();
+
+    schema(vec![vec![SchRule::new("/r", &[], &tests)]])
 }
