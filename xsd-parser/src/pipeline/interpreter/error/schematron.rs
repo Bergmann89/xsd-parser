@@ -133,6 +133,16 @@ pub enum ResolveErrorKind {
         id: String,
     },
 
+    /// Includes, `extends` or XSLT bodies are nested deeper than the limit.
+    #[error("{at}: nested deeper than {limit}")]
+    TooDeep {
+        /// The deepest nesting that is resolved.
+        limit: usize,
+
+        /// The `href` or the function where the limit was exceeded.
+        at: String,
+    },
+
     /// A construct is not supported.
     #[error("unsupported {construct} at {at}")]
     Unsupported {

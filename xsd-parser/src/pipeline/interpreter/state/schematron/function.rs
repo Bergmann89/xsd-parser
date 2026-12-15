@@ -10,7 +10,7 @@ use crate::models::meta::{
 };
 use crate::models::schema::sch::Ns;
 
-use super::Kind;
+use super::{Kind, MAX_DEPTH};
 
 impl FunctionMeta {
     /// Reads `element` as `xsl:function`, foreign elements are ignored.
@@ -53,7 +53,7 @@ impl FunctionMeta {
 
         let at = format!("xsl:function {name}");
         let mut params = Vec::new();
-        let body = FunctionBody::read(element, Some(&mut params), &at)?;
+        let body = FunctionBody::read(element, Some(&mut params), &at, 0)?;
         let mut namespaces = element
             .namespaces
             .iter()
@@ -85,7 +85,15 @@ impl FunctionBody {
         element: &AnyElement,
         mut params: Option<&mut Vec<FunctionParam>>,
         at: &str,
+        depth: usize,
     ) -> Result<Self, Kind> {
+        if depth > MAX_DEPTH {
+            return Err(Kind::TooDeep {
+                limit: MAX_DEPTH,
+                at: at.to_owned(),
+            });
+        }
+
         let mut variables = Vec::new();
         let mut result = None;
 
@@ -105,11 +113,11 @@ impl FunctionBody {
                     name: required(child, "name", at)?,
                     as_: attribute(child, "as")?,
                 }),
-                ("variable", _) => variables.push(FunctionVariable::read(child, at)?),
+                ("variable", _) => variables.push(FunctionVariable::read(child, at, depth)?),
                 ("sequence", _) => {
                     result = Some(FunctionResult::Sequence(required(child, "select", at)?));
                 }
-                ("choose", _) => result = Some(FunctionResult::read_choose(child, at)?),
+                ("choose", _) => result = Some(FunctionResult::read_choose(child, at, depth)?),
                 _ => return Err(Kind::unsupported(format!("xsl:{local}"), at)),
             }
         }
@@ -122,11 +130,11 @@ impl FunctionBody {
 }
 
 impl FunctionVariable {
-    fn read(element: &AnyElement, at: &str) -> Result<Self, Kind> {
+    fn read(element: &AnyElement, at: &str, depth: usize) -> Result<Self, Kind> {
         let value = if let Some(select) = attribute(element, "select")? {
             FunctionValue::Select(select)
         } else if !element.child_elements().is_empty() {
-            FunctionValue::Body(Box::new(FunctionBody::read(element, None, at)?))
+            FunctionValue::Body(Box::new(FunctionBody::read(element, None, at, depth + 1)?))
         } else {
             FunctionValue::Text(element.text())
         };
@@ -140,7 +148,7 @@ impl FunctionVariable {
 }
 
 impl FunctionResult {
-    fn read_choose(element: &AnyElement, at: &str) -> Result<Self, Kind> {
+    fn read_choose(element: &AnyElement, at: &str, depth: usize) -> Result<Self, Kind> {
         let mut when = Vec::new();
         let mut otherwise = None;
 
@@ -150,11 +158,11 @@ impl FunctionResult {
                 Some("when") if otherwise.is_none() => {
                     when.push((
                         required(child, "test", at)?,
-                        FunctionBody::read(child, None, at)?,
+                        FunctionBody::read(child, None, at, depth + 1)?,
                     ));
                 }
                 Some("otherwise") if otherwise.is_none() => {
-                    otherwise = Some(Box::new(FunctionBody::read(child, None, at)?));
+                    otherwise = Some(Box::new(FunctionBody::read(child, None, at, depth + 1)?));
                 }
                 Some(local) => {
                     return Err(Kind::unsupported(format!("xsl:{local} in xsl:choose"), at))

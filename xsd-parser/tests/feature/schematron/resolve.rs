@@ -244,6 +244,25 @@ fn extends_rule_cycle() {
 }
 
 #[test]
+fn a_long_extends_chain_resolves() -> Result<(), Box<dyn StdError>> {
+    let meta = resolve_str(&schema("", &extends_chain(100)))?;
+
+    assert_eq!(shape(&meta), [(None, vec![("x", vec!["last"])])]);
+
+    Ok(())
+}
+
+#[test]
+fn an_extends_chain_past_the_limit_is_too_deep() {
+    let error = resolve_str_error(&schema("", &extends_chain(200)));
+
+    assert!(
+        matches!(error, ResolveErrorKind::TooDeep { limit: 128, .. }),
+        "{error:?}"
+    );
+}
+
+#[test]
 fn extends_unknown_rule() {
     let text = schema(
         "",
@@ -624,6 +643,25 @@ fn xsl_function_needs_xslt2() {
 }
 
 #[test]
+fn nested_function_variables_resolve() -> Result<(), Box<dyn StdError>> {
+    let meta = resolve_str(&function_schema(&nested_variables(100)))?;
+
+    assert_eq!(meta.functions.len(), 1);
+
+    Ok(())
+}
+
+#[test]
+fn function_variables_past_the_limit_are_too_deep() {
+    let error = resolve_str_error(&function_schema(&nested_variables(200)));
+
+    assert!(
+        matches!(error, ResolveErrorKind::TooDeep { limit: 128, .. }),
+        "{error:?}"
+    );
+}
+
+#[test]
 fn function_prefix_declared_on_the_schema_root() -> Result<(), Box<dyn StdError>> {
     let meta = resolve_str(&schema(
         &format!(r#"queryBinding="xslt2" xmlns:xsl="{XSL}" xmlns:xr="urn:xr""#),
@@ -766,6 +804,42 @@ fn duplicate_ids() {
 
 fn schema(attributes: &str, body: &str) -> String {
     format!(r#"<schema xmlns="{ISO}" {attributes}>{body}</schema>"#)
+}
+
+/// A pattern whose rule extends a chain of `length` abstract rules.
+fn extends_chain(length: usize) -> String {
+    let mut rules = String::new();
+    for index in 0..length {
+        let test = if index + 1 == length {
+            r#"<assert test="last"/>"#.to_owned()
+        } else {
+            format!(r#"<extends rule="r{}"/>"#, index + 1)
+        };
+
+        rules.push_str(&format!(
+            r#"<rule id="r{index}" abstract="true">{test}</rule>"#
+        ));
+    }
+
+    format!(r#"<pattern>{rules}<rule context="x"><extends rule="r0"/></rule></pattern>"#)
+}
+
+/// A schema with one function whose body is `body`.
+fn function_schema(body: &str) -> String {
+    schema(
+        &format!(r#"queryBinding="xslt2" xmlns:xsl="{XSL}""#),
+        &format!(r#"<xsl:function name="f">{body}</xsl:function>"#),
+    )
+}
+
+/// `depth` variables, each inside the body of the one before.
+fn nested_variables(depth: usize) -> String {
+    let mut body = r#"<xsl:sequence select="1"/>"#.to_owned();
+    for _ in 0..depth {
+        body = format!(r#"<xsl:variable name="v">{body}</xsl:variable><xsl:sequence select="1"/>"#);
+    }
+
+    body
 }
 
 fn let_meta(name: &str, value: &str) -> LetMeta {

@@ -463,6 +463,12 @@ impl<'a> Resolver<'a> {
         href: &str,
         edge: Edge,
     ) -> Result<(), Kind> {
+        if frames.len() >= MAX_DEPTH {
+            return Err(Kind::TooDeep {
+                limit: MAX_DEPTH,
+                at: href.to_owned(),
+            });
+        }
         if frames.iter().any(|x| x.file == file && x.node == node) {
             let chain = frames
                 .iter()
@@ -849,3 +855,7 @@ impl Message {
         }
     }
 }
+
+/// The deepest nesting of includes, `extends` and XSLT bodies that is resolved. The resolution
+/// recurses, so a file must not decide how deep.
+const MAX_DEPTH: usize = 128;
