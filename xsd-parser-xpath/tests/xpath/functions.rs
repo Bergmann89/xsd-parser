@@ -538,6 +538,26 @@ fn failing_conversions() {
 }
 
 #[test]
+fn compile_rejects_bodies_nested_beyond_the_limit() {
+    let compile = |body: FunctionBody| {
+        let ctx = StaticContext::new().namespace("u", U);
+
+        FunctionLibrary::compile(vec![definition("f", body)], &ctx).map(|_| ())
+    };
+
+    assert_eq!(compile(nested(100)), Ok(()));
+    assert_eq!(compile(variables(100)), Ok(()));
+    assert_eq!(
+        compile(nested(300)),
+        Err(FunctionError::TooDeep { function: 0 })
+    );
+    assert_eq!(
+        compile(variables(300)),
+        Err(FunctionError::TooDeep { function: 0 })
+    );
+}
+
+#[test]
 fn compile_rejects() {
     let compile = |definitions: Vec<FunctionDefinition>| {
         let ctx = StaticContext::new().namespace("u", U);
@@ -603,6 +623,28 @@ fn sum_to() -> FunctionDefinition {
 
 fn u(local: &str) -> QName {
     QName::new(U, local)
+}
+
+/// A body whose one variable holds a body, `depth` times.
+fn nested(depth: usize) -> FunctionBody {
+    (0..depth).fold(select("1"), |inner, level| FunctionBody {
+        variables: vec![FunctionVariable {
+            name: QName::local(format!("v{level}")),
+            type_: None,
+            value: FunctionValue::Body(Box::new(inner)),
+        }],
+        result: FunctionResult::Sequence("1".into()),
+    })
+}
+
+/// A body with `count` variables.
+fn variables(count: usize) -> FunctionBody {
+    FunctionBody {
+        variables: (0..count)
+            .map(|index| variable(&format!("v{index}"), None, "1"))
+            .collect(),
+        result: FunctionResult::Sequence("1".into()),
+    }
 }
 
 fn definition(name: &str, body: FunctionBody) -> FunctionDefinition {

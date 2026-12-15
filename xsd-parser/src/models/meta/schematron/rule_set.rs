@@ -504,6 +504,10 @@ impl SchematronError {
                 SchematronItem::Function { index: function },
                 "duplicate function name and arity",
             ),
+            FunctionError::TooDeep { function } => Self::unsupported(
+                SchematronItem::Function { index: function },
+                "function body nested too deep",
+            ),
         }
     }
 }

@@ -228,6 +228,16 @@ pub enum FunctionError {
         error: CompileError,
     },
 
+    /// Bodies and variables are nested deeper than [`MAX_BODY_DEPTH`].
+    #[error(
+        "function {function}: bodies and variables are nested deeper than {}",
+        MAX_BODY_DEPTH
+    )]
+    TooDeep {
+        /// The position of the definition.
+        function: usize,
+    },
+
     /// A definition has the name and arity of an earlier one.
     #[error("function {function} has the name and arity of an earlier definition")]
     Duplicate {
@@ -235,6 +245,11 @@ pub enum FunctionError {
         function: usize,
     },
 }
+
+/// Deepest nesting of bodies and variables of one function: a variable counts as one level
+/// below the ones before it. A deeper function is an error before the compiler exhausts the
+/// stack. Fixed, not configurable.
+pub const MAX_BODY_DEPTH: usize = 128;
 
 /// A compiled function.
 #[derive(Debug)]
@@ -285,7 +300,7 @@ impl Function {
         let result = sequence_type(&compiler, definition.result.as_deref())?;
         let names: Vec<QName> = params.iter().map(|param| param.name.clone()).collect();
         let body = compiler.scoped(&names, |compiler| {
-            let body = body(compiler, &definition.body)?;
+            let body = body(compiler, &definition.body, 0)?;
 
             Ok::<_, BodyError>(match &result {
                 Some(type_) => Ir::Convert {
@@ -402,8 +417,8 @@ fn sequence_type(
     Ok(Some(compiler.sequence_type(&parsed)?))
 }
 
-fn body(compiler: &mut Compiler<'_>, body: &FunctionBody) -> Result<Ir, BodyError> {
-    variables(compiler, &body.variables, &body.result)
+fn body(compiler: &mut Compiler<'_>, body: &FunctionBody, depth: usize) -> Result<Ir, BodyError> {
+    variables(compiler, &body.variables, &body.result, depth)
 }
 
 /// `variables` as nested `let` expressions around the `result`.
@@ -411,16 +426,20 @@ fn variables(
     compiler: &mut Compiler<'_>,
     variables: &[FunctionVariable],
     result: &FunctionResult,
+    depth: usize,
 ) -> Result<Ir, BodyError> {
+    if depth > MAX_BODY_DEPTH {
+        return Err(BodyError::TooDeep);
+    }
     let Some((variable, rest)) = variables.split_first() else {
-        return self::result(compiler, result);
+        return self::result(compiler, result, depth);
     };
     let value = match &variable.value {
         FunctionValue::Select(select) => expression(compiler, select)?,
         FunctionValue::Text(text) => Ir::Literal {
             value: AtomicValue::String(text.clone()),
         },
-        FunctionValue::Body(inner) => body(compiler, inner)?,
+        FunctionValue::Body(inner) => body(compiler, inner, depth + 1)?,
     };
     let value = match sequence_type(compiler, variable.type_.as_deref())? {
         Some(type_) => Ir::Convert {
@@ -430,7 +449,7 @@ fn variables(
         None => value,
     };
     let scoped = compiler.scoped(from_ref(&variable.name), |compiler| {
-        self::variables(compiler, rest, result)
+        self::variables(compiler, rest, result, depth + 1)
     })?;
 
     Ok(Ir::Let {
@@ -440,16 +459,23 @@ fn variables(
     })
 }
 
-fn result(compiler: &mut Compiler<'_>, result: &FunctionResult) -> Result<Ir, BodyError> {
+fn result(
+    compiler: &mut Compiler<'_>,
+    result: &FunctionResult,
+    depth: usize,
+) -> Result<Ir, BodyError> {
     match result {
         FunctionResult::Sequence(select) => expression(compiler, select),
         FunctionResult::Choose { when, otherwise } => {
             let mut branches = Vec::new();
             for (test, inner) in when {
-                branches.push((expression(compiler, test)?, body(compiler, inner)?));
+                branches.push((
+                    expression(compiler, test)?,
+                    body(compiler, inner, depth + 1)?,
+                ));
             }
             let mut ir = match otherwise {
-                Some(inner) => body(compiler, inner)?,
+                Some(inner) => body(compiler, inner, depth + 1)?,
                 None => Ir::Empty,
             };
             for (condition, then) in branches.into_iter().rev() {
@@ -475,6 +501,7 @@ fn expression(compiler: &mut Compiler<'_>, text: &str) -> Result<Ir, BodyError> 
 enum BodyError {
     Parse(ParseError),
     Compile(CompileError),
+    TooDeep,
 }
 
 impl BodyError {
@@ -482,6 +509,7 @@ impl BodyError {
         match self {
             Self::Parse(error) => FunctionError::Parse { function, error },
             Self::Compile(error) => FunctionError::Compile { function, error },
+            Self::TooDeep => FunctionError::TooDeep { function },
         }
     }
 }

@@ -19,7 +19,7 @@ pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, St
 pub use self::eval::{MAX_CALL_DEPTH, MAX_RANGE_ITEMS};
 pub use self::library::{
     FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
-    FunctionValue, FunctionVariable,
+    FunctionValue, FunctionVariable, MAX_BODY_DEPTH,
 };
 
 use std::collections::BTreeSet;
