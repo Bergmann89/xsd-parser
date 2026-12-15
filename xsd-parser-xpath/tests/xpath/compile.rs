@@ -1,30 +1,40 @@
+use std::error::Error;
+
 use xsd_parser_xpath::{
-    CompileError, Expr, FunctionLibrary, Program, QName, StaticContext, FN_NAMESPACE,
+    CompileError, Expr, FunctionDefinition, FunctionLibrary, Program, QName, StaticContext,
+    FN_NAMESPACE,
 };
 
 use crate::utils::{self, corpus, factur_x_context};
 
 #[test]
-fn corpus_compiles() {
+fn corpus_compiles() -> Result<(), Box<dyn Error>> {
     let ctx = factur_x_context();
     let mut failures = Vec::new();
     for xpath in corpus() {
-        let result = Program::compile(&Expr::parse(&xpath).unwrap(), &ctx);
+        let result = Program::compile(&Expr::parse(&xpath)?, &ctx);
         if let Err(err) = result {
             failures.push(format!("{err}: {xpath}"));
         }
     }
+
     assert!(failures.is_empty(), "{failures:#?}");
+
+    Ok(())
 }
 
 #[test]
 fn program_is_send_and_sync() {
-    fn check<T: Send + Sync>() {}
+    fn check<T>()
+    where
+        T: Send + Sync,
+    {
+    }
     check::<Program>();
 }
 
 #[test]
-fn unknown_function() {
+fn unknown_function() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         compile("foo(1)").unwrap_err(),
         CompileError::UnknownFunction {
@@ -41,12 +51,11 @@ fn unknown_function() {
         Err(CompileError::UnknownFunction { .. })
     ));
     assert!(matches!(
-        Program::compile(
-            &Expr::parse("document('x')").unwrap(),
-            &StaticContext::new()
-        ),
+        Program::compile(&Expr::parse("document('x')")?, &StaticContext::new()),
         Err(CompileError::UnknownFunction { .. })
     ));
+
+    Ok(())
 }
 
 #[test]
@@ -145,40 +154,38 @@ fn supported_constructs_compile() {
 }
 
 #[test]
-fn free_variables_are_the_names_not_bound_inside() {
-    let names = |input: &str| -> Vec<String> {
-        variables_of(input)
-            .variables()
-            .into_iter()
-            .map(|name| name.local)
-            .collect()
-    };
+fn free_variables_are_the_names_not_bound_inside() -> Result<(), Box<dyn Error>> {
+    assert_eq!(
+        free_names("$a + count(for $b in $c return $b)")?,
+        ["a", "c"]
+    );
+    assert_eq!(free_names("some $x in $y satisfies $x")?, ["y"]);
+    assert_eq!(free_names("for $x in $x return $x")?, ["x"]);
+    assert_eq!(free_names("let $x := $a return $x")?, ["a"]);
+    assert_eq!(free_names("let $x := $x return $x")?, ["x"]);
+    assert_eq!(free_names("/r/a[@n = $b]/c[$a]")?, ["a", "b"]);
+    assert_eq!(free_names("(/r/a)[$c]")?, ["c"]);
+    assert!(free_names("1 + count(/r)")?.is_empty());
 
-    assert_eq!(names("$a + count(for $b in $c return $b)"), ["a", "c"]);
-    assert_eq!(names("some $x in $y satisfies $x"), ["y"]);
-    assert_eq!(names("for $x in $x return $x"), ["x"]);
-    assert_eq!(names("let $x := $a return $x"), ["a"]);
-    assert_eq!(names("let $x := $x return $x"), ["x"]);
-    assert_eq!(names("/r/a[@n = $b]/c[$a]"), ["a", "b"]);
-    assert_eq!(names("(/r/a)[$c]"), ["c"]);
-    assert!(names("1 + count(/r)").is_empty());
+    Ok(())
 }
 
 #[test]
-fn boolean_valued_programs_are_never_numbers() {
+fn boolean_valued_programs_are_never_numbers() -> Result<(), Box<dyn Error>> {
     for input in ["$a = 1", "exists(/r)", "/r/a", "not($a)"] {
-        assert!(variables_of(input).is_boolean_valued(), "{input}");
+        assert!(variables_of(input)?.is_boolean_valued(), "{input}");
     }
+
     for input in ["1", "$a", "count(/r)", "$a + 1"] {
-        assert!(!variables_of(input).is_boolean_valued(), "{input}");
+        assert!(!variables_of(input)?.is_boolean_valued(), "{input}");
     }
+
+    Ok(())
 }
 
 #[test]
-fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls() {
-    let function = |name: &str, params: &[&str], result: Option<&str>, body: &str| {
-        utils::function("urn:test:u", name, params, result, body)
-    };
+fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls(
+) -> Result<(), Box<dyn Error>> {
     let ctx = ["a", "b", "c"]
         .into_iter()
         .fold(StaticContext::new(), |ctx, name| {
@@ -190,28 +197,19 @@ fn a_call_reads_the_globals_of_the_function_and_of_the_functions_it_calls() {
         function("reads-b-and-calls", &["a"], None, "$a + $b + u:reads-a()"),
         function("test", &["n"], Some("xs:boolean"), "$n = 1"),
     ];
-    let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
+    let library = FunctionLibrary::compile(definitions, &ctx)?;
     let ctx = ctx.library(library);
-    let names = |input: &str| -> Vec<String> {
-        Program::compile(&Expr::parse(input).unwrap(), &ctx)
-            .unwrap()
-            .variables()
-            .into_iter()
-            .map(|name| name.local)
-            .collect()
-    };
 
-    assert_eq!(names("u:reads-a()"), ["a"]);
-    assert_eq!(names("u:reads-b-and-calls($c)"), ["a", "b", "c"]);
-    assert_eq!(names("for $a in 1 return u:reads-a()"), ["a"]);
-    assert!(Program::compile(&Expr::parse("u:test(1)").unwrap(), &ctx)
-        .unwrap()
-        .is_boolean_valued());
-    assert!(
-        !Program::compile(&Expr::parse("u:reads-a()").unwrap(), &ctx)
-            .unwrap()
-            .is_boolean_valued()
+    assert_eq!(called_names(&ctx, "u:reads-a()")?, ["a"]);
+    assert_eq!(
+        called_names(&ctx, "u:reads-b-and-calls($c)")?,
+        ["a", "b", "c"]
     );
+    assert_eq!(called_names(&ctx, "for $a in 1 return u:reads-a()")?, ["a"]);
+    assert!(Program::compile(&Expr::parse("u:test(1)")?, &ctx)?.is_boolean_valued());
+    assert!(!Program::compile(&Expr::parse("u:reads-a()")?, &ctx)?.is_boolean_valued());
+
+    Ok(())
 }
 
 fn compile(input: &str) -> Result<Program, CompileError> {
@@ -222,14 +220,39 @@ fn compile(input: &str) -> Result<Program, CompileError> {
     Program::compile(&Expr::parse(input).unwrap(), &ctx)
 }
 
-fn variables_of(input: &str) -> Program {
+fn variables_of(input: &str) -> Result<Program, Box<dyn Error>> {
     let ctx = ["a", "b", "c", "x", "y"]
         .into_iter()
         .fold(StaticContext::new(), |ctx, name| {
             ctx.variable(QName::local(name))
         });
 
-    Program::compile(&Expr::parse(input).unwrap(), &ctx).unwrap()
+    Ok(Program::compile(&Expr::parse(input)?, &ctx)?)
+}
+
+/// The names of the variables `input` reads.
+fn free_names(input: &str) -> Result<Vec<String>, Box<dyn Error>> {
+    Ok(variable_names(&variables_of(input)?))
+}
+
+/// The names of the variables the call of a function in `ctx` reads.
+fn called_names(ctx: &StaticContext<'_>, input: &str) -> Result<Vec<String>, Box<dyn Error>> {
+    Ok(variable_names(&Program::compile(
+        &Expr::parse(input)?,
+        ctx,
+    )?))
+}
+
+fn variable_names(program: &Program) -> Vec<String> {
+    program
+        .variables()
+        .into_iter()
+        .map(|name| name.local)
+        .collect()
+}
+
+fn function(name: &str, params: &[&str], result: Option<&str>, body: &str) -> FunctionDefinition {
+    utils::function("urn:test:u", name, params, result, body)
 }
 
 fn unsupported(input: &str) -> bool {

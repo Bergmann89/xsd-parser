@@ -155,11 +155,10 @@ fn two_items_are_xpty0004() -> Result<(), Box<dyn Error>> {
 #[test]
 fn declares_document_1_only() {
     let resolver = FileResolver::new(BASE);
-    let name = |local| QName::new(FN_NAMESPACE, local);
 
-    assert!(resolver.has_function(&name("document"), 1));
-    assert!(!resolver.has_function(&name("document"), 2));
-    assert!(!resolver.has_function(&name("tokenize"), 2));
+    assert!(resolver.has_function(&QName::new(FN_NAMESPACE, "document"), 1));
+    assert!(!resolver.has_function(&QName::new(FN_NAMESPACE, "document"), 2));
+    assert!(!resolver.has_function(&QName::new(FN_NAMESPACE, "tokenize"), 2));
 }
 
 #[test]

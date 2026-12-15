@@ -512,7 +512,7 @@ impl Step {
 mod tests {
     use std::error::Error;
 
-    use crate::{Expr, StaticContext};
+    use crate::{CompileError, Expr, StaticContext};
 
     use super::super::projection::{Anchor, Globals, ProjectionClass};
     use super::Pattern;
@@ -628,21 +628,36 @@ mod tests {
     }
 
     #[test]
-    fn positional_and_non_element_steps_are_not_patterns() {
-        for expr in [
-            "//*[not(*)][1]",
-            "//*[position() = 1 and not(*)]",
-            "//*[not(*)][last()]",
-            "//text()[not(*)]",
-            "//@a[not(*)]",
+    fn positional_and_non_element_steps_are_not_patterns() -> Result<(), Box<dyn Error>> {
+        for (expr, construct) in [
+            ("//*[not(*)][1]", "positional pattern predicate"),
+            (
+                "//*[position() = 1 and not(*)]",
+                "positional pattern predicate",
+            ),
+            ("//*[not(*)][last()]", "positional pattern predicate"),
+            ("//text()[not(*)]", "pattern step"),
+            ("//@a[not(*)]", "pattern step"),
         ] {
-            assert!(pattern(expr).is_err(), "{expr}");
+            let result = Pattern::compile(&Expr::parse(expr)?, &static_context());
+
+            assert!(
+                matches!(
+                    result,
+                    Err(CompileError::Unsupported { construct: found }) if found == construct
+                ),
+                "{expr}: {result:?}"
+            );
         }
+
+        Ok(())
     }
 
     fn pattern(expr: &str) -> Result<Pattern, Box<dyn Error>> {
-        let ctx = StaticContext::new().namespace("ram", "urn:ram");
+        Ok(Pattern::compile(&Expr::parse(expr)?, &static_context())?)
+    }
 
-        Ok(Pattern::compile(&Expr::parse(expr)?, &ctx)?)
+    fn static_context() -> StaticContext<'static> {
+        StaticContext::new().namespace("ram", "urn:ram")
     }
 }

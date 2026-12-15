@@ -1,6 +1,8 @@
 //! Integration tests of `xsd-parser-document`.
 
 mod tree;
+
+#[cfg(feature = "quick-xml")]
 mod utils;
 
 #[cfg(feature = "quick-xml")]

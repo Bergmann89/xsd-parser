@@ -1,7 +1,7 @@
 //! The projected builder: what it keeps, what it drops, and that it stays equal to the full tree.
 
 use std::error::Error;
-use std::fmt::Write;
+use std::fmt::{Error as FmtError, Write};
 use std::mem::discriminant;
 
 use crate::utils::program;
@@ -77,16 +77,7 @@ fn the_first_child_of_a_guarded_element_goes_with_the_guard_decision() -> Result
 
 #[test]
 fn the_text_of_a_guarded_element_is_bounded_by_its_first_child() -> Result<(), Box<dyn Error>> {
-    let peak = |children: usize| -> Result<usize, Box<dyn Error>> {
-        let plan = plan(&[LEAF_RULE])?;
-        let xml = format!("<r><a>{}</a></r>", "<c/>text".repeat(children));
-        let mut driven = Driven::new(&plan);
-        read_all(&mut driven, &xml)?;
-
-        Ok(driven.builder.peak_nodes())
-    };
-
-    assert_eq!(peak(10)?, peak(1000)?);
+    assert_eq!(guarded_peak(10)?, guarded_peak(1000)?);
 
     Ok(())
 }
@@ -100,6 +91,7 @@ fn positions_count_compacted_same_name_siblings() -> Result<(), Box<dyn Error>> 
         driven.start(name, &[])?;
         driven.end_element()?;
     }
+
     let third = driven.start("x", &[])?.ok_or("the third x is kept")?;
 
     // the earlier `x` and the `y` are gone, only the open third `x` is left
@@ -128,11 +120,11 @@ fn value_text_is_merged_like_the_full_tree() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn closed_subtrees_are_compacted_unless_held() -> Result<(), Box<dyn Error>> {
-    let items = (0..100).fold(String::new(), |mut items, i| {
-        write!(items, "<l><a>{i}</a><junk><j/><j/></junk></l>").unwrap();
+    let mut items = String::new();
+    for i in 0..100 {
+        write!(items, "<l><a>{i}</a><junk><j/><j/></junk></l>")?;
+    }
 
-        items
-    });
     let xml = format!("<r><t>{items}<s/></t></r>");
 
     // Every amount is needed until `t` closes: document, r, t, s and l, a, text per item, plus
@@ -153,7 +145,7 @@ fn closed_subtrees_are_compacted_unless_held() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn a_closed_subtree_keeps_only_the_nodes_still_held() -> Result<(), Box<dyn Error>> {
-    let xml = items_xml();
+    let xml = items_xml()?;
     let doc = held_item_children(&xml)?;
 
     // `k` is held until `t` closes, `a` only until its item closes.
@@ -170,18 +162,18 @@ fn a_closed_subtree_keeps_only_the_nodes_still_held() -> Result<(), Box<dyn Erro
 
 #[test]
 fn ids_stay_stable_and_found_after_a_tail_is_compacted() -> Result<(), Box<dyn Error>> {
-    let xml = items_xml();
+    let xml = items_xml()?;
     let doc = held_item_children(&xml)?;
 
-    let mut ids = Vec::new();
     let mut nodes = Vec::new();
     let mut stack = vec![doc.root_node()];
     while let Some(node) = stack.pop() {
-        ids.push(node.id().index());
         nodes.push(node);
         stack.extend(node.children().collect::<Vec<_>>().into_iter().rev());
         stack.extend(node.attributes().collect::<Vec<_>>().into_iter().rev());
     }
+
+    let ids: Vec<_> = nodes.iter().map(|node| node.id().index()).collect();
     let max = ids.last().copied().ok_or("no nodes")?;
     assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
     assert_eq!(ids.len(), 3 + 100 * 3);
@@ -258,6 +250,7 @@ fn a_pin_keeps_the_tail_of_every_ancestor() -> Result<(), Box<dyn Error>> {
         if pin {
             NodeStore::pin(&mut driven.builder, b, PinScope::Subtree);
         }
+
         driven.start("c", &[])?;
         driven.end_element()?;
         driven.end_element()?;
@@ -440,7 +433,8 @@ impl<'p> Driven<'p> {
         name: &str,
         attributes: &[(&str, &str)],
     ) -> Result<Option<NodeId>, BuildError> {
-        let (evaluator, asked) = (&mut self.evaluator, &mut self.asked);
+        let evaluator = &mut self.evaluator;
+        let asked = &mut self.asked;
         let element = self.builder.start_element(name, attributes, |qname| {
             *asked += 1;
 
@@ -482,6 +476,7 @@ fn names(doc: &Document) -> Vec<String> {
             if let Some(name) = child.name() {
                 names.push(name.local.to_owned());
             }
+
             walk(child, names);
         }
     }
@@ -530,14 +525,13 @@ fn eval(program: &Program, doc: &Document, local: &str) -> Result<bool, Box<dyn 
 
 /// 100 items with an amount `k` and an unneeded `a`, followed by the marker `s` and a skipped
 /// element, with `t` still open.
-fn items_xml() -> String {
-    let items = (0..100).fold(String::new(), |mut items, i| {
-        write!(items, "<i><k>{i}</k><a>{i}</a></i>").unwrap();
+fn items_xml() -> Result<String, FmtError> {
+    let mut items = String::new();
+    for i in 0..100 {
+        write!(items, "<i><k>{i}</k><a>{i}</a></i>")?;
+    }
 
-        items
-    });
-
-    format!("<r><t>{items}<s/><z/>")
+    Ok(format!("<r><t>{items}<s/><z/>"))
 }
 
 /// Projects `xml` with the needs of two rules, given by hand: the item context needs its `a`
@@ -557,7 +551,6 @@ struct Needs(ProjectedBuilder);
 
 impl EventTarget for Needs {
     fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
-        let keep = |content, hold| Need::Keep { content, hold };
         self.0
             .start_element(name, attributes, |qname| match &*qname.local {
                 "r" | "t" | "i" => keep(Content::Element, Some(Hold::Up(0))),
@@ -583,4 +576,17 @@ impl EventTarget for Needs {
 
 fn static_context() -> StaticContext<'static> {
     StaticContext::new().namespace("ram", RAM)
+}
+
+fn guarded_peak(children: usize) -> Result<usize, Box<dyn Error>> {
+    let plan = plan(&[LEAF_RULE])?;
+    let xml = format!("<r><a>{}</a></r>", "<c/>text".repeat(children));
+    let mut driven = Driven::new(&plan);
+    read_all(&mut driven, &xml)?;
+
+    Ok(driven.builder.peak_nodes())
+}
+
+fn keep(content: Content, hold: Option<Hold>) -> Need {
+    Need::Keep { content, hold }
 }

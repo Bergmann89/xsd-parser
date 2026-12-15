@@ -952,17 +952,18 @@ struct KeyForm {
 
 #[cfg(test)]
 mod tests {
-    use crate::program::{BuiltIn, FunctionRef, Ir};
-    use crate::{Expr, FunctionLibrary, Program, StaticContext};
+    use std::error::Error;
 
-    use crate::test_support::function;
+    use crate::program::{BuiltIn, FunctionRef, Ir};
+    use crate::test_support::{compile, function};
+    use crate::{FunctionLibrary, StaticContext};
 
     use super::super::super::projection::render_steps;
-    use super::super::{Accumulator, FoldKind, Scope};
+    use super::super::{Accumulator, Scope};
     use super::{RuleSplit, Split};
 
     #[test]
-    fn counts_and_existence_become_accumulators() {
+    fn counts_and_existence_become_accumulators() -> Result<(), Box<dyn Error>> {
         for (test, accumulators, rest) in [
             ("count(l) = 3", vec!["count(./l)"], "$0 = 3"),
             ("count(//l) = 4", vec!["count(//l)"], "$0 = 4"),
@@ -982,12 +983,14 @@ mod tests {
                 accumulators.into_iter().map(str::to_owned).collect(),
                 rest.to_owned(),
             );
-            assert_eq!(render(&split(test)), expected, "{test}");
+            assert_eq!(render(&split(test)?), expected, "{test}");
         }
+
+        Ok(())
     }
 
     #[test]
-    fn out_of_scope_forms_stay_in_the_rest() {
+    fn out_of_scope_forms_stay_in_the_rest() -> Result<(), Box<dyn Error>> {
         for test in [
             "count(following::x) = 0",
             "count(l[1]/v) = 2",
@@ -995,16 +998,18 @@ mod tests {
             "string(.) = ''",
             "exists(@x)",
         ] {
-            assert!(!streamed(&split(test)), "{test}");
+            assert!(!streamed(&split(test)?), "{test}");
         }
         assert_eq!(
-            render(&split("count(l) = last()")),
+            render(&split("count(l) = last()")?),
             (vec!["count(./l)".to_owned()], "$0 = last()".to_owned())
         );
+
+        Ok(())
     }
 
     #[test]
-    fn values_filters_keys_and_quantifiers_are_streamed() {
+    fn values_filters_keys_and_quantifiers_are_streamed() -> Result<(), Box<dyn Error>> {
         for test in [
             "sum(l/@t) = 3",
             "max(l/v) > 2",
@@ -1016,40 +1021,46 @@ mod tests {
             "l/v = 3",
             "count(.//a | i/a) = 3",
         ] {
-            assert!(streamed(&split(test)), "{test}");
+            assert!(streamed(&split(test)?), "{test}");
         }
+
+        Ok(())
     }
 
     #[test]
-    fn values_that_cannot_run_on_the_candidate_stay_in_the_rest() {
+    fn values_that_cannot_run_on_the_candidate_stay_in_the_rest() -> Result<(), Box<dyn Error>> {
         for test in [
             "sum(l[1]/v) = 2",
             "sum(l/v[2]) = 2",
             "sum(l[@t = last()]/v) = 2",
             "every $x in l/v satisfies $x > position()",
         ] {
-            assert!(!streamed(&split(test)), "{test}");
+            assert!(!streamed(&split(test)?), "{test}");
         }
+
+        Ok(())
     }
 
     #[test]
-    fn a_user_call_without_an_atomic_as_is_not_atomic_valued() {
-        let ctx = library();
+    fn a_user_call_without_an_atomic_as_is_not_atomic_valued() -> Result<(), Box<dyn Error>> {
+        let ctx = library()?;
 
         // both functions atomize their argument, only `typed` declares an atomic result
         assert!(!streamed(&split_in(
             "let $v := u:untyped(count(l)) return $v = 1",
             &ctx
-        )));
+        )?));
         assert!(streamed(&split_in(
             "let $v := u:typed(count(l)) return $v = 1",
             &ctx
-        )));
-        assert!(streamed(&split_in("u:untyped(count(l)) = 1", &ctx)));
+        )?));
+        assert!(streamed(&split_in("u:untyped(count(l)) = 1", &ctx)?));
+
+        Ok(())
     }
 
     #[test]
-    fn a_let_and_a_for_variable_of_one_name_shadow_each_other() {
+    fn a_let_and_a_for_variable_of_one_name_shadow_each_other() -> Result<(), Box<dyn Error>> {
         for (test, expected) in [
             ("for $x in (1, 2) return count(l[@t = $x]) = 1", true),
             (
@@ -1065,37 +1076,36 @@ mod tests {
                 true,
             ),
         ] {
-            assert_eq!(streamed(&split(test)), expected, "{test}");
+            assert_eq!(streamed(&split(test)?), expected, "{test}");
         }
+
+        Ok(())
     }
 
     fn streamed(split: &Split) -> bool {
         !split.accumulators().is_empty()
     }
 
-    fn split(test: &str) -> Split {
+    fn split(test: &str) -> Result<Split, Box<dyn Error>> {
         split_in(test, &StaticContext::new())
     }
 
-    fn split_in(test: &str, ctx: &StaticContext<'_>) -> Split {
-        let program = Program::compile(&Expr::parse(test).unwrap(), ctx).unwrap();
+    fn split_in(test: &str, ctx: &StaticContext<'_>) -> Result<Split, Box<dyn Error>> {
+        let program = compile(test, ctx)?;
 
-        RuleSplit::new(&[], &[program]).tests()[0].clone()
+        Ok(RuleSplit::new(&[], &[program]).tests()[0].clone())
     }
 
     /// `u:untyped($n)` and `u:typed($n)`, both `$n + 1`, the second declared `xs:integer`.
-    fn library() -> StaticContext<'static> {
-        let definition = |name: &str, result: Option<&str>| {
-            function("urn:test:u", name, &["n"], result, "$n + 1")
-        };
+    fn library() -> Result<StaticContext<'static>, Box<dyn Error>> {
         let ctx = StaticContext::new().namespace("u", "urn:test:u");
         let definitions = vec![
-            definition("untyped", None),
-            definition("typed", Some("xs:integer")),
+            function("urn:test:u", "untyped", &["n"], None, "$n + 1"),
+            function("urn:test:u", "typed", &["n"], Some("xs:integer"), "$n + 1"),
         ];
-        let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
+        let library = FunctionLibrary::compile(definitions, &ctx)?;
 
-        ctx.library(library)
+        Ok(ctx.library(library))
     }
 
     /// The accumulators as `count(./a/b)` and the rest with slots as `$n`.
@@ -1111,15 +1121,13 @@ mod tests {
             Scope::Context { up: 0 } => ".".to_owned(),
             Scope::Context { up } => vec![".."; up].join("/"),
         };
+
         render_steps(&mut path, &accumulator.candidates[0]);
         if accumulator.value.is_some() {
             path.push_str("/@t");
         }
-        let fold = match &accumulator.fold {
-            FoldKind::Count => "count".to_owned(),
-            FoldKind::Exists => "exists".to_owned(),
-            other => format!("{other:?}").to_lowercase(),
-        };
+
+        let fold = format!("{:?}", accumulator.fold).to_lowercase();
 
         format!("{fold}({path})")
     }

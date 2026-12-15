@@ -1,17 +1,20 @@
-#[cfg(feature = "quick-xml")]
+use std::cmp::Ordering;
 use std::error::Error;
 
 use xsd_parser_document::{BuildError, Document, DocumentBuilder, Node};
 use xsd_parser_xpath::{NodeKind, QName, XNode};
 
 #[cfg(feature = "quick-xml")]
-use xsd_parser_xpath::AtomicValue as V;
+use quick_xml::errors::{Error as QuickXmlError, IllFormedError};
+
+#[cfg(feature = "quick-xml")]
+use xsd_parser_xpath::AtomicValue;
 
 #[cfg(feature = "quick-xml")]
 use crate::utils::eval;
 
 #[test]
-fn builds_elements_attributes_and_text_in_document_order() {
+fn builds_elements_attributes_and_text_in_document_order() -> Result<(), Box<dyn Error>> {
     let doc = build(|b| {
         b.start_element("p:r", &[("xmlns:p", "urn:p"), ("id", "1")])?;
         b.text("a")?;
@@ -20,8 +23,7 @@ fn builds_elements_attributes_and_text_in_document_order() {
         b.end_element()?;
         b.text("  ")?; // whitespace-only text is kept
         b.end_element()
-    })
-    .unwrap();
+    })?;
 
     let root = doc.root_node();
     assert_eq!(root.kind(), NodeKind::Document);
@@ -50,39 +52,42 @@ fn builds_elements_attributes_and_text_in_document_order() {
         Some("http://www.w3.org/XML/1998/namespace")
     );
     assert_eq!(content[1].lookup_namespace(None), None);
+
+    Ok(())
 }
 
 #[test]
-fn default_namespace_applies_to_elements_only() {
+fn default_namespace_applies_to_elements_only() -> Result<(), Box<dyn Error>> {
     let doc = build(|b| {
         b.start_element("x", &[("xmlns", "urn:d"), ("a", "1")])?;
         b.start_element("y", &[("xmlns", "")])?;
         b.end_element()?;
         b.end_element()
-    })
-    .unwrap();
+    })?;
     let x = children(doc.root_node())[0];
     assert_eq!(x.qname(), Some(&QName::new("urn:d", "x")));
-    let a = x.attributes().next().unwrap();
+    let a = x.attributes().next().ok_or("no attribute")?;
     assert_eq!(a.qname(), Some(&QName::local("a")));
     let y = children(x)[0];
     assert_eq!(y.qname(), Some(&QName::local("y")));
     assert_eq!(y.lookup_namespace(None), None);
+
+    Ok(())
 }
 
 #[test]
-fn nodes_of_different_documents_never_compare_equal() {
+fn nodes_of_different_documents_never_compare_equal() -> Result<(), Box<dyn Error>> {
     let one = build(|b| {
         b.start_element("a", &[])?;
         b.end_element()
-    })
-    .unwrap();
+    })?;
     let two = one.clone();
-    let (a, b) = (one.root_node(), two.root_node());
+    let a = one.root_node();
+    let b = two.root_node();
     assert_eq!(a.id(), b.id());
     assert_ne!(a, b);
-    assert_eq!(a.cmp(&b), a.cmp(&b)); // stable
-    assert_ne!(a.cmp(&b), std::cmp::Ordering::Equal);
+    assert_eq!(a.cmp(&b), b.cmp(&a).reverse());
+    assert_ne!(a.cmp(&b), Ordering::Equal);
     assert_eq!(a, one.root_node());
 
     let big = build(|b| {
@@ -90,10 +95,11 @@ fn nodes_of_different_documents_never_compare_equal() {
         b.start_element("b", &[])?;
         b.end_element()?;
         b.end_element()
-    })
-    .unwrap();
+    })?;
     let deep = children(children(big.root_node())[0])[0];
     assert!(one.node(deep.id()).is_none()); // id out of range for `one`
+
+    Ok(())
 }
 
 #[test]
@@ -157,9 +163,6 @@ fn expanded_names_are_kept_per_node() -> Result<(), Box<dyn Error>> {
     let doc = Document::from_reader(xml.as_bytes())?;
     let r = children(doc.root_node())[0];
     let content = children(r);
-    let qnames = |nodes: &[Node<'_>]| -> Vec<Option<QName>> {
-        nodes.iter().map(|node| node.qname().cloned()).collect()
-    };
     let attributes: Vec<_> = r.attributes().collect();
 
     assert_eq!(r.qname(), Some(&QName::local("r")));
@@ -183,27 +186,27 @@ fn expanded_names_are_kept_per_node() -> Result<(), Box<dyn Error>> {
     assert_eq!(first.qname(), Some(&QName::new("urn:q", "a")));
     assert_eq!(second.qname(), Some(&QName::local("a")));
 
-    assert_eq!(eval!(xml, "count(//*:e)")?, [V::Integer(4)]);
-    assert_eq!(eval!(xml, "count(//@*:a)")?, [V::Integer(4)]);
-    assert_eq!(eval!(xml, "count(//@a)")?, [V::Integer(2)]);
+    assert_eq!(eval(xml, "count(//*:e)")?, [AtomicValue::Integer(4)]);
+    assert_eq!(eval(xml, "count(//@*:a)")?, [AtomicValue::Integer(4)]);
+    assert_eq!(eval(xml, "count(//@a)")?, [AtomicValue::Integer(2)]);
     assert_eq!(
-        eval!(xml, "count(/*/*[namespace-uri() = 'urn:p'])")?,
-        [V::Integer(2)]
+        eval(xml, "count(/*/*[namespace-uri() = 'urn:p'])")?,
+        [AtomicValue::Integer(2)]
     );
     assert_eq!(
-        eval!(
+        eval(
             xml,
             "string-join(for $n in /*/* return namespace-uri($n), ',')"
         )?,
-        [V::String("urn:p,urn:q,,urn:p".into())]
+        [AtomicValue::String("urn:p,urn:q,,urn:p".into())]
     );
     assert_eq!(
-        eval!(xml, "string-join(for $n in //@* return name($n), ',')")?,
-        [V::String("a,p:a,q:a,a".into())]
+        eval(xml, "string-join(for $n in //@* return name($n), ',')")?,
+        [AtomicValue::String("a,p:a,q:a,a".into())]
     );
     assert_eq!(
-        eval!(xml, "string-join(for $n in //* return local-name($n), ',')")?,
-        [V::String("r,e,e,e,e".into())]
+        eval(xml, "string-join(for $n in //* return local-name($n), ',')")?,
+        [AtomicValue::String("r,e,e,e,e".into())]
     );
 
     Ok(())
@@ -211,19 +214,29 @@ fn expanded_names_are_kept_per_node() -> Result<(), Box<dyn Error>> {
 
 #[cfg(feature = "quick-xml")]
 #[test]
-fn from_reader_resolves_references_and_drops_comments() {
+fn from_reader_resolves_references_and_drops_comments() -> Result<(), Box<dyn Error>> {
     let xml = r#"<?xml version="1.0"?><!-- c --><a x="1 &amp; 2"><?pi x?>t&lt;&#65;<![CDATA[<c>]]><!-- c --></a>"#;
-    let doc = Document::from_reader(xml.as_bytes()).unwrap();
+    let doc = Document::from_reader(xml.as_bytes())?;
     let a = children(doc.root_node())[0];
     assert_eq!(children(a).len(), 1);
     assert_eq!(a.string_value(), "t<A<c>");
-    assert_eq!(a.attributes().next().unwrap().value(), "1 & 2");
+    assert_eq!(
+        a.attributes().next().ok_or("no attribute")?.value(),
+        "1 & 2"
+    );
+
+    Ok(())
 }
 
 #[cfg(feature = "quick-xml")]
 #[test]
 fn from_reader_reports_malformed_xml() {
-    assert!(Document::from_reader("<a><b></a>".as_bytes()).is_err());
+    assert!(matches!(
+        Document::from_reader("<a><b></a>".as_bytes()),
+        Err(BuildError::Xml(QuickXmlError::IllFormed(
+            IllFormedError::MismatchedEndTag { .. }
+        )))
+    ));
     assert!(matches!(
         Document::from_reader("<a>&unknown;</a>".as_bytes()),
         Err(BuildError::UnknownEntity(name)) if name == "unknown"
@@ -232,23 +245,27 @@ fn from_reader_reports_malformed_xml() {
 
 #[cfg(feature = "quick-xml")]
 #[test]
-fn from_reader_keeps_whitespace_text_and_merges_across_dropped_comments() {
+fn from_reader_keeps_whitespace_text_and_merges_across_dropped_comments(
+) -> Result<(), Box<dyn Error>> {
     let xml = "<r> <a>x<!-- c -->y<?pi?>z</a>\n</r>";
-    assert_eq!(eval!(xml, "count(/r/text())").unwrap(), [V::Integer(2)]);
+    assert_eq!(eval(xml, "count(/r/text())")?, [AtomicValue::Integer(2)]);
     assert_eq!(
-        eval!(xml, "string-length(/r/text()[1])").unwrap(),
-        [V::Integer(1)]
+        eval(xml, "string-length(/r/text()[1])")?,
+        [AtomicValue::Integer(1)]
     );
-    assert_eq!(eval!(xml, "count(/r/a/node())").unwrap(), [V::Integer(1)]);
+    assert_eq!(eval(xml, "count(/r/a/node())")?, [AtomicValue::Integer(1)]);
     assert_eq!(
-        eval!(xml, "string(/r/a)").unwrap(),
-        [V::String("xyz".into())]
+        eval(xml, "string(/r/a)")?,
+        [AtomicValue::String("xyz".into())]
     );
+
+    Ok(())
 }
 
-fn build(
-    f: impl FnOnce(&mut DocumentBuilder) -> Result<(), BuildError>,
-) -> Result<Document, BuildError> {
+fn build<F>(f: F) -> Result<Document, BuildError>
+where
+    F: FnOnce(&mut DocumentBuilder) -> Result<(), BuildError>,
+{
     let mut builder = DocumentBuilder::new();
     f(&mut builder)?;
 
@@ -257,4 +274,8 @@ fn build(
 
 fn children(node: Node<'_>) -> Vec<Node<'_>> {
     node.children().collect()
+}
+
+fn qnames(nodes: &[Node<'_>]) -> Vec<Option<QName>> {
+    nodes.iter().map(|node| node.qname().cloned()).collect()
 }

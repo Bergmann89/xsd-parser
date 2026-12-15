@@ -27,22 +27,23 @@ pub fn rule_set(
     accumulators: bool,
     functions: &FileResolver,
 ) -> Result<RuleSet, Error> {
-    let compile = || -> Result<RuleSet, Error> {
-        let schemas = Parser::new()
-            .with_default_resolver()
-            .add_schematron_from_file(path)?
-            .finish();
-        let (types, _) = Interpreter::new(&schemas).finish()?;
-        let meta = types
-            .schematrons
-            .values()
-            .next()
-            .context("The file holds no Schematron schema")?;
+    compile(path, accumulators, functions)
+        .map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))
+}
 
-        Ok(meta.rule_set(functions, accumulators, None)?)
-    };
+fn compile(path: &Path, accumulators: bool, functions: &FileResolver) -> Result<RuleSet, Error> {
+    let schemas = Parser::new()
+        .with_default_resolver()
+        .add_schematron_from_file(path)?
+        .finish();
+    let (types, _) = Interpreter::new(&schemas).finish()?;
+    let meta = types
+        .schematrons
+        .values()
+        .next()
+        .context("The file holds no Schematron schema")?;
 
-    compile().map_err(|error| anyhow!("Unable to compile `{}`: {error}", path.display()))
+    Ok(meta.rule_set(functions, accumulators, None)?)
 }
 
 /// `xml` with its line items repeated until it has about `total` of them.

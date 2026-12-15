@@ -4,7 +4,7 @@ use std::error::Error;
 use std::fs::{read_dir, read_to_string};
 use std::path::{Path, PathBuf};
 
-use roxmltree::Document as RoxDocument;
+use roxmltree::{Document as RoxDocument, Node as RoxmlNode};
 
 use xsd_parser::models::meta::{LetMeta, MessagePart, SchematronError, SchematronMeta};
 use xsd_parser_types::document::Node;
@@ -14,34 +14,17 @@ use xsd_parser_xpath::{
     Sequence, XNode, XS_NAMESPACE,
 };
 
-use crate::utils::validator::backend::{check_no_findings, findings, Documents};
-use crate::utils::validator::schematron::load_schematron;
-use crate::utils::validator::RESOLVER;
+use crate::utils::validator::{
+    backend::{check_no_findings, findings, Documents},
+    schematron::load_schematron,
+    RESOLVER,
+};
 
 const CEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/en16931/1.3.17");
 
 const SCHEMATRON: &str = "http://purl.oclc.org/dsdl/schematron";
 
 const VEFA: &str = "http://difi.no/xsd/vefa/validator/1.0";
-
-/// Stand-in for `xs:date` until the value-types run (ROADMAP point "Value types"), which removes
-/// it. CEN dates are `YYYY-MM-DD` without a timezone, so comparing the strings orders them like
-/// dates. It does not validate: a real `xs:date` raises `FORG0001` on bad input. CEN has no
-/// `document()` call, so it serves nothing else.
-struct CenResolver;
-
-/// The `.sch` file of the syntax in the directory of the CEN release or in `preprocessed`.
-fn schema_path(syntax: &str, preprocessed: bool) -> PathBuf {
-    let upper = syntax.to_ascii_uppercase();
-    let base = PathBuf::from(CEN).join(syntax).join("schematron");
-
-    if preprocessed {
-        base.join("preprocessed")
-            .join(format!("EN16931-{upper}-validation-preprocessed.sch"))
-    } else {
-        base.join(format!("EN16931-{upper}-validation.sch"))
-    }
-}
 
 #[test]
 fn the_ubl_rules_need_the_xs_date_stand_in() -> Result<(), Box<dyn Error>> {
@@ -52,8 +35,9 @@ fn the_ubl_rules_need_the_xs_date_stand_in() -> Result<(), Box<dyn Error>> {
         ..
     }) = meta.rule_set(&*RESOLVER, false, None)
     else {
-        panic!("the UBL rules compile without xs:date, the stand-in is not needed any more");
+        return Err("the UBL rules compile without xs:date, the stand-in is not needed".into());
     };
+
     assert_eq!(name, QName::new(XS_NAMESPACE, "date"));
     assert_eq!(arity, 1);
     meta.rule_set(&CenResolver, false, None)?;
@@ -63,7 +47,10 @@ fn the_ubl_rules_need_the_xs_date_stand_in() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn vefa_test_sets_pass_for_cii() -> Result<(), Box<dyn Error>> {
-    assert_eq!(check_vefa_sets("cii", &["cii"])?, 9);
+    let run = run_vefa_sets("cii", &["cii"])?;
+
+    assert_eq!(run.tests, 9);
+    assert_eq!(run.mismatches, Vec::<String>::new());
 
     Ok(())
 }
@@ -71,7 +58,31 @@ fn vefa_test_sets_pass_for_cii() -> Result<(), Box<dyn Error>> {
 #[test]
 fn vefa_test_sets_pass_for_ubl() -> Result<(), Box<dyn Error>> {
     let dirs = ["Invoice-unit-UBL", "CreditNote-unit-UBL"];
-    assert_eq!(check_vefa_sets("ubl", &dirs)?, 1131);
+    let run = run_vefa_sets("ubl", &dirs)?;
+
+    assert_eq!(run.tests, 1131);
+    assert_eq!(run.mismatches, Vec::<String>::new());
+
+    Ok(())
+}
+
+#[test]
+fn vefa_expectations_are_read_and_unknown_ones_are_rejected() -> Result<(), Box<dyn Error>> {
+    assert_eq!(Expectation::read("error")?, Some(Expectation::Fatal));
+    assert_eq!(Expectation::read("warning")?, Some(Expectation::Warning));
+    assert_eq!(Expectation::read("success")?, Some(Expectation::Absent));
+    assert_eq!(Expectation::read("scope")?, None);
+    assert_eq!(Expectation::read("description")?, None);
+    assert_eq!(
+        Expectation::read("fatal").map_err(|error| error.to_string()),
+        Err("unknown expectation `fatal`".to_owned())
+    );
+    assert!(Expectation::Fatal.holds(&[Some("warning"), Some("fatal")]));
+    assert!(!Expectation::Fatal.holds(&[Some("warning")]));
+    assert!(Expectation::Warning.holds(&[Some("warning")]));
+    assert!(!Expectation::Warning.holds(&[]));
+    assert!(Expectation::Absent.holds(&[]));
+    assert!(!Expectation::Absent.holds(&[None]));
 
     Ok(())
 }
@@ -82,7 +93,6 @@ fn cen_examples_have_no_findings() -> Result<(), Box<dyn Error>> {
         stream: &CenResolver,
         oracle: &CenResolver,
     };
-    let mut count = 0;
     for (syntax, expected) in [("cii", 15), ("ubl", 18)] {
         let meta = load_schematron(&schema_path(syntax, false))?;
         let files = xml_files(&Path::new(CEN).join(syntax).join("examples"))?;
@@ -90,11 +100,8 @@ fn cen_examples_have_no_findings() -> Result<(), Box<dyn Error>> {
         for file in files {
             let name = file.display().to_string();
             check_no_findings(&meta, &read_to_string(&file)?, &name, documents)?;
-            count += 1;
         }
     }
-
-    assert_eq!(count, 33);
 
     Ok(())
 }
@@ -175,56 +182,120 @@ fn resolved_meta_matches_the_preprocessed_form() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Stand-in for `xs:date`: CEN dates compare as `YYYY-MM-DD` strings, nothing is validated.
+struct CenResolver;
+
+/// The `.sch` file of the syntax in the directory of the CEN release or in `preprocessed`.
+fn schema_path(syntax: &str, preprocessed: bool) -> PathBuf {
+    let upper = syntax.to_ascii_uppercase();
+    let base = PathBuf::from(CEN).join(syntax).join("schematron");
+
+    if preprocessed {
+        base.join("preprocessed")
+            .join(format!("EN16931-{upper}-validation-preprocessed.sch"))
+    } else {
+        base.join(format!("EN16931-{upper}-validation.sch"))
+    }
+}
+
 /// Clears the file name, turns tabs and line breaks of the expression attributes into spaces and
 /// trims them. The deserializer keeps them as written, the preprocessed form has spaces there.
 fn normalize(meta: &mut SchematronMeta) {
     meta.name = None;
-    let space = |text: &mut String| {
-        text.replace(['\t', '\r', '\n'], " ")
-            .trim()
-            .clone_into(text);
-    };
-    let lets = |lets: &mut Vec<LetMeta>| lets.iter_mut().for_each(|l| space(&mut l.value));
-    let message = |parts: &mut Vec<MessagePart>| {
-        for part in parts {
-            match part {
-                MessagePart::Text { .. } | MessagePart::Name { path: None } => {}
-                MessagePart::ValueOf { select: text } | MessagePart::Name { path: Some(text) } => {
-                    space(text);
-                }
-            }
-        }
-    };
-
-    lets(&mut meta.lets);
+    normalize_lets(&mut meta.lets);
     meta.phases
         .iter_mut()
-        .for_each(|phase| lets(&mut phase.lets));
+        .for_each(|phase| normalize_lets(&mut phase.lets));
     meta.diagnostics
         .iter_mut()
-        .for_each(|d| message(&mut d.message));
+        .for_each(|d| normalize_message(&mut d.message));
     meta.properties
         .iter_mut()
-        .for_each(|p| message(&mut p.message));
+        .for_each(|p| normalize_message(&mut p.message));
     for pattern in &mut meta.patterns {
-        pattern.documents.iter_mut().for_each(space);
-        lets(&mut pattern.lets);
+        pattern.documents.iter_mut().for_each(normalize_space);
+        normalize_lets(&mut pattern.lets);
         for rule in &mut pattern.rules {
-            space(&mut rule.context);
-            lets(&mut rule.lets);
+            normalize_space(&mut rule.context);
+            normalize_lets(&mut rule.lets);
             for test in &mut rule.tests {
-                space(&mut test.test);
-                message(&mut test.message);
+                normalize_space(&mut test.test);
+                normalize_message(&mut test.message);
             }
         }
     }
 }
 
+fn normalize_space(text: &mut String) {
+    text.replace(['\t', '\r', '\n'], " ")
+        .trim()
+        .clone_into(text);
+}
+
+fn normalize_lets(lets: &mut [LetMeta]) {
+    for let_meta in lets {
+        normalize_space(&mut let_meta.value);
+    }
+}
+
+fn normalize_message(parts: &mut [MessagePart]) {
+    for part in parts {
+        match part {
+            MessagePart::Text { .. } | MessagePart::Name { path: None } => {}
+            MessagePart::ValueOf { select: text } | MessagePart::Name { path: Some(text) } => {
+                normalize_space(text);
+            }
+        }
+    }
+}
+
+/// What a vefa `assert` expects of the findings with one id.
+#[derive(Debug, PartialEq, Eq)]
+enum Expectation {
+    Fatal,
+    Warning,
+    Absent,
+}
+
+impl Expectation {
+    /// The expectation the child `name` of an `assert` states, `None` for the children that only
+    /// describe the test.
+    fn read(name: &str) -> Result<Option<Self>, Box<dyn Error>> {
+        match name {
+            "error" => Ok(Some(Self::Fatal)),
+            "warning" => Ok(Some(Self::Warning)),
+            "success" => Ok(Some(Self::Absent)),
+            "scope" | "description" => Ok(None),
+            other => Err(format!("unknown expectation `{other}`").into()),
+        }
+    }
+
+    /// Whether findings with `flags` meet the expectation.
+    fn holds(&self, flags: &[Option<&str>]) -> bool {
+        match self {
+            Self::Fatal => flags.contains(&Some("fatal")),
+            Self::Warning => flags.contains(&Some("warning")),
+            Self::Absent => flags.is_empty(),
+        }
+    }
+}
+
+/// The outcome of the vefa test sets of the CEN release against the rules of one syntax.
+struct VefaRun {
+    /// The number of tests.
+    tests: usize,
+    /// One line per expectation the findings do not meet.
+    mismatches: Vec<String>,
+}
+
 /// Runs the vefa test sets of the directories `dirs` of the CEN release against the rules of
-/// `syntax` and returns the number of tests.
-fn check_vefa_sets(syntax: &str, dirs: &[&str]) -> Result<usize, Box<dyn Error>> {
+/// `syntax`.
+fn run_vefa_sets(syntax: &str, dirs: &[&str]) -> Result<VefaRun, Box<dyn Error>> {
     let set = load_schematron(&schema_path(syntax, false))?.rule_set(&CenResolver, false, None)?;
-    let mut count = 0;
+    let mut run = VefaRun {
+        tests: 0,
+        mismatches: Vec::new(),
+    };
     for dir in dirs {
         for file in xml_files(&Path::new(CEN).join("test").join(dir))? {
             let text = read_to_string(&file)?;
@@ -242,32 +313,28 @@ fn check_vefa_sets(syntax: &str, dirs: &[&str]) -> Result<usize, Box<dyn Error>>
                 let expectations = test
                     .children()
                     .filter(|n| n.has_tag_name((VEFA, "assert")))
-                    .flat_map(|assert| assert.children().filter(roxmltree::Node::is_element));
-                for expectation in expectations {
-                    let id = expectation.text().unwrap_or_default().trim();
+                    .flat_map(|assert| assert.children().filter(RoxmlNode::is_element));
+                for element in expectations {
+                    let Some(expectation) = Expectation::read(element.tag_name().name())? else {
+                        continue;
+                    };
+
+                    let id = element.text().unwrap_or_default().trim();
                     let flags = fired_flags(&found, id);
-                    let at = file.display();
-                    match expectation.tag_name().name() {
-                        "error" => assert!(
-                            flags.contains(&Some("fatal")),
-                            "{at}: no fatal {id}, got {flags:?}"
-                        ),
-                        "warning" => assert!(
-                            flags.contains(&Some("warning")),
-                            "{at}: no warning {id}, got {flags:?}"
-                        ),
-                        "success" => {
-                            assert!(flags.is_empty(), "{at}: unexpected {id}, got {flags:?}");
-                        }
-                        _ => {}
+                    if !expectation.holds(&flags) {
+                        run.mismatches.push(format!(
+                            "{}: expected {expectation:?} for {id}, got {flags:?}",
+                            file.display()
+                        ));
                     }
                 }
-                count += 1;
+
+                run.tests += 1;
             }
         }
     }
 
-    Ok(count)
+    Ok(run)
 }
 
 /// The flags of the fired findings with the id `id`.
@@ -327,7 +394,10 @@ impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CenResolver {
 
 /// The first argument as `xs:string` without XML whitespace around it, like `cast_lexical`, `()`
 /// for `()`.
-fn trimmed<'a, N: XNode<'a>>(args: &[Sequence<N>]) -> Sequence<N> {
+fn trimmed<'a, N>(args: &[Sequence<N>]) -> Sequence<N>
+where
+    N: XNode<'a>,
+{
     args.iter()
         .flat_map(Sequence::atomize)
         .next()

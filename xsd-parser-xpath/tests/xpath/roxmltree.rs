@@ -52,12 +52,12 @@ fn two_documents_never_interleave() -> Result<(), Box<dyn Error>> {
         nodes.push(root);
         nodes.extend(root.descendants());
     }
+
     nodes.sort();
 
-    let in_one = |node: &RoxNode<'_, '_>| eq(node.node().document(), from_ref(&one));
     let switches = nodes
         .windows(2)
-        .filter(|pair| in_one(&pair[0]) != in_one(&pair[1]))
+        .filter(|pair| in_document(&pair[0], &one) != in_document(&pair[1], &one))
         .count();
     assert_eq!(switches, 1);
 
@@ -131,4 +131,9 @@ fn prefix_is_the_one_written_in_the_start_tag() -> Result<(), Box<dyn Error>> {
     assert_eq!(children[1].prefix(), None);
 
     Ok(())
+}
+
+/// Whether `node` is a node of `doc`.
+fn in_document(node: &RoxNode<'_, '_>, doc: &Document<'_>) -> bool {
+    eq(node.node().document(), from_ref(doc))
 }

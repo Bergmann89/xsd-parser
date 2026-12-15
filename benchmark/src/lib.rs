@@ -18,10 +18,12 @@ use anyhow::{Context, Error};
 use bytesize::ByteSize;
 use clap::Parser;
 use comfy_table::{presets::ASCII_MARKDOWN, Cell, CellAlignment, Table};
+use quick_xml::events::Event;
+use quick_xml::Reader;
 use serde::{Deserialize, Serialize};
 use sysinfo::{CpuRefreshKind, RefreshKind, System};
-use xsd_parser_types::quick_xml::validator::RuleStream;
 use xsd_parser_types::quick_xml::{
+    validator::{FileResolver, RuleSet, RuleStream},
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };
 
@@ -58,6 +60,8 @@ fn grow(size: usize) {
     PEAK.fetch_max(current, Ordering::Relaxed);
 }
 
+// SAFETY: every method forwards its arguments to the system allocator unchanged and only counts
+// the sizes around the call.
 unsafe impl GlobalAlloc for CountingAlloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let ptr = unsafe { SystemAlloc.alloc(layout) };
@@ -107,14 +111,6 @@ pub struct Runner {
     args: Args,
     table: Table,
     cargo_dir: PathBuf,
-}
-
-/// Memory figures of one case, `None` where they are not available.
-#[derive(Debug, Clone, Copy)]
-struct Memory {
-    stack: Option<usize>,
-    heap: Option<usize>,
-    nodes: Option<usize>,
 }
 
 #[derive(Debug)]
@@ -605,31 +601,18 @@ impl Runner {
         let rules = rule_set(&schematron, accumulators, &code_lists)?;
         let xml = String::from_utf8(self.load_bytes(xml)?)?;
         let xml = with_line_items(&xml, line_items)?;
-        let run = || -> Result<usize, Error> {
-            let mut reader = quick_xml::Reader::from_str(&xml);
-            let mut stream = RuleStream::new(&rules, Some(&code_lists), NullSink::default());
-            loop {
-                match reader.read_event()? {
-                    quick_xml::events::Event::Eof => break,
-                    event => stream.event(&event)?,
-                }
-            }
-            let peak = stream.peak_nodes();
-            black_box(stream.finish()?);
-
-            Ok(peak)
-        };
-        let nodes = run()?;
+        let nodes = validate(&xml, &rules, &code_lists)?;
         let document = format!("en16931.xml ({line_items} line items)");
         let engine = if accumulators {
             "accumulators"
         } else {
             "projection"
         };
+
         let mut executor = self.executor(name, &document, engine, "validate");
         executor.nodes = Some(nodes);
 
-        executor.run(move || run().map(drop))
+        executor.run(move || validate(&xml, &rules, &code_lists).map(drop))
     }
 
     fn executor<'a>(
@@ -649,86 +632,23 @@ impl Runner {
             nodes: None,
         }
     }
-
-    fn add_results(
-        &mut self,
-        schema: &str,
-        document: &str,
-        engine: &str,
-        op: &str,
-        mut times: Vec<Duration>,
-        memory: Memory,
-    ) {
-        fn time_str(d: Duration) -> String {
-            const SEC: Duration = Duration::from_secs(1);
-
-            if d > SEC {
-                return format!("{:.02} sec", d.as_secs_f64());
-            }
-
-            let d = 1000 * d;
-            if d > SEC {
-                return format!("{:.02} ms ", d.as_secs_f64());
-            }
-
-            let d = 1000 * d;
-            format!("{:.02} µs ", d.as_secs_f64())
-        }
-
-        let Memory { stack, heap, nodes } = memory;
-
-        times.sort();
-
-        let min = time_str(*times.iter().min().unwrap());
-        let avg =
-            time_str(Duration::sum(times.iter().copied()) / u32::try_from(times.len()).unwrap());
-        let mdn = time_str(times[times.len() / 2]);
-        let max = time_str(*times.iter().max().unwrap());
-
-        let schema = Cell::new(schema.to_string());
-        let document = Cell::new(document.to_string());
-        let engine = Cell::new(engine.to_string());
-        let op = Cell::new(op.to_string());
-
-        let min = Cell::new(min).set_alignment(CellAlignment::Right);
-        let avg = Cell::new(avg).set_alignment(CellAlignment::Right);
-        let mdn = Cell::new(mdn).set_alignment(CellAlignment::Right);
-        let max = Cell::new(max).set_alignment(CellAlignment::Right);
-        let bytes = |n: Option<usize>, f: fn(usize) -> String| {
-            Cell::new(n.map_or_else(|| String::from("-"), f)).set_alignment(CellAlignment::Right)
-        };
-        let stack = bytes(stack, |b| ByteSize::b(b as u64).to_string());
-        let heap = bytes(heap, |b| ByteSize::b(b as u64).to_string());
-        let nodes = bytes(nodes, |n| n.to_string());
-
-        self.table.add_row([
-            schema, document, engine, op, min, avg, mdn, max, stack, heap, nodes,
-        ]);
-    }
 }
 
 impl Executor<'_> {
-    fn run<F>(self, mut f: F) -> Result<(), Error>
+    fn run<F>(mut self, mut f: F) -> Result<(), Error>
     where
         F: FnMut() -> Result<(), Error> + Send,
     {
-        let Self {
-            runner,
-            mut times,
-            schema,
-            document,
-            engine,
-            op,
-            nodes,
-        } = self;
-
         // Setup
 
-        println!("Running case: schema={schema}, document={document}, engine={engine}, op={op}");
+        println!(
+            "Running case: schema={}, document={}, engine={}, op={}",
+            self.schema, self.document, self.engine, self.op
+        );
 
         let total_beg = Instant::now();
 
-        let Args { warmup, runs } = runner.args;
+        let Args { warmup, runs } = self.runner.args;
         let n = warmup + runs;
 
         // Measure execution time
@@ -741,7 +661,7 @@ impl Executor<'_> {
             let end = Instant::now();
 
             if i >= warmup {
-                times.push(end - beg);
+                self.times.push(end - beg);
             }
         }
 
@@ -770,11 +690,78 @@ impl Executor<'_> {
         let elapsed = (total_end - total_beg).as_secs_f64();
         println!("    Done ({elapsed:.02} secs)");
 
-        let memory = Memory { stack, heap, nodes };
-        runner.add_results(schema, document, engine, op, times, memory);
+        self.add_row(stack, heap);
 
         Ok(())
     }
+
+    /// Adds the row of this case to the table of the runner.
+    fn add_row(self, stack: Option<usize>, heap: Option<usize>) {
+        fn time_str(d: Duration) -> String {
+            const SEC: Duration = Duration::from_secs(1);
+
+            if d > SEC {
+                return format!("{:.02} sec", d.as_secs_f64());
+            }
+
+            let d = 1000 * d;
+            if d > SEC {
+                return format!("{:.02} ms ", d.as_secs_f64());
+            }
+
+            let d = 1000 * d;
+
+            format!("{:.02} µs ", d.as_secs_f64())
+        }
+
+        let mut times = self.times;
+        times.sort();
+
+        let min = time_str(*times.iter().min().unwrap());
+        let avg =
+            time_str(Duration::sum(times.iter().copied()) / u32::try_from(times.len()).unwrap());
+        let mdn = time_str(times[times.len() / 2]);
+        let max = time_str(*times.iter().max().unwrap());
+        let stack = stack.map(|bytes| ByteSize::b(bytes as u64).to_string());
+        let heap = heap.map(|bytes| ByteSize::b(bytes as u64).to_string());
+        let nodes = self.nodes.map(|nodes| nodes.to_string());
+
+        self.runner.table.add_row([
+            Cell::new(self.schema),
+            Cell::new(self.document),
+            Cell::new(self.engine),
+            Cell::new(self.op),
+            right_aligned(Some(min)),
+            right_aligned(Some(avg)),
+            right_aligned(Some(mdn)),
+            right_aligned(Some(max)),
+            right_aligned(stack),
+            right_aligned(heap),
+            right_aligned(nodes),
+        ]);
+    }
+}
+
+/// A right aligned cell with `text`, `-` where there is none.
+fn right_aligned(text: Option<String>) -> Cell {
+    Cell::new(text.unwrap_or_else(|| String::from("-"))).set_alignment(CellAlignment::Right)
+}
+
+/// Feeds `xml` to a stream over `rules` and returns its peak number of nodes.
+fn validate(xml: &str, rules: &RuleSet, code_lists: &FileResolver) -> Result<usize, Error> {
+    let mut reader = Reader::from_str(xml);
+    let mut stream = RuleStream::new(rules, Some(code_lists), NullSink);
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+
+    let peak = stream.peak_nodes();
+    black_box(stream.finish()?);
+
+    Ok(peak)
 }
 
 #[cfg(target_os = "linux")]

@@ -682,12 +682,11 @@ mod tests {
         let plan = QueryPlan::with_accumulators(vec![Query::new()
             .with_context(context)
             .with_expression(test)]);
-        let pin = plan
-            .query(QueryId(0))
-            .and_then(|query| query.expressions.first())
-            .map(|expression| expression.pin);
 
-        assert_eq!(pin, Some(Some(PinScope::Node)));
+        assert_eq!(
+            planned(&plan).map(|(_, pin)| pin),
+            Some(Some(PinScope::Node))
+        );
 
         Ok(())
     }
@@ -703,11 +702,6 @@ mod tests {
         let owned = QueryPlan::new(vec![
             query.with_expression(QueryExpression::new(constant).with_detail(read))
         ]);
-        let planned = |plan: &QueryPlan| {
-            plan.query(QueryId(0))
-                .and_then(|query| query.expressions.first())
-                .map(|expression| (expression.anchor, expression.pin))
-        };
 
         assert_ne!(planned(&alone), None);
         assert_eq!(planned(&owned), planned(&alone));
@@ -742,21 +736,16 @@ mod tests {
         let ctx = StaticContext::new().variable(name.clone());
         let context = Pattern::compile(&Expr::parse("//a")?, &ctx)?;
         let user = Program::compile(&Expr::parse("@x = $e")?, &ctx)?;
-        let anchor = |value: &str| -> Result<Option<Anchor>, Box<dyn Error>> {
+
+        for (value, expected) in [("3", Anchor::Context), ("count(/r/a)", Anchor::DocumentEnd)] {
             let value = Program::compile(&Expr::parse(value)?, &ctx)?;
             let query = Query::new()
                 .with_context(context.clone())
                 .with_expression(user.clone());
             let plan = QueryPlan::with_variables(vec![(name.clone(), value)], vec![query], false);
 
-            Ok(plan
-                .query(QueryId(0))
-                .and_then(|query| query.expressions.first())
-                .map(|expression| expression.anchor))
-        };
-
-        assert_eq!(anchor("3")?, Some(Anchor::Context));
-        assert_eq!(anchor("count(/r/a)")?, Some(Anchor::DocumentEnd));
+            assert_eq!(planned(&plan).map(|(anchor, _)| anchor), Some(expected));
+        }
 
         Ok(())
     }
@@ -806,10 +795,8 @@ mod tests {
 
     #[test]
     fn function_classes() -> Result<(), Box<dyn Error>> {
-        let function = |name: &str, body: &str| function("urn:test:u", name, &["n"], None, body);
-        // `xr:checkIBAN` of XRechnung 2.6.0, copied from the XRechnung Schematron rules
-        // `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` of
-        // `itplr-kosit/xrechnung-schematron`, license Apache 2.0.
+        // `xr:checkIBAN` of `itplr-kosit/xrechnung-schematron` 2.6.0, license Apache 2.0, copied
+        // from `src/validation/schematron/ubl/XRechnung-UBL-validation.sch`.
         let check_iban = FunctionDefinition {
             name: QName::new("xrechnung", "checkIBAN"),
             params: vec![(QName::local("iban"), Some("xs:string".into()))],
@@ -829,35 +816,36 @@ mod tests {
             namespaces: Vec::new(),
         };
         let definitions = vec![
-            function(
+            unary(
                 "decimalOrZero",
                 "if (boolean($n)) then xs:decimal($n) else 0",
             ),
             check_iban,
-            function("attribute", "$n/@x"),
-            function("length", "string-length($n)"),
-            function("chain", "if (exists($n/a)) then 1 + u:chain($n/a) else 0"),
-            function("forward", "u:length($n)"),
-            function("early", "u:late($n) + 1"),
-            function("late", "string-length($n)"),
+            unary("attribute", "$n/@x"),
+            unary("length", "string-length($n)"),
+            unary("chain", "if (exists($n/a)) then 1 + u:chain($n/a) else 0"),
+            unary("forward", "u:length($n)"),
+            unary("early", "u:late($n) + 1"),
+            unary("late", "string-length($n)"),
         ];
         let ctx = StaticContext::new()
             .namespace("u", "urn:test:u")
             .variable(QName::local("XR-IBAN-REGEX"));
         let library = FunctionLibrary::compile(definitions, &ctx)?;
-        let atomic = |namespace: &str, name: &str, arity: usize| {
-            let index = library.lookup(&QName::new(namespace, name), arity);
 
-            index.map(|index| library.is_atomic(index))
-        };
-
-        assert_eq!(atomic("urn:test:u", "decimalOrZero", 1), Some(false));
-        assert_eq!(atomic("xrechnung", "checkIBAN", 1), Some(true));
-        assert_eq!(atomic("urn:test:u", "attribute", 1), Some(false));
-        assert_eq!(atomic("urn:test:u", "length", 1), Some(true));
-        assert_eq!(atomic("urn:test:u", "chain", 1), Some(false));
-        assert_eq!(atomic("urn:test:u", "forward", 1), Some(true));
-        assert_eq!(atomic("urn:test:u", "early", 1), Some(true));
+        assert_eq!(
+            is_atomic(&library, "urn:test:u", "decimalOrZero", 1),
+            Some(false)
+        );
+        assert_eq!(is_atomic(&library, "xrechnung", "checkIBAN", 1), Some(true));
+        assert_eq!(
+            is_atomic(&library, "urn:test:u", "attribute", 1),
+            Some(false)
+        );
+        assert_eq!(is_atomic(&library, "urn:test:u", "length", 1), Some(true));
+        assert_eq!(is_atomic(&library, "urn:test:u", "chain", 1), Some(false));
+        assert_eq!(is_atomic(&library, "urn:test:u", "forward", 1), Some(true));
+        assert_eq!(is_atomic(&library, "urn:test:u", "early", 1), Some(true));
 
         Ok(())
     }
@@ -866,5 +854,27 @@ mod tests {
     fn query_plan_is_send_and_sync() {
         fn shared<T: Send + Sync>() {}
         shared::<QueryPlan>();
+    }
+
+    /// The anchor and the pin of the first expression of the first query.
+    fn planned(plan: &QueryPlan) -> Option<(Anchor, Option<PinScope>)> {
+        plan.query(QueryId(0))
+            .and_then(|query| query.expressions.first())
+            .map(|expression| (expression.anchor, expression.pin))
+    }
+
+    fn unary(name: &str, body: &str) -> FunctionDefinition {
+        function("urn:test:u", name, &["n"], None, body)
+    }
+
+    fn is_atomic(
+        library: &FunctionLibrary,
+        namespace: &str,
+        name: &str,
+        arity: usize,
+    ) -> Option<bool> {
+        let index = library.lookup(&QName::new(namespace, name), arity);
+
+        index.map(|index| library.is_atomic(index))
     }
 }

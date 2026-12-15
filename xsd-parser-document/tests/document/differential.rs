@@ -6,7 +6,9 @@
 
 use std::error::Error;
 use std::fs::read_to_string;
+use std::iter::once;
 
+use roxmltree::Document as RoxDocument;
 use xsd_parser_document::Document;
 use xsd_parser_xpath::{
     DynamicContext, Expr, Item, NodeKind, Program, RoxNode, StaticContext, XNode,
@@ -79,9 +81,8 @@ fn arena_and_roxmltree_agree_on_the_factur_x_corpus() -> Result<(), Box<dyn Erro
             "{line}"
         );
     }
-    let compared = corpus.len();
 
-    assert!(compared > 300, "only {compared} corpus expressions");
+    assert_eq!(corpus.len(), 372);
 
     Ok(())
 }
@@ -94,7 +95,7 @@ fn on_arena(program: &Program, xml: &str) -> Result<Outcome, Box<dyn Error>> {
 }
 
 fn on_roxmltree(program: &Program, xml: &str) -> Result<Outcome, Box<dyn Error>> {
-    let doc = roxmltree::Document::parse(xml)?;
+    let doc = RoxDocument::parse(xml)?;
     let root = RoxNode::root(&doc);
 
     Ok(outcome(program, root))
@@ -109,7 +110,7 @@ where
         .descendants()
         .filter(|node| node.kind() == NodeKind::Element);
 
-    std::iter::once(root)
+    once(root)
         .chain(elements)
         .map(|context| {
             program
@@ -140,6 +141,7 @@ fn without_comments(xml: &str) -> String {
             None => "",
         };
     }
+
     text.push_str(rest);
 
     text

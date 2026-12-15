@@ -1,13 +1,15 @@
+use std::error::Error;
 use std::thread::Builder;
 
+use roxmltree::Document;
 use xsd_parser_xpath::{
-    AtomicValue as V, CompileError, DynamicContext, EvalError, Expr, FunctionBody,
-    FunctionDefinition, FunctionError, FunctionLibrary, FunctionResolver, FunctionResult,
-    FunctionSignatures, FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence,
-    StaticContext, XNode, MAX_CALL_DEPTH,
+    AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
+    FunctionError, FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures,
+    FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence, StaticContext, XNode,
+    MAX_CALL_DEPTH,
 };
 
-use crate::utils::{b, dec, err, eval, one, s, value, DocumentFunction};
+use crate::utils::{boolean, dec, err, eval, one, string, value, DocumentFunction};
 
 const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d><u>&#228;&#246;&#252;</u></r>"#;
 
@@ -16,14 +18,14 @@ fn aggregates() {
     assert_eq!(one!("count(/r/d)"), int(3));
     assert_eq!(one!("sum((1, 2, 3))"), int(6));
     assert_eq!(one!("sum(())"), int(0));
-    assert_eq!(one!("sum(/r/d[position() < 3])"), V::Double(30.0));
+    assert_eq!(one!("sum(/r/d[position() < 3])"), AtomicValue::Double(30.0));
     assert_eq!(one!("sum((1, 2.5))"), dec!("3.5"));
     assert_eq!(err!("sum(('a'))"), "FORG0006");
     assert_eq!(one!("avg((1, 2))"), dec!("1.5"));
     assert!(value!("avg(())").is_empty());
     assert_eq!(one!("min((3, 1, 2))"), int(1));
-    assert_eq!(one!("max(('a', 'b'))"), V::String("b".into()));
-    assert_eq!(one!("max(/r/d[position() < 3])"), V::Double(20.0));
+    assert_eq!(one!("max(('a', 'b'))"), AtomicValue::String("b".into()));
+    assert_eq!(one!("max(/r/d[position() < 3])"), AtomicValue::Double(20.0));
     assert!(value!("min(())").is_empty());
     assert_eq!(err!("max((1, 'a'))"), "FORG0006");
 }
@@ -32,17 +34,17 @@ fn aggregates() {
 fn numeric_functions() {
     assert_eq!(one!("abs(-2)"), int(2));
     assert_eq!(one!("abs(-1.5)"), dec!("1.5"));
-    assert_eq!(one!("abs(/r/d[1])"), V::Double(10.0));
+    assert_eq!(one!("abs(/r/d[1])"), AtomicValue::Double(10.0));
     assert_eq!(one!("round(2.5)"), dec!("3"));
     assert_eq!(one!("round(-2.5)"), dec!("-2"));
-    assert_eq!(one!("round(-2.5e0)"), V::Double(-2.0));
+    assert_eq!(one!("round(-2.5e0)"), AtomicValue::Double(-2.0));
     assert_eq!(one!("round(2.4999)"), dec!("2"));
     assert_eq!(one!("round(1)"), int(1));
-    assert_eq!(s!("string(round(-0.5e0))"), "-0");
+    assert_eq!(string!("string(round(-0.5e0))"), "-0");
     assert!(value!("round(())").is_empty());
     assert_eq!(one!("floor(-1.5)"), dec!("-2"));
     assert_eq!(one!("ceiling(1.2)"), dec!("2"));
-    assert_eq!(one!("floor(1.5e0)"), V::Double(1.0));
+    assert_eq!(one!("floor(1.5e0)"), AtomicValue::Double(1.0));
     assert_eq!(err!("abs('1')"), "XPTY0004");
     assert_eq!(err!("round((1, 2))"), "XPTY0004");
 }
@@ -54,39 +56,37 @@ fn string_functions() {
     assert_eq!(one!("string-length(())"), int(0));
     assert_eq!(one!("string-length(/r/u)"), int(3));
     assert_eq!(one!("/r/a[1]/string-length()"), int(1));
-    assert_eq!(s!("normalize-space('  a \n b ')"), "a b");
-    assert_eq!(s!("upper-case('\u{e4}b')"), "\u{c4}B");
-    assert_eq!(s!("lower-case('\u{c4}B')"), "\u{e4}b");
-    assert!(b!("contains('abc', 'b')"));
-    assert!(b!("contains((), '')"));
-    assert!(b!("starts-with('abc', 'ab')"));
-    assert!(b!("ends-with('abc', 'bc')"));
-    assert_eq!(s!("substring('12345', 1.5, 2.6)"), "234");
-    assert_eq!(s!("substring('12345', 0, 3)"), "12");
-    assert_eq!(s!("substring('motor car', 6)"), " car");
-    assert_eq!(s!("substring(/r/u, 2, 1)"), "\u{f6}");
-    assert_eq!(s!("substring('12345', 0e0 div 0, 3)"), "");
-    assert_eq!(s!("substring-before('a.b', '.')"), "a");
-    assert_eq!(s!("substring-after('198.00', '.')"), "00");
-    assert_eq!(s!("substring-after('198', '.')"), "");
-    assert_eq!(s!("concat('a', 1, ())"), "a1");
-    assert_eq!(s!("string-join(('a', 'b'), '-')"), "a-b");
+    assert_eq!(string!("normalize-space('  a \n b ')"), "a b");
+    assert_eq!(string!("upper-case('\u{e4}b')"), "\u{c4}B");
+    assert_eq!(string!("lower-case('\u{c4}B')"), "\u{e4}b");
+    assert!(boolean!("contains('abc', 'b')"));
+    assert!(boolean!("contains((), '')"));
+    assert!(boolean!("starts-with('abc', 'ab')"));
+    assert!(boolean!("ends-with('abc', 'bc')"));
+    assert_eq!(string!("substring('12345', 1.5, 2.6)"), "234");
+    assert_eq!(string!("substring('12345', 0, 3)"), "12");
+    assert_eq!(string!("substring('motor car', 6)"), " car");
+    assert_eq!(string!("substring(/r/u, 2, 1)"), "\u{f6}");
+    assert_eq!(string!("substring('12345', 0e0 div 0, 3)"), "");
+    assert_eq!(string!("substring-before('a.b', '.')"), "a");
+    assert_eq!(string!("substring-after('198.00', '.')"), "00");
+    assert_eq!(string!("substring-after('198', '.')"), "");
+    assert_eq!(string!("concat('a', 1, ())"), "a1");
+    assert_eq!(string!("string-join(('a', 'b'), '-')"), "a-b");
     assert_eq!(err!("concat('a', (1, 2))"), "XPTY0004");
 }
 
 #[test]
 fn string_to_codepoints() {
-    let codes = |expr: &str| value!(expr);
-
     assert_eq!(
-        codes("string-to-codepoints('abc')"),
+        value!("string-to-codepoints('abc')"),
         [int(97), int(98), int(99)]
     );
-    assert!(codes("string-to-codepoints('')").is_empty());
-    assert!(codes("string-to-codepoints(())").is_empty());
-    assert_eq!(codes("string-to-codepoints('\u{1F600}')"), [int(128_512)]);
+    assert!(value!("string-to-codepoints('')").is_empty());
+    assert!(value!("string-to-codepoints(())").is_empty());
+    assert_eq!(value!("string-to-codepoints('\u{1F600}')"), [int(128_512)]);
     assert_eq!(
-        codes("string-to-codepoints('a\u{e4}\u{1F600}')"),
+        value!("string-to-codepoints('a\u{e4}\u{1F600}')"),
         [int(97), int(228), int(128_512)]
     );
     assert_eq!(err!("string-to-codepoints(('a', 'b'))"), "XPTY0004");
@@ -94,33 +94,39 @@ fn string_to_codepoints() {
 
 #[test]
 fn conversions() {
-    assert_eq!(s!("string(1.0)"), "1");
-    assert_eq!(s!("string(1e7)"), "1.0E7");
-    assert_eq!(s!("string(0.1e0)"), "0.1");
-    assert_eq!(s!("string(/r/a[2])"), "yz");
-    assert_eq!(s!("/r/a[1]/string()"), "x");
-    assert_eq!(one!("number('12')"), V::Double(12.0));
-    assert_eq!(s!("string(number('abc'))"), "NaN");
-    assert_eq!(s!("string(number(()))"), "NaN");
-    assert!(!b!("boolean('')"));
-    assert!(b!("boolean(/r/a)"));
+    assert_eq!(string!("string(1.0)"), "1");
+    assert_eq!(string!("string(1e7)"), "1.0E7");
+    assert_eq!(string!("string(0.1e0)"), "0.1");
+    assert_eq!(string!("string(/r/a[2])"), "yz");
+    assert_eq!(string!("/r/a[1]/string()"), "x");
+    assert_eq!(one!("number('12')"), AtomicValue::Double(12.0));
+    assert_eq!(string!("string(number('abc'))"), "NaN");
+    assert_eq!(string!("string(number(()))"), "NaN");
+    assert!(!boolean!("boolean('')"));
+    assert!(boolean!("boolean(/r/a)"));
     assert_eq!(err!("boolean((1, 2))"), "FORG0006");
-    assert!(b!("not(())"));
-    assert!(b!("true()") && !b!("false()"));
-    assert!(b!("exists(/r/a)") && !b!("empty(/r/a)"));
+    assert!(boolean!("not(())"));
+    assert!(boolean!("true()") && !boolean!("false()"));
+    assert!(boolean!("exists(/r/a)") && !boolean!("empty(/r/a)"));
 }
 
 #[test]
 fn node_functions() {
-    assert_eq!(s!("name(/r/p:c)"), "p:c");
-    assert_eq!(s!("local-name(/r/p:c)"), "c");
-    assert_eq!(one!("namespace-uri(/r/p:c)"), V::String("urn:p".into()));
-    assert_eq!(s!("name(/r/a[1]/@id)"), "id");
-    assert_eq!(s!("name(())"), "");
-    assert_eq!(s!("/r/a[1]/name()"), "a");
+    assert_eq!(string!("name(/r/p:c)"), "p:c");
+    assert_eq!(string!("local-name(/r/p:c)"), "c");
+    assert_eq!(
+        one!("namespace-uri(/r/p:c)"),
+        AtomicValue::String("urn:p".into())
+    );
+    assert_eq!(string!("name(/r/a[1]/@id)"), "id");
+    assert_eq!(string!("name(())"), "");
+    assert_eq!(string!("/r/a[1]/name()"), "a");
     assert_eq!(err!("name(1)"), "XPTY0004");
-    assert!(b!("root(/r/a[1]) is /"));
-    assert_eq!(one!("data(/r/d[1])"), V::UntypedAtomic("10".into()));
+    assert!(boolean!("root(/r/a[1]) is /"));
+    assert_eq!(
+        one!("data(/r/d[1])"),
+        AtomicValue::UntypedAtomic("10".into())
+    );
     assert_eq!(one!("count(/r/a[position() = last()])"), int(1));
 }
 
@@ -128,11 +134,11 @@ fn node_functions() {
 fn distinct_values() {
     assert_eq!(
         value!("distinct-values((1, 1.0, '1', 2))"),
-        [int(1), V::String("1".into()), int(2)]
+        [int(1), AtomicValue::String("1".into()), int(2)]
     );
     assert_eq!(
         value!("distinct-values((/r/d[1], '10'))"),
-        [V::UntypedAtomic("10".into())]
+        [AtomicValue::UntypedAtomic("10".into())]
     );
     assert_eq!(
         value!("count(distinct-values((0e0 div 0, 0e0 div 0)))"),
@@ -143,59 +149,44 @@ fn distinct_values() {
 #[test]
 fn constructors() {
     assert_eq!(one!("xs:integer('5')"), int(5));
-    assert_eq!(one!("xs:untypedAtomic(5)"), V::UntypedAtomic("5".into()));
+    assert_eq!(
+        one!("xs:untypedAtomic(5)"),
+        AtomicValue::UntypedAtomic("5".into())
+    );
     assert_eq!(one!("xs:decimal('1.50')"), dec!("1.50"));
-    assert_eq!(s!("string(xs:decimal('1.50'))"), "1.5");
-    assert_eq!(one!("xs:double('INF')"), V::Double(f64::INFINITY));
+    assert_eq!(string!("string(xs:decimal('1.50'))"), "1.5");
+    assert_eq!(one!("xs:double('INF')"), AtomicValue::Double(f64::INFINITY));
     assert_eq!(err!("xs:double('inf')"), "FORG0001");
-    assert!(b!("xs:boolean('1')"));
-    assert_eq!(s!("xs:string(5)"), "5");
+    assert!(boolean!("xs:boolean('1')"));
+    assert_eq!(string!("xs:string(5)"), "5");
     assert!(value!("xs:decimal(())").is_empty());
     assert_eq!(one!("xs:decimal(' 1 ')"), dec!("1"));
     assert_eq!(one!("fn:count((1, 2))"), int(2));
 }
 
-struct Twice;
-
-impl FunctionSignatures for Twice {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        // `count` tries to shadow the built-in
-        (name.namespace.as_deref() == Some("urn:test") || name.local == "count") && arity == 1
-    }
-}
-
-impl<'a, N> FunctionResolver<'a, N> for Twice {
-    fn call(
-        &'a self,
-        name: &QName,
-        args: &[Sequence<N>],
-        _ctx: &DynamicContext<'a, N>,
-    ) -> Result<Sequence<N>, EvalError> {
-        if name.local == "count" {
-            return Ok(Sequence::from(V::Integer(-1)));
-        }
-        match args[0].items() {
-            [Item::Atomic(V::Integer(i))] => Ok(Sequence::from(V::Integer(i * 2))),
-            _ => Err(EvalError::new("XPTY0004", "integer expected")),
-        }
-    }
-}
-
 #[test]
-fn host_functions_and_builtin_precedence() {
-    let doc = roxmltree::Document::parse("<a/>").unwrap();
+fn host_functions_and_builtin_precedence() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse("<a/>")?;
     let ctx = StaticContext::new()
         .namespace("t", "urn:test")
         .resolver(&Twice);
-    let run = |expr: &str| {
-        let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        program.evaluate(&DynamicContext::new(RoxNode::root(&doc)).resolver(&Twice))
-    };
-    assert_eq!(run("t:twice(21)").unwrap(), Sequence::from(V::Integer(42)));
-    assert_eq!(run("count((1, 2))").unwrap(), Sequence::from(V::Integer(2)));
-    assert_eq!(run("t:twice('x')").unwrap_err().code, "XPTY0004");
 
-    let program = Program::compile(&Expr::parse("t:twice(1)").unwrap(), &ctx).unwrap();
+    assert_eq!(
+        evaluate_twice(&compile_in(&ctx, "t:twice(21)")?, &doc)?,
+        Sequence::from(AtomicValue::Integer(42))
+    );
+    assert_eq!(
+        evaluate_twice(&compile_in(&ctx, "count((1, 2))")?, &doc)?,
+        Sequence::from(AtomicValue::Integer(2))
+    );
+    assert_eq!(
+        evaluate_twice(&compile_in(&ctx, "t:twice('x')")?, &doc)
+            .unwrap_err()
+            .code,
+        "XPTY0004"
+    );
+
+    let program = compile_in(&ctx, "t:twice(1)")?;
     assert_eq!(
         program
             .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
@@ -203,104 +194,49 @@ fn host_functions_and_builtin_precedence() {
             .code,
         "XPST0017"
     );
-}
 
-/// A `document()` like host function: the resolver owns its code list document.
-struct CodeLists {
-    codedb: roxmltree::Document<'static>,
-}
-
-impl FunctionSignatures for CodeLists {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        DocumentFunction.has_function(name, arity)
-    }
-}
-
-impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CodeLists {
-    fn call(
-        &'a self,
-        _name: &QName,
-        _args: &[Sequence<RoxNode<'a, 'input>>],
-        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
-    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
-        Ok(Sequence::from(RoxNode::root(&self.codedb)))
-    }
+    Ok(())
 }
 
 #[test]
-fn host_documents_mix_with_the_context_document() {
-    const CODEDB: &str =
-        r#"<codedb><cl id="1"><enumeration value="DE"/><enumeration value="FR"/></cl></codedb>"#;
-
-    let resolver = CodeLists {
-        codedb: roxmltree::Document::parse(CODEDB).unwrap(),
-    };
-    let doc = roxmltree::Document::parse("<inv><country>FR</country></inv>").unwrap();
-    let code_value = QName::local("codeValue1");
-    let country = QName::local("country");
-    let country_value = RoxNode::root(&doc)
-        .children()
-        .next()
-        .and_then(|inv| inv.children().next())
-        .map(XNode::string_value)
-        .unwrap();
-    let ctx = StaticContext::new()
-        .resolver(&resolver)
-        .variable(code_value.clone())
-        .variable(country.clone());
-    let run = |expr: &str, value: &str| -> Vec<String> {
-        let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
-        let dynamic = DynamicContext::new(RoxNode::root(&doc))
-            .resolver(&resolver)
-            .variable(code_value.clone(), Sequence::from(V::String(value.into())))
-            .variable(
-                country.clone(),
-                Sequence::from(V::String(country_value.clone())),
-            );
-        let result = program.evaluate(&dynamic).unwrap();
-        let mut out: Vec<String> = result.atomize().iter().map(ToString::to_string).collect();
-        if result.nodes().next().is_some() {
-            out = result
-                .nodes()
-                .map(|n| n.name().map_or_else(String::new, |q| q.local.to_owned()))
-                .collect();
-        }
-        out
-    };
+fn host_documents_mix_with_the_context_document() -> Result<(), Box<dyn Error>> {
+    let case = Case::new()?;
 
     // Factur-X code list rule shape: variable + document() + predicates on the code list.
     let rule = "string-length($codeValue1)=0 or document('codedb.xml')/codedb/cl[@id=1]/enumeration[@value=$codeValue1]";
-    assert_eq!(run(&format!("boolean({rule})"), "FR"), ["true"]);
-    assert_eq!(run(&format!("boolean({rule})"), "XX"), ["false"]);
+    assert_eq!(case.run(&format!("boolean({rule})"), "FR")?, ["true"]);
+    assert_eq!(case.run(&format!("boolean({rule})"), "XX")?, ["false"]);
 
     // Navigation inside the host document and predicates across both documents.
     assert_eq!(
-        run("document('x')//enumeration[1]/../@id = 1", ""),
+        case.run("document('x')//enumeration[1]/../@id = 1", "")?,
         ["true"]
     );
     assert_eq!(
-        run(
+        case.run(
             "string(document('x')//enumeration[@value = $country]/@value)",
             ""
-        ),
+        )?,
         ["FR"]
     );
     assert_eq!(
-        run("root(document('x')//enumeration[1]) is /", ""),
+        case.run("root(document('x')//enumeration[1]) is /", "")?,
         ["false"]
     );
 
     // One sequence with nodes of both documents: deduplicated, each document in its own order,
     // documents in a stable order.
     let mixed = "document('x')//enumeration | /inv/country | document('x')//enumeration";
-    let names = run(mixed, "");
+    let names = case.run(mixed, "")?;
     assert_eq!(names.len(), 3);
     assert!(
         names == ["enumeration", "enumeration", "country"]
             || names == ["country", "enumeration", "enumeration"],
         "{names:?}"
     );
-    assert_eq!(run(mixed, ""), names);
+    assert_eq!(case.run(mixed, "")?, names);
+
+    Ok(())
 }
 
 #[test]
@@ -310,9 +246,9 @@ fn round_half_towards_positive_infinity() {
     assert_eq!(one!("round(0.5)"), dec!("1"));
     assert_eq!(one!("round(-1.5)"), dec!("-1"));
     assert_eq!(one!("round(-0.4)"), dec!("0"));
-    assert_eq!(one!("round(2.5e0)"), V::Double(3.0));
-    assert_eq!(one!("round(-3.5e0)"), V::Double(-3.0));
-    assert_eq!(one!("round(/r/n)"), V::Double(10.0));
+    assert_eq!(one!("round(2.5e0)"), AtomicValue::Double(3.0));
+    assert_eq!(one!("round(-3.5e0)"), AtomicValue::Double(-3.0));
+    assert_eq!(one!("round(/r/n)"), AtomicValue::Double(10.0));
 }
 
 #[test]
@@ -329,8 +265,8 @@ fn decimal_overflow_in_aggregates_is_foar0002() {
 
 #[test]
 fn min_and_max_promote_to_the_common_numeric_type() {
-    assert_eq!(one!("max((1, 0.5e0))"), V::Double(1.0));
-    assert_eq!(one!("min((2, 0.5e0))"), V::Double(0.5));
+    assert_eq!(one!("max((1, 0.5e0))"), AtomicValue::Double(1.0));
+    assert_eq!(one!("min((2, 0.5e0))"), AtomicValue::Double(0.5));
     assert_eq!(one!("max((1, 0.5))"), dec!("1"));
     assert_eq!(one!("min((1, 2.5, 3))"), dec!("1"));
     assert_eq!(one!("max((1, 2))"), int(2));
@@ -339,15 +275,13 @@ fn min_and_max_promote_to_the_common_numeric_type() {
 #[test]
 fn strings_count_unicode_scalars_not_bytes() {
     assert_eq!(one!("string-length('\u{1F600}ab')"), int(3));
-    assert_eq!(s!("substring('\u{1F600}ab', 2)"), "ab");
-    assert_eq!(s!("substring('\u{1F600}ab', 1, 1)"), "\u{1F600}");
-    assert_eq!(s!("concat('it''s', 'x')"), "it'sx");
+    assert_eq!(string!("substring('\u{1F600}ab', 2)"), "ab");
+    assert_eq!(string!("substring('\u{1F600}ab', 1, 1)"), "\u{1F600}");
+    assert_eq!(string!("concat('it''s', 'x')"), "it'sx");
 }
 
-const U: &str = "urn:test:u";
-
 #[test]
-fn typed_params_variables_and_nested_choose() {
+fn typed_params_variables_and_nested_choose() -> Result<(), Box<dyn Error>> {
     let classify = FunctionDefinition {
         params: vec![
             (QName::local("n"), Some("xs:integer".into())),
@@ -389,19 +323,32 @@ fn typed_params_variables_and_nested_choose() {
         },
         ..definition("optional", select("()"))
     };
-    let run = |expr: &str| run(vec![classify.clone(), optional.clone()], expr);
 
-    assert_eq!(run("u:classify(6, 'x')").unwrap(), [V::String("tx".into())]);
     assert_eq!(
-        run("u:classify(2, 'x')").unwrap(),
-        [V::String("small".into())]
+        run(
+            vec![classify.clone(), optional.clone()],
+            "u:classify(6, 'x')"
+        )?,
+        [AtomicValue::String("tx".into())]
     );
-    assert_eq!(run("u:optional(1)").unwrap(), [int(1)]);
-    assert!(run("u:optional(0)").unwrap().is_empty());
+    assert_eq!(
+        run(
+            vec![classify.clone(), optional.clone()],
+            "u:classify(2, 'x')"
+        )?,
+        [AtomicValue::String("small".into())]
+    );
+    assert_eq!(
+        run(vec![classify.clone(), optional.clone()], "u:optional(1)")?,
+        [int(1)]
+    );
+    assert!(run(vec![classify.clone(), optional.clone()], "u:optional(0)")?.is_empty());
+
+    Ok(())
 }
 
 #[test]
-fn a_text_variable() {
+fn a_text_variable() -> Result<(), Box<dyn Error>> {
     let text = FunctionDefinition {
         body: FunctionBody {
             variables: vec![FunctionVariable {
@@ -417,112 +364,110 @@ fn a_text_variable() {
     };
 
     assert_eq!(
-        run(vec![text], "u:text()").unwrap(),
-        [V::String("hello".into())]
+        run(vec![text], "u:text()")?,
+        [AtomicValue::String("hello".into())]
     );
+
+    Ok(())
 }
 
 #[test]
-fn arguments_are_evaluated_in_the_caller_scope() {
+fn arguments_are_evaluated_in_the_caller_scope() -> Result<(), Box<dyn Error>> {
     let swap = FunctionDefinition {
         params: vec![(QName::local("a"), None), (QName::local("b"), None)],
         ..definition("swap", select("($a, $b)"))
     };
 
     assert_eq!(
-        run(vec![swap], "for $a in 1, $b in 2 return u:swap($b, $a)").unwrap(),
+        run(vec![swap], "for $a in 1, $b in 2 return u:swap($b, $a)")?,
         [int(2), int(1)]
     );
+
+    Ok(())
 }
 
 #[test]
-fn a_global_in_the_body() {
+fn a_global_in_the_body() -> Result<(), Box<dyn Error>> {
     let plus_one = definition("plus-one", select("$g + 1"));
 
     assert_eq!(
-        run_bound(vec![plus_one], "u:plus-one()", &[("g", int(41))], &[]).unwrap(),
+        run_bound(vec![plus_one], "u:plus-one()", &[("g", int(41))], &[])?,
         [int(42)]
     );
+
+    Ok(())
 }
 
 #[test]
-fn the_global_bound_at_the_call_is_not_seen() {
+fn the_global_bound_at_the_call_is_not_seen() -> Result<(), Box<dyn Error>> {
     let plus_one = definition("plus-one", select("$g + 1"));
     let globals = [("g", int(10))];
     let variables = [("g", int(99))];
-    let run = |expr: &str| run_bound(vec![plus_one.clone()], expr, &globals, &variables);
 
-    assert_eq!(run("$g").unwrap(), [int(99)]);
-    assert_eq!(run("u:plus-one()").unwrap(), [int(11)]);
-    assert_eq!(run("for $g in 1 return u:plus-one()").unwrap(), [int(11)]);
+    assert_eq!(
+        run_bound(vec![plus_one.clone()], "$g", &globals, &variables)?,
+        [int(99)]
+    );
+    assert_eq!(
+        run_bound(vec![plus_one.clone()], "u:plus-one()", &globals, &variables)?,
+        [int(11)]
+    );
+    assert_eq!(
+        run_bound(
+            vec![plus_one.clone()],
+            "for $g in 1 return u:plus-one()",
+            &globals,
+            &variables
+        )?,
+        [int(11)]
+    );
+
+    Ok(())
 }
 
 #[test]
-fn a_param_named_like_a_global_hides_it_in_the_body_only() {
+fn a_param_named_like_a_global_hides_it_in_the_body_only() -> Result<(), Box<dyn Error>> {
     let double = FunctionDefinition {
         params: vec![(QName::local("g"), None)],
         ..definition("double", select("$g * 2"))
     };
 
     assert_eq!(
-        run_bound(vec![double], "(u:double(5), $g)", &[("g", int(7))], &[]).unwrap(),
+        run_bound(vec![double], "(u:double(5), $g)", &[("g", int(7))], &[])?,
         [int(10), int(7)]
     );
+
+    Ok(())
 }
 
 #[test]
-fn recursion() {
-    assert_eq!(run(vec![sum_to()], "u:sum(10)").unwrap(), [int(55)]);
+fn recursion() -> Result<(), Box<dyn Error>> {
+    assert_eq!(run(vec![sum_to()], "u:sum(10)")?, [int(55)]);
+
+    Ok(())
 }
 
 #[test]
-fn mutual_recursion() {
-    let parity = |name: &str, base: &str, other: &str| FunctionDefinition {
-        params: vec![(QName::local("n"), None)],
-        ..definition(
-            name,
-            select(&format!("if ($n eq 0) then {base} else u:{other}($n - 1)")),
-        )
-    };
-    let definitions = || {
-        vec![
-            parity("even", "true()", "odd"),
-            parity("odd", "false()", "even"),
-        ]
-    };
+fn mutual_recursion() -> Result<(), Box<dyn Error>> {
+    assert_eq!(run(parities(), "u:even(10)")?, [AtomicValue::Boolean(true)]);
+    assert_eq!(run(parities(), "u:odd(10)")?, [AtomicValue::Boolean(false)]);
+    assert_eq!(run(parities(), "u:odd(11)")?, [AtomicValue::Boolean(true)]);
 
-    assert_eq!(
-        run(definitions(), "u:even(10)").unwrap(),
-        [V::Boolean(true)]
-    );
-    assert_eq!(
-        run(definitions(), "u:odd(10)").unwrap(),
-        [V::Boolean(false)]
-    );
-    assert_eq!(run(definitions(), "u:odd(11)").unwrap(), [V::Boolean(true)]);
+    Ok(())
 }
 
 #[test]
-fn the_call_depth_is_limited() {
-    let limit = i64::try_from(MAX_CALL_DEPTH).unwrap();
-    let on_small_stack = |depth: i64| {
-        Builder::new()
-            .stack_size(2 * 1024 * 1024)
-            .spawn(move || run(vec![sum_to()], &format!("u:sum({depth})")))
-            .unwrap()
-            .join()
-            .unwrap()
-    };
+fn the_call_depth_is_limited() -> Result<(), Box<dyn Error>> {
+    let limit = i64::try_from(MAX_CALL_DEPTH)?;
 
-    assert_eq!(
-        on_small_stack(limit - 1).unwrap(),
-        [int(limit * (limit - 1) / 2)]
-    );
-    assert_eq!(on_small_stack(limit + 1).unwrap_err().code, "FOER0000");
+    assert_eq!(on_small_stack(limit - 1)??, [int(limit * (limit - 1) / 2)]);
+    assert_eq!(on_small_stack(limit + 1)?.unwrap_err().code, "FOER0000");
+
+    Ok(())
 }
 
 #[test]
-fn failing_conversions() {
+fn failing_conversions() -> Result<(), Box<dyn Error>> {
     let typed = FunctionDefinition {
         params: vec![(QName::local("n"), Some("xs:integer".into()))],
         result: Some("xs:integer".into()),
@@ -532,49 +477,62 @@ fn failing_conversions() {
         result: Some("xs:integer".into()),
         ..definition("wrong", select("'x'"))
     };
-    let run = |expr: &str| run(vec![typed.clone(), wrong_result.clone()], expr);
 
-    assert_eq!(run("u:typed(3)").unwrap(), [int(3)]);
-    assert_eq!(run("u:typed('x')").unwrap_err().code, "XPTY0004");
-    assert_eq!(run("u:typed(1.5)").unwrap_err().code, "XPTY0004");
-    assert_eq!(run("u:typed((1, 2))").unwrap_err().code, "XPTY0004");
-    assert_eq!(run("u:wrong()").unwrap_err().code, "XPTY0004");
+    assert_eq!(
+        run(vec![typed.clone(), wrong_result.clone()], "u:typed(3)")?,
+        [int(3)]
+    );
+    assert_eq!(
+        run(vec![typed.clone(), wrong_result.clone()], "u:typed('x')")
+            .unwrap_err()
+            .code,
+        "XPTY0004"
+    );
+    assert_eq!(
+        run(vec![typed.clone(), wrong_result.clone()], "u:typed(1.5)")
+            .unwrap_err()
+            .code,
+        "XPTY0004"
+    );
+    assert_eq!(
+        run(vec![typed.clone(), wrong_result.clone()], "u:typed((1, 2))")
+            .unwrap_err()
+            .code,
+        "XPTY0004"
+    );
+    assert_eq!(
+        run(vec![typed.clone(), wrong_result.clone()], "u:wrong()")
+            .unwrap_err()
+            .code,
+        "XPTY0004"
+    );
+
+    Ok(())
 }
 
 #[test]
 fn compile_rejects_bodies_nested_beyond_the_limit() {
-    let compile = |body: FunctionBody| {
-        let ctx = StaticContext::new().namespace("u", U);
-
-        FunctionLibrary::compile(vec![definition("f", body)], &ctx).map(|_| ())
-    };
-
-    assert_eq!(compile(nested(100)), Ok(()));
-    assert_eq!(compile(variables(100)), Ok(()));
+    assert_eq!(compile_body(nested(100)), Ok(()));
+    assert_eq!(compile_body(variables(100)), Ok(()));
     assert_eq!(
-        compile(nested(300)),
+        compile_body(nested(300)),
         Err(FunctionError::TooDeep { function: 0 })
     );
     assert_eq!(
-        compile(variables(300)),
+        compile_body(variables(300)),
         Err(FunctionError::TooDeep { function: 0 })
     );
 }
 
 #[test]
 fn compile_rejects() {
-    let compile = |definitions: Vec<FunctionDefinition>| {
-        let ctx = StaticContext::new().namespace("u", U);
-
-        FunctionLibrary::compile(definitions, &ctx).unwrap_err()
-    };
     let focus = CompileError::Unsupported {
         construct: "focus in a function body",
     };
 
     for body in [".", "@x", "a/b", "/", "string()", "position()"] {
         assert_eq!(
-            compile(vec![definition("f", select(body))]),
+            compile_error(vec![definition("f", select(body))]),
             FunctionError::Compile {
                 function: 0,
                 error: focus.clone()
@@ -582,8 +540,9 @@ fn compile_rejects() {
             "{body}"
         );
     }
+
     assert_eq!(
-        compile(vec![definition("f", select("$nope"))]),
+        compile_error(vec![definition("f", select("$nope"))]),
         FunctionError::Compile {
             function: 0,
             error: CompileError::UndeclaredVariable {
@@ -592,7 +551,7 @@ fn compile_rejects() {
         }
     );
     assert_eq!(
-        compile(vec![
+        compile_error(vec![
             definition("f", select("1")),
             definition("g", select("1")),
             definition("f", select("2")),
@@ -617,6 +576,98 @@ fn compile_rejects() {
     .is_ok());
 }
 
+struct Twice;
+
+impl FunctionSignatures for Twice {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        // `count` tries to shadow the built-in
+        (name.namespace.as_deref() == Some("urn:test") || name.local == "count") && arity == 1
+    }
+}
+
+impl<'a, N> FunctionResolver<'a, N> for Twice {
+    fn call(
+        &'a self,
+        name: &QName,
+        args: &[Sequence<N>],
+        _ctx: &DynamicContext<'a, N>,
+    ) -> Result<Sequence<N>, EvalError> {
+        if name.local == "count" {
+            return Ok(Sequence::from(AtomicValue::Integer(-1)));
+        }
+
+        match args[0].items() {
+            [Item::Atomic(AtomicValue::Integer(i))] => {
+                Ok(Sequence::from(AtomicValue::Integer(i * 2)))
+            }
+            _ => Err(EvalError::new("XPTY0004", "integer expected")),
+        }
+    }
+}
+
+/// A `document()` like host function: the resolver owns its code list document.
+struct CodeLists {
+    codedb: Document<'static>,
+}
+
+impl FunctionSignatures for CodeLists {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        DocumentFunction.has_function(name, arity)
+    }
+}
+
+impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CodeLists {
+    fn call(
+        &'a self,
+        _name: &QName,
+        _args: &[Sequence<RoxNode<'a, 'input>>],
+        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
+    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
+        Ok(Sequence::from(RoxNode::root(&self.codedb)))
+    }
+}
+
+/// The error of compiling the function `f` with `body`, if there is one.
+fn compile_body(body: FunctionBody) -> Result<(), FunctionError> {
+    let ctx = StaticContext::new().namespace("u", U);
+
+    FunctionLibrary::compile(vec![definition("f", body)], &ctx).map(|_| ())
+}
+
+/// The error compiling `definitions` gives.
+fn compile_error(definitions: Vec<FunctionDefinition>) -> FunctionError {
+    let ctx = StaticContext::new().namespace("u", U);
+
+    FunctionLibrary::compile(definitions, &ctx).unwrap_err()
+}
+
+/// The functions `u:even` and `u:odd`, calling each other.
+fn parities() -> Vec<FunctionDefinition> {
+    vec![
+        parity("even", "true()", "odd"),
+        parity("odd", "false()", "even"),
+    ]
+}
+
+fn parity(name: &str, base: &str, other: &str) -> FunctionDefinition {
+    FunctionDefinition {
+        params: vec![(QName::local("n"), None)],
+        ..definition(
+            name,
+            select(&format!("if ($n eq 0) then {base} else u:{other}($n - 1)")),
+        )
+    }
+}
+
+/// `run` of `u:sum` on a thread with a small stack: the result of the thread, then the evaluation.
+fn on_small_stack(depth: i64) -> Result<Result<Vec<AtomicValue>, EvalError>, Box<dyn Error>> {
+    let handle = Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(move || run(vec![sum_to()], &format!("u:sum({depth})")))?;
+
+    Ok(handle.join().map_err(|_| "the thread panicked")?)
+}
+
 /// `u:sum($n) = if ($n le 0) then 0 else $n + u:sum($n - 1)`
 fn sum_to() -> FunctionDefinition {
     FunctionDefinition {
@@ -625,7 +676,7 @@ fn sum_to() -> FunctionDefinition {
     }
 }
 
-fn u(local: &str) -> QName {
+fn user_name(local: &str) -> QName {
     QName::new(U, local)
 }
 
@@ -653,7 +704,7 @@ fn variables(count: usize) -> FunctionBody {
 
 fn definition(name: &str, body: FunctionBody) -> FunctionDefinition {
     FunctionDefinition {
-        name: u(name),
+        name: user_name(name),
         params: Vec::new(),
         result: None,
         body,
@@ -679,7 +730,7 @@ fn variable(name: &str, type_: Option<&str>, select: &str) -> FunctionVariable {
 }
 
 /// Evaluates `expr` with the user functions `definitions` on an empty document.
-fn run(definitions: Vec<FunctionDefinition>, expr: &str) -> Result<Vec<V>, EvalError> {
+fn run(definitions: Vec<FunctionDefinition>, expr: &str) -> Result<Vec<AtomicValue>, EvalError> {
     run_bound(definitions, expr, &[], &[])
 }
 
@@ -688,20 +739,21 @@ fn run(definitions: Vec<FunctionDefinition>, expr: &str) -> Result<Vec<V>, EvalE
 fn run_bound(
     definitions: Vec<FunctionDefinition>,
     expr: &str,
-    globals: &[(&str, V)],
-    variables: &[(&str, V)],
-) -> Result<Vec<V>, EvalError> {
+    globals: &[(&str, AtomicValue)],
+    variables: &[(&str, AtomicValue)],
+) -> Result<Vec<AtomicValue>, EvalError> {
     let declared = globals.iter().chain(variables);
     let ctx = declared.fold(StaticContext::new().namespace("u", U), |ctx, (name, _)| {
         ctx.variable(QName::local(*name))
     });
     let library = FunctionLibrary::compile(definitions, &ctx).unwrap();
     let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx.library(library)).unwrap();
-    let doc = roxmltree::Document::parse("<r/>").unwrap();
+    let doc = Document::parse("<r/>").unwrap();
     let mut dynamic = DynamicContext::new(RoxNode::root(&doc));
     for (name, value) in globals {
         dynamic = dynamic.global(QName::local(*name), Sequence::from(value.clone()));
     }
+
     for (name, value) in variables {
         dynamic = dynamic.variable(QName::local(*name), Sequence::from(value.clone()));
     }
@@ -711,6 +763,77 @@ fn run_bound(
         .map(|sequence| sequence.atomize())
 }
 
-fn int(i: i64) -> V {
-    V::Integer(i)
+fn int(i: i64) -> AtomicValue {
+    AtomicValue::Integer(i)
 }
+
+/// `program` on `doc` with [`Twice`] as host functions.
+fn evaluate_twice<'a>(
+    program: &Program,
+    doc: &'a Document<'a>,
+) -> Result<Sequence<RoxNode<'a, 'a>>, EvalError> {
+    program.evaluate(&DynamicContext::new(RoxNode::root(doc)).resolver(&Twice))
+}
+
+fn compile_in(ctx: &StaticContext<'_>, expr: &str) -> Result<Program, Box<dyn Error>> {
+    Ok(Program::compile(&Expr::parse(expr)?, ctx)?)
+}
+
+/// A code list resolver and an invoice document with a country and a code value.
+struct Case {
+    resolver: CodeLists,
+    doc: Document<'static>,
+}
+
+impl Case {
+    const CODEDB: &str =
+        r#"<codedb><cl id="1"><enumeration value="DE"/><enumeration value="FR"/></cl></codedb>"#;
+
+    fn new() -> Result<Self, Box<dyn Error>> {
+        Ok(Self {
+            resolver: CodeLists {
+                codedb: Document::parse(Self::CODEDB)?,
+            },
+            doc: Document::parse("<inv><country>FR</country></inv>")?,
+        })
+    }
+
+    /// The atomized values of `expr` with `$codeValue1` bound to `value` and `$country` to the
+    /// country of the invoice, the names of the nodes if it selects some.
+    fn run(&self, expr: &str, value: &str) -> Result<Vec<String>, Box<dyn Error>> {
+        let country_value = RoxNode::root(&self.doc)
+            .children()
+            .next()
+            .and_then(|inv| inv.children().next())
+            .map(XNode::string_value)
+            .ok_or("no country")?;
+        let ctx = StaticContext::new()
+            .resolver(&self.resolver)
+            .variable(QName::local("codeValue1"))
+            .variable(QName::local("country"));
+        let dynamic = DynamicContext::new(RoxNode::root(&self.doc))
+            .resolver(&self.resolver)
+            .variable(
+                QName::local("codeValue1"),
+                Sequence::from(AtomicValue::String(value.into())),
+            )
+            .variable(
+                QName::local("country"),
+                Sequence::from(AtomicValue::String(country_value)),
+            );
+        let result = compile_in(&ctx, expr)?.evaluate(&dynamic)?;
+        if result.nodes().next().is_some() {
+            return Ok(result
+                .nodes()
+                .map(|node| {
+                    node.name()
+                        .map_or_else(String::new, |name| name.local.to_owned())
+                })
+                .collect());
+        }
+
+        Ok(result.atomize().iter().map(ToString::to_string).collect())
+    }
+}
+
+const U: &str = "urn:test:u";

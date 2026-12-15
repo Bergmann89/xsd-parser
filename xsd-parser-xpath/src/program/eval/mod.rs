@@ -767,16 +767,20 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error;
+
+    use roxmltree::Document;
+
     use crate::node::{QName, XNode};
     use crate::program::ir::{Axis, CompareOp, Ir, NameTest, NamespaceTest, NodeTest, Step};
     use crate::value::{AtomicValue, Item, Sequence};
-    use crate::{DynamicContext, RoxNode};
+    use crate::{DynamicContext, EvalError, RoxNode};
 
     use super::Evaluator;
 
     #[test]
-    fn attribute_equals_takes_the_fast_path_for_its_shape_only() {
-        let doc = roxmltree::Document::parse(r#"<r><e v="x"/><e v="y"/></r>"#).unwrap();
+    fn attribute_equals_takes_the_fast_path_for_its_shape_only() -> Result<(), Box<dyn Error>> {
+        let doc = Document::parse(r#"<r><e v="x"/><e v="y"/></r>"#)?;
         let root = RoxNode::root(&doc);
         let ctx = DynamicContext::new(root).variable(
             QName::local("v"),
@@ -790,26 +794,34 @@ mod tests {
         let var = Ir::Var {
             name: QName::local("v"),
         };
-        let string = || literal(AtomicValue::String("x".into()));
         let path = Ir::Path {
             steps: vec![Ir::ContextItem, attribute()],
         };
         let atomic = [Item::Atomic(AtomicValue::Integer(1))];
-        let eq = |right| compare(CompareOp::Eq, attribute(), right);
-
-        assert_eq!(taken(&ctx, &items, &eq(string())), Some(1));
-        assert_eq!(taken(&ctx, &items, &eq(var)), Some(1));
-        assert_eq!(
-            taken(&ctx, &items, &eq(literal(AtomicValue::Integer(1)))),
-            None
-        );
         let ne = compare(CompareOp::Ne, attribute(), string());
-        assert_eq!(taken(&ctx, &items, &ne), None);
+
+        assert_eq!(taken(&ctx, &items, &equals(string()))?, Some(1));
+        assert_eq!(taken(&ctx, &items, &equals(var))?, Some(1));
         assert_eq!(
-            taken(&ctx, &items, &compare(CompareOp::Eq, path, string())),
+            taken(&ctx, &items, &equals(literal(AtomicValue::Integer(1))))?,
             None
         );
-        assert_eq!(taken(&ctx, &atomic, &eq(string())), None);
+        assert_eq!(taken(&ctx, &items, &ne)?, None);
+        assert_eq!(
+            taken(&ctx, &items, &compare(CompareOp::Eq, path, string()))?,
+            None
+        );
+        assert_eq!(taken(&ctx, &atomic, &equals(string()))?, None);
+
+        Ok(())
+    }
+
+    fn string() -> Ir {
+        literal(AtomicValue::String("x".into()))
+    }
+
+    fn equals(right: Ir) -> Ir {
+        compare(CompareOp::Eq, attribute(), right)
     }
 
     fn attribute() -> Ir {
@@ -842,11 +854,9 @@ mod tests {
         ctx: &DynamicContext<'a, RoxNode<'a, 'i>>,
         items: &[Item<RoxNode<'a, 'i>>],
         predicate: &Ir,
-    ) -> Option<usize> {
-        let kept = Evaluator::new(ctx)
-            .attribute_equals(items, predicate)
-            .unwrap();
+    ) -> Result<Option<usize>, EvalError> {
+        let kept = Evaluator::new(ctx).attribute_equals(items, predicate)?;
 
-        kept.map(|kept| kept.len())
+        Ok(kept.map(|kept| kept.len()))
     }
 }

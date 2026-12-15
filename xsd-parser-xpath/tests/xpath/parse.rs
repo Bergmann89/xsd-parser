@@ -1,6 +1,7 @@
 use std::collections::HashSet;
+use std::error::Error;
 
-use xsd_parser_xpath::{Expr, ParseError, MAX_NESTING_DEPTH};
+use xsd_parser_xpath::{Expr, ParseError, Program, StaticContext, MAX_NESTING_DEPTH};
 
 use crate::utils::corpus;
 
@@ -32,15 +33,23 @@ fn trailing_garbage_is_rejected() {
 
 #[test]
 fn invalid_input_is_rejected() {
-    for input in ["count(a", ")", "1 +", "", "a[", "'unterminated"] {
+    for (input, offset, message) in [
+        ("count(a", 0, "unexpected input"),
+        (")", 0, "unexpected input"),
+        ("1 +", 2, "unexpected trailing input"),
+        ("", 0, "unexpected input"),
+        ("a[", 1, "unexpected trailing input"),
+        ("'unterminated", 0, "unexpected input"),
+    ] {
         let err = Expr::parse(input).unwrap_err();
-        assert!(err.offset <= input.len(), "{input}: {err}");
-        assert!(!err.message.is_empty(), "{input}");
+
+        assert_eq!(err.offset, offset, "{input}");
+        assert_eq!(err.message, message, "{input}");
     }
 }
 
 #[test]
-fn kind_tests_are_not_function_calls() {
+fn kind_tests_are_not_function_calls() -> Result<(), Box<dyn Error>> {
     for input in [
         "a/text()",
         "node()",
@@ -48,9 +57,10 @@ fn kind_tests_are_not_function_calls() {
         "@attribute(x)",
         "document-node()",
     ] {
-        let debug = format!("{:?}", Expr::parse(input).unwrap());
-        assert!(!debug.contains("FunctionCall"), "{input}: {debug}");
+        Program::compile(&Expr::parse(input)?, &StaticContext::new())?;
     }
+
+    Ok(())
 }
 
 #[test]
@@ -100,16 +110,18 @@ fn nesting_limit() {
 }
 
 #[test]
-fn comparison_operators_keep_their_kind() {
+fn comparison_operators_keep_their_kind() -> Result<(), Box<dyn Error>> {
     let inputs = [
         "a = b", "a != b", "a < b", "a <= b", "a > b", "a >= b", "a eq b", "a ne b", "a lt b",
         "a le b", "a gt b", "a ge b", "a is b", "a << b", "a >> b",
     ];
-    let trees: HashSet<String> = inputs
+    let trees = inputs
         .into_iter()
-        .map(|input| format!("{:?}", Expr::parse(input).unwrap()))
-        .collect();
+        .map(|input| Ok(format!("{:?}", Expr::parse(input)?)))
+        .collect::<Result<HashSet<String>, ParseError>>()?;
     assert_eq!(trees.len(), inputs.len());
+
+    Ok(())
 }
 
 #[test]
@@ -127,11 +139,13 @@ fn reverse_axes_parse() {
 }
 
 #[test]
-fn decimal_literals_keep_their_digits() {
+fn decimal_literals_keep_their_digits() -> Result<(), Box<dyn Error>> {
     for digits in ["1.50", "100.00", "0.1000000000000000000000000001"] {
-        let debug = format!("{:?}", Expr::parse(digits).unwrap());
+        let debug = format!("{:?}", Expr::parse(digits)?);
         assert!(debug.contains(digits), "{digits}: {debug}");
     }
+
+    Ok(())
 }
 
 #[test]
@@ -158,23 +172,26 @@ fn doubled_quotes_are_escapes_inside_string_literals() {
 
 #[test]
 fn xpath_31_constructs_are_rejected() {
-    for input in [
-        "$m => f()",
-        "map { 'a': 1 }",
-        "map{}",
-        "array { 1, 2 }",
-        "[1, 2]",
-        "$m?a",
-        "?a",
-        "abs#1",
-        "function($x) { $x }",
-        "abs(?)",
-        "$f(1)",
-        "1 instance of map(*)",
-        "1 instance of array(*)",
-        "1 instance of function(*)",
+    for (input, offset, message) in [
+        ("$m => f()", 3, "unexpected trailing input"),
+        ("map { 'a': 1 }", 4, "unexpected trailing input"),
+        ("map{}", 3, "unexpected trailing input"),
+        ("array { 1, 2 }", 6, "unexpected trailing input"),
+        ("[1, 2]", 0, "unexpected input"),
+        ("$m?a", 2, "unexpected trailing input"),
+        ("?a", 0, "unexpected input"),
+        ("abs#1", 3, "unexpected trailing input"),
+        ("function($x) { $x }", 8, "unexpected trailing input"),
+        ("abs(?)", 0, "unexpected input"),
+        ("$f(1)", 2, "unexpected trailing input"),
+        ("1 instance of map(*)", 17, "unexpected trailing input"),
+        ("1 instance of array(*)", 19, "unexpected trailing input"),
+        ("1 instance of function(*)", 22, "unexpected trailing input"),
     ] {
-        assert!(Expr::parse(input).is_err(), "{input}");
+        let err = Expr::parse(input).unwrap_err();
+
+        assert_eq!(err.offset, offset, "{input}");
+        assert_eq!(err.message, message, "{input}");
     }
 }
 

@@ -1,9 +1,12 @@
+use std::error::Error;
+
+use roxmltree::Document;
 use xsd_parser_xpath::{
-    AtomicValue as V, DynamicContext, EvalError, Expr, Item, NodeKind, Program, QName, RoxNode,
+    AtomicValue, DynamicContext, EvalError, Expr, Item, NodeKind, Program, QName, RoxNode,
     Sequence, XNode, MAX_RANGE_ITEMS,
 };
 
-use crate::utils::{b, dec, err, eval, eval_with, factur_x_context, one, value};
+use crate::utils::{boolean, dec, err, eval, eval_with, factur_x_context, one, value};
 
 const ATTRIBUTES: &str = r#"<r xmlns:p="urn:p"><e v="x" id="1"/><e v="y" id="2"/><e id="3"/><e p:v="x" id="4"/><e v="x" id="5"/><e v="12.5" id="6"/></r>"#;
 
@@ -68,22 +71,30 @@ fn node_tests() {
 }
 
 #[test]
-fn default_namespace_does_not_match_unprefixed_names() {
+fn default_namespace_does_not_match_unprefixed_names() -> Result<(), Box<dyn Error>> {
     let xml = r#"<x xmlns="urn:d"><a/></x>"#;
-    assert_eq!(eval!(xml, "count(/x/a)").unwrap(), [int(0)]);
-    assert_eq!(eval!(xml, "count(/*:x/*:a)").unwrap(), [int(1)]);
+    assert_eq!(eval!(xml, "count(/x/a)")?, [int(0)]);
+    assert_eq!(eval!(xml, "count(/*:x/*:a)")?, [int(1)]);
+
+    Ok(())
 }
 
 #[test]
 fn predicates_and_filters() {
-    assert_eq!(value!("string(/r/d[2])"), [V::String("20".into())]);
-    assert_eq!(value!("string(/r/d[last()])"), [V::String("abc".into())]);
+    assert_eq!(
+        value!("string(/r/d[2])"),
+        [AtomicValue::String("20".into())]
+    );
+    assert_eq!(
+        value!("string(/r/d[last()])"),
+        [AtomicValue::String("abc".into())]
+    );
     assert_eq!(one!("count(/r/d[position() > 1])"), int(2));
     assert_eq!(one!("count(/r/a[@id = '2']/b)"), int(2));
     assert_eq!(one!("count(/r/a[b])"), int(1));
     assert_eq!(value!("(1, 2, 3)[. > 1]"), [int(2), int(3)]);
     assert_eq!(value!("(4, 5, 6)[2]"), [int(5)]);
-    assert_eq!(value!("(4, 5, 6)[2.5]"), Vec::<V>::new());
+    assert_eq!(value!("(4, 5, 6)[2.5]"), Vec::<AtomicValue>::new());
     assert_eq!(err!("(1, 2)[a]"), "XPTY0020");
 }
 
@@ -91,7 +102,10 @@ fn predicates_and_filters() {
 fn paths() {
     assert_eq!(
         value!("/r/a/string(@id)"),
-        [V::String("1".into()), V::String("2".into())]
+        [
+            AtomicValue::String("1".into()),
+            AtomicValue::String("2".into())
+        ]
     );
     assert_eq!(one!("count(/r/a/../a)"), int(2)); // deduplicated
     assert_eq!(err!("(1)/a"), "XPTY0019");
@@ -101,53 +115,53 @@ fn paths() {
 
 #[test]
 fn general_comparisons() {
-    assert!(b!("/r/d = 20"));
+    assert!(boolean!("/r/d = 20"));
     assert_eq!(err!("/r/d = 30"), "FORG0001"); // reaches 'abc'
-    assert!(b!("/r/p:c/@n = 12.5"));
-    assert!(!b!("/r/p:c/@n = '12.5'"));
-    assert!(b!("'abc' < 'abd'"));
-    assert!(!b!("1 != 1"));
-    assert!(b!("(1, 2) = (2, 3)"));
-    assert!(!b!("() = 1"));
-    assert!(!b!("/r/a/@id = /r/d"));
-    assert!(b!("/r/d[1] = '10'"));
+    assert!(boolean!("/r/p:c/@n = 12.5"));
+    assert!(!boolean!("/r/p:c/@n = '12.5'"));
+    assert!(boolean!("'abc' < 'abd'"));
+    assert!(!boolean!("1 != 1"));
+    assert!(boolean!("(1, 2) = (2, 3)"));
+    assert!(!boolean!("() = 1"));
+    assert!(!boolean!("/r/a/@id = /r/d"));
+    assert!(boolean!("/r/d[1] = '10'"));
     assert_eq!(err!("'1' = 1"), "XPTY0004");
-    assert!(b!("1 = 1.0"));
-    assert!(b!("1 < 1.5e0"));
-    assert!(b!("/r/a/@id = /r/a/@id"));
-    assert!(b!("/r/d[1] > /r/p:c/@n")); // untyped against untyped is a string comparison
-    assert!(b!("/r/d[1] < '9'"));
-    assert!(!b!("/r/d[3] != 'abc'"));
-    assert!(b!("/r/d != 'abc'"));
-    assert!(b!("/r/d = ('x', 'abc')"));
-    assert!(b!("('x', 10) = /r/d[1]"));
+    assert!(boolean!("1 = 1.0"));
+    assert!(boolean!("1 < 1.5e0"));
+    assert!(boolean!("/r/a/@id = /r/a/@id"));
+    assert!(boolean!("/r/d[1] > /r/p:c/@n")); // untyped against untyped is a string comparison
+    assert!(boolean!("/r/d[1] < '9'"));
+    assert!(!boolean!("/r/d[3] != 'abc'"));
+    assert!(boolean!("/r/d != 'abc'"));
+    assert!(boolean!("/r/d = ('x', 'abc')"));
+    assert!(boolean!("('x', 10) = /r/d[1]"));
     assert_eq!(err!("/r/d[1] = true()"), "FORG0001");
-    assert!(b!("/r/d[1] = 10.0")); // untyped against a number is numeric
-    assert!(!b!("/r/d[1] < 9"));
+    assert!(boolean!("/r/d[1] = 10.0")); // untyped against a number is numeric
+    assert!(!boolean!("/r/d[1] < 9"));
     assert_eq!(err!("/r/d[3] = 1"), "FORG0001");
     assert_eq!(err!("'a' = 1"), "XPTY0004");
 }
 
 #[test]
 fn value_comparisons() {
-    assert!(b!("1 eq 1.0"));
-    assert!(b!("/r/d[1] eq '10'"));
+    assert!(boolean!("1 eq 1.0"));
+    assert!(boolean!("/r/d[1] eq '10'"));
     assert_eq!(err!("/r/d[1] eq 10"), "XPTY0004");
     assert!(value!("() eq 1").is_empty());
     assert_eq!(err!("(1, 2) eq 1"), "XPTY0004");
-    assert!(b!("'b' gt 'a'"));
-    assert!(b!("/r/d[1] eq /r/d[1]"));
-    assert!(b!("/r/d[1] lt /r/d[3]"));
-    assert!(b!("/r/d[2] gt /r/d[1]"));
-    assert!(b!("/r/a[1] ne 'y'"));
-    assert!(b!("0e0 div 0 ne 0e0 div 0")); // NaN ne NaN
+    assert!(boolean!("'b' gt 'a'"));
+    assert!(boolean!("/r/d[1] eq /r/d[1]"));
+    assert!(boolean!("/r/d[1] lt /r/d[3]"));
+    assert!(boolean!("/r/d[2] gt /r/d[1]"));
+    assert!(boolean!("/r/a[1] ne 'y'"));
+    assert!(boolean!("0e0 div 0 ne 0e0 div 0")); // NaN ne NaN
 }
 
 #[test]
 fn node_comparisons() {
-    assert!(b!("/r/a[1] is /r/a[1]"));
-    assert!(b!("/r/a[1] << /r/a[2]"));
-    assert!(!b!("/r/a[1] >> /r/a[2]"));
+    assert!(boolean!("/r/a[1] is /r/a[1]"));
+    assert!(boolean!("/r/a[1] << /r/a[2]"));
+    assert!(!boolean!("/r/a[1] >> /r/a[2]"));
     assert!(value!("() is /r").is_empty());
     assert_eq!(err!("1 is /r"), "XPTY0004");
 }
@@ -160,14 +174,14 @@ fn arithmetic() {
     assert_eq!(one!("5 mod 2"), int(1));
     assert_eq!(one!("-5 mod 2"), int(-1));
     assert_eq!(one!("1.5 * 2"), dec!("3.0"));
-    assert_eq!(one!("1e0 + 1"), V::Double(2.0));
-    assert_eq!(one!("/r/d[1] + 1"), V::Double(11.0));
+    assert_eq!(one!("1e0 + 1"), AtomicValue::Double(2.0));
+    assert_eq!(one!("/r/d[1] + 1"), AtomicValue::Double(11.0));
     assert_eq!(one!("1 div 3"), dec!("0.3333333333333333333333333333"));
     assert_eq!(err!("1 div 0"), "FOAR0001");
     assert_eq!(err!("1.0 div 0"), "FOAR0001");
     assert_eq!(err!("1 idiv 0"), "FOAR0001");
     assert_eq!(err!("1 mod 0"), "FOAR0001");
-    assert_eq!(one!("1e0 div 0"), V::Double(f64::INFINITY));
+    assert_eq!(one!("1e0 div 0"), AtomicValue::Double(f64::INFINITY));
     assert_eq!(err!("9223372036854775807 + 1"), "FOAR0002");
     assert_eq!(
         err!("xs:decimal('79228162514264337593543950335') * 10"),
@@ -179,13 +193,13 @@ fn arithmetic() {
     assert_eq!(one!("-(1)"), int(-1));
     assert_eq!(one!("--1"), int(1));
     assert_eq!(one!("+5"), int(5));
-    assert_eq!(one!("+/r/d[1]"), V::Double(10.0));
+    assert_eq!(one!("+/r/d[1]"), AtomicValue::Double(10.0));
     assert_eq!(err!("+'1'"), "XPTY0004");
     assert_eq!(err!("(1e0 div 0) idiv 1e0"), "FOAR0002");
     assert_eq!(err!("1e0 idiv (0e0 div 0)"), "FOAR0002");
     assert_eq!(err!("1e0 idiv 0e0"), "FOAR0001");
     assert_eq!(one!("1e0 idiv (1e0 div 0)"), int(0));
-    assert_eq!(one!("-/r/d[1]"), V::Double(-10.0));
+    assert_eq!(one!("-/r/d[1]"), AtomicValue::Double(-10.0));
     assert_eq!(err!("-'1'"), "XPTY0004");
 }
 
@@ -204,8 +218,8 @@ fn sequences_ranges_and_sets() {
 
 #[test]
 fn logic_and_control_flow() {
-    assert!(!b!("1 and 0"));
-    assert!(b!("() or 1"));
+    assert!(!boolean!("1 and 0"));
+    assert!(boolean!("() or 1"));
     assert_eq!(one!("if (/r/a) then 1 else 2"), int(1));
     assert_eq!(err!("if ((1, 2)) then 1 else 0"), "FORG0006");
     assert_eq!(
@@ -230,10 +244,10 @@ fn logic_and_control_flow() {
         [int(1), int(2)]
     );
     assert_eq!(one!("let $s := /r/a return count($s)"), int(2));
-    assert!(b!("some $x in (1, 2) satisfies $x > 1"));
-    assert!(!b!("every $x in (1, 2) satisfies $x > 1"));
-    assert!(b!("every $x in () satisfies false()"));
-    assert!(b!("every $x in (1, 2), $y in ($x) satisfies $x = $y"));
+    assert!(boolean!("some $x in (1, 2) satisfies $x > 1"));
+    assert!(!boolean!("every $x in (1, 2) satisfies $x > 1"));
+    assert!(boolean!("every $x in () satisfies false()"));
+    assert!(boolean!("every $x in (1, 2), $y in ($x) satisfies $x = $y"));
 }
 
 #[test]
@@ -243,92 +257,105 @@ fn types() {
     assert!(value!("() cast as xs:integer?").is_empty());
     assert_eq!(err!("() cast as xs:integer"), "XPTY0004");
     assert_eq!(err!("(1, 2) cast as xs:integer"), "XPTY0004");
-    assert_eq!(one!("/r/d[1] cast as xs:double"), V::Double(10.0));
-    assert!(b!("'1' castable as xs:double"));
-    assert!(!b!("'x' castable as xs:double"));
-    assert!(b!("5 instance of xs:integer"));
-    assert!(b!("5 instance of xs:decimal"));
-    assert!(!b!("5 instance of xs:string"));
-    assert!(!b!("/r/d[1] instance of xs:string"));
-    assert!(b!("(1, 2) instance of xs:integer+"));
-    assert!(!b!("(1, 2) instance of xs:integer?"));
-    assert!(b!("() instance of empty-sequence()"));
-    assert!(b!("/r/a instance of element()*"));
-    assert!(b!("/r/a[1]/@id instance of attribute(id)"));
+    assert_eq!(one!("/r/d[1] cast as xs:double"), AtomicValue::Double(10.0));
+    assert!(boolean!("'1' castable as xs:double"));
+    assert!(!boolean!("'x' castable as xs:double"));
+    assert!(boolean!("5 instance of xs:integer"));
+    assert!(boolean!("5 instance of xs:decimal"));
+    assert!(!boolean!("5 instance of xs:string"));
+    assert!(!boolean!("/r/d[1] instance of xs:string"));
+    assert!(boolean!("(1, 2) instance of xs:integer+"));
+    assert!(!boolean!("(1, 2) instance of xs:integer?"));
+    assert!(boolean!("() instance of empty-sequence()"));
+    assert!(boolean!("/r/a instance of element()*"));
+    assert!(boolean!("/r/a[1]/@id instance of attribute(id)"));
     assert_eq!(one!("count(/r/a[1] treat as element())"), int(1));
     assert_eq!(err!("1 treat as xs:string"), "XPDY0050");
 }
 
 #[test]
-fn variables() {
+fn variables() -> Result<(), Box<dyn Error>> {
     let result = eval_with!(XML, "$v + 1", ctx => {
         ctx.variable(QName::local("v"), Sequence::from(int(41)))
     });
-    assert_eq!(result.unwrap(), [int(42)]);
+    assert_eq!(result?, [int(42)]);
     assert_eq!(eval!(XML, "$v").unwrap_err().code, "XPDY0002"); // declared, not supplied
+
+    Ok(())
 }
 
 #[test]
-fn attribute_predicates() {
-    let text = |value: &str| V::String(value.into());
+fn attribute_predicates() -> Result<(), Box<dyn Error>> {
     let xy = [text("x"), text("y")];
-    let first = |expr: &str, values: Option<&[V]>| attributes(expr, values).unwrap().remove(0);
-    let code = |expr: &str, values: Option<&[V]>| attributes(expr, values).unwrap_err().code;
 
-    assert_eq!(first("count(/r/e[@v = 'x'])", None), int(2));
-    assert_eq!(first("count(/r/e[@p:v = 'x'])", None), int(1));
-    assert_eq!(first("count(/r/e[@*:v = 'x'])", None), int(3));
-    assert_eq!(first("count(/r/e[@* = 'x'])", None), int(3));
-    assert_eq!(first("count(/r/e[attribute(v) = 'x'])", None), int(2));
-    assert_eq!(first("count(/r/e[@* = '1'])", None), int(1));
-    assert_eq!(first("count(/r/e[@v = $v])", Some(&xy)), int(3));
-    assert_eq!(first("count(/r/e[@v = $v])", Some(&[])), int(0));
-    let untyped = "count(for $w in /r/e[1]/@v return /r/e[@v = $w])";
-    assert_eq!(first(untyped, None), int(2));
-    assert_eq!(code("count(/r/e[@v = 12.5])", None), "FORG0001");
-    assert_eq!(first("count(/r/e[@id = 3])", None), int(1));
+    assert_eq!(first_value("count(/r/e[@v = 'x'])", None)?, int(2));
+    assert_eq!(first_value("count(/r/e[@p:v = 'x'])", None)?, int(1));
+    assert_eq!(first_value("count(/r/e[@*:v = 'x'])", None)?, int(3));
+    assert_eq!(first_value("count(/r/e[@* = 'x'])", None)?, int(3));
     assert_eq!(
-        code("count(/r/e[@v = $v])", Some(&[text("x"), int(1)])),
+        first_value("count(/r/e[attribute(v) = 'x'])", None)?,
+        int(2)
+    );
+    assert_eq!(first_value("count(/r/e[@* = '1'])", None)?, int(1));
+    assert_eq!(first_value("count(/r/e[@v = $v])", Some(&xy))?, int(3));
+    assert_eq!(first_value("count(/r/e[@v = $v])", Some(&[]))?, int(0));
+    let untyped = "count(for $w in /r/e[1]/@v return /r/e[@v = $w])";
+    assert_eq!(first_value(untyped, None)?, int(2));
+    assert_eq!(error_code("count(/r/e[@v = 12.5])", None)?, "FORG0001");
+    assert_eq!(first_value("count(/r/e[@id = 3])", None)?, int(1));
+    assert_eq!(
+        error_code("count(/r/e[@v = $v])", Some(&[text("x"), int(1)]))?,
         "FORG0001"
     );
-    assert_eq!(first("count(/r/e[@v = '12.50'])", None), int(0));
-    assert_eq!(first("count(/r/e[@v = '12.5'])", None), int(1));
-    assert_eq!(first("count(/r/e[@v = ('x', 'y')])", None), int(3));
-    assert_eq!(first("count(/r/e[@v != $v])", Some(&xy)), int(4));
-    assert_eq!(first("count(/r/e[@v != 'x'])", None), int(2));
-    assert_eq!(first("string(/r/e[@v = $v][2]/@id)", Some(&xy)), text("2"));
-    assert_eq!(first("string(/r/e[@v = 'x'][last()]/@id)", None), text("5"));
+    assert_eq!(first_value("count(/r/e[@v = '12.50'])", None)?, int(0));
+    assert_eq!(first_value("count(/r/e[@v = '12.5'])", None)?, int(1));
+    assert_eq!(first_value("count(/r/e[@v = ('x', 'y')])", None)?, int(3));
+    assert_eq!(first_value("count(/r/e[@v != $v])", Some(&xy))?, int(4));
+    assert_eq!(first_value("count(/r/e[@v != 'x'])", None)?, int(2));
+    assert_eq!(
+        first_value("string(/r/e[@v = $v][2]/@id)", Some(&xy))?,
+        text("2")
+    );
+    assert_eq!(
+        first_value("string(/r/e[@v = 'x'][last()]/@id)", None)?,
+        text("5")
+    );
     let ids = "string-join(/r/e[@v = $v]/@id, ',')";
-    assert_eq!(first(ids, Some(&xy)), text("1,2,5"));
-    assert_eq!(first("count((/r/e)[@v = 'x'])", None), int(2));
-    assert_eq!(code("count(/r/e[@v = $v])", None), "XPDY0002");
-    assert_eq!(first("count(/r/none[@v = $v])", None), int(0));
-    assert_eq!(code("count((1, 2)[@v = $v])", None), "XPTY0020");
-    assert_eq!(code("count((/r/e[1], 1)[@v = 'x'])", None), "XPTY0020");
+    assert_eq!(first_value(ids, Some(&xy))?, text("1,2,5"));
+    assert_eq!(first_value("count((/r/e)[@v = 'x'])", None)?, int(2));
+    assert_eq!(error_code("count(/r/e[@v = $v])", None)?, "XPDY0002");
+    assert_eq!(first_value("count(/r/none[@v = $v])", None)?, int(0));
+    assert_eq!(error_code("count((1, 2)[@v = $v])", None)?, "XPTY0020");
+    assert_eq!(
+        error_code("count((/r/e[1], 1)[@v = 'x'])", None)?,
+        "XPTY0020"
+    );
+
+    Ok(())
 }
 
 #[test]
-fn name_tests_compare_namespace_and_local_name() {
-    let count = |path: &str| eval!(NAMES, &format!("count({path})")).unwrap().remove(0);
+fn name_tests_compare_namespace_and_local_name() -> Result<(), Box<dyn Error>> {
+    assert_eq!(count_in_names("/r/p:a")?, int(1));
+    assert_eq!(count_in_names("/r/q:a")?, int(1));
+    assert_eq!(count_in_names("/r/a")?, int(1));
+    assert_eq!(count_in_names("/r/*:a")?, int(3));
+    assert_eq!(count_in_names("/r/p:*")?, int(1));
+    assert_eq!(count_in_names("/r/*")?, int(4));
+    assert_eq!(count_in_names("/r/node()")?, int(5));
+    assert_eq!(
+        eval!(NAMES, "string(/r/node()[4])")?,
+        [AtomicValue::String("t".into())]
+    );
+    assert_eq!(count_in_names("/r/p:a/@q:k")?, int(1));
+    assert_eq!(count_in_names("/r/p:a/@k")?, int(1));
+    assert_eq!(count_in_names("/r/p:a/@*:k")?, int(2));
+    assert_eq!(
+        eval!(NAMES, "string-join(/r/p:a/@*, ',')")?,
+        [AtomicValue::String("1,2".into())]
+    );
 
-    assert_eq!(count("/r/p:a"), int(1));
-    assert_eq!(count("/r/q:a"), int(1));
-    assert_eq!(count("/r/a"), int(1));
-    assert_eq!(count("/r/*:a"), int(3));
-    assert_eq!(count("/r/p:*"), int(1));
-    assert_eq!(count("/r/*"), int(4));
-    assert_eq!(count("/r/node()"), int(5));
-    assert_eq!(
-        eval!(NAMES, "string(/r/node()[4])").unwrap(),
-        [V::String("t".into())]
-    );
-    assert_eq!(count("/r/p:a/@q:k"), int(1));
-    assert_eq!(count("/r/p:a/@k"), int(1));
-    assert_eq!(count("/r/p:a/@*:k"), int(2));
-    assert_eq!(
-        eval!(NAMES, "string-join(/r/p:a/@*, ',')").unwrap(),
-        [V::String("1,2".into())]
-    );
+    Ok(())
 }
 
 #[test]
@@ -384,8 +411,14 @@ fn long_flat_chains_do_not_overflow_the_stack() {
     const TERMS: usize = 30_000;
 
     assert_eq!(one!(&vec!["1"; TERMS].join("+")), int(30_000));
-    assert_eq!(one!(&vec!["0"; TERMS].join(" or ")), V::Boolean(false));
-    assert_eq!(one!(&vec!["1"; TERMS].join(" and ")), V::Boolean(true));
+    assert_eq!(
+        one!(&vec!["0"; TERMS].join(" or ")),
+        AtomicValue::Boolean(false)
+    );
+    assert_eq!(
+        one!(&vec!["1"; TERMS].join(" and ")),
+        AtomicValue::Boolean(true)
+    );
     assert_eq!(value!(&format!("/r{}", "/r".repeat(TERMS))), []);
     assert_eq!(
         one!(&format!("count(/r/a{})", " | /r/a".repeat(TERMS))),
@@ -402,56 +435,55 @@ mod untyped {
     #[test]
     fn untyped_against_untyped_compares_as_string() {
         // "10" < "9" as strings, but 10 > 9 as numbers.
-        assert_eq!(one!("/r/n < /r/m"), V::Boolean(true));
-        assert_eq!(one!("/r/n lt /r/m"), V::Boolean(true));
-        assert_eq!(one!("/r/n < 9"), V::Boolean(false));
-        assert_eq!(one!("/r/m < xs:double('10')"), V::Boolean(true));
+        assert_eq!(one!("/r/n < /r/m"), AtomicValue::Boolean(true));
+        assert_eq!(one!("/r/n lt /r/m"), AtomicValue::Boolean(true));
+        assert_eq!(one!("/r/n < 9"), AtomicValue::Boolean(false));
+        assert_eq!(one!("/r/m < xs:double('10')"), AtomicValue::Boolean(true));
     }
 
     #[test]
     fn effective_boolean_value_of_mixed_sequences() {
-        assert!(b!("boolean((/r/n, 1))"));
+        assert!(boolean!("boolean((/r/n, 1))"));
         assert_eq!(err!("boolean((1, /r/n))"), "FORG0006");
-        assert!(b!("boolean('false')"));
-        assert!(!b!("boolean(xs:double('NaN'))"));
-        assert!(!b!("boolean(0.0)"));
+        assert!(boolean!("boolean('false')"));
+        assert!(!boolean!("boolean(xs:double('NaN'))"));
+        assert!(!boolean!("boolean(0.0)"));
     }
 
     #[test]
     fn path_results_are_in_document_order_without_duplicates() {
         assert_eq!(
             one!("string-join(/r/d[2] | /r/n | /r/d[2] | /r/n, ',')"),
-            V::String("10,x".into())
+            AtomicValue::String("10,x".into())
         );
         assert_eq!(
             one!("count((/r/d[2], /r/d[1])/preceding-sibling::*)"),
-            V::Integer(3)
+            AtomicValue::Integer(3)
         );
         assert_eq!(
             one!("string-join((/r/d[2], /r/n)/following-sibling::*, ',')"),
-            V::String("9,abc,x".into())
+            AtomicValue::String("9,abc,x".into())
         );
     }
 }
 
 #[test]
-fn program_can_be_evaluated_repeatedly_on_different_documents() {
-    let program =
-        Program::compile(&Expr::parse("count(/r/*)").unwrap(), &factur_x_context()).unwrap();
+fn program_can_be_evaluated_repeatedly_on_different_documents() -> Result<(), Box<dyn Error>> {
+    let program = Program::compile(&Expr::parse("count(/r/*)")?, &factur_x_context())?;
     for (xml, expected) in [("<r/>", 0), ("<r><a/><b/></r>", 2), ("<r><a/></r>", 1)] {
-        let doc = roxmltree::Document::parse(xml).unwrap();
-        let result = program
-            .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
-            .unwrap();
-        assert_eq!(result.atomize(), [V::Integer(expected)]);
+        let doc = Document::parse(xml)?;
+        let result = program.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
+        assert_eq!(result.atomize(), [AtomicValue::Integer(expected)]);
     }
+
+    Ok(())
 }
 
 #[test]
 fn doubled_quotes_collapse_to_one_quote() {
-    assert_eq!(one!("'it''s'"), V::String("it's".into()));
-    assert_eq!(one!(r#""a""b""#), V::String(r#"a"b"#.into()));
-    assert_eq!(one!("''''"), V::String("'".into()));
+    assert_eq!(one!("'it''s'"), AtomicValue::String("it's".into()));
+    assert_eq!(one!(r#""a""b""#), AtomicValue::String(r#"a"b"#.into()));
+    assert_eq!(one!("''''"), AtomicValue::String("'".into()));
 }
 
 #[test]
@@ -463,8 +495,11 @@ fn root_needs_a_node_context_item() {
 #[test]
 fn arithmetic_edge_cases() {
     assert_eq!(one!("(-9223372036854775807 - 1) mod -1"), int(0));
-    assert_eq!(one!("1 div +(-0e0)"), V::Double(f64::NEG_INFINITY));
-    assert_eq!(one!("1 div -(0e0)"), V::Double(f64::NEG_INFINITY));
+    assert_eq!(
+        one!("1 div +(-0e0)"),
+        AtomicValue::Double(f64::NEG_INFINITY)
+    );
+    assert_eq!(one!("1 div -(0e0)"), AtomicValue::Double(f64::NEG_INFINITY));
 }
 
 #[test]
@@ -503,9 +538,10 @@ fn axes_from_attributes_and_nested_nodes() {
 
 /// Local names of the resulting nodes, `#text` for text nodes, `@name` for attributes.
 fn names(expr: &str) -> Vec<String> {
-    let doc = roxmltree::Document::parse(XML).unwrap();
+    let doc = Document::parse(XML).unwrap();
     let ctx = factur_x_context().namespace("p", "urn:p");
     let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
+
     let result = program
         .evaluate(&DynamicContext::new(RoxNode::root(&doc)))
         .unwrap();
@@ -520,12 +556,12 @@ fn names(expr: &str) -> Vec<String> {
         .collect()
 }
 
-fn int(i: i64) -> V {
-    V::Integer(i)
+fn int(i: i64) -> AtomicValue {
+    AtomicValue::Integer(i)
 }
 
 /// `expr` against [`ATTRIBUTES`] with `$v` bound to `values`, or left unbound.
-fn attributes(expr: &str, values: Option<&[V]>) -> Result<Vec<V>, EvalError> {
+fn attributes(expr: &str, values: Option<&[AtomicValue]>) -> Result<Vec<AtomicValue>, EvalError> {
     eval_with!(ATTRIBUTES, expr, ctx => match values {
         Some(values) => ctx.variable(
             QName::local("v"),
@@ -533,4 +569,26 @@ fn attributes(expr: &str, values: Option<&[V]>) -> Result<Vec<V>, EvalError> {
         ),
         None => ctx,
     })
+}
+
+fn text(value: &str) -> AtomicValue {
+    AtomicValue::String(value.into())
+}
+
+/// The single value of `expr` against [`ATTRIBUTES`].
+fn first_value(expr: &str, values: Option<&[AtomicValue]>) -> Result<AtomicValue, Box<dyn Error>> {
+    Ok(attributes(expr, values)?.remove(0))
+}
+
+/// The error code of `expr` against [`ATTRIBUTES`].
+fn error_code(expr: &str, values: Option<&[AtomicValue]>) -> Result<&'static str, Box<dyn Error>> {
+    Ok(attributes(expr, values)
+        .err()
+        .ok_or("the expression is accepted")?
+        .code)
+}
+
+/// The number of nodes `path` selects in [`NAMES`].
+fn count_in_names(path: &str) -> Result<AtomicValue, Box<dyn Error>> {
+    Ok(eval!(NAMES, &format!("count({path})"))?.remove(0))
 }

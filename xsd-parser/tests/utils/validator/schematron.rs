@@ -63,9 +63,11 @@ impl SchRule {
         for (name, value) in &self.lets {
             query = query.with_let(QName::local(name), program(value, &ctx)?);
         }
+
         for test in &self.tests {
             query = query.with_expression(program(test, &ctx)?);
         }
+
         let plan = QueryPlan::with_accumulators(vec![query]);
 
         (0..self.tests.len())
@@ -87,9 +89,11 @@ impl SchRule {
                 escape(value)
             );
         }
+
         for test in &self.tests {
             let _ = write!(text, r#"<assert test="{}"/>"#, escape(test));
         }
+
         text.push_str("</rule>");
 
         text
@@ -109,8 +113,10 @@ where
         for rule in &group {
             text.push_str(&rule.render());
         }
+
         text.push_str("</pattern>");
     }
+
     text.push_str("</schema>");
 
     parse(&text).unwrap()

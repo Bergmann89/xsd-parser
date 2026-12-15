@@ -1,14 +1,18 @@
 use std::error::Error;
 
+use quick_xml::errors::{Error as QuickXmlError, IllFormedError};
 use xsd_parser::models::meta::SchematronMeta;
+use xsd_parser_types::document::BuildError;
 use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
-use crate::utils::validator::backend::{check, err, ok, Backend};
-use crate::utils::validator::schematron::{schema, SchRule, RAM, RSM};
-use crate::utils::validator::{rule, run};
+use crate::utils::validator::{
+    backend::{check, Backend, Outcome},
+    schematron::{schema, SchRule, RAM, RSM},
+    {rule, run},
+};
 
-use super::differential::D1;
+use super::differential::GENERAL;
 
 #[test]
 fn rule_classes_are_the_worst_class_of_their_parts() {
@@ -48,12 +52,12 @@ fn evaluates_matching_rules_at_the_context_close_with_locations() -> Result<(), 
         &schema,
         &xml,
         &[
-            ok(0, 0, 0, "/rsm:I[1]/ram:L[1]", true),
-            ok(0, 0, 1, "/rsm:I[1]/ram:L[1]", true),
-            err(0, 0, 0, "/rsm:I[1]/ram:L[2]", "FORG0001"),
-            err(0, 0, 1, "/rsm:I[1]/ram:L[2]", "FORG0001"),
-            ok(0, 0, 0, "/rsm:I[1]/ram:L[3]", false),
-            ok(0, 0, 1, "/rsm:I[1]/ram:L[3]", false),
+            Outcome::ok(0, 0, 0, "/rsm:I[1]/ram:L[1]", true),
+            Outcome::ok(0, 0, 1, "/rsm:I[1]/ram:L[1]", true),
+            Outcome::err(0, 0, 0, "/rsm:I[1]/ram:L[2]", "FORG0001"),
+            Outcome::err(0, 0, 1, "/rsm:I[1]/ram:L[2]", "FORG0001"),
+            Outcome::ok(0, 0, 0, "/rsm:I[1]/ram:L[3]", false),
+            Outcome::ok(0, 0, 1, "/rsm:I[1]/ram:L[3]", false),
         ],
     )
 }
@@ -66,25 +70,21 @@ fn a_context_test_releases_its_nodes_before_a_document_test_of_the_same_rule(
         &[],
         &["ram:A = 1", "/r/ram:K = 'x'"],
     )]]);
-    let xml = |items: usize| {
-        format!(
-            r#"<r xmlns:ram="{RAM}">{}<ram:K>x</ram:K></r>"#,
-            "<ram:L><ram:A>1</ram:A></ram:L>".repeat(items)
-        )
-    };
-    let peak = |items| Backend::Projection.peak_nodes(&schema, &xml(items));
-
     // Only the context element of each line stays until the document end, its `A` goes at the
     // line's close: one node per line, not three (L, A, text).
-    assert_eq!(peak(100)?.zip(peak(10)?).map(|(a, b)| a - b), Some(90));
+    let many = Backend::Projection.peak_nodes(&schema, &lines_and_key(100))?;
+    let few = Backend::Projection.peak_nodes(&schema, &lines_and_key(10))?;
+
+    assert_eq!(many.zip(few).map(|(a, b)| a - b), Some(90));
+
     check(
         &schema,
-        &xml(2),
+        &lines_and_key(2),
         &[
-            ok(0, 0, 0, "/r[1]/ram:L[1]", true),
-            ok(0, 0, 1, "/r[1]/ram:L[1]", true),
-            ok(0, 0, 0, "/r[1]/ram:L[2]", true),
-            ok(0, 0, 1, "/r[1]/ram:L[2]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:L[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]/ram:L[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:L[2]", true),
+            Outcome::ok(0, 0, 1, "/r[1]/ram:L[2]", true),
         ],
     )
 }
@@ -103,11 +103,37 @@ fn positions_count_per_expanded_name_and_empty_elements_are_contexts() -> Result
 }
 
 #[test]
-fn malformed_xml_is_an_error_and_eval_errors_are_not() {
+fn malformed_xml_is_an_error_and_eval_errors_are_not() -> Result<(), Box<dyn Error>> {
     let set = RuleSet::new(vec![RuleGroup::new(vec![rule("//a", &["true()"])])]);
-    for xml in ["<r><a></r>", "<r><u:a/></r>", "<r/><r/>"] {
-        assert!(run(&set, xml).is_err(), "{xml}");
-    }
+
+    assert!(matches!(
+        rejected(&set, "<r><a></r>")?.downcast_ref::<QuickXmlError>(),
+        Some(QuickXmlError::IllFormed(
+            IllFormedError::MismatchedEndTag { .. }
+        ))
+    ));
+    assert!(matches!(
+        rejected(&set, "<r><u:a/></r>")?.downcast_ref::<BuildError>(),
+        Some(BuildError::UnknownPrefix(prefix)) if prefix == "u"
+    ));
+    assert!(matches!(
+        rejected(&set, "<r/><r/>")?.downcast_ref::<BuildError>(),
+        Some(BuildError::MultipleRoots)
+    ));
+
+    let failing = RuleSet::new(vec![RuleGroup::new(vec![rule(
+        "//a",
+        &["xs:integer('x')"],
+    )])]);
+    let results = run(&failing, "<r><a/></r>")?;
+
+    assert_eq!(results.len(), 1);
+    assert_eq!(
+        results[0].3.as_ref().map_err(|error| error.code),
+        Err("FORG0001")
+    );
+
+    Ok(())
 }
 
 #[test]
@@ -124,8 +150,8 @@ fn an_upward_predicate_defers_the_first_match_of_its_group() -> Result<(), Box<d
         &schema,
         &xml,
         &[
-            ok(0, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
-            ok(0, 1, 0, "/r[1]/ram:S[1]/ram:T[2]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
+            Outcome::ok(0, 1, 0, "/r[1]/ram:S[1]/ram:T[2]", true),
         ],
     )
 }
@@ -148,9 +174,9 @@ fn ancestor_and_document_anchored_tests_see_later_nodes() -> Result<(), Box<dyn 
         &schema,
         &xml,
         &[
-            ok(0, 0, 0, "/r[1]/ram:M[1]", true),
-            ok(1, 0, 0, "/r[1]/ram:L[1]", true),
-            ok(1, 0, 0, "/r[1]/ram:L[2]", false),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:M[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/ram:L[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/ram:L[2]", false),
         ],
     )
 }
@@ -174,8 +200,8 @@ fn an_element_deferred_in_one_group_survives_the_release_by_another() -> Result<
         &schema,
         &xml,
         &[
-            ok(0, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
-            ok(1, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/ram:S[1]/ram:T[1]", true),
         ],
     )
 }
@@ -191,7 +217,7 @@ fn a_deferred_earlier_rule_keeps_the_nodes_of_the_later_rule_alive() -> Result<(
     check(
         &schema,
         &xml,
-        &[ok(0, 1, 0, "/r[1]/ram:S[1]/ram:T[1]", true)],
+        &[Outcome::ok(0, 1, 0, "/r[1]/ram:S[1]/ram:T[1]", true)],
     )
 }
 
@@ -208,10 +234,10 @@ fn lets_feed_the_tests_and_their_errors_become_outcomes() -> Result<(), Box<dyn 
         &schema,
         &xml,
         &[
-            ok(0, 0, 0, "/r[1]/ram:A[1]", true),
-            ok(0, 0, 1, "/r[1]/ram:A[1]", true),
-            err(0, 0, 0, "/r[1]/ram:A[2]", "FORG0001"),
-            err(0, 0, 1, "/r[1]/ram:A[2]", "FORG0001"),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:A[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]/ram:A[1]", true),
+            Outcome::err(0, 0, 0, "/r[1]/ram:A[2]", "FORG0001"),
+            Outcome::err(0, 0, 1, "/r[1]/ram:A[2]", "FORG0001"),
         ],
     )
 }
@@ -229,9 +255,9 @@ fn a_resolver_owning_its_documents_runs_on_every_close() -> Result<(), Box<dyn E
         &schema,
         xml,
         &[
-            ok(0, 0, 0, "/doc[1]/line[1]", true),
-            ok(0, 0, 0, "/doc[1]/line[2]", false),
-            ok(0, 0, 0, "/doc[1]/line[3]", true),
+            Outcome::ok(0, 0, 0, "/doc[1]/line[1]", true),
+            Outcome::ok(0, 0, 0, "/doc[1]/line[2]", false),
+            Outcome::ok(0, 0, 0, "/doc[1]/line[3]", true),
         ],
     )
 }
@@ -243,23 +269,18 @@ fn a_document_count_keeps_no_line_until_the_end() -> Result<(), Box<dyn Error>> 
         &[],
         &["count(//ram:A) > 0"],
     )]]);
-    let xml = |items: usize| {
-        format!(
-            r#"<r xmlns:ram="{RAM}">{}</r>"#,
-            "<ram:L><ram:A>1</ram:A></ram:L>".repeat(items)
-        )
-    };
 
     assert_eq!(
-        Backend::Accumulators.peak_nodes(&schema, &xml(100))?,
-        Backend::Accumulators.peak_nodes(&schema, &xml(10))?
+        Backend::Accumulators.peak_nodes(&schema, &lines(100))?,
+        Backend::Accumulators.peak_nodes(&schema, &lines(10))?
     );
+
     check(
         &schema,
-        &xml(2),
+        &lines(2),
         &[
-            ok(0, 0, 0, "/r[1]/ram:L[1]", true),
-            ok(0, 0, 0, "/r[1]/ram:L[2]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:L[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/ram:L[2]", true),
         ],
     )
 }
@@ -271,12 +292,11 @@ fn a_leaf_guarded_context_keeps_no_line() -> Result<(), Box<dyn Error>> {
         &[],
         &["false()"],
     )]]);
-    let xml = |lines: usize| format!("<r>{}</r>", "<l><a>1</a><b/><c> </c></l>".repeat(lines));
 
     for backend in [Backend::Projection, Backend::Accumulators] {
         assert_eq!(
-            backend.peak_nodes(&schema, &xml(100))?,
-            backend.peak_nodes(&schema, &xml(10))?,
+            backend.peak_nodes(&schema, &leaf_lines(100))?,
+            backend.peak_nodes(&schema, &leaf_lines(10))?,
             "{backend:?}"
         );
     }
@@ -286,24 +306,10 @@ fn a_leaf_guarded_context_keeps_no_line() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn a_leaf_guard_adds_no_hold_to_lines_another_rule_holds() -> Result<(), Box<dyn Error>> {
-    let holder = || vec![SchRule::new("/r", &[], &["count(l[v]) >= 0"])];
-    let guard = || {
-        vec![SchRule::new(
-            "//*[not(*) and not(normalize-space())]",
-            &[],
-            &["true()"],
-        )]
-    };
-    let xml = |lines: usize| format!("<r>{}</r>", "<l><a><id>1</id></a><v/></l>".repeat(lines));
-    let growth = |groups: Vec<Vec<SchRule>>| -> Result<Option<usize>, Box<dyn Error>> {
-        let schema = schema(groups);
-        let few = Backend::Projection.peak_nodes(&schema, &xml(10))?;
-        let many = Backend::Projection.peak_nodes(&schema, &xml(100))?;
-
-        Ok(many.zip(few).and_then(|(many, few)| many.checked_sub(few)))
-    };
-
-    assert_eq!(growth(vec![holder(), guard()])?, growth(vec![holder()])?);
+    assert_eq!(
+        line_growth(vec![holder(), guard()])?,
+        line_growth(vec![holder()])?
+    );
 
     Ok(())
 }
@@ -317,12 +323,12 @@ fn losing_rules_of_a_group_discard_their_accumulators() -> Result<(), Box<dyn Er
 
     check(
         &schema,
-        D1,
+        GENERAL,
         &[
-            ok(0, 0, 0, "/r[1]/l[1]", true),
-            ok(0, 0, 0, "/r[1]/l[2]", false),
-            ok(0, 0, 0, "/r[1]/l[3]", false),
-            ok(0, 1, 0, "/r[1]/s[1]/l[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/l[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/l[2]", false),
+            Outcome::ok(0, 0, 0, "/r[1]/l[3]", false),
+            Outcome::ok(0, 1, 0, "/r[1]/s[1]/l[1]", true),
         ],
     )
 }
@@ -338,7 +344,7 @@ fn host_calls_give_the_oracle_results() -> Result<(), Box<dyn Error>> {
     check(
         &schema,
         "<doc><line/></doc>",
-        &[ok(0, 0, 0, "/doc[1]/line[1]", true)],
+        &[Outcome::ok(0, 0, 0, "/doc[1]/line[1]", true)],
     )
 }
 
@@ -377,8 +383,8 @@ fn a_path_tail_with_one_item_per_node_keeps_the_nodes_without_a_need() -> Result
     for (xml, test, expected) in PER_FOCUS_ITEM {
         let schema = schema(vec![vec![SchRule::new("/r", &[], &[test])]]);
         let expected = match expected {
-            Ok(value) => ok(0, 0, 0, "/r[1]", *value),
-            Err(code) => err(0, 0, 0, "/r[1]", code),
+            Ok(value) => Outcome::ok(0, 0, 0, "/r[1]", *value),
+            Err(code) => Outcome::err(0, 0, 0, "/r[1]", code),
         };
 
         check(&schema, xml, &[expected]).map_err(|error| format!("{test}: {error}"))?;
@@ -436,7 +442,7 @@ fn the_axes_going_up_select_the_same_nodes_from_every_kind_of_node() -> Result<(
         let test = format!("count({path}) = {count}");
         let schema = schema(vec![vec![SchRule::new("/r", &[], &[&test])]]);
 
-        check(&schema, AXES, &[ok(0, 0, 0, "/r[1]", true)])?;
+        check(&schema, AXES, &[Outcome::ok(0, 0, 0, "/r[1]", true)])?;
     }
 
     for start in AXIS_STARTS {
@@ -453,7 +459,7 @@ fn the_axes_going_up_select_the_same_nodes_from_every_kind_of_node() -> Result<(
             assert_eq!(
                 oracle
                     .iter()
-                    .filter(|outcome| outcome.3 == Ok(true))
+                    .filter(|outcome| outcome.result == Ok(true))
                     .count(),
                 1,
                 "{path}"
@@ -473,4 +479,53 @@ fn axis_schema(path: &str) -> SchematronMeta {
     let tests: Vec<&str> = tests.iter().map(String::as_str).collect();
 
     schema(vec![vec![SchRule::new("/r", &[], &tests)]])
+}
+
+/// The error `set` gives on `xml`.
+fn rejected(set: &RuleSet, xml: &str) -> Result<Box<dyn Error>, Box<dyn Error>> {
+    run(set, xml)
+        .err()
+        .ok_or_else(|| "the input is accepted".into())
+}
+
+fn lines_and_key(items: usize) -> String {
+    format!(
+        r#"<r xmlns:ram="{RAM}">{}<ram:K>x</ram:K></r>"#,
+        "<ram:L><ram:A>1</ram:A></ram:L>".repeat(items)
+    )
+}
+
+fn lines(items: usize) -> String {
+    format!(
+        r#"<r xmlns:ram="{RAM}">{}</r>"#,
+        "<ram:L><ram:A>1</ram:A></ram:L>".repeat(items)
+    )
+}
+
+fn leaf_lines(lines: usize) -> String {
+    format!("<r>{}</r>", "<l><a>1</a><b/><c> </c></l>".repeat(lines))
+}
+
+fn holder() -> Vec<SchRule> {
+    vec![SchRule::new("/r", &[], &["count(l[v]) >= 0"])]
+}
+
+fn guard() -> Vec<SchRule> {
+    vec![SchRule::new(
+        "//*[not(*) and not(normalize-space())]",
+        &[],
+        &["true()"],
+    )]
+}
+
+fn held_lines(lines: usize) -> String {
+    format!("<r>{}</r>", "<l><a><id>1</id></a><v/></l>".repeat(lines))
+}
+
+fn line_growth(groups: Vec<Vec<SchRule>>) -> Result<Option<usize>, Box<dyn Error>> {
+    let schema = schema(groups);
+    let few = Backend::Projection.peak_nodes(&schema, &held_lines(10))?;
+    let many = Backend::Projection.peak_nodes(&schema, &held_lines(100))?;
+
+    Ok(many.zip(few).and_then(|(many, few)| many.checked_sub(few)))
 }

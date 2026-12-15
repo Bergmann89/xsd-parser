@@ -343,9 +343,12 @@ mod tests {
             key_first: false,
             first_multi: false,
         };
-        let lookup = |value| keyed.lookup(Ok(vec![AtomicValue::Boolean(value)]));
 
-        assert_eq!(lookup(true), one);
-        assert_eq!(lookup(false), nothing);
+        assert_eq!(lookup(&keyed, true), one);
+        assert_eq!(lookup(&keyed, false), nothing);
+    }
+
+    fn lookup(keyed: &KeyedValue, value: bool) -> Scalar {
+        keyed.lookup(Ok(vec![AtomicValue::Boolean(value)]))
     }
 }

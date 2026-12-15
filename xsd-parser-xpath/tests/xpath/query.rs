@@ -2,7 +2,7 @@
 //! every query with the plain evaluator on the full tree.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::error::Error;
 
 use roxmltree::{Document, NodeId as RoxId};
@@ -26,38 +26,38 @@ const XML: &str = r#"<r y="1"><a n="1"><b x="1" keep="yes">10</b><b x="2">20</b>
 
 const SPECS: &[Spec] = &[
     // a group of two rules: the second excludes the context of the first
-    spec(
+    Spec::new(
         Some("//b[@keep = 'yes']"),
         &[],
         &[],
         &["string(.)", "count(../b)"],
     ),
-    spec(
+    Spec::new(
         Some("//b"),
         &["//b[@keep = 'yes']"],
         &[],
         &["xs:integer(.) * 2"],
     ),
     // a decision that waits for the parent
-    spec(Some("//b"), &["//b[../@n = '1']"], &[], &["name(..)"]),
+    Spec::new(Some("//b"), &["//b[../@n = '1']"], &[], &["name(..)"]),
     // an excluding predicate that fails does not exclude
-    spec(
+    Spec::new(
         Some("//a"),
         &["//a[xs:integer(@n) > 0]"],
         &[],
         &["string(@n)"],
     ),
     // a context predicate that fails does not match
-    spec(Some("//a[xs:integer(@n) > 0]"), &[], &[], &["count(b)"]),
+    Spec::new(Some("//a[xs:integer(@n) > 0]"), &[], &[], &["count(b)"]),
     // eager lets: the first let error is the outcome of every expression
-    spec(
+    Spec::new(
         Some("//a"),
         &[],
         &[("n", "xs:integer(@n)"), ("m", "$n + 1")],
         &["$m", "1"],
     ),
     // lets over an attribute, a node sequence and an aggregate
-    spec(
+    Spec::new(
         Some("//a"),
         &[],
         &[],
@@ -69,17 +69,17 @@ const SPECS: &[Spec] = &[
         ],
     ),
     // document-wide expressions without context: one evaluation, reported per context
-    spec(Some("//b"), &[], &[], &["count(//b) > 3", "sum(//b)"]),
+    Spec::new(Some("//b"), &[], &[], &["count(//b) > 3", "sum(//b)"]),
     // the document node as context, with a relative path an accumulator reads from it
-    spec(None, &[], &[], &["string(/)", "count(//a)", "count(r/a)"]),
+    Spec::new(None, &[], &[], &["string(/)", "count(//a)", "count(r/a)"]),
 ];
 
 const DECIDED_AT_END_XML: &str = "<r><a/><b/><b/><a/></r>";
 
 // a candidate decided at the document end whose expression fans out
 const DECIDED_AT_END_SPECS: &[Spec] = &[
-    spec(Some("//a[count(//b) > 0]"), &[], &[], &["count(//b)"]),
-    spec(Some("//a"), &["//a[count(//b) > 5]"], &[], &["count(//b)"]),
+    Spec::new(Some("//a[count(//b) > 0]"), &[], &[], &["count(//b)"]),
+    Spec::new(Some("//a"), &["//a[count(//b) > 5]"], &[], &["count(//b)"]),
 ];
 
 const ACCUMULATED_XML: &str = r#"<r><l t="a"><v>1</v><v>2</v><c>B</c></l><l t="b"><v>x</v><c>S</c><d/><d/><d/></l><l t="a"><v>3.5</v><k>19</k><k>19.00</k></l><s><l t="a"><v>4</v></l></s><rate>19</rate></r>"#;
@@ -89,45 +89,51 @@ const NESTED_XML: &str = "<r><i><a>1</a><i><a>2</a></i><a>3</a></i></r>";
 // tests whose accumulators the plan folds while the document streams by
 const ACCUMULATED: &[(Spec, &str)] = &[
     (
-        spec(Some("/r"), &[], &[], &["count(l) = 3"]),
+        Spec::new(Some("/r"), &[], &[], &["count(l) = 3"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["count(//l) = 4"]),
+        Spec::new(Some("/r"), &[], &[], &["count(//l) = 4"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["count(l/v) = 4"]),
+        Spec::new(Some("/r"), &[], &[], &["count(l/v) = 4"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["count(l/@t) = 3"]),
+        Spec::new(Some("/r"), &[], &[], &["count(l/@t) = 3"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["exists(s/l/v)"]),
-        ACCUMULATED_XML,
-    ),
-    (spec(Some("/r"), &[], &[], &["empty(l/e)"]), ACCUMULATED_XML),
-    (spec(Some("/r"), &[], &[], &["not(l/d)"]), ACCUMULATED_XML),
-    (
-        spec(Some("/r"), &[], &[], &["boolean(//d)"]),
+        Spec::new(Some("/r"), &[], &[], &["exists(s/l/v)"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["l/c and not(//q)"]),
+        Spec::new(Some("/r"), &[], &[], &["empty(l/e)"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("//v"), &[], &[], &["count(../v) = 2"]),
+        Spec::new(Some("/r"), &[], &[], &["not(l/d)"]),
         ACCUMULATED_XML,
     ),
     (
-        spec(Some("//i"), &[], &[], &["count(.//a) = 3"]),
+        Spec::new(Some("/r"), &[], &[], &["boolean(//d)"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        Spec::new(Some("/r"), &[], &[], &["l/c and not(//q)"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        Spec::new(Some("//v"), &[], &[], &["count(../v) = 2"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        Spec::new(Some("//i"), &[], &[], &["count(.//a) = 3"]),
         NESTED_XML,
     ),
     (
-        spec(Some("/r"), &[], &[], &["count(../../x) = 0"]),
+        Spec::new(Some("/r"), &[], &[], &["count(../../x) = 0"]),
         ACCUMULATED_XML,
     ),
 ];
@@ -188,7 +194,7 @@ fn accumulated_tests_equal_the_reference() -> Result<(), Box<dyn Error>> {
 #[test]
 fn a_detail_equals_its_standalone_evaluation() -> Result<(), Box<dyn Error>> {
     let doc = Document::parse(r#"<r><a n="1" x="1" y="p"><c/><c/></a><a n="2" x="2"/></r>"#)?;
-    let spec = spec(Some("//a"), &[], &[("l", "@n")], &["@x = 1"]);
+    let spec = Spec::new(Some("//a"), &[], &[("l", "@n")], &["@x = 1"]);
     let detailed = WithDetails::new(spec, &["string(@y)", "$l + 1", "count(c)"])?;
     let mut expected = Vec::new();
     for node in RoxNode::root(&doc)
@@ -216,7 +222,7 @@ fn a_detail_equals_its_standalone_evaluation() -> Result<(), Box<dyn Error>> {
 #[test]
 fn a_failed_let_fails_owner_and_details() -> Result<(), Box<dyn Error>> {
     let doc = Document::parse(r#"<r><a n="1"/><a n="2"/></r>"#)?;
-    let spec = spec(Some("//a"), &[], &[("l", "xs:integer('x')")], &["1"]);
+    let spec = Spec::new(Some("//a"), &[], &[("l", "xs:integer('x')")], &["1"]);
     let detailed = WithDetails::new(spec, &["string(@n)", "$l"])?;
 
     for accumulators in [false, true] {
@@ -236,7 +242,7 @@ fn a_failed_let_fails_owner_and_details() -> Result<(), Box<dyn Error>> {
 #[test]
 fn an_unasked_detail_is_never_evaluated() -> Result<(), Box<dyn Error>> {
     let doc = Document::parse("<r><a/><a/></r>")?;
-    let detailed = WithDetails::new(spec(Some("//a"), &[], &[], &["true()"]), &["h:tick()"])?;
+    let detailed = WithDetails::new(Spec::new(Some("//a"), &[], &[], &["true()"]), &["h:tick()"])?;
 
     for accumulators in [false, true] {
         let plan = detailed.plan(accumulators);
@@ -263,7 +269,7 @@ fn every_pin_is_released() -> Result<(), Box<dyn Error>> {
             let mut store = TestStore::new(&doc);
             run(&plan(specs, accumulators)?, &doc, &mut store, None);
 
-            assert!(store.pinned > 0, "nothing was pinned");
+            assert!(!store.pins.is_empty(), "nothing was pinned");
             assert!(store.balanced(), "pins left: {:?}", store.pins);
         }
     }
@@ -275,7 +281,7 @@ fn every_pin_is_released() -> Result<(), Box<dyn Error>> {
 fn a_dropped_subtree_is_not_walked() -> Result<(), Box<dyn Error>> {
     // `z` is dropped; a walk that entered it would show its `a` to the evaluator as `/r/a`
     let doc = Document::parse("<r><z><a><b/></a></z><a><b/><b/></a></r>")?;
-    let specs = &[spec(Some("/r/a"), &[], &[], &["count(b)"])];
+    let specs = &[Spec::new(Some("/r/a"), &[], &[], &["count(b)"])];
     let expected = reference(specs, &doc)?;
 
     for accumulators in [false, true] {
@@ -295,7 +301,7 @@ fn a_boolean_key_reads_the_entry_of_its_lookup_value() -> Result<(), Box<dyn Err
         "<r><w>true</w><w>false</w>",
         "<l><f>true</f><v>1</v></l><l><f>false</f><v>10</v></l><l><f>true</f><v>100</v></l></r>",
     ))?;
-    let specs = &[spec(
+    let specs = &[Spec::new(
         Some("/r"),
         &[],
         &[],
@@ -328,9 +334,9 @@ fn a_losing_candidate_releases_its_pin_at_its_own_decision() -> Result<(), Box<d
     let doc = Document::parse(r#"<r y="1"><b x="1"/></r>"#)?;
     let plan = plan(
         &[
-            spec(Some("//b[@x = '1']"), &[], &[], &["string(@x)"]),
-            spec(Some("//b[../@y = '1']"), &["//b[@x = '1']"], &[], &["1"]),
-            spec(
+            Spec::new(Some("//b[@x = '1']"), &[], &[], &["string(@x)"]),
+            Spec::new(Some("//b[../@y = '1']"), &["//b[@x = '1']"], &[], &["1"]),
+            Spec::new(
                 Some("//b"),
                 &["//b[@x = '1']", "//b[../@y = '1']"],
                 &[],
@@ -350,7 +356,7 @@ fn a_losing_candidate_releases_its_pin_at_its_own_decision() -> Result<(), Box<d
     evaluator.start(r, &mut store, &mut sink, None);
     assert_ne!(evaluator.open(&QName::local("b")), Need::Drop);
     evaluator.start(b, &mut store, &mut sink, None);
-    assert!(store.pinned_now(b) > 0, "the pending decision pins b");
+    assert_eq!(store.pinned_now(b), 1, "the pending decision pins b");
     evaluator.end(b, &mut store, &mut sink, None);
     // the first rule wins at b's end, the others lose there without waiting for r
     assert_eq!(store.pinned_now(b), 0);
@@ -374,7 +380,7 @@ fn a_losing_candidate_releases_its_pin_at_its_own_decision() -> Result<(), Box<d
 #[test]
 fn a_store_that_loses_the_context_node_yields_xpdy0002() -> Result<(), Box<dyn Error>> {
     let doc = Document::parse("<r><lost a='1'/><kept a='2'/></r>")?;
-    let plan = plan(&[spec(Some("//*"), &[], &[], &["string(@a)"])], false)?;
+    let plan = plan(&[Spec::new(Some("//*"), &[], &[], &["string(@a)"])], false)?;
     let mut store = TestStore::losing(&doc, "lost");
     let rows = run(&plan, &doc, &mut store, None);
     let outcomes: Vec<_> = rows.rows.into_iter().map(|row| row.3).collect();
@@ -396,36 +402,30 @@ fn candidates_follow_the_cost_guards() -> Result<(), Box<dyn Error>> {
     let doc = Document::parse("<r><b x='1'/><b/><c/></r>")?;
     let plan = plan(
         &[
-            spec(Some("//b"), &[], &[], &["1"]),
+            Spec::new(Some("//b"), &[], &[], &["1"]),
             // excluded by a pattern without predicates: never a candidate
-            spec(Some("//b[@x]"), &["//b"], &[], &["2"]),
+            Spec::new(Some("//b[@x]"), &["//b"], &[], &["2"]),
             // one pattern, three users: evaluated once per element
-            spec(Some(TICKING), &[], &[], &["3"]),
-            spec(Some("//b"), &[TICKING], &[], &["4"]),
-            spec(Some("//b | //c"), &[TICKING], &[], &["5"]),
+            Spec::new(Some(TICKING), &[], &[], &["3"]),
+            Spec::new(Some("//b"), &[TICKING], &[], &["4"]),
+            Spec::new(Some("//b | //c"), &[TICKING], &[], &["5"]),
             // the document node: one candidate, in `finish`
-            spec(None, &[], &[], &["6"]),
+            Spec::new(None, &[], &[], &["6"]),
         ],
         false,
     )?;
     let ticks = Ticks::default();
     let mut store = TestStore::new(&doc);
     let rows = run(&plan, &doc, &mut store, Some(&ticks));
-    let per_query = |rows: &[(usize, RoxId)]| {
-        rows.iter().fold(BTreeMap::new(), |mut counts, (query, _)| {
-            *counts.entry(*query).or_insert(0) += 1;
-            counts
-        })
-    };
     let results: Vec<(usize, RoxId)> = rows.rows.iter().map(|row| (row.0, row.2)).collect();
 
     assert_eq!(ticks.0.get(), 2);
     assert_eq!(
-        per_query(&rows.candidates),
+        rows_per_query(&rows.candidates),
         BTreeMap::from([(0, 2), (2, 2), (3, 2), (4, 3), (5, 1)])
     );
     assert_eq!(
-        per_query(&results),
+        rows_per_query(&results),
         BTreeMap::from([(0, 2), (2, 2), (4, 1), (5, 1)])
     );
     assert!(rows.candidates.contains(&(5, doc.root().id())));
@@ -445,7 +445,7 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
 
     // `string(/)` needs every text: the need of the document node is folded into the root
     // element, and an element inside a subtree kept as a whole is kept as a whole
-    let whole = plan(&[spec(None, &[], &[], &["string(/)"])], false)?;
+    let whole = plan(&[Spec::new(None, &[], &[], &["string(/)"])], false)?;
     let mut evaluator = whole.evaluator();
     let all = Need::Keep {
         content: Content::Subtree,
@@ -458,7 +458,7 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
     assert_eq!(evaluator.open(&QName::local("y")), all);
 
     // nothing runs below `skip`: dropped; the context `l` is kept until its own end
-    let rooted = plan(&[spec(Some("/r/l"), &[], &[], &["1"])], false)?;
+    let rooted = plan(&[Spec::new(Some("/r/l"), &[], &[], &["1"])], false)?;
     let mut evaluator = rooted.evaluator::<RoxNode<'_, '_>, RoxId>();
     assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
     evaluator.start(r, &mut store, &mut sink, None);
@@ -472,7 +472,7 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
     // projection keeps `l` to the end; accumulators count it while it passes and keep nothing
     // of it, but `skip` is not dropped: an `l` could be below it
     for (accumulators, hold) in [(false, Some(Hold::DocumentEnd)), (true, None)] {
-        let count = plan(&[spec(None, &[], &[], &["count(//l)"])], accumulators)?;
+        let count = plan(&[Spec::new(None, &[], &[], &["count(//l)"])], accumulators)?;
         let mut evaluator = count.evaluator::<RoxNode<'_, '_>, RoxId>();
         assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
         evaluator.start(r, &mut store, &mut sink, None);
@@ -493,23 +493,19 @@ fn open_answers_what_the_queries_need() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn a_leaf_guard_keeps_own_text_and_the_first_child_as_a_shell() -> Result<(), Box<dyn Error>> {
-    let guard = spec(
+    let guard = Spec::new(
         Some("/r/*[not(*) and not(normalize-space())]"),
         &[],
         &[],
         &["true()"],
     );
-    let element_only = spec(Some("/r/a"), &[], &[], &["@x = 1"]);
-    let subtree = spec(Some("/r/a"), &[], &[], &["string(.) = ''"]);
-    let keep = |content, hold| Need::Keep {
-        content,
-        hold: Some(hold),
-    };
-    let own = keep(Content::OwnText, Hold::Up(0));
-    let shell = keep(Content::Element, Hold::Up(1));
-    let whole = keep(Content::Subtree, Hold::Up(0));
-    let inner = keep(Content::Subtree, Hold::Up(1));
-    let root = keep(Content::Element, Hold::Up(0));
+    let element_only = Spec::new(Some("/r/a"), &[], &[], &["@x = 1"]);
+    let subtree = Spec::new(Some("/r/a"), &[], &[], &["string(.) = ''"]);
+    let own = keep_up(Content::OwnText, Hold::Up(0));
+    let shell = keep_up(Content::Element, Hold::Up(1));
+    let whole = keep_up(Content::Subtree, Hold::Up(0));
+    let inner = keep_up(Content::Subtree, Hold::Up(1));
+    let root = keep_up(Content::Element, Hold::Up(0));
 
     assert_eq!(open_all(&[guard])?, [root, own, shell, Need::Drop, own]);
     assert_eq!(
@@ -526,8 +522,8 @@ fn a_leaf_guard_keeps_own_text_and_the_first_child_as_a_shell() -> Result<(), Bo
 
 #[test]
 fn the_shell_is_held_as_long_as_another_rule_holds_it() -> Result<(), Box<dyn Error>> {
-    let guard = spec(Some("/r/a[not(*)]"), &[], &[], &["true()"]);
-    let later = spec(Some("/r/a/b"), &[], &[], &["/r/d"]);
+    let guard = Spec::new(Some("/r/a[not(*)]"), &[], &[], &["true()"]);
+    let later = Spec::new(Some("/r/a/b"), &[], &[], &["/r/d"]);
 
     // `b` is needed until the document ends, after `a` has closed
     assert_eq!(
@@ -558,8 +554,8 @@ fn parenthesized_unions_match_like_their_distributed_form() -> Result<(), Box<dy
     for &(source, distributed) in UNION_PAIRS {
         let compiled = pattern(source, &StaticContext::new());
         assert!(compiled.is_ok(), "{source}: {compiled:?}");
-        let union = [spec(Some(source), &[], &[], &["name()"])];
-        let distributed = [spec(Some(distributed), &[], &[], &["name()"])];
+        let union = [Spec::new(Some(source), &[], &[], &["name()"])];
+        let distributed = [Spec::new(Some(distributed), &[], &[], &["name()"])];
         let expected = reference(&distributed, &doc)?;
 
         assert!(!expected.is_empty(), "{source} matches nothing");
@@ -638,15 +634,18 @@ fn api_edge_cases() -> Result<(), Box<dyn Error>> {
 #[test]
 fn document_variables_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("c", "3"), ("e", "count(/r/a)"), ("d", "$e + $c")],
-        booleans: &[],
+        values: &[
+            Variable::new("c", "3"),
+            Variable::new("e", "count(/r/a)"),
+            Variable::new("d", "$e + $c"),
+        ],
         functions: no_functions,
     };
     const SPECS: &[Spec] = &[
-        spec(Some("//a"), &[], &[], &["$d", "$c + 1", "@n = $e"]),
-        spec(Some("//a"), &[], &[("l", "$e + 1")], &["$l * 2"]),
-        spec(Some("/r/a[@n = $e]"), &[], &[], &["name()"]),
-        spec(None, &[], &[], &["$e", "$d"]),
+        Spec::new(Some("//a"), &[], &[], &["$d", "$c + 1", "@n = $e"]),
+        Spec::new(Some("//a"), &[], &[("l", "$e + 1")], &["$l * 2"]),
+        Spec::new(Some("/r/a[@n = $e]"), &[], &[], &["name()"]),
+        Spec::new(None, &[], &[], &["$e", "$d"]),
     ];
     let doc = Document::parse(r#"<r><a n="1"/><a n="2"/><b/></r>"#)?;
     let expected = VARIABLES.reference(SPECS, &doc)?;
@@ -669,16 +668,18 @@ fn document_variables_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> 
 #[test]
 fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("f", "xs:integer('x')"), ("g", "xs:integer(string(/r))")],
-        booleans: &[],
+        values: &[
+            Variable::new("f", "xs:integer('x')"),
+            Variable::new("g", "xs:integer(string(/r))"),
+        ],
         functions: no_functions,
     };
     const SPECS: &[Spec] = &[
-        spec(Some("//a"), &[], &[], &["$f", "$f + 1"]),
-        spec(Some("//a"), &[], &[], &["$g"]),
-        spec(Some("//a[$f = 1]"), &[], &[], &["1"]),
-        spec(Some("//a[$g = 1]"), &[], &[], &["1"]),
-        spec(Some("//a"), &[], &[], &["2"]),
+        Spec::new(Some("//a"), &[], &[], &["$f", "$f + 1"]),
+        Spec::new(Some("//a"), &[], &[], &["$g"]),
+        Spec::new(Some("//a[$f = 1]"), &[], &[], &["1"]),
+        Spec::new(Some("//a[$g = 1]"), &[], &[], &["1"]),
+        Spec::new(Some("//a"), &[], &[], &["2"]),
     ];
     let doc = Document::parse("<r><a/><a/></r>")?;
 
@@ -686,19 +687,21 @@ fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>>
         let mut store = TestStore::new(&doc);
         let plan = VARIABLES.plan(SPECS, accumulators)?;
         let rows = run(&plan, &doc, &mut store, None).rows;
-        let outcomes = |query: usize| -> Vec<Outcome> {
-            rows.iter()
-                .filter(|row| row.0 == query)
-                .map(|row| row.3.clone())
-                .collect()
-        };
 
-        assert_eq!(outcomes(0), vec![Err("FORG0001"); 4], "{accumulators}");
-        assert_eq!(outcomes(1), vec![Err("FORG0001"); 2], "{accumulators}");
-        assert_eq!(outcomes(2), []);
-        assert_eq!(outcomes(3), []);
         assert_eq!(
-            outcomes(4),
+            query_outcomes(&rows, 0),
+            vec![Err("FORG0001"); 4],
+            "{accumulators}"
+        );
+        assert_eq!(
+            query_outcomes(&rows, 1),
+            vec![Err("FORG0001"); 2],
+            "{accumulators}"
+        );
+        assert_eq!(query_outcomes(&rows, 2), []);
+        assert_eq!(query_outcomes(&rows, 3), []);
+        assert_eq!(
+            query_outcomes(&rows, 4),
             vec![Ok(vec![AtomicValue::Integer(2)]); 2],
             "{accumulators}"
         );
@@ -711,20 +714,20 @@ fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>>
 fn a_failing_document_variable_fails_only_the_expressions_reading_it() -> Result<(), Box<dyn Error>>
 {
     const VARIABLES: Variables = Variables {
-        values: &[("f", "xs:integer('x')"), ("c", "3")],
-        booleans: &[],
+        values: &[
+            Variable::new("f", "xs:integer('x')"),
+            Variable::new("c", "3"),
+        ],
         functions: no_functions,
     };
-    const SPECS: &[Spec] = &[spec(
+    const SPECS: &[Spec] = &[Spec::new(
         Some("//a"),
         &[],
         &[],
         &["$f + 1", "$c + 1", "count(//a)"],
     )];
     let doc = Document::parse("<r><a/><a/></r>")?;
-    let values =
-        |rows: &[Row]| -> Vec<Row> { rows.iter().filter(|row| row.3.is_ok()).cloned().collect() };
-    let expected = values(&VARIABLES.reference(SPECS, &doc)?);
+    let expected = ok_rows(&VARIABLES.reference(SPECS, &doc)?);
 
     for accumulators in [false, true] {
         let mut store = TestStore::new(&doc);
@@ -732,23 +735,20 @@ fn a_failing_document_variable_fails_only_the_expressions_reading_it() -> Result
         let rows = run(&plan, &doc, &mut store, None).rows;
 
         // The tree reference leaves the failed variable unbound, so its error code differs.
-        assert_eq!(values(&rows), expected, "{accumulators}");
+        assert_eq!(ok_rows(&rows), expected, "{accumulators}");
 
-        let outcomes = |expression: usize| -> Vec<Outcome> {
-            rows.iter()
-                .filter(|row| row.1 == expression)
-                .map(|row| row.3.clone())
-                .collect()
-        };
-
-        assert_eq!(outcomes(0), vec![Err("FORG0001"); 2], "{accumulators}");
         assert_eq!(
-            outcomes(1),
+            expression_outcomes(&rows, 0),
+            vec![Err("FORG0001"); 2],
+            "{accumulators}"
+        );
+        assert_eq!(
+            expression_outcomes(&rows, 1),
             vec![Ok(vec![AtomicValue::Integer(4)]); 2],
             "{accumulators}"
         );
         assert_eq!(
-            outcomes(2),
+            expression_outcomes(&rows, 2),
             vec![Ok(vec![AtomicValue::Integer(2)]); 2],
             "{accumulators}"
         );
@@ -763,19 +763,18 @@ fn a_variable_binding_wins_over_a_global() -> Result<(), Box<dyn Error>> {
     let name = QName::local("g");
     let ctx = StaticContext::new().variable(name.clone());
     let read = program("$g", &ctx)?;
-    let value = |number| Sequence::<RoxNode<'_, '_>>::from(AtomicValue::Integer(number));
-    let global = DynamicContext::new(RoxNode::root(&doc)).global(name.clone(), value(1));
+    let global = DynamicContext::new(RoxNode::root(&doc)).global(name.clone(), integer(1));
 
-    assert_eq!(read.evaluate(&global)?, value(1));
+    assert_eq!(read.evaluate(&global)?, integer(1));
     assert_eq!(
-        read.evaluate(&global.variable(name.clone(), value(2)))?,
-        value(2)
+        read.evaluate(&global.variable(name.clone(), integer(2)))?,
+        integer(2)
     );
     let variable_first = DynamicContext::new(RoxNode::root(&doc))
-        .variable(name.clone(), value(2))
-        .global(name, value(1));
+        .variable(name.clone(), integer(2))
+        .global(name, integer(1));
 
-    assert_eq!(read.evaluate(&variable_first)?, value(2));
+    assert_eq!(read.evaluate(&variable_first)?, integer(2));
 
     Ok(())
 }
@@ -783,15 +782,17 @@ fn a_variable_binding_wins_over_a_global() -> Result<(), Box<dyn Error>> {
 #[test]
 fn each_variable_is_evaluated_once_per_document() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("e", "(h:tick(), count(/r/a))[2]"), ("k", "h:tick()")],
-        booleans: &[],
+        values: &[
+            Variable::new("e", "(h:tick(), count(/r/a))[2]"),
+            Variable::new("k", "h:tick()"),
+        ],
         functions: no_functions,
     };
     const SPECS: &[Spec] = &[
-        spec(Some("//a"), &[], &[], &["$e"]),
-        spec(Some("//a"), &[], &[("l", "$e + 1")], &["$l"]),
-        spec(None, &[], &[], &["$e * 2"]),
-        spec(Some("//a"), &[], &[], &["$k"]),
+        Spec::new(Some("//a"), &[], &[], &["$e"]),
+        Spec::new(Some("//a"), &[], &[("l", "$e + 1")], &["$l"]),
+        Spec::new(None, &[], &[], &["$e * 2"]),
+        Spec::new(Some("//a"), &[], &[], &["$k"]),
     ];
     let first = Document::parse("<r><a/><a/></r>")?;
     let second = Document::parse("<r><a/></r>")?;
@@ -799,11 +800,10 @@ fn each_variable_is_evaluated_once_per_document() -> Result<(), Box<dyn Error>> 
     for accumulators in [false, true] {
         let plan = VARIABLES.plan(SPECS, accumulators)?;
         let ticks = Ticks::default();
-        let rows = |doc| run(&plan, doc, &mut TestStore::new(doc), Some(&ticks)).rows;
 
-        assert_eq!(rows(&first).len(), 7, "{accumulators}");
+        assert_eq!(run_rows(&plan, &first, &ticks).len(), 7, "{accumulators}");
         assert_eq!(ticks.0.get(), 2, "{accumulators}");
-        assert_eq!(rows(&second).len(), 4, "{accumulators}");
+        assert_eq!(run_rows(&plan, &second, &ticks).len(), 4, "{accumulators}");
         assert_eq!(ticks.0.get(), 4, "{accumulators}");
     }
 
@@ -813,17 +813,16 @@ fn each_variable_is_evaluated_once_per_document() -> Result<(), Box<dyn Error>> 
 #[test]
 fn bare_boolean_variable_predicates_filter() -> Result<(), Box<dyn Error>> {
     const TRUE: Variables = Variables {
-        values: &[("flag", "true()")],
-        booleans: &["flag"],
+        values: &[Variable::boolean("flag", "true()")],
         functions: no_functions,
     };
     const FALSE: Variables = Variables {
-        values: &[("flag", "false()")],
+        values: &[Variable::boolean("flag", "false()")],
         ..TRUE
     };
     const SPECS: &[Spec] = &[
-        spec(Some("/r/a[$flag]"), &[], &[], &["name()"]),
-        spec(Some("(/r/a | /r/b)[$flag]"), &[], &[], &["name()"]),
+        Spec::new(Some("/r/a[$flag]"), &[], &[], &["name()"]),
+        Spec::new(Some("(/r/a | /r/b)[$flag]"), &[], &[], &["name()"]),
     ];
     let doc = Document::parse("<r><a/><a/><b/></r>")?;
 
@@ -883,11 +882,10 @@ fn bare_plain_variable_predicates_stay_positional() -> Result<(), Box<dyn Error>
 #[test]
 fn a_document_end_global_in_a_pattern_predicate_streams_in_hybrid() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("flag", "exists(/r/b)")],
-        booleans: &["flag"],
+        values: &[Variable::boolean("flag", "exists(/r/b)")],
         functions: no_functions,
     };
-    const SPECS: &[Spec] = &[spec(
+    const SPECS: &[Spec] = &[Spec::new(
         Some("/r/a[$flag]"),
         &[],
         &[],
@@ -917,13 +915,12 @@ fn a_document_end_global_in_a_pattern_predicate_streams_in_hybrid() -> Result<()
 #[test]
 fn false_document_variable_filters_every_candidate() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("flag", "exists(/r/missing)")],
-        booleans: &["flag"],
+        values: &[Variable::boolean("flag", "exists(/r/missing)")],
         functions: no_functions,
     };
     const SPECS: &[Spec] = &[
-        spec(Some("/r/a[$flag]"), &[], &[], &["name()"]),
-        spec(Some("/r/a"), &["/r/a[$flag]"], &[], &["name()"]),
+        Spec::new(Some("/r/a[$flag]"), &[], &[], &["name()"]),
+        Spec::new(Some("/r/a"), &["/r/a[$flag]"], &[], &["name()"]),
     ];
 
     for (xml, rows) in [("<r><a/><a/></r>", 2), ("<r/>", 0)] {
@@ -946,30 +943,29 @@ fn false_document_variable_filters_every_candidate() -> Result<(), Box<dyn Error
 #[test]
 fn user_functions_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("e", "count(/r//a)")],
-        booleans: &[],
+        values: &[Variable::new("e", "count(/r//a)")],
         functions: user_functions,
     };
     // Every group is planned alone, so what one needs does not hide what another misses.
     const GROUPS: &[&[Spec]] = &[
         // a call that atomizes its argument streams the argument
-        &[spec(
+        &[Spec::new(
             Some("//a[v]"),
             &[],
             &[],
             &["h:double(v)", "h:double(count(a)) + 1"],
         )],
         // calls that navigate from their argument, one of them recursively
-        &[spec(
+        &[Spec::new(
             Some("//a"),
             &[],
             &[],
             &["h:attribute(.)", "string(h:attribute(.))", "h:chain(.)"],
         )],
         // a call that navigates away from its argument
-        &[spec(Some("//a"), &[], &[], &["h:cousin-v(.)"])],
+        &[Spec::new(Some("//a"), &[], &[], &["h:cousin-v(.)"])],
         // a function that tests its argument for existence: no node, one node, two nodes
-        &[spec(
+        &[Spec::new(
             Some("//a"),
             &[],
             &[],
@@ -980,7 +976,7 @@ fn user_functions_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
             ],
         )],
         // a document variable that is read only inside the function
-        &[spec(
+        &[Spec::new(
             Some("//a"),
             &[],
             &[],
@@ -1004,6 +1000,7 @@ fn user_functions_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
                 specs[0].expressions
             );
         }
+
         rows.extend(expected);
     }
 
@@ -1017,11 +1014,15 @@ fn user_functions_match_the_tree_evaluation() -> Result<(), Box<dyn Error>> {
 #[test]
 fn a_rule_let_does_not_hide_the_global_a_called_function_reads() -> Result<(), Box<dyn Error>> {
     const VARIABLES: Variables = Variables {
-        values: &[("e", "count(/r//a)")],
-        booleans: &[],
+        values: &[Variable::new("e", "count(/r//a)")],
         functions: user_functions,
     };
-    const SPECS: &[Spec] = &[spec(Some("//a"), &[], &[("e", "7")], &["h:total()", "$e"])];
+    const SPECS: &[Spec] = &[Spec::new(
+        Some("//a"),
+        &[],
+        &[("e", "7")],
+        &["h:total()", "$e"],
+    )];
     let doc = Document::parse("<r><a/><a/></r>")?;
     let expected = VARIABLES.reference(SPECS, &doc)?;
 
@@ -1043,11 +1044,10 @@ fn a_rule_let_does_not_hide_the_global_a_called_function_reads() -> Result<(), B
 
 #[test]
 fn a_navigating_call_keeps_the_document_an_atomizing_one_does_not() -> Result<(), Box<dyn Error>> {
-    const ATOMIZING: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:double(.)"])];
-    const NAVIGATING: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:cousin-v(.)"])];
+    const ATOMIZING: &[Spec] = &[Spec::new(Some("/r/a"), &[], &[], &["h:double(.)"])];
+    const NAVIGATING: &[Spec] = &[Spec::new(Some("/r/a"), &[], &[], &["h:cousin-v(.)"])];
     const VARIABLES: Variables = Variables {
-        values: &[("e", "count(/r/a)")],
-        booleans: &[],
+        values: &[Variable::new("e", "count(/r/a)")],
         functions: user_functions,
     };
 
@@ -1060,15 +1060,13 @@ fn a_navigating_call_keeps_the_document_an_atomizing_one_does_not() -> Result<()
 #[test]
 fn the_class_of_a_function_does_not_depend_on_the_order_of_the_definitions(
 ) -> Result<(), Box<dyn Error>> {
-    const SPECS: &[Spec] = &[spec(Some("/r/a"), &[], &[], &["h:outer(.)"])];
+    const SPECS: &[Spec] = &[Spec::new(Some("/r/a"), &[], &[], &["h:outer(.)"])];
     const INNER_FIRST: Variables = Variables {
         values: &[],
-        booleans: &[],
         functions: inner_first,
     };
     const OUTER_FIRST: Variables = Variables {
         values: &[],
-        booleans: &[],
         functions: outer_first,
     };
 
@@ -1086,7 +1084,10 @@ fn skip_need(variables: &Variables, specs: &[Spec]) -> Result<Need, Box<dyn Erro
     let mut evaluator = plan.evaluator::<RoxNode<'_, '_>, RoxId>();
     let mut store = TestStore::new(&doc);
     let mut sink = Rows::default();
-    assert_ne!(evaluator.open(&QName::local("r")), Need::Drop);
+    if evaluator.open(&QName::local("r")) == Need::Drop {
+        return Err("the root element is dropped".into());
+    }
+
     evaluator.start(root, &mut store, &mut sink, None);
 
     Ok(evaluator.open(&QName::local("skip")))
@@ -1101,29 +1102,21 @@ struct Spec {
     expressions: &'static [&'static str],
 }
 
-const fn spec(
-    context: Option<&'static str>,
-    excluding: &'static [&'static str],
-    lets: &'static [(&'static str, &'static str)],
-    expressions: &'static [&'static str],
-) -> Spec {
-    Spec {
-        context,
-        excluding,
-        lets,
-        expressions,
-    }
-}
-
-/// A [`Spec`] compiled, the parts the reference evaluates.
-struct Compiled {
-    context: Option<Pattern>,
-    excluding: Vec<Pattern>,
-    lets: Vec<(QName, Program)>,
-    expressions: Vec<Program>,
-}
-
 impl Spec {
+    const fn new(
+        context: Option<&'static str>,
+        excluding: &'static [&'static str],
+        lets: &'static [(&'static str, &'static str)],
+        expressions: &'static [&'static str],
+    ) -> Self {
+        Self {
+            context,
+            excluding,
+            lets,
+            expressions,
+        }
+    }
+
     /// The static context its programs compile in: the lets are declared.
     fn static_context(&self) -> StaticContext<'static> {
         self.lets.iter().fold(
@@ -1164,6 +1157,14 @@ impl Spec {
     }
 }
 
+/// A [`Spec`] compiled, the parts the reference evaluates.
+struct Compiled {
+    context: Option<Pattern>,
+    excluding: Vec<Pattern>,
+    lets: Vec<(QName, Program)>,
+    expressions: Vec<Program>,
+}
+
 impl Compiled {
     fn query(&self) -> Query {
         let query = Query::new();
@@ -1171,6 +1172,7 @@ impl Compiled {
             Some(context) => query.with_context(context.clone()),
             None => query,
         };
+
         let query = self
             .excluding
             .iter()
@@ -1245,6 +1247,7 @@ impl WithDetails {
         let [expression] = expressions.as_slice() else {
             return Err("the spec has not exactly one expression".into());
         };
+
         let owner = details
             .iter()
             .fold(QueryExpression::new(expression.clone()), |owner, detail| {
@@ -1308,19 +1311,14 @@ where
         tag: &RoxId,
         outcome: Detailed<'_, 'n, N>,
     ) {
-        let atomize = |outcome: Result<Sequence<N>, EvalError>| {
-            outcome
-                .map(|sequence| sequence.atomize())
-                .map_err(|error| error.code)
-        };
-
         for index in 0..self.asked {
             if let Some(detail) = outcome.detail(index) {
-                self.rows.push((*tag, Some(index), atomize(detail)));
+                self.rows.push((*tag, Some(index), atomized(detail)));
             }
         }
+
         self.unknown.push(outcome.detail(usize::MAX).is_none());
-        self.rows.push((*tag, None, atomize(outcome.into_value())));
+        self.rows.push((*tag, None, atomized(outcome.into_value())));
     }
 }
 
@@ -1371,12 +1369,36 @@ fn bind<'n, 'i>(
         })
 }
 
-/// Document variables as `XPath` text, in evaluation order, and which of them are declared
-/// boolean.
+/// A document variable as `XPath` text.
+#[derive(Clone, Copy)]
+struct Variable {
+    name: &'static str,
+    source: &'static str,
+    /// Whether the variable is declared boolean.
+    boolean: bool,
+}
+
+impl Variable {
+    const fn new(name: &'static str, source: &'static str) -> Self {
+        Self {
+            name,
+            source,
+            boolean: false,
+        }
+    }
+
+    const fn boolean(name: &'static str, source: &'static str) -> Self {
+        Self {
+            boolean: true,
+            ..Self::new(name, source)
+        }
+    }
+}
+
+/// Document variables, in evaluation order.
 #[derive(Clone, Copy)]
 struct Variables {
-    values: &'static [(&'static str, &'static str)],
-    booleans: &'static [&'static str],
+    values: &'static [Variable],
     /// The user functions the variables and the specs may call.
     functions: fn() -> Vec<FunctionDefinition>,
 }
@@ -1421,18 +1443,19 @@ impl Variables {
         let library = FunctionLibrary::compile((self.functions)(), &ctx)?;
 
         Ok(self
-            .booleans
+            .values
             .iter()
-            .fold(ctx.library(library), |ctx, name| {
-                ctx.boolean_variable(QName::local(*name))
+            .filter(|variable| variable.boolean)
+            .fold(ctx.library(library), |ctx, variable| {
+                ctx.boolean_variable(QName::local(variable.name))
             }))
     }
 
     /// `ctx` with the variables declared.
     fn variables(&self, ctx: StaticContext<'static>) -> StaticContext<'static> {
-        self.values
-            .iter()
-            .fold(ctx, |ctx, (name, _)| ctx.variable(QName::local(*name)))
+        self.values.iter().fold(ctx, |ctx, variable| {
+            ctx.variable(QName::local(variable.name))
+        })
     }
 
     /// The programs of the variables, each declaring the ones before it.
@@ -1443,9 +1466,9 @@ impl Variables {
         let library = FunctionLibrary::compile((self.functions)(), &self.variables(base.clone()))?;
         let mut ctx = base.library(library);
         let mut programs = Vec::new();
-        for (name, source) in self.values {
-            programs.push((QName::local(*name), program(source, &ctx)?));
-            ctx = ctx.variable(QName::local(*name));
+        for variable in self.values {
+            programs.push((QName::local(variable.name), program(variable.source, &ctx)?));
+            ctx = ctx.variable(QName::local(variable.name));
         }
 
         Ok(programs)
@@ -1459,27 +1482,31 @@ fn no_functions() -> Vec<FunctionDefinition> {
 /// The functions `h:double`, `h:attribute`, `h:chain`, `h:cousin-v`, `h:decimal-or-zero` and
 /// `h:total`.
 fn user_functions() -> Vec<FunctionDefinition> {
-    let function = |name: &str, params: &[&str], result: Option<&str>, body: &str| {
-        utils::function(NS, name, params, result, body)
-    };
-
     vec![
-        function("double", &["n"], Some("xs:integer"), "xs:integer($n) * 2"),
-        function("attribute", &["n"], None, "$n/@n"),
-        function(
+        utils::function(
+            NS,
+            "double",
+            &["n"],
+            Some("xs:integer"),
+            "xs:integer($n) * 2",
+        ),
+        utils::function(NS, "attribute", &["n"], None, "$n/@n"),
+        utils::function(
+            NS,
             "chain",
             &["n"],
             None,
             "if (exists($n/a)) then 1 + h:chain($n/a) else 0",
         ),
-        function("cousin-v", &["n"], None, "string($n/../v)"),
-        function(
+        utils::function(NS, "cousin-v", &["n"], None, "string($n/../v)"),
+        utils::function(
+            NS,
             "decimal-or-zero",
             &["e"],
             Some("xs:decimal"),
             "if (boolean($e)) then xs:decimal($e) else 0",
         ),
-        function("total", &[], None, "$e + 1"),
+        utils::function(NS, "total", &[], None, "$e + 1"),
     ]
 }
 
@@ -1492,11 +1519,9 @@ fn inner_first() -> Vec<FunctionDefinition> {
 
 /// `h:outer` calls `h:inner`, which atomizes its argument.
 fn outer_first() -> Vec<FunctionDefinition> {
-    let function = |name: &str, body: &str| utils::function(NS, name, &["n"], None, body);
-
     vec![
-        function("outer", "h:inner($n) + 1"),
-        function("inner", "xs:integer($n) * 2"),
+        utils::function(NS, "outer", &["n"], None, "h:inner($n) + 1"),
+        utils::function(NS, "inner", &["n"], None, "xs:integer($n) * 2"),
     ]
 }
 
@@ -1595,6 +1620,7 @@ fn reference_with<'n, 'i>(
                 })
                 .collect(),
         };
+
         for node in contexts {
             for (expression, outcome) in compiled
                 .outcomes_with(node, globals)
@@ -1605,6 +1631,7 @@ fn reference_with<'n, 'i>(
             }
         }
     }
+
     rows.sort_by_key(|row| (row.0, row.1, row.2.get_usize()));
 
     Ok(rows)
@@ -1614,9 +1641,7 @@ fn reference_with<'n, 'i>(
 struct TestStore<'d, 'i> {
     inner: RoxStore<'d, 'i>,
     lose: Option<&'static str>,
-    lost: BTreeSet<usize>,
     pins: BTreeMap<(usize, bool), isize>,
-    pinned: usize,
 }
 
 impl<'d, 'i> TestStore<'d, 'i> {
@@ -1624,9 +1649,7 @@ impl<'d, 'i> TestStore<'d, 'i> {
         Self {
             inner: RoxStore::new(doc),
             lose: None,
-            lost: BTreeSet::new(),
             pins: BTreeMap::new(),
-            pinned: 0,
         }
     }
 
@@ -1649,6 +1672,17 @@ impl<'d, 'i> TestStore<'d, 'i> {
             .filter_map(|&subtree| self.pins.get(&(id, subtree)))
             .sum()
     }
+
+    /// Whether `handle` is a node to lose that has been pinned once, whatever the pins are now.
+    fn is_lost(&self, handle: RoxNode<'_, '_>) -> bool {
+        let id = handle.node().id().get_usize();
+
+        self.lose
+            .is_some_and(|name| handle.node().has_tag_name(name))
+            && [false, true]
+                .iter()
+                .any(|&subtree| self.pins.contains_key(&(id, subtree)))
+    }
 }
 
 impl<'n, 'i> NodeOf<'n> for TestStore<'_, 'i> {
@@ -1659,7 +1693,7 @@ impl<'d, 'i> NodeStore for TestStore<'d, 'i> {
     type Handle = RoxNode<'d, 'i>;
 
     fn node(&self, handle: Self::Handle) -> Option<RoxNode<'_, 'i>> {
-        if self.lost.contains(&handle.node().id().get_usize()) {
+        if self.is_lost(handle) {
             None
         } else {
             self.inner.node(handle)
@@ -1668,17 +1702,11 @@ impl<'d, 'i> NodeStore for TestStore<'d, 'i> {
 
     fn pin(&mut self, handle: Self::Handle, scope: PinScope) {
         let id = handle.node().id().get_usize();
+
         *self
             .pins
             .entry((id, scope == PinScope::Subtree))
             .or_default() += 1;
-        self.pinned += 1;
-        if self
-            .lose
-            .is_some_and(|name| handle.node().has_tag_name(name))
-        {
-            self.lost.insert(id);
-        }
     }
 
     fn unpin(&mut self, handle: Self::Handle, scope: PinScope) {
@@ -1744,8 +1772,10 @@ fn open_all(specs: &[Spec]) -> Result<Vec<Need>, Box<dyn Error>> {
             evaluator.start(node, &mut store, &mut sink, None);
             evaluator.end(node, &mut store, &mut sink, None);
         }
+
         answers.push(need);
     }
+
     evaluator.end(outer, &mut store, &mut sink, None);
     let need = evaluator.open(&QName::local("d"));
     evaluator.start(last, &mut store, &mut sink, None);
@@ -1753,4 +1783,62 @@ fn open_all(specs: &[Spec]) -> Result<Vec<Need>, Box<dyn Error>> {
     answers.push(need);
 
     Ok(answers)
+}
+
+/// How many of `rows` each query has.
+fn rows_per_query(rows: &[(usize, RoxId)]) -> BTreeMap<usize, usize> {
+    rows.iter().fold(BTreeMap::new(), |mut counts, (query, _)| {
+        *counts.entry(*query).or_insert(0) += 1;
+        counts
+    })
+}
+
+/// What an element needs that is kept until `hold` ends.
+fn keep_up(content: Content, hold: Hold) -> Need {
+    Need::Keep {
+        content,
+        hold: Some(hold),
+    }
+}
+
+/// The outcomes of the rows of `query`.
+fn query_outcomes(rows: &[Row], query: usize) -> Vec<Outcome> {
+    rows.iter()
+        .filter(|row| row.0 == query)
+        .map(|row| row.3.clone())
+        .collect()
+}
+
+/// The outcomes of the rows of `expression`.
+fn expression_outcomes(rows: &[Row], expression: usize) -> Vec<Outcome> {
+    rows.iter()
+        .filter(|row| row.1 == expression)
+        .map(|row| row.3.clone())
+        .collect()
+}
+
+/// The rows that are values.
+fn ok_rows(rows: &[Row]) -> Vec<Row> {
+    rows.iter().filter(|row| row.3.is_ok()).cloned().collect()
+}
+
+fn integer(number: i64) -> Sequence<RoxNode<'static, 'static>> {
+    Sequence::from(AtomicValue::Integer(number))
+}
+
+/// The rows of `plan` on `doc`.
+fn run_rows(plan: &QueryPlan, doc: &Document<'_>, ticks: &Ticks) -> Vec<Row> {
+    run(plan, doc, &mut TestStore::new(doc), Some(ticks)).rows
+}
+
+/// `outcome` as its values or its error code.
+fn atomized<'n, N>(
+    outcome: Result<Sequence<N>, EvalError>,
+) -> Result<Vec<AtomicValue>, &'static str>
+where
+    N: XNode<'n>,
+{
+    outcome
+        .map(|sequence| sequence.atomize())
+        .map_err(|error| error.code)
 }

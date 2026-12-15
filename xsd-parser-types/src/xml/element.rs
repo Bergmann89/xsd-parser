@@ -292,6 +292,7 @@ impl<'ser, 'el> ElementSerializer<'ser, 'el> {
                         } else {
                             Some(NamespacePrefix::new(prefix.0.clone().into_owned()))
                         };
+
                         helper.write_xmlns(&mut start, prefix.as_ref(), &ns);
                     }
 
@@ -618,6 +619,7 @@ impl<'de> Deserializer<'de, Element<'static>> for ElementDeserializer {
 
 #[cfg(all(test, feature = "quick-xml"))]
 mod tests {
+    use std::error::Error;
     use std::str::from_utf8;
     use std::sync::Arc;
 
@@ -992,20 +994,16 @@ mod tests {
         assert!(output.contains(r#"xmlns:b="urn:b""#), "got: {output}");
     }
 
-    const ACCESSORS: &str = r#"<r xmlns="urn:d" xmlns:a="urn:a" x="1 &amp; 2" bad="&nope;">one<!--c--><a:k/>two<![CDATA[ & ]]><b/></r>"#;
+    #[test]
+    fn text_joins_text_and_cdata_without_comments_and_children() -> Result<(), Box<dyn Error>> {
+        assert_eq!(accessors()?.text(), "onetwo & ");
 
-    fn accessors() -> Element<'static> {
-        Element::deserialize(&mut SliceReader::new(ACCESSORS)).unwrap()
+        Ok(())
     }
 
     #[test]
-    fn text_joins_text_and_cdata_without_comments_and_children() {
-        assert_eq!(accessors().text(), "onetwo & ");
-    }
-
-    #[test]
-    fn child_elements_skips_everything_else() {
-        let root = accessors();
+    fn child_elements_skips_everything_else() -> Result<(), Box<dyn Error>> {
+        let root = accessors()?;
         let names: Vec<_> = root
             .child_elements()
             .into_iter()
@@ -1013,24 +1011,30 @@ mod tests {
             .collect();
 
         assert_eq!(names, [&b"a:k"[..], &b"b"[..]]);
+
+        Ok(())
     }
 
     #[test]
-    fn attribute_value_unescapes() {
-        let root = accessors();
+    fn attribute_value_unescapes() -> Result<(), Box<dyn Error>> {
+        let root = accessors()?;
 
-        assert_eq!(root.attribute_value("x").unwrap().as_deref(), Some("1 & 2"));
-        assert_eq!(root.attribute_value("missing").unwrap(), None);
+        assert_eq!(root.attribute_value("x")?.as_deref(), Some("1 & 2"));
+        assert_eq!(root.attribute_value("missing")?, None);
         assert!(root.attribute_value("bad").is_err());
+
+        Ok(())
     }
 
     #[test]
-    fn resolve_prefix_finds_bound_prefixes() {
-        let root = accessors();
+    fn resolve_prefix_finds_bound_prefixes() -> Result<(), Box<dyn Error>> {
+        let root = accessors()?;
 
-        assert_eq!(root.resolve_prefix("a").unwrap(), Some("urn:a"));
-        assert_eq!(root.resolve_prefix("").unwrap(), Some("urn:d"));
-        assert_eq!(root.resolve_prefix("unbound").unwrap(), None);
+        assert_eq!(root.resolve_prefix("a")?, Some("urn:a"));
+        assert_eq!(root.resolve_prefix("")?, Some("urn:d"));
+        assert_eq!(root.resolve_prefix("unbound")?, None);
+
+        Ok(())
     }
 
     #[test]
@@ -1038,5 +1042,11 @@ mod tests {
         let el = Element::new().namespace(b"p".as_ref(), b"\xFF".as_ref());
 
         assert!(el.resolve_prefix("p").is_err());
+    }
+
+    const ACCESSORS: &str = r#"<r xmlns="urn:d" xmlns:a="urn:a" x="1 &amp; 2" bad="&nope;">one<!--c--><a:k/>two<![CDATA[ & ]]><b/></r>"#;
+
+    fn accessors() -> Result<Element<'static>, Box<dyn Error>> {
+        Ok(Element::deserialize(&mut SliceReader::new(ACCESSORS))?)
     }
 }

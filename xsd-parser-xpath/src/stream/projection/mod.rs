@@ -139,9 +139,7 @@ impl Projection {
         Some(Projection::new(needs, ProjectionClass::Bounded).with_document_end(self.document_end))
     }
 
-    /// The needs as short strings: the start (`.`, `..` joined by `/`, nothing for the root),
-    /// the steps (`/name`, or `/` for a descendant step) and `" ="` for a needed string value,
-    /// `" ~"` for a needed own text or `" "` for a needed existence.
+    /// The needs as short strings, see [`Need::render`].
     #[cfg(test)]
     pub(super) fn render(&self) -> Vec<String> {
         self.needs.iter().map(Need::render).collect()
@@ -269,6 +267,9 @@ impl NeedStep {
 
 #[cfg(test)]
 impl Need {
+    /// The start (`.`, `..` joined by `/`, nothing for the root), the steps (`/name`, or `/` for a
+    /// descendant step) and `" ="` for a needed string value, `" ~"` for a needed own text or `" "`
+    /// for a needed existence.
     fn render(&self) -> String {
         let mut text = match self.start {
             Start::Context { up: 0 } => ".".to_owned(),
@@ -307,69 +308,83 @@ pub(super) fn render_steps(path: &mut String, steps: &[NeedStep]) {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::DocumentFunction;
-    use crate::{Expr, Program, QName, StaticContext};
+    use std::error::Error;
+
+    use crate::test_support::{compile, DocumentFunction};
+    use crate::{QName, StaticContext};
 
     use super::{Anchor, Projection, ProjectionClass};
 
     #[test]
-    fn child_attribute_and_value_needs_are_bounded_at_the_context() {
-        let p = projection("ram:A/ram:B = 1 and @x and count(ram:C) > 0");
+    fn child_attribute_and_value_needs_are_bounded_at_the_context() -> Result<(), Box<dyn Error>> {
+        let p = projection("ram:A/ram:B = 1 and @x and count(ram:C) > 0")?;
 
         assert_eq!(p.render(), ["./A/B =", ". ", "./C "]);
         assert_eq!(p.anchor(), Anchor::Context);
         assert_eq!(p.class(), ProjectionClass::Bounded);
+
+        Ok(())
     }
 
     #[test]
-    fn parent_steps_move_the_anchor_up() {
-        let p = projection("sum(../../ram:L/ram:T) = ram:S");
+    fn parent_steps_move_the_anchor_up() -> Result<(), Box<dyn Error>> {
+        let p = projection("sum(../../ram:L/ram:T) = ram:S")?;
 
         assert_eq!(p.render(), ["../../L/T =", "./S ="]);
         assert_eq!(p.anchor(), Anchor::Ancestor(2));
+
+        Ok(())
     }
 
     #[test]
-    fn absolute_paths_anchor_at_the_document_end() {
-        let p = projection("@c = /rsm:I/ram:C and //ram:X");
+    fn absolute_paths_anchor_at_the_document_end() -> Result<(), Box<dyn Error>> {
+        let p = projection("@c = /rsm:I/ram:C and //ram:X")?;
 
         assert_eq!(p.render(), [". ", "/I/C =", "//X "]);
         assert_eq!(p.anchor(), Anchor::DocumentEnd);
         assert_eq!(p.class(), ProjectionClass::Bounded);
+
+        Ok(())
     }
 
     #[test]
-    fn context_atomization_is_a_value_need_of_the_context() {
-        assert_eq!(projection("substring(., 1, 2) = 'DE'").render(), [". ="]);
+    fn context_atomization_is_a_value_need_of_the_context() -> Result<(), Box<dyn Error>> {
+        assert_eq!(projection("substring(., 1, 2) = 'DE'")?.render(), [". ="]);
+
+        Ok(())
     }
 
     #[test]
-    fn node_valued_lets_feed_the_test() {
+    fn node_valued_lets_feed_the_test() -> Result<(), Box<dyn Error>> {
         let ctx = context().variable(QName::local("v"));
-        let let_ = Program::compile(&Expr::parse("@format").unwrap(), &ctx).unwrap();
-        let test = Program::compile(&Expr::parse("string-length($v) = 0").unwrap(), &ctx).unwrap();
+        let let_ = compile("@format", &ctx)?;
+        let test = compile("string-length($v) = 0", &ctx)?;
         let p = test.projection_with(&[(QName::local("v"), let_)]);
 
         assert_eq!(p.render(), [". "]);
         assert_eq!(p.class(), ProjectionClass::Bounded);
+
+        Ok(())
     }
 
     #[test]
-    fn unnamed_steps_keep_the_subtree() {
+    fn unnamed_steps_keep_the_subtree() -> Result<(), Box<dyn Error>> {
         for expr in [
             "count(*) = 2",
             "node()",
             "ram:A/*[2]",
             "string(ram:A/node())",
         ] {
-            let p = projection(expr);
+            let p = projection(expr)?;
             assert_eq!(p.class(), ProjectionClass::Subtree, "{expr}");
         }
-        assert_eq!(projection("ram:A/*[2]").render(), ["./A ="]);
+        assert_eq!(projection("ram:A/*[2]")?.render(), ["./A ="]);
+
+        Ok(())
     }
 
     #[test]
-    fn unbounded_axes_and_unknown_nodes_fall_back_to_the_document() {
+    fn unbounded_axes_and_unknown_nodes_fall_back_to_the_document() -> Result<(), Box<dyn Error>> {
         let ctx = context().variable(QName::local("n"));
         for expr in [
             "following::ram:A",
@@ -378,9 +393,7 @@ mod tests {
             "$n/ram:A",
             "//ram:A/..",
         ] {
-            let p = Program::compile(&Expr::parse(expr).unwrap(), &ctx)
-                .unwrap()
-                .projection();
+            let p = compile(expr, &ctx)?.projection();
             assert_eq!(
                 (p.class(), p.anchor()),
                 (ProjectionClass::Document, Anchor::DocumentEnd),
@@ -388,25 +401,28 @@ mod tests {
             );
             assert_eq!(p.render(), ["/ ="], "{expr}");
         }
+
+        Ok(())
     }
 
     #[test]
-    fn ancestor_existence_stays_bounded() {
-        let p = projection("not(ancestor::ram:S)");
+    fn ancestor_existence_stays_bounded() -> Result<(), Box<dyn Error>> {
+        let p = projection("not(ancestor::ram:S)")?;
         assert_eq!(
             (p.class(), p.anchor()),
             (ProjectionClass::Bounded, Anchor::Context)
         );
         assert_eq!(
-            projection("ancestor::ram:S/ram:X").class(),
+            projection("ancestor::ram:S/ram:X")?.class(),
             ProjectionClass::Document
         );
+
+        Ok(())
     }
 
     #[test]
-    fn needs_nothing_and_host_calls_are_told_apart() {
+    fn needs_nothing_and_host_calls_are_told_apart() -> Result<(), Box<dyn Error>> {
         let ctx = context().resolver(&DocumentFunction);
-        let program = |expr: &str| Program::compile(&Expr::parse(expr).unwrap(), &ctx).unwrap();
         let cases = [
             ("1 + 1 = 2", true, false),
             ("ram:A = 1", false, false),
@@ -415,33 +431,34 @@ mod tests {
         ];
 
         for (expr, nothing, host) in cases {
-            let program = program(expr);
+            let program = compile(expr, &ctx)?;
             assert_eq!(program.projection().needs_nothing(), nothing, "{expr}");
             assert_eq!(program.calls_host(), host, "{expr}");
         }
+
+        Ok(())
     }
 
     #[test]
-    fn host_results_are_foreign_but_their_predicates_count() {
+    fn host_results_are_foreign_but_their_predicates_count() -> Result<(), Box<dyn Error>> {
         let ctx = context()
             .variable(QName::local("v"))
             .resolver(&DocumentFunction);
-        let let_ = Program::compile(&Expr::parse(".").unwrap(), &ctx).unwrap();
-        let test = Program::compile(
-            &Expr::parse("document('x')/codedb/cl[@id=4]/enumeration[@value=$v]").unwrap(),
+        let let_ = compile(".", &ctx)?;
+        let test = compile(
+            "document('x')/codedb/cl[@id=4]/enumeration[@value=$v]",
             &ctx,
-        )
-        .unwrap();
+        )?;
         let p = test.projection_with(&[(QName::local("v"), let_)]);
 
         assert_eq!(p.render(), [". ="]);
         assert_eq!(p.class(), ProjectionClass::Bounded);
+
+        Ok(())
     }
 
-    fn projection(expr: &str) -> Projection {
-        Program::compile(&Expr::parse(expr).unwrap(), &context())
-            .unwrap()
-            .projection()
+    fn projection(expr: &str) -> Result<Projection, Box<dyn Error>> {
+        Ok(compile(expr, &context())?.projection())
     }
 
     fn context() -> StaticContext<'static> {

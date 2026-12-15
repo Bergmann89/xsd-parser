@@ -15,9 +15,31 @@ use xsd_parser_types::xpath::{
     CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence,
 };
 
-use crate::utils::validator::backend::{check, err, ok};
-use crate::utils::validator::schematron::parse;
-use crate::utils::validator::{feed, run_with, RESOLVER};
+use crate::utils::validator::{
+    backend::{check, Outcome},
+    schematron::parse,
+    {feed, run_with, RESOLVER},
+};
+
+/// The outcomes of `$meta` on `$xml` for `$phase`, which both strategies have to agree on.
+macro_rules! stream_outcomes {
+    ($meta:expr, $phase:expr, $xml:expr) => {{
+        let [projection, accumulators] = both_outcomes($meta, $phase, $xml)?;
+        assert_eq!(projection, accumulators);
+
+        projection
+    }};
+}
+
+/// The error `$meta` converts to, which both strategies have to agree on.
+macro_rules! conversion_error {
+    ($meta:expr) => {{
+        let [projection, accumulators] = both_conversion_errors($meta)?;
+        assert_eq!(projection.to_string(), accumulators.to_string());
+
+        projection
+    }};
+}
 
 #[test]
 fn tests_are_numbered_across_assert_and_report() -> Result<(), Box<dyn Error>> {
@@ -34,10 +56,10 @@ fn tests_are_numbered_across_assert_and_report() -> Result<(), Box<dyn Error>> {
         &schema,
         "<r/>",
         &[
-            ok(0, 0, 0, "/r[1]", true),
-            ok(0, 0, 1, "/r[1]", false),
-            ok(0, 0, 2, "/r[1]", true),
-            ok(1, 0, 0, "/r[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]", false),
+            Outcome::ok(0, 0, 2, "/r[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]", true),
         ],
     )
 }
@@ -51,7 +73,7 @@ fn an_empty_pattern_keeps_the_group_index() -> Result<(), Box<dyn Error>> {
         </schema>"#
     ))?;
 
-    check(&schema, "<r/>", &[ok(1, 0, 0, "/r[1]", true)])
+    check(&schema, "<r/>", &[Outcome::ok(1, 0, 0, "/r[1]", true)])
 }
 
 #[test]
@@ -66,7 +88,7 @@ fn every_ns_reaches_the_tests() -> Result<(), Box<dyn Error>> {
     check(
         &schema,
         r#"<p:r xmlns:p="urn:x" xmlns:q="urn:y"><p:a>1</p:a><q:a>1</q:a></p:r>"#,
-        &[ok(0, 0, 0, "/p:r[1]", true)],
+        &[Outcome::ok(0, 0, 0, "/p:r[1]", true)],
     )
 }
 
@@ -80,7 +102,7 @@ fn the_default_phase_selects_its_patterns() -> Result<(), Box<dyn Error>> {
         </schema>"#
     ))?;
 
-    check(&schema, "<r/>", &[ok(0, 0, 0, "/r[1]", false)])
+    check(&schema, "<r/>", &[Outcome::ok(0, 0, 0, "/r[1]", false)])
 }
 
 #[test]
@@ -102,11 +124,11 @@ fn ids_and_errors_use_pattern_and_rule_indices() -> Result<(), Box<dyn Error>> {
         &schema,
         "<r><a/><b/></r>",
         &[
-            ok(0, 0, 0, "/r[1]/a[1]", true),
-            ok(1, 0, 0, "/r[1]/a[1]", true),
-            ok(0, 1, 0, "/r[1]/b[1]", true),
-            ok(1, 1, 0, "/r[1]/b[1]", true),
-            ok(1, 1, 1, "/r[1]/b[1]", false),
+            Outcome::ok(0, 0, 0, "/r[1]/a[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/a[1]", true),
+            Outcome::ok(0, 1, 0, "/r[1]/b[1]", true),
+            Outcome::ok(1, 1, 0, "/r[1]/b[1]", true),
+            Outcome::ok(1, 1, 1, "/r[1]/b[1]", false),
         ],
     )?;
 
@@ -138,7 +160,7 @@ fn ids_and_errors_use_pattern_and_rule_indices() -> Result<(), Box<dyn Error>> {
                 <pattern><rule context="a"/><rule context="b">{body}</rule></pattern>
             </schema>"#
         );
-        assert_eq!(Got::of(&parse(&text)?), expected, "{text}");
+        assert_eq!(Got::of(&parse(&text)?)?, expected, "{text}");
     }
 
     Ok(())
@@ -161,9 +183,9 @@ fn lets_are_incremental_and_scoped_per_rule() -> Result<(), Box<dyn Error>> {
     check(
         &schema,
         "<r><l/><l/><l/></r>",
-        &[ok(0, 0, 0, "/r[1]", true)],
+        &[Outcome::ok(0, 0, 0, "/r[1]", true)],
     )?;
-    check(&schema, "<s/>", &[ok(0, 1, 0, "/s[1]", true)])?;
+    check(&schema, "<s/>", &[Outcome::ok(0, 1, 0, "/s[1]", true)])?;
 
     let leaking = parse(&format!(
         r#"<schema {SCHEMA}><pattern>
@@ -172,7 +194,7 @@ fn lets_are_incremental_and_scoped_per_rule() -> Result<(), Box<dyn Error>> {
         </pattern></schema>"#
     ))?;
     assert_eq!(
-        Got::of(&leaking),
+        Got::of(&leaking)?,
         Got::Compile(SchematronItem::Test {
             pattern: 0,
             rule: 1,
@@ -199,7 +221,7 @@ fn an_undeclared_prefix_is_a_compile_error() -> Result<(), Box<dyn Error>> {
 
     for (rule, at) in rows {
         let text = format!("<schema {SCHEMA}><pattern>{rule}</pattern></schema>");
-        assert_eq!(Got::of(&parse(&text)?), Got::Compile(at), "{text}");
+        assert_eq!(Got::of(&parse(&text)?)?, Got::Compile(at), "{text}");
     }
 
     Ok(())
@@ -222,7 +244,7 @@ fn unsupported_schema_and_pattern_constructs_name_their_item() -> Result<(), Box
 
     for (attributes, body, expected) in rows {
         let text = format!("<schema {SCHEMA}{attributes}>{body}</schema>");
-        assert_eq!(Got::of(&parse(&text)?), expected, "{text}");
+        assert_eq!(Got::of(&parse(&text)?)?, expected, "{text}");
     }
 
     Ok(())
@@ -239,7 +261,7 @@ fn foreign_elements_with_and_without_a_namespace_are_accepted() -> Result<(), Bo
         </schema>"#
     ))?;
 
-    check(&schema, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])
+    check(&schema, "<r/>", &[Outcome::ok(0, 0, 0, "/r[1]", true)])
 }
 
 #[test]
@@ -280,7 +302,7 @@ fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
 
     for (body, expected) in rows {
         let text = format!("<schema {SCHEMA}>{body}</schema>");
-        assert_eq!(Got::of(&parse(&text)?), expected, "{text}");
+        assert_eq!(Got::of(&parse(&text)?)?, expected, "{text}");
     }
 
     Ok(())
@@ -327,27 +349,6 @@ fn items_and_errors_display_their_place() {
     );
 }
 
-/// What a conversion gave, without the error sources.
-#[derive(Debug, PartialEq, Eq)]
-enum Got {
-    Converted,
-    Unsupported(SchematronItem, &'static str),
-    Parse(SchematronItem),
-    Compile(SchematronItem),
-}
-
-impl Got {
-    fn of(meta: &SchematronMeta) -> Self {
-        match meta.rule_set(&*RESOLVER, false, None) {
-            Ok(_) => Self::Converted,
-            Err(SchematronError::Unsupported { at, construct }) => Self::Unsupported(at, construct),
-            Err(SchematronError::Parse { at, .. }) => Self::Parse(at),
-            Err(SchematronError::Compile { at, .. }) => Self::Compile(at),
-            Err(error) => panic!("unexpected error: {error}"),
-        }
-    }
-}
-
 #[test]
 fn a_missing_param_is_an_undeclared_variable() -> Result<(), Box<dyn Error>> {
     let meta = parse(&format!(
@@ -361,8 +362,9 @@ fn a_missing_param_is_an_undeclared_variable() -> Result<(), Box<dyn Error>> {
 
     let Err(SchematronError::Compile { at, source }) = meta.rule_set(&*RESOLVER, false, None)
     else {
-        panic!("expected a compile error");
+        return Err("expected a compile error".into());
     };
+
     assert_eq!(
         at,
         SchematronItem::Test {
@@ -372,8 +374,9 @@ fn a_missing_param_is_an_undeclared_variable() -> Result<(), Box<dyn Error>> {
         }
     );
     let CompileError::UndeclaredVariable { name } = source else {
-        panic!("expected an undeclared variable, got {source:?}");
+        return Err(format!("expected an undeclared variable, got {source:?}").into());
     };
+
     assert_eq!(name.local, "p");
 
     Ok(())
@@ -406,7 +409,7 @@ fn phase_selection() -> Result<(), Box<dyn Error>> {
             (Err(SchematronError::UnknownPhase { id }), None) => {
                 assert_eq!(Some(id.as_str()), phase);
             }
-            (other, _) => panic!("{default:?} {phase:?}: unexpected {other:?}"),
+            (other, _) => return Err(format!("{default:?} {phase:?}: unexpected {other:?}").into()),
         }
     }
 
@@ -426,103 +429,6 @@ fn active_twice_selects_once() -> Result<(), Box<dyn Error>> {
     );
 
     Ok(())
-}
-
-/// `(defaultPhase, phase argument, fired patterns)`, no patterns for an unknown phase.
-type Row = (
-    Option<&'static str>,
-    Option<&'static str>,
-    Option<&'static [&'static str]>,
-);
-
-fn phase_schema(attributes: &str, active: &str) -> String {
-    let patterns = ["a", "b", "c"].map(|id| {
-        format!(
-            r#"<pattern id="{id}"><rule context="/r/{id}"><assert test="false()"/></rule></pattern>"#
-        )
-    });
-
-    format!(
-        r#"<schema {SCHEMA}{attributes}><phase id="ph">{active}</phase>{}</schema>"#,
-        patterns.concat()
-    )
-}
-
-/// The patterns whose test failed on `<r><a/><b/><c/></r>`, named by the element of their context.
-fn fired(set: &RuleSet) -> Result<BTreeSet<String>, Box<dyn Error>> {
-    Ok(run_with(set, None, "<r><a/><b/><c/></r>")?
-        .into_iter()
-        .filter(|result| result.3 == Ok(false))
-        .map(|result| {
-            result
-                .2
-                .trim_start_matches("/r[1]/")
-                .trim_end_matches("[1]")
-                .to_owned()
-        })
-        .collect())
-}
-
-const RULE: SchematronItem = SchematronItem::Context {
-    pattern: 0,
-    rule: 0,
-};
-const fn let_at(index: usize) -> SchematronItem {
-    SchematronItem::Let {
-        pattern: 0,
-        rule: 0,
-        index,
-    }
-}
-
-const SCHEMA: &str = r#"xmlns="http://purl.oclc.org/dsdl/schematron""#;
-
-/// Counts the calls of `t:tick()`, the function the message tests use to see what is evaluated.
-#[derive(Debug, Default)]
-struct Ticks(Cell<usize>);
-
-impl FunctionSignatures for Ticks {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new("urn:t", "tick") && arity == 0
-    }
-}
-
-impl<'a> FunctionResolver<'a, Node<'a>> for Ticks {
-    fn call(
-        &'a self,
-        _name: &QName,
-        _args: &[Sequence<Node<'a>>],
-        _ctx: &DynamicContext<'a, Node<'a>>,
-    ) -> Result<Sequence<Node<'a>>, EvalError> {
-        self.0.set(self.0.get() + 1);
-
-        Ok(Sequence::from(String::new()))
-    }
-}
-
-/// Runs the Schematron `body` on `xml` and returns what `S` collected and how often `t:tick()`
-/// was called.
-fn collect<S: RuleSink + Default>(body: &str, xml: &str) -> Result<(S, usize), Box<dyn Error>> {
-    let schema = parse(&format!(
-        r#"<schema {SCHEMA}><ns prefix="t" uri="urn:t"/>{body}</schema>"#
-    ))?;
-    let ticks = Ticks::default();
-    let set = schema.rule_set(&ticks, false, None)?;
-    let sink = feed(&set, Some(&ticks), S::default(), xml)?.finish()?;
-
-    Ok((sink, ticks.0.get()))
-}
-
-fn messages(body: &str, xml: &str) -> Result<Vec<String>, Box<dyn Error>> {
-    let (findings, _) = collect::<Vec<Finding>>(body, xml)?;
-
-    Ok(findings
-        .into_iter()
-        .filter_map(|finding| match finding.kind {
-            FindingKind::Fired { message, .. } => Some(message),
-            _ => None,
-        })
-        .collect())
 }
 
 #[test]
@@ -595,8 +501,9 @@ fn diagnostics_and_properties_render_in_findings() -> Result<(), Box<dyn Error>>
         ..
     }] = &findings[..]
     else {
-        panic!("expected one fired finding, got {findings:?}");
+        return Err(format!("expected one fired finding, got {findings:?}").into());
     };
+
     assert_eq!(diagnostics, &["d text 1"]);
     assert_eq!(properties, &["p text a"]);
 
@@ -616,9 +523,9 @@ fn findings_hold_exactly_the_fired_and_failed_tests() -> Result<(), Box<dyn Erro
         "<r/>",
     )?;
 
-    let seen: Vec<_> = findings
-        .iter()
-        .map(|finding| match &finding.kind {
+    let mut seen = Vec::new();
+    for finding in &findings {
+        seen.push(match &finding.kind {
             FindingKind::Fired { test, info, .. } => ("fired", *test, info),
             FindingKind::Failed {
                 test, info, error, ..
@@ -627,15 +534,14 @@ fn findings_hold_exactly_the_fired_and_failed_tests() -> Result<(), Box<dyn Erro
 
                 ("failed", *test, info)
             }
-            _ => panic!("unexpected kind of finding {finding:?}"),
-        })
-        .collect();
-    let ids: Vec<_> = seen
-        .iter()
-        .map(|(what, test, info)| (*what, *test, info.id.as_deref()))
-        .collect();
+            _ => return Err(format!("unexpected kind of finding {finding:?}").into()),
+        });
+    }
+
     assert_eq!(
-        ids,
+        seen.iter()
+            .map(|(what, test, info)| (*what, *test, info.id.as_deref()))
+            .collect::<Vec<_>>(),
         [
             ("fired", 1, Some("bad")),
             ("fired", 2, Some("rep")),
@@ -650,54 +556,6 @@ fn findings_hold_exactly_the_fired_and_failed_tests() -> Result<(), Box<dyn Erro
     Ok(())
 }
 
-/// The schema with `body` after its namespace declaration.
-fn lets_schema(attributes: &str, body: &str) -> Result<SchematronMeta, Box<dyn Error>> {
-    parse(&format!("<schema {SCHEMA}{attributes}>{body}</schema>"))
-}
-
-/// A rule `context` in its own pattern with the `assert`s `tests`.
-fn rule_in_pattern(context: &str, tests: &[&str]) -> String {
-    let tests = tests.iter().fold(String::new(), |mut text, test| {
-        let _ = write!(text, r#"<assert test="{test}"/>"#);
-        text
-    });
-
-    format!(r#"<pattern><rule context="{context}">{tests}</rule></pattern>"#)
-}
-
-/// The outcomes of `meta` on `xml` for `phase` on both strategies, errors as their codes.
-fn stream_outcomes(
-    meta: &SchematronMeta,
-    phase: Option<&str>,
-    xml: &str,
-) -> Result<Vec<Result<bool, String>>, Box<dyn Error>> {
-    let mut seen: Vec<Vec<_>> = Vec::new();
-    for accumulators in [false, true] {
-        let set = meta.rule_set(&*RESOLVER, accumulators, phase)?;
-        seen.push(
-            run_with(&set, None, xml)?
-                .into_iter()
-                .map(|result| result.3.map_err(|error| error.code.to_owned()))
-                .collect(),
-        );
-    }
-    assert_eq!(seen[0], seen[1]);
-
-    Ok(seen.swap_remove(0))
-}
-
-/// The error `meta` converts to, on both strategies.
-fn conversion_error(meta: &SchematronMeta) -> Result<SchematronError, Box<dyn Error>> {
-    let mut errors = [false, true]
-        .map(|accumulators| meta.rule_set(&*RESOLVER, accumulators, None).err())
-        .into_iter();
-    let first = errors.next().flatten().ok_or("converted")?;
-    let second = errors.next().flatten().ok_or("converted")?;
-    assert_eq!(first.to_string(), second.to_string());
-
-    Ok(first)
-}
-
 #[test]
 fn one_is_a_instance_evaluates_its_substituted_let() -> Result<(), Box<dyn Error>> {
     let meta = lets_schema(
@@ -709,8 +567,17 @@ fn one_is_a_instance_evaluates_its_substituted_let() -> Result<(), Box<dyn Error
         <pattern is-a="abs" id="inst"><param name="v" value="1"/></pattern>"#,
     )?;
 
-    check(&meta, "<r><a/><a/></r>", &[ok(0, 0, 0, "/r[1]", true)])?;
-    check(&meta, "<r><a/></r>", &[ok(0, 0, 0, "/r[1]", false)])
+    check(
+        &meta,
+        "<r><a/><a/></r>",
+        &[Outcome::ok(0, 0, 0, "/r[1]", true)],
+    )?;
+
+    check(
+        &meta,
+        "<r><a/></r>",
+        &[Outcome::ok(0, 0, 0, "/r[1]", false)],
+    )
 }
 
 #[test]
@@ -729,10 +596,11 @@ fn two_instances_with_a_let_are_a_duplicate_variable() -> Result<(), Box<dyn Err
         name,
         first,
         second,
-    } = conversion_error(&meta)?
+    } = conversion_error!(&meta)
     else {
-        panic!("expected a duplicate variable");
+        return Err("expected a duplicate variable".into());
     };
+
     assert_eq!(name, "x");
     assert_eq!(
         first,
@@ -760,16 +628,17 @@ fn phase_lets_bind_for_an_id_and_the_default_phase() -> Result<(), Box<dyn Error
     );
 
     let meta = lets_schema("", &body)?;
-    assert_eq!(stream_outcomes(&meta, Some("ph"), "<r/>")?, [Ok(true)]);
+    assert_eq!(stream_outcomes!(&meta, Some("ph"), "<r/>"), [Ok(true)]);
     let meta = lets_schema(r#" defaultPhase="ph""#, &body)?;
-    assert_eq!(stream_outcomes(&meta, None, "<r/>")?, [Ok(true)]);
-    check(&meta, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])?;
+    assert_eq!(stream_outcomes!(&meta, None, "<r/>"), [Ok(true)]);
+    check(&meta, "<r/>", &[Outcome::ok(0, 0, 0, "/r[1]", true)])?;
 
     let Err(SchematronError::Compile { at, source }) =
         meta.rule_set(&*RESOLVER, false, Some("#ALL"))
     else {
-        panic!("expected a compile error");
+        return Err("expected a compile error".into());
     };
+
     assert_eq!(
         at,
         SchematronItem::Test {
@@ -802,9 +671,9 @@ fn document_variables_through_rule_set() -> Result<(), Box<dyn Error>> {
         &meta,
         "<r><b/><a/><a/></r>",
         &[
-            ok(0, 0, 0, "/r[1]/b[1]", true),
-            ok(0, 0, 1, "/r[1]/b[1]", true),
-            ok(1, 0, 0, "/r[1]/b[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/b[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]/b[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/b[1]", true),
         ],
     )
 }
@@ -824,11 +693,12 @@ fn bare_flag_contexts() -> Result<(), Box<dyn Error>> {
         &meta,
         "<r><a/><b/><f/></r>",
         &[
-            ok(0, 0, 0, "/r[1]/a[1]", true),
-            ok(1, 0, 0, "/r[1]/a[1]", true),
-            ok(1, 0, 0, "/r[1]/b[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]/a[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/a[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]/b[1]", true),
         ],
     )?;
+
     check(&meta, "<r><a/><b/></r>", &[])
 }
 
@@ -845,8 +715,9 @@ fn flag_inside_an_and() -> Result<(), Box<dyn Error>> {
     check(
         &meta,
         r#"<r><a x="1"/><a/><f/></r>"#,
-        &[ok(0, 0, 0, "/r[1]/a[1]", true)],
+        &[Outcome::ok(0, 0, 0, "/r[1]/a[1]", true)],
     )?;
+
     check(&meta, r#"<r><a x="1"/><a/></r>"#, &[])
 }
 
@@ -862,8 +733,9 @@ fn a_bare_numeric_let_in_a_context_is_positional() -> Result<(), Box<dyn Error>>
 
     let Err(SchematronError::Compile { at, source }) = meta.rule_set(&*RESOLVER, false, None)
     else {
-        panic!("expected a compile error");
+        return Err("expected a compile error".into());
     };
+
     assert_eq!(at, RULE);
     assert!(
         matches!(source, CompileError::Unsupported { construct } if construct == "positional pattern predicate"),
@@ -889,7 +761,10 @@ fn a_marked_global_shadowed_by_a_numeric_rule_let_stays_positional() -> Result<(
     check(
         &meta,
         "<r><a/><a/><a/></r>",
-        &[ok(0, 0, 0, "/r[1]", true), ok(1, 0, 0, "/r[1]", true)],
+        &[
+            Outcome::ok(0, 0, 0, "/r[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]", true),
+        ],
     )
 }
 
@@ -903,7 +778,11 @@ fn variable_read_before_its_declaration() -> Result<(), Box<dyn Error>> {
         ),
     )?;
 
-    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+    check(
+        &meta,
+        "<r><x/><x/></r>",
+        &[Outcome::ok(0, 0, 0, "/r[1]", true)],
+    )
 }
 
 #[test]
@@ -914,9 +793,10 @@ fn a_variable_cycle() -> Result<(), Box<dyn Error>> {
         <let name="c" value="$a"/><let name="d" value="1"/>"#,
     )?;
 
-    let SchematronError::VariableCycle { names } = conversion_error(&meta)? else {
-        panic!("expected a variable cycle");
+    let SchematronError::VariableCycle { names } = conversion_error!(&meta) else {
+        return Err("expected a variable cycle".into());
     };
+
     assert_eq!(names, ["a", "b"]);
 
     Ok(())
@@ -934,10 +814,11 @@ fn a_duplicate_variable() -> Result<(), Box<dyn Error>> {
         name,
         first,
         second,
-    } = conversion_error(&meta)?
+    } = conversion_error!(&meta)
     else {
-        panic!("expected a duplicate variable");
+        return Err("expected a duplicate variable".into());
     };
+
     assert_eq!(name, "a");
     assert_eq!(first, SchematronItem::SchemaLet { index: 0 });
     assert_eq!(
@@ -963,7 +844,10 @@ fn a_rule_let_shadows_a_global() -> Result<(), Box<dyn Error>> {
     check(
         &meta,
         "<r/>",
-        &[ok(0, 0, 0, "/r[1]", true), ok(1, 0, 0, "/r[1]", true)],
+        &[
+            Outcome::ok(0, 0, 0, "/r[1]", true),
+            Outcome::ok(1, 0, 0, "/r[1]", true),
+        ],
     )
 }
 
@@ -982,8 +866,8 @@ fn a_failing_variable() -> Result<(), Box<dyn Error>> {
         &meta,
         r#"<r><a x="1"/></r>"#,
         &[
-            err(0, 0, 0, "/r[1]", "FORG0001"),
-            ok(0, 0, 1, "/r[1]", true),
+            Outcome::err(0, 0, 0, "/r[1]", "FORG0001"),
+            Outcome::ok(0, 0, 1, "/r[1]", true),
         ],
     )
 }
@@ -1024,11 +908,11 @@ fn functions_evaluate() -> Result<(), Box<dyn Error>> {
         &meta,
         "<r/>",
         &[
-            ok(0, 0, 0, "/r[1]", true),
-            ok(0, 0, 1, "/r[1]", true),
-            ok(0, 0, 2, "/r[1]", true),
-            ok(0, 0, 3, "/r[1]", true),
-            ok(0, 0, 4, "/r[1]", false),
+            Outcome::ok(0, 0, 0, "/r[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]", true),
+            Outcome::ok(0, 0, 2, "/r[1]", true),
+            Outcome::ok(0, 0, 3, "/r[1]", true),
+            Outcome::ok(0, 0, 4, "/r[1]", false),
         ],
     )
 }
@@ -1041,7 +925,11 @@ fn a_global_in_a_body() -> Result<(), Box<dyn Error>> {
         &rule_in_pattern("/r", &["u:g() = 3"]),
     )?;
 
-    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+    check(
+        &meta,
+        "<r><x/><x/></r>",
+        &[Outcome::ok(0, 0, 0, "/r[1]", true)],
+    )
 }
 
 #[test]
@@ -1059,9 +947,9 @@ fn a_rule_let_named_like_a_global_a_body_reads() -> Result<(), Box<dyn Error>> {
         &meta,
         "<r/>",
         &[
-            ok(0, 0, 0, "/r[1]", true),
-            ok(0, 0, 1, "/r[1]", true),
-            ok(0, 0, 2, "/r[1]", true),
+            Outcome::ok(0, 0, 0, "/r[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]", true),
+            Outcome::ok(0, 0, 2, "/r[1]", true),
         ],
     )
 }
@@ -1070,7 +958,7 @@ fn a_rule_let_named_like_a_global_a_body_reads() -> Result<(), Box<dyn Error>> {
 fn a_recursive_function() -> Result<(), Box<dyn Error>> {
     let meta = functions_schema(RECURSIVE, &rule_in_pattern("/r", &["u:f(10) = 55"]))?;
 
-    check(&meta, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])
+    check(&meta, "<r/>", &[Outcome::ok(0, 0, 0, "/r[1]", true)])
 }
 
 #[test]
@@ -1078,7 +966,7 @@ fn a_call_past_the_depth_limit_is_a_failed_finding() -> Result<(), Box<dyn Error
     let body = rule_in_pattern("/r", &["u:f(100) = 5050"]);
     let meta = functions_schema(RECURSIVE, &body)?;
 
-    check(&meta, "<r/>", &[err(0, 0, 0, "/r[1]", "FOER0000")])?;
+    check(&meta, "<r/>", &[Outcome::err(0, 0, 0, "/r[1]", "FOER0000")])?;
 
     let findings = findings_of(&meta, "<r/>")?;
     let [Finding {
@@ -1086,8 +974,9 @@ fn a_call_past_the_depth_limit_is_a_failed_finding() -> Result<(), Box<dyn Error
         ..
     }] = findings.as_slice()
     else {
-        panic!("expected one failed finding, got {findings:?}");
+        return Err(format!("expected one failed finding, got {findings:?}").into());
     };
+
     assert_eq!(error.code, "FOER0000");
 
     Ok(())
@@ -1102,7 +991,7 @@ fn two_functions_with_one_name_and_arity() -> Result<(), Box<dyn Error>> {
     )?;
 
     assert_eq!(
-        Got::of(&meta),
+        Got::of(&meta)?,
         Got::Unsupported(
             SchematronItem::Function { index: 1 },
             "duplicate function name and arity"
@@ -1120,7 +1009,11 @@ fn globals_read_through_a_function_are_ordered() -> Result<(), Box<dyn Error>> {
         &rule_in_pattern("/r", &["$a = 3"]),
     )?;
 
-    check(&meta, "<r><x/><x/></r>", &[ok(0, 0, 0, "/r[1]", true)])
+    check(
+        &meta,
+        "<r><x/><x/></r>",
+        &[Outcome::ok(0, 0, 0, "/r[1]", true)],
+    )
 }
 
 #[test]
@@ -1131,9 +1024,10 @@ fn a_cycle_through_a_function() -> Result<(), Box<dyn Error>> {
         "",
     )?;
 
-    let SchematronError::VariableCycle { names } = conversion_error(&meta)? else {
-        panic!("expected a variable cycle");
+    let SchematronError::VariableCycle { names } = conversion_error!(&meta) else {
+        return Err("expected a variable cycle".into());
     };
+
     assert_eq!(names, ["b"]);
 
     Ok(())
@@ -1157,35 +1051,20 @@ fn a_document_end_global_read_by_a_function_delays_the_caller() -> Result<(), Bo
     )?;
 
     for accumulators in [false, true] {
-        let order = |meta: &SchematronMeta| -> Result<Vec<usize>, Box<dyn Error>> {
-            let set = meta.rule_set(&*RESOLVER, accumulators, None)?;
-
-            Ok(run_with(&set, None, xml)?
-                .into_iter()
-                .map(|result| result.0.rule)
-                .collect())
-        };
-
-        assert_eq!(order(&direct)?, [1, 0], "accumulators {accumulators}");
-        assert_eq!(order(&called)?, [1, 0], "accumulators {accumulators}");
+        assert_eq!(
+            rule_order(&direct, accumulators, xml)?,
+            [1, 0],
+            "accumulators {accumulators}"
+        );
+        assert_eq!(
+            rule_order(&called, accumulators, xml)?,
+            [1, 0],
+            "accumulators {accumulators}"
+        );
     }
 
     Ok(())
 }
-
-/// `xr:checkIBAN` as `XRechnung` v2.6.0 ships it in
-/// `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` (Apache 2.0), and the structural
-/// regex of its `common.sch` as the global `XR-IBAN-REGEX` the body reads.
-const CHECK_IBAN: &str = r#"<let name="XR-IBAN-REGEX" value="'^[A-Z]{2}[0-9]{2}[a-zA-Z0-9]{0,30}$'"/>
-  <xsl:function name="xr:checkIBAN" as="xs:boolean">
-    <xsl:param name="iban" as="xs:string"/>
-    <xsl:variable name="normalizedIban" select="normalize-space(replace($iban, '([\s])', ''))"/>
-    <xsl:sequence select="matches($normalizedIban, $XR-IBAN-REGEX) and
-                          xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1"/>
-  </xsl:function>"#;
-
-/// The same check as one expression, `$iban` bound by a `let`.
-const CHECK_IBAN_EXPANDED: &str = "let $normalizedIban := normalize-space(replace(string(@iban), '([\\s])', '')) return matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1";
 
 #[test]
 fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
@@ -1200,21 +1079,27 @@ fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
     )?;
 
     // The short `AA75` fits i64 (`101075` mod 97 = 1); a real IBAN has 24 digits and fails with
-    // `FOCA0003` until `xs:integer` has big integers (ROADMAP point "Value types").
+    // `FOCA0003` until big integers are supported.
     let rows = [
         (
             "AA75",
-            [ok(0, 0, 0, "/r[1]", true), ok(0, 0, 1, "/r[1]", true)],
+            [
+                Outcome::ok(0, 0, 0, "/r[1]", true),
+                Outcome::ok(0, 0, 1, "/r[1]", true),
+            ],
         ),
         (
             "AA00",
-            [ok(0, 0, 0, "/r[1]", false), ok(0, 0, 1, "/r[1]", false)],
+            [
+                Outcome::ok(0, 0, 0, "/r[1]", false),
+                Outcome::ok(0, 0, 1, "/r[1]", false),
+            ],
         ),
         (
             "DE89370400440532013000",
             [
-                err(0, 0, 0, "/r[1]", "FOCA0003"),
-                err(0, 0, 1, "/r[1]", "FOCA0003"),
+                Outcome::err(0, 0, 0, "/r[1]", "FOCA0003"),
+                Outcome::err(0, 0, 1, "/r[1]", "FOCA0003"),
             ],
         ),
     ];
@@ -1224,6 +1109,213 @@ fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
 
     Ok(())
 }
+
+/// What a conversion gave, without the error sources.
+#[derive(Debug, PartialEq, Eq)]
+enum Got {
+    Converted,
+    Unsupported(SchematronItem, &'static str),
+    Parse(SchematronItem),
+    Compile(SchematronItem),
+}
+
+impl Got {
+    fn of(meta: &SchematronMeta) -> Result<Self, SchematronError> {
+        match meta.rule_set(&*RESOLVER, false, None) {
+            Ok(_) => Ok(Self::Converted),
+            Err(SchematronError::Unsupported { at, construct }) => {
+                Ok(Self::Unsupported(at, construct))
+            }
+            Err(SchematronError::Parse { at, .. }) => Ok(Self::Parse(at)),
+            Err(SchematronError::Compile { at, .. }) => Ok(Self::Compile(at)),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+/// `(defaultPhase, phase argument, fired patterns)`, no patterns for an unknown phase.
+type Row = (
+    Option<&'static str>,
+    Option<&'static str>,
+    Option<&'static [&'static str]>,
+);
+
+fn phase_schema(attributes: &str, active: &str) -> String {
+    let patterns = ["a", "b", "c"].map(|id| {
+        format!(
+            r#"<pattern id="{id}"><rule context="/r/{id}"><assert test="false()"/></rule></pattern>"#
+        )
+    });
+
+    format!(
+        r#"<schema {SCHEMA}{attributes}><phase id="ph">{active}</phase>{}</schema>"#,
+        patterns.concat()
+    )
+}
+
+/// The patterns whose test failed on `<r><a/><b/><c/></r>`, named by the element of their context.
+fn fired(set: &RuleSet) -> Result<BTreeSet<String>, Box<dyn Error>> {
+    Ok(run_with(set, None, "<r><a/><b/><c/></r>")?
+        .into_iter()
+        .filter(|result| result.3 == Ok(false))
+        .map(|result| {
+            result
+                .2
+                .trim_start_matches("/r[1]/")
+                .trim_end_matches("[1]")
+                .to_owned()
+        })
+        .collect())
+}
+
+const fn let_at(index: usize) -> SchematronItem {
+    SchematronItem::Let {
+        pattern: 0,
+        rule: 0,
+        index,
+    }
+}
+
+/// Counts the calls of `t:tick()`, the function the message tests use to see what is evaluated.
+#[derive(Debug, Default)]
+struct Ticks(Cell<usize>);
+
+impl FunctionSignatures for Ticks {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        *name == QName::new("urn:t", "tick") && arity == 0
+    }
+}
+
+impl<'a> FunctionResolver<'a, Node<'a>> for Ticks {
+    fn call(
+        &'a self,
+        _name: &QName,
+        _args: &[Sequence<Node<'a>>],
+        _ctx: &DynamicContext<'a, Node<'a>>,
+    ) -> Result<Sequence<Node<'a>>, EvalError> {
+        self.0.set(self.0.get() + 1);
+
+        Ok(Sequence::from(String::new()))
+    }
+}
+
+/// Runs the Schematron `body` on `xml` and returns what `S` collected and how often `t:tick()`
+/// was called.
+fn collect<S>(body: &str, xml: &str) -> Result<(S, usize), Box<dyn Error>>
+where
+    S: RuleSink + Default,
+{
+    let schema = parse(&format!(
+        r#"<schema {SCHEMA}><ns prefix="t" uri="urn:t"/>{body}</schema>"#
+    ))?;
+    let ticks = Ticks::default();
+    let set = schema.rule_set(&ticks, false, None)?;
+    let sink = feed(&set, Some(&ticks), S::default(), xml)?.finish()?;
+
+    Ok((sink, ticks.0.get()))
+}
+
+fn messages(body: &str, xml: &str) -> Result<Vec<String>, Box<dyn Error>> {
+    let (findings, _) = collect::<Vec<Finding>>(body, xml)?;
+
+    Ok(findings
+        .into_iter()
+        .filter_map(|finding| match finding.kind {
+            FindingKind::Fired { message, .. } => Some(message),
+            _ => None,
+        })
+        .collect())
+}
+
+/// The schema with `body` after its namespace declaration.
+fn lets_schema(attributes: &str, body: &str) -> Result<SchematronMeta, Box<dyn Error>> {
+    parse(&format!("<schema {SCHEMA}{attributes}>{body}</schema>"))
+}
+
+/// A rule `context` in its own pattern with the `assert`s `tests`.
+fn rule_in_pattern(context: &str, tests: &[&str]) -> String {
+    let tests = tests.iter().fold(String::new(), |mut text, test| {
+        let _ = write!(text, r#"<assert test="{test}"/>"#);
+        text
+    });
+
+    format!(r#"<pattern><rule context="{context}">{tests}</rule></pattern>"#)
+}
+
+/// The result of every test as a boolean or the code of its error.
+type Verdicts = Vec<Result<bool, String>>;
+
+/// The outcomes of `meta` on `xml` for `phase` on the projection and on the accumulators, errors
+/// as their codes.
+fn both_outcomes(
+    meta: &SchematronMeta,
+    phase: Option<&str>,
+    xml: &str,
+) -> Result<[Verdicts; 2], Box<dyn Error>> {
+    Ok([
+        phase_outcomes(meta, phase, xml, false)?,
+        phase_outcomes(meta, phase, xml, true)?,
+    ])
+}
+
+fn phase_outcomes(
+    meta: &SchematronMeta,
+    phase: Option<&str>,
+    xml: &str,
+    accumulators: bool,
+) -> Result<Verdicts, Box<dyn Error>> {
+    let set = meta.rule_set(&*RESOLVER, accumulators, phase)?;
+
+    Ok(run_with(&set, None, xml)?
+        .into_iter()
+        .map(|result| result.3.map_err(|error| error.code.to_owned()))
+        .collect())
+}
+
+/// The errors `meta` converts to on the projection and on the accumulators.
+fn both_conversion_errors(meta: &SchematronMeta) -> Result<[SchematronError; 2], Box<dyn Error>> {
+    let [projection, accumulators] =
+        [false, true].map(|accumulators| meta.rule_set(&*RESOLVER, accumulators, None).err());
+
+    Ok([
+        projection.ok_or("converted")?,
+        accumulators.ok_or("converted")?,
+    ])
+}
+
+fn rule_order(
+    meta: &SchematronMeta,
+    accumulators: bool,
+    xml: &str,
+) -> Result<Vec<usize>, Box<dyn Error>> {
+    let set = meta.rule_set(&*RESOLVER, accumulators, None)?;
+
+    Ok(run_with(&set, None, xml)?
+        .into_iter()
+        .map(|result| result.0.rule)
+        .collect())
+}
+
+const RULE: SchematronItem = SchematronItem::Context {
+    pattern: 0,
+    rule: 0,
+};
+
+const SCHEMA: &str = r#"xmlns="http://purl.oclc.org/dsdl/schematron""#;
+
+/// `xr:checkIBAN` as `XRechnung` v2.6.0 ships it in
+/// `src/validation/schematron/ubl/XRechnung-UBL-validation.sch` (Apache 2.0), and the structural
+/// regex of its `common.sch` as the global `XR-IBAN-REGEX` the body reads.
+const CHECK_IBAN: &str = r#"<let name="XR-IBAN-REGEX" value="'^[A-Z]{2}[0-9]{2}[a-zA-Z0-9]{0,30}$'"/>
+  <xsl:function name="xr:checkIBAN" as="xs:boolean">
+    <xsl:param name="iban" as="xs:string"/>
+    <xsl:variable name="normalizedIban" select="normalize-space(replace($iban, '([\s])', ''))"/>
+    <xsl:sequence select="matches($normalizedIban, $XR-IBAN-REGEX) and
+                          xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1"/>
+  </xsl:function>"#;
+
+/// The same check as one expression, `$iban` bound by a `let`.
+const CHECK_IBAN_EXPANDED: &str = "let $normalizedIban := normalize-space(replace(string(@iban), '([\\s])', '')) return matches($normalizedIban, $XR-IBAN-REGEX) and xs:integer(string-join(for $cp in string-to-codepoints(concat(substring($normalizedIban,5),upper-case(substring($normalizedIban,1,2)),substring($normalizedIban,3,2))) return (if($cp > 64) then string($cp - 55) else string($cp - 48)),'')) mod 97 = 1";
 
 /// The schema with the XSLT 2 binding and the `xsl` and `u` prefixes, `functions` before `body`.
 fn functions_schema(functions: &str, body: &str) -> Result<SchematronMeta, Box<dyn Error>> {

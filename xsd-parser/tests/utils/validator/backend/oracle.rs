@@ -6,7 +6,7 @@
 //! as a path from the root, so a rule matches the elements that path selects. The global `let`s are
 //! evaluated at the root before the rules, each as soon as the ones it reads are.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use roxmltree::Document;
@@ -48,45 +48,33 @@ pub(crate) fn run(
     )?;
     let base = base.library(library);
     let globals = Globals::evaluate(&lets, &base, root, resolver)?;
+    let oracle = Oracle {
+        base,
+        globals,
+        resolver,
+    };
     let mut elements = Vec::new();
     collect_elements(root, &mut elements);
 
     let mut results = Vec::new();
     for (group, rules) in groups(meta).iter().enumerate() {
-        let mut selected = Vec::new();
-        for rule in rules {
-            let source = if rule.context.starts_with(['/', '(']) {
-                rule.context.to_owned()
-            } else if rule.context.contains('|') {
-                format!("//({})", rule.context)
-            } else {
-                format!("//{}", rule.context)
-            };
-            let ctx = rule.declare_lets(&base);
-            let program = program(&source, &ctx)?;
-            let dynamic = globals.bind(DynamicContext::new(root).resolver(resolver));
-            let nodes: BTreeSet<_> = if globals.failure(&program).is_some() {
-                BTreeSet::new()
-            } else {
-                program.evaluate(&dynamic)?.nodes().collect()
-            };
-            selected.push(nodes);
-        }
+        let selected = rules
+            .iter()
+            .map(|rule| Ok((rule, oracle.select(rule, root)?)))
+            .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
 
         for &element in &elements {
-            let Some(index) = selected.iter().position(|nodes| nodes.contains(&element)) else {
+            let Some((index, (rule, _))) = selected
+                .iter()
+                .enumerate()
+                .find(|(_, (_, nodes))| nodes.contains(&element))
+            else {
                 continue;
             };
-            let Some(rule) = rules.get(index) else {
-                continue;
-            };
+
             let id = RuleId { group, rule: index };
             let location = location(element)?;
-            let ctx = rule.declare_lets(&base);
-            for (test, outcome) in evaluate(element, rule, (&ctx, &globals), resolver)?
-                .into_iter()
-                .enumerate()
-            {
+            for (test, outcome) in oracle.evaluate(rule, element)?.into_iter().enumerate() {
                 results.push((id, test, location.clone(), outcome));
             }
         }
@@ -95,44 +83,80 @@ pub(crate) fn run(
     Ok(results)
 }
 
-/// The outcome of every test of `rule` with `element` as context.
-fn evaluate<'a>(
-    element: RoxNode<'a, 'a>,
-    rule: &OracleRule<'_>,
-    (ctx, globals): (&StaticContext<'_>, &Globals<'a>),
+/// What every rule is evaluated with: the names and namespaces of the schema, the values of the
+/// global `let`s and the host functions.
+struct Oracle<'a> {
+    base: StaticContext<'a>,
+    globals: Globals<'a>,
     resolver: &'a OracleResolver,
-) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
-    let mut dynamic = globals.bind(DynamicContext::new(element).resolver(resolver));
-    let mut let_error = None;
-    for &(name, value) in &rule.lets {
-        let value = program(value, ctx)?;
-        match globals.run(&value, &dynamic) {
-            Ok(value) => dynamic = dynamic.variable(QName::local(name), value),
-            Err(error) => {
-                let_error = Some(error);
-                break;
-            }
+}
+
+impl<'a> Oracle<'a> {
+    /// The elements the context of `rule` selects below `root`, none if it reads a failed global.
+    fn select(
+        &self,
+        rule: &OracleRule<'_>,
+        root: RoxNode<'a, 'a>,
+    ) -> Result<BTreeSet<RoxNode<'a, 'a>>, Box<dyn Error>> {
+        let source = if rule.context.starts_with(['/', '(']) {
+            rule.context.to_owned()
+        } else if rule.context.contains('|') {
+            format!("//({})", rule.context)
+        } else {
+            format!("//{}", rule.context)
+        };
+
+        let program = program(&source, &rule.declare_lets(&self.base))?;
+        if self.globals.failure(&program).is_some() {
+            return Ok(BTreeSet::new());
         }
+
+        let dynamic = self
+            .globals
+            .bind(DynamicContext::new(root).resolver(self.resolver));
+
+        Ok(program.evaluate(&dynamic)?.nodes().collect())
     }
 
-    rule.tests
-        .iter()
-        .map(|&test| {
-            Ok(match &let_error {
-                Some(error) => Err(error.clone()),
-                None => globals
-                    .run(&program(test, ctx)?, &dynamic)
-                    .and_then(|value| value.effective_boolean_value()),
+    /// The outcome of every test of `rule` with `element` as context.
+    fn evaluate(
+        &self,
+        rule: &OracleRule<'_>,
+        element: RoxNode<'a, 'a>,
+    ) -> Result<Vec<Result<bool, EvalError>>, Box<dyn Error>> {
+        let ctx = rule.declare_lets(&self.base);
+        let mut dynamic = self
+            .globals
+            .bind(DynamicContext::new(element).resolver(self.resolver));
+        let mut let_error = None;
+        for &(name, value) in &rule.lets {
+            let value = program(value, &ctx)?;
+            match self.globals.run(&value, &dynamic) {
+                Ok(value) => dynamic = dynamic.variable(QName::local(name), value),
+                Err(error) => {
+                    let_error = Some(error);
+                    break;
+                }
+            }
+        }
+
+        rule.tests
+            .iter()
+            .map(|&test| {
+                Ok(match &let_error {
+                    Some(error) => Err(error.clone()),
+                    None => self
+                        .globals
+                        .run(&program(test, &ctx)?, &dynamic)
+                        .and_then(|value| value.effective_boolean_value()),
+                })
             })
-        })
-        .collect()
+            .collect()
+    }
 }
 
 /// The values of the global `let`s at the root, a failed one as its error.
-struct Globals<'a> {
-    values: Vec<(QName, Sequence<RoxNode<'a, 'a>>)>,
-    failed: BTreeMap<QName, EvalError>,
-}
+struct Globals<'a>(Vec<(QName, Result<Sequence<RoxNode<'a, 'a>>, EvalError>)>);
 
 impl<'a> Globals<'a> {
     /// Evaluates `lets` as `(name, expression)` at `root` with `base` declaring all names.
@@ -146,10 +170,7 @@ impl<'a> Globals<'a> {
             .iter()
             .map(|&(name, value)| Ok((QName::local(name), program(value, base)?)))
             .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
-        let mut globals = Self {
-            values: Vec::new(),
-            failed: BTreeMap::new(),
-        };
+        let mut globals = Self(Vec::new());
         while !pending.is_empty() {
             let ready = pending.iter().position(|(_, program)| {
                 program
@@ -159,12 +180,8 @@ impl<'a> Globals<'a> {
             });
             let (name, program) = pending.remove(ready.ok_or("variables read each other")?);
             let dynamic = DynamicContext::new(root).resolver(resolver);
-            match globals.run(&program, &globals.bind(dynamic)) {
-                Ok(value) => globals.values.push((name, value)),
-                Err(error) => {
-                    globals.failed.insert(name, error);
-                }
-            }
+            let value = globals.run(&program, &globals.bind(dynamic));
+            globals.0.push((name, value));
         }
 
         Ok(globals)
@@ -175,17 +192,21 @@ impl<'a> Globals<'a> {
         &self,
         ctx: DynamicContext<'a, RoxNode<'a, 'a>>,
     ) -> DynamicContext<'a, RoxNode<'a, 'a>> {
-        self.values.iter().fold(ctx, |ctx, (name, value)| {
-            ctx.global(name.clone(), value.clone())
-        })
+        self.0
+            .iter()
+            .filter_map(|(name, value)| Some((name, value.as_ref().ok()?)))
+            .fold(ctx, |ctx, (name, value)| {
+                ctx.global(name.clone(), value.clone())
+            })
     }
 
     /// The error of a failed variable `program` reads.
     fn failure(&self, program: &Program) -> Option<&EvalError> {
-        program
-            .variables()
-            .iter()
-            .find_map(|read| self.failed.get(read))
+        program.variables().iter().find_map(|read| {
+            let (_, value) = self.0.iter().find(|(name, _)| name == read)?;
+
+            value.as_ref().err()
+        })
     }
 
     /// Evaluates `program`, which fails with the error of a failed variable it reads.
@@ -295,9 +316,11 @@ fn location(element: RoxNode<'_, '_>) -> Result<String, Box<dyn Error>> {
             Some(prefix) => format!("{prefix}:{}", name.local),
             None => name.local.to_owned(),
         };
+
         steps.push(format!("/{qualified}[{}]", position + 1));
         current = Some(parent);
     }
+
     steps.reverse();
 
     Ok(steps.concat())
@@ -311,6 +334,7 @@ fn without_comments(xml: &str) -> String {
         text.push_str(before);
         rest = comment.split_once("-->").map_or("", |(_, after)| after);
     }
+
     text.push_str(rest);
 
     text

@@ -11,7 +11,6 @@ const SCHEMATRON: &str =
     "../xsd-parser/tests/schema/factur_x/schema/3 1.09.2 EN16931/FACTUR-X_EN16931.sch";
 const EXAMPLE: &str = "../xsd-parser/tests/schema/factur_x/examples/en16931.xml";
 
-#[allow(clippy::too_many_lines)]
 fn main() -> Result<(), Error> {
     let args = Args::parse();
 
@@ -117,8 +116,17 @@ fn main() -> Result<(), Error> {
             "../xsd-parser/tests/schema/ideal_merchant_acquirer/example/merchant-acquirer.xml",
         )?;
 
-    /* Factur-X EN16931 validator streams */
+    add_validator_streams(&mut runner)?;
 
+    /* Summary */
+
+    runner.summary();
+
+    Ok(())
+}
+
+/// The Factur-X EN16931 validator streams, at growing document sizes.
+fn add_validator_streams(runner: &mut Runner) -> Result<(), Error> {
     for line_items in [10, 100, 1_000, 10_000] {
         for accumulators in [false, true] {
             runner.add_test_validator_stream(
@@ -130,10 +138,6 @@ fn main() -> Result<(), Error> {
             )?;
         }
     }
-
-    /* Summary */
-
-    runner.summary();
 
     Ok(())
 }

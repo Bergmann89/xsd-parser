@@ -1,7 +1,9 @@
 //! Real Factur-X Schematron assertions, each checked on a valid example and a manipulated copy.
 
 use std::error::Error;
+use std::fs::read_to_string;
 
+use roxmltree::Document;
 use xsd_parser_xpath::{DynamicContext, Expr, Program, RoxNode};
 
 use crate::utils::factur_x_context;
@@ -116,18 +118,20 @@ fn br_co_13() -> Result<(), Box<dyn Error>> {
 }
 
 fn load(file: &str) -> Result<String, Box<dyn Error>> {
-    Ok(std::fs::read_to_string(format!("{EXAMPLES}/{file}"))?)
+    Ok(read_to_string(format!("{EXAMPLES}/{file}"))?)
 }
 
 /// Evaluates `test` for every node matched by the rule `context`, like a Schematron rule.
 fn check(xml: &str, context: &str, test: &str) -> Result<Vec<bool>, Box<dyn Error>> {
-    let doc = roxmltree::Document::parse(xml)?;
+    let doc = Document::parse(xml)?;
     let ctx = factur_x_context();
     let context = Program::compile(&Expr::parse(context)?, &ctx)?;
     let test = Program::compile(&Expr::parse(test)?, &ctx)?;
     let result = context.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
     let nodes: Vec<RoxNode<'_, '_>> = result.nodes().collect();
-    assert!(!nodes.is_empty(), "rule context matched nothing");
+    if nodes.is_empty() {
+        return Err("rule context matched nothing".into());
+    }
 
     nodes
         .into_iter()

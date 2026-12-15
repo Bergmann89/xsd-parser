@@ -386,6 +386,7 @@ fn split_name(name: &str) -> (Option<&str>, &str) {
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error;
     use std::ptr::eq;
 
     use xsd_parser_xpath::XNode;
@@ -393,103 +394,124 @@ mod tests {
     use super::{ArenaBuilder, Node, NodeId};
 
     #[test]
-    fn compact_drops_the_unlisted_tail_and_the_references() {
+    fn compact_drops_the_unlisted_tail_and_the_references() -> Result<(), Box<dyn Error>> {
         let mut b = ArenaBuilder::new();
-        b.start_element("r", &[]).unwrap();
-        b.start_element("keep", &[("a", "1")]).unwrap();
-        b.end_element().unwrap();
-        b.start_element("drop", &[("b", "2")]).unwrap();
-        b.text("x").unwrap();
-        b.end_element().unwrap();
+        b.start_element("r", &[])?;
+        b.start_element("keep", &[("a", "1")])?;
+        b.end_element()?;
+        b.start_element("drop", &[("b", "2")])?;
+        b.text("x")?;
+        b.end_element()?;
         let before = b.len();
         b.compact(NodeId(4), &[]); // r=1, keep=2, @a=3, drop=4
 
         assert_eq!(before, 7);
         assert_eq!(b.len(), 4);
-        let r = b.document().root_node().children().next().unwrap();
+        let r = b
+            .document()
+            .root_node()
+            .children()
+            .next()
+            .ok_or("missing")?;
         assert_eq!(r.children().count(), 1);
-        b.end_element().unwrap();
-        let doc = b.finish().unwrap();
+        b.end_element()?;
+        let doc = b.finish()?;
         assert_eq!(doc.root_node().string_value(), "");
+
+        Ok(())
     }
 
     #[test]
-    fn compact_keeps_the_listed_nodes_under_their_ids() {
+    fn compact_keeps_the_listed_nodes_under_their_ids() -> Result<(), Box<dyn Error>> {
         let mut b = ArenaBuilder::new();
-        b.start_element("r", &[]).unwrap();
-        b.start_element("e", &[("a", "1"), ("b", "2")]).unwrap();
-        b.start_element("x", &[]).unwrap();
-        b.end_element().unwrap();
-        b.start_element("y", &[]).unwrap();
-        b.end_element().unwrap();
-        b.end_element().unwrap();
+        b.start_element("r", &[])?;
+        b.start_element("e", &[("a", "1"), ("b", "2")])?;
+        b.start_element("x", &[])?;
+        b.end_element()?;
+        b.start_element("y", &[])?;
+        b.end_element()?;
+        b.end_element()?;
         b.compact(NodeId(2), &[NodeId(2), NodeId(4), NodeId(6)]); // e=2, @a=3, @b=4, x=5, y=6
-        b.start_element("late", &[]).unwrap();
-        b.end_element().unwrap();
-        b.end_element().unwrap();
-        let doc = b.finish().unwrap();
+        b.start_element("late", &[])?;
+        b.end_element()?;
+        b.end_element()?;
+        let doc = b.finish()?;
 
-        let e = doc.node(NodeId(2)).unwrap();
+        let e = doc.node(NodeId(2)).ok_or("missing")?;
         let attributes: Vec<_> = e.attributes().map(Node::id).collect();
         let children: Vec<_> = e.children().map(Node::id).collect();
         assert_eq!(attributes, [NodeId(4)]);
         assert_eq!(children, [NodeId(6)]);
-        assert_eq!(doc.node(NodeId(6)).unwrap().parent(), Some(e));
+        assert_eq!(doc.node(NodeId(6)).ok_or("missing")?.parent(), Some(e));
         assert!(doc.node(NodeId(3)).is_none());
-        assert_eq!(doc.node(NodeId(7)).unwrap().qname().unwrap().local, "late");
+        assert_eq!(
+            doc.node(NodeId(7))
+                .ok_or("missing")?
+                .qname()
+                .ok_or("missing")?
+                .local,
+            "late"
+        );
         assert_eq!(e.subtree_end(), NodeId(7));
+
+        Ok(())
     }
 
     #[test]
-    fn ids_are_not_reused_and_are_found_after_a_gap() {
+    fn ids_are_not_reused_and_are_found_after_a_gap() -> Result<(), Box<dyn Error>> {
         let mut b = ArenaBuilder::new();
-        b.start_element("r", &[]).unwrap();
-        b.start_element("drop", &[("b", "2")]).unwrap();
-        b.end_element().unwrap();
+        b.start_element("r", &[])?;
+        b.start_element("drop", &[("b", "2")])?;
+        b.end_element()?;
         b.compact(NodeId(2), &[]); // r=1, drop=2, @b=3
-        b.start_element("late", &[]).unwrap();
-        b.end_element().unwrap();
-        b.end_element().unwrap();
-        let doc = b.finish().unwrap();
+        b.start_element("late", &[])?;
+        b.end_element()?;
+        b.end_element()?;
+        let doc = b.finish()?;
 
-        let r = doc.node(NodeId(1)).unwrap();
-        let late = r.children().next().unwrap();
+        let r = doc.node(NodeId(1)).ok_or("missing")?;
+        let late = r.children().next().ok_or("missing")?;
         assert_eq!(late.id(), NodeId(4));
-        assert_eq!(late.qname().unwrap().local, "late");
+        assert_eq!(late.qname().ok_or("missing")?.local, "late");
         assert_eq!(late.parent(), Some(r));
         assert_eq!(doc.node(NodeId(4)), Some(late));
         assert!(doc.node(NodeId(2)).is_none());
         assert!(doc.node(NodeId(5)).is_none());
         assert_eq!(r.subtree_end(), NodeId(5));
+
+        Ok(())
     }
 
     #[test]
-    fn repeated_names_are_stored_once() {
+    fn repeated_names_are_stored_once() -> Result<(), Box<dyn Error>> {
         let mut b = ArenaBuilder::new();
-        b.start_element("r", &[]).unwrap();
-        b.start_element("a", &[("b", "1")]).unwrap();
-        b.end_element().unwrap();
-        b.start_element("a", &[("b", "2")]).unwrap();
-        b.end_element().unwrap();
-        b.start_element("p:a", &[("xmlns:p", "urn:p")]).unwrap();
-        b.end_element().unwrap();
-        b.start_element("c", &[]).unwrap();
-        b.end_element().unwrap();
-        b.end_element().unwrap();
-        let doc = b.finish().unwrap();
+        b.start_element("r", &[])?;
+        b.start_element("a", &[("b", "1")])?;
+        b.end_element()?;
+        b.start_element("a", &[("b", "2")])?;
+        b.end_element()?;
+        b.start_element("p:a", &[("xmlns:p", "urn:p")])?;
+        b.end_element()?;
+        b.start_element("c", &[])?;
+        b.end_element()?;
+        b.end_element()?;
+        let doc = b.finish()?;
 
-        let r = doc.root_node().children().next().unwrap();
+        let r = doc.root_node().children().next().ok_or("missing")?;
         let children: Vec<_> = r.children().collect();
-        let first = children[0].qname().unwrap();
-        let second = children[1].qname().unwrap();
-        let namespaced = children[2].qname().unwrap();
+        let first = children[0].qname().ok_or("missing")?;
+        let second = children[1].qname().ok_or("missing")?;
+        let namespaced = children[2].qname().ok_or("missing")?;
         assert!(eq(first, second));
         assert_ne!(first, namespaced);
 
-        let attributes: Vec<_> = children[..2]
+        let attributes = children[..2]
             .iter()
-            .map(|child| child.attributes().next().unwrap().qname().unwrap())
-            .collect();
+            .map(|child| child.attributes().next().and_then(Node::qname))
+            .collect::<Option<Vec<_>>>()
+            .ok_or("missing")?;
         assert!(eq(attributes[0], attributes[1]));
+
+        Ok(())
     }
 }

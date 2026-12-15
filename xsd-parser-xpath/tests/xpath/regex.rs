@@ -1,23 +1,24 @@
 use std::error::Error;
 
+use roxmltree::Document;
 use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionResolver,
-    FunctionSignatures, Program, QName, RoxNode, Sequence, StaticContext, FN_NAMESPACE,
+    FunctionSignatures, Item, Program, QName, RoxNode, Sequence, StaticContext, FN_NAMESPACE,
 };
 
 use crate::utils::factur_x_context;
 
 #[test]
 fn matches_finds_a_plain_pattern() {
-    assert_eq!(run("matches('abc', 'b')"), Ok(b(true)));
-    assert_eq!(run("matches('abc', '^b')"), Ok(b(false)));
-    assert_eq!(run("matches((), 'a')"), Ok(b(false)));
-    assert_eq!(run("matches((), '^$')"), Ok(b(true)));
+    assert_eq!(run("matches('abc', 'b')"), Ok(boolean(true)));
+    assert_eq!(run("matches('abc', '^b')"), Ok(boolean(false)));
+    assert_eq!(run("matches((), 'a')"), Ok(boolean(false)));
+    assert_eq!(run("matches((), '^$')"), Ok(boolean(true)));
 }
 
 #[test]
 fn a_host_tokenize_is_not_called() -> Result<(), Box<dyn Error>> {
-    let doc = roxmltree::Document::parse("<r/>")?;
+    let doc = Document::parse("<r/>")?;
     let ctx = StaticContext::new().resolver(&HostTokenize);
     let program = Program::compile(&Expr::parse("tokenize('a b', ' ')")?, &ctx)?;
     let resolver = HostTokenize;
@@ -35,19 +36,19 @@ fn a_host_tokenize_is_not_called() -> Result<(), Box<dyn Error>> {
 #[test]
 fn flags_follow_xpath() {
     let rows = [
-        ("matches('a\nb', 'a.b')", b(false)),
-        ("matches('a\nb', 'a.b', 's')", b(true)),
-        ("matches('a\nb', '^b')", b(false)),
-        ("matches('a\nb', '^b', 'm')", b(true)),
-        ("matches('A', 'a')", b(false)),
-        ("matches('A', 'a', 'i')", b(true)),
-        ("matches('ab', 'a b', 'x')", b(true)),
-        ("matches('a#b', 'a#b', 'x')", b(true)),
-        ("matches('#', '[# ]', 'x')", b(true)),
-        ("matches(' ', '[# ]', 'x')", b(true)),
-        ("matches('a b', 'a\\sb', 'x')", b(true)),
-        ("matches('a\u{a0}b', 'a\u{a0}b', 'x')", b(true)),
-        ("matches('a\u{a0}b', 'a[\u{a0}]b', 'x')", b(true)),
+        ("matches('a\nb', 'a.b')", boolean(false)),
+        ("matches('a\nb', 'a.b', 's')", boolean(true)),
+        ("matches('a\nb', '^b')", boolean(false)),
+        ("matches('a\nb', '^b', 'm')", boolean(true)),
+        ("matches('A', 'a')", boolean(false)),
+        ("matches('A', 'a', 'i')", boolean(true)),
+        ("matches('ab', 'a b', 'x')", boolean(true)),
+        ("matches('a#b', 'a#b', 'x')", boolean(true)),
+        ("matches('#', '[# ]', 'x')", boolean(true)),
+        ("matches(' ', '[# ]', 'x')", boolean(true)),
+        ("matches('a b', 'a\\sb', 'x')", boolean(true)),
+        ("matches('a\u{a0}b', 'a\u{a0}b', 'x')", boolean(true)),
+        ("matches('a\u{a0}b', 'a[\u{a0}]b', 'x')", boolean(true)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -66,10 +67,10 @@ fn flags_follow_xpath() {
 #[test]
 fn q_flag_is_literal() {
     let rows = [
-        ("matches('a.b', '.', 'q')", b(true)),
-        ("matches('axb', 'a.b', 'q')", b(false)),
-        ("matches('A.B', 'a.b', 'iq')", b(true)),
-        ("matches('a b', 'a b', 'qx')", b(true)),
+        ("matches('a.b', '.', 'q')", boolean(true)),
+        ("matches('axb', 'a.b', 'q')", boolean(false)),
+        ("matches('A.B', 'a.b', 'iq')", boolean(true)),
+        ("matches('a b', 'a b', 'qx')", boolean(true)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -79,15 +80,15 @@ fn q_flag_is_literal() {
 #[test]
 fn xpath_classes() {
     let rows = [
-        ("matches('\u{a0}', '\\s')", b(false)),
-        ("matches(' ', '\\s')", b(true)),
-        ("matches('a', '\\w')", b(true)),
-        ("matches('.', '\\w')", b(false)),
-        ("matches('.', '\\W')", b(true)),
-        ("matches('a', '\\S')", b(true)),
-        ("matches(' ', '\\S')", b(false)),
-        ("matches(' ', '[\\s]')", b(true)),
-        ("matches('a', '[^\\s]')", b(true)),
+        ("matches('\u{a0}', '\\s')", boolean(false)),
+        ("matches(' ', '\\s')", boolean(true)),
+        ("matches('a', '\\w')", boolean(true)),
+        ("matches('.', '\\w')", boolean(false)),
+        ("matches('.', '\\W')", boolean(true)),
+        ("matches('a', '\\S')", boolean(true)),
+        ("matches(' ', '\\S')", boolean(false)),
+        ("matches(' ', '[\\s]')", boolean(true)),
+        ("matches('a', '[^\\s]')", boolean(true)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -97,10 +98,10 @@ fn xpath_classes() {
 #[test]
 fn class_operators() {
     let rows = [
-        ("matches('&', '[a&&b]')", Ok(b(true))),
-        ("matches('a', '[a&&b]')", Ok(b(true))),
-        ("matches('b', '[a&&b]')", Ok(b(true))),
-        ("matches('~', '[a~~b]')", Ok(b(true))),
+        ("matches('&', '[a&&b]')", Ok(boolean(true))),
+        ("matches('a', '[a&&b]')", Ok(boolean(true))),
+        ("matches('b', '[a&&b]')", Ok(boolean(true))),
+        ("matches('~', '[a~~b]')", Ok(boolean(true))),
         ("matches('a', '[a[b]')", Err("compile:FORX0002".into())),
         ("matches('a', '[a--b]')", Err("compile:FORX0002".into())),
     ];
@@ -112,26 +113,26 @@ fn class_operators() {
 #[test]
 fn class_subtraction() {
     let rows = [
-        ("matches('b', '^[a-z-[aeiou]]$')", Ok(b(true))),
-        ("matches('e', '^[a-z-[aeiou]]$')", Ok(b(false))),
-        ("matches('B', '^[a-z-[aeiou]]$')", Ok(b(false))),
-        ("matches('b', '^[a-z-[a-c-[b]]]$')", Ok(b(true))),
-        ("matches('a', '^[a-z-[a-c-[b]]]$')", Ok(b(false))),
-        ("matches('d', '^[a-z-[a-c-[b]]]$')", Ok(b(true))),
-        ("matches('1', '^[^a-z-[aeiou]]$')", Ok(b(true))),
-        ("matches('e', '^[^a-z-[aeiou]]$')", Ok(b(false))),
-        ("matches('1', '^[^a-z-[0-4]]$')", Ok(b(false))),
-        ("matches('5', '^[^a-z-[0-4]]$')", Ok(b(true))),
-        ("matches('a', '^[a-z-[^a-c-[b]]]$')", Ok(b(true))),
-        ("matches('b', '^[a-z-[^a-c-[b]]]$')", Ok(b(true))),
-        ("matches('d', '^[a-z-[^a-c-[b]]]$')", Ok(b(false))),
-        ("matches('b', '^[^a-z-[aeiou]]$')", Ok(b(false))),
-        ("matches('-', '^[-a-[a]]$')", Ok(b(true))),
-        ("matches('a', '^[-a-[a]]$')", Ok(b(false))),
-        ("matches('b', '^[a-z-[^b]]$')", Ok(b(true))),
-        ("matches('c', '^[a-z-[^b]]$')", Ok(b(false))),
-        ("matches('x', '^[a-z-[\\p{Ll}]]$')", Ok(b(false))),
-        ("matches('b', '^[a-z-[a]]+$')", Ok(b(true))),
+        ("matches('b', '^[a-z-[aeiou]]$')", Ok(boolean(true))),
+        ("matches('e', '^[a-z-[aeiou]]$')", Ok(boolean(false))),
+        ("matches('B', '^[a-z-[aeiou]]$')", Ok(boolean(false))),
+        ("matches('b', '^[a-z-[a-c-[b]]]$')", Ok(boolean(true))),
+        ("matches('a', '^[a-z-[a-c-[b]]]$')", Ok(boolean(false))),
+        ("matches('d', '^[a-z-[a-c-[b]]]$')", Ok(boolean(true))),
+        ("matches('1', '^[^a-z-[aeiou]]$')", Ok(boolean(true))),
+        ("matches('e', '^[^a-z-[aeiou]]$')", Ok(boolean(false))),
+        ("matches('1', '^[^a-z-[0-4]]$')", Ok(boolean(false))),
+        ("matches('5', '^[^a-z-[0-4]]$')", Ok(boolean(true))),
+        ("matches('a', '^[a-z-[^a-c-[b]]]$')", Ok(boolean(true))),
+        ("matches('b', '^[a-z-[^a-c-[b]]]$')", Ok(boolean(true))),
+        ("matches('d', '^[a-z-[^a-c-[b]]]$')", Ok(boolean(false))),
+        ("matches('b', '^[^a-z-[aeiou]]$')", Ok(boolean(false))),
+        ("matches('-', '^[-a-[a]]$')", Ok(boolean(true))),
+        ("matches('a', '^[-a-[a]]$')", Ok(boolean(false))),
+        ("matches('b', '^[a-z-[^b]]$')", Ok(boolean(true))),
+        ("matches('c', '^[a-z-[^b]]$')", Ok(boolean(false))),
+        ("matches('x', '^[a-z-[\\p{Ll}]]$')", Ok(boolean(false))),
+        ("matches('b', '^[a-z-[a]]+$')", Ok(boolean(true))),
         ("matches('a', '[a-[b]c]')", Err("compile:FORX0002".into())),
         ("matches('a', '[-[a]]')", Err("compile:FORX0002".into())),
         ("matches('a', '[a-z-[b]')", Err("compile:FORX0002".into())),
@@ -145,31 +146,31 @@ fn class_subtraction() {
 #[test]
 fn name_classes() {
     let rows = [
-        ("matches('a:b-c.d_1', '^\\i\\c*$')", b(true)),
-        ("matches('_x', '^\\i\\c*$')", b(true)),
-        ("matches('\u{e4}\u{b7}', '^\\i\\c*$')", b(true)),
-        ("matches('1a', '^\\i\\c*$')", b(false)),
-        ("matches('-a', '^\\i\\c*$')", b(false)),
-        ("matches('a b', '^\\i\\c*$')", b(false)),
-        ("matches('a', '\\I')", b(false)),
-        ("matches('1', '\\I')", b(true)),
-        ("matches('a-', '^\\i\\C$')", b(false)),
-        ("matches('a ', '^\\i\\C$')", b(true)),
-        ("matches('-', '\\C')", b(false)),
-        ("matches('<', '\\C')", b(true)),
-        ("matches('1', '[\\i]')", b(false)),
-        ("matches('b', '[\\i]')", b(true)),
-        ("matches('1', '^[\\c]$')", b(true)),
-        ("matches('1', '^[\\I]$')", b(true)),
-        ("matches('a', '^[\\I]$')", b(false)),
-        ("matches('-', '^[\\C0-9]$')", b(false)),
-        ("matches('5', '^[\\C0-9]$')", b(true)),
-        ("matches('1', '^[^\\i]$')", b(true)),
-        ("matches('a', '^[^\\i]$')", b(false)),
-        ("matches('b', '^[\\i-[a]]$')", b(true)),
-        ("matches('a', '^[\\i-[a]]$')", b(false)),
-        ("matches('a', '^[\\c-[\\d]]$')", b(true)),
-        ("matches('1', '^[\\c-[\\d]]$')", b(false)),
+        ("matches('a:b-c.d_1', '^\\i\\c*$')", boolean(true)),
+        ("matches('_x', '^\\i\\c*$')", boolean(true)),
+        ("matches('\u{e4}\u{b7}', '^\\i\\c*$')", boolean(true)),
+        ("matches('1a', '^\\i\\c*$')", boolean(false)),
+        ("matches('-a', '^\\i\\c*$')", boolean(false)),
+        ("matches('a b', '^\\i\\c*$')", boolean(false)),
+        ("matches('a', '\\I')", boolean(false)),
+        ("matches('1', '\\I')", boolean(true)),
+        ("matches('a-', '^\\i\\C$')", boolean(false)),
+        ("matches('a ', '^\\i\\C$')", boolean(true)),
+        ("matches('-', '\\C')", boolean(false)),
+        ("matches('<', '\\C')", boolean(true)),
+        ("matches('1', '[\\i]')", boolean(false)),
+        ("matches('b', '[\\i]')", boolean(true)),
+        ("matches('1', '^[\\c]$')", boolean(true)),
+        ("matches('1', '^[\\I]$')", boolean(true)),
+        ("matches('a', '^[\\I]$')", boolean(false)),
+        ("matches('-', '^[\\C0-9]$')", boolean(false)),
+        ("matches('5', '^[\\C0-9]$')", boolean(true)),
+        ("matches('1', '^[^\\i]$')", boolean(true)),
+        ("matches('a', '^[^\\i]$')", boolean(false)),
+        ("matches('b', '^[\\i-[a]]$')", boolean(true)),
+        ("matches('a', '^[\\i-[a]]$')", boolean(false)),
+        ("matches('a', '^[\\c-[\\d]]$')", boolean(true)),
+        ("matches('1', '^[\\c-[\\d]]$')", boolean(false)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -178,9 +179,12 @@ fn name_classes() {
 
 #[test]
 fn name_classes_ignore_pattern_whitespace_under_x() {
-    assert_eq!(run("matches('a1', '\\i \\c', 'x')"), Ok(b(true)));
-    assert_eq!(run("matches('a1', '^[\\i\\c] +$', 'x')"), Ok(b(true)));
-    assert_eq!(run("matches('a 1', '^[\\i\\c] +$', 'x')"), Ok(b(false)));
+    assert_eq!(run("matches('a1', '\\i \\c', 'x')"), Ok(boolean(true)));
+    assert_eq!(run("matches('a1', '^[\\i\\c] +$', 'x')"), Ok(boolean(true)));
+    assert_eq!(
+        run("matches('a 1', '^[\\i\\c] +$', 'x')"),
+        Ok(boolean(false))
+    );
 }
 
 #[test]
@@ -210,10 +214,10 @@ fn rejected_constructs() {
 #[test]
 fn dot_excludes_both_line_breaks() {
     let rows = [
-        ("matches('a\rb', 'a.b')", b(false)),
-        ("matches('a\rb', 'a.b', 's')", b(true)),
-        ("matches('a\rb', 'a[.]b')", b(false)),
-        ("matches('a.b', 'a[.]b')", b(true)),
+        ("matches('a\rb', 'a.b')", boolean(false)),
+        ("matches('a\rb', 'a.b', 's')", boolean(true)),
+        ("matches('a\rb', 'a[.]b')", boolean(false)),
+        ("matches('a.b', 'a[.]b')", boolean(true)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -223,18 +227,18 @@ fn dot_excludes_both_line_breaks() {
 #[test]
 fn only_xpath_escapes_and_groups_pass() {
     let rows = [
-        ("matches('a\tb', 'a\\tb')", Ok(b(true))),
-        ("matches('a.b', 'a\\.b')", Ok(b(true))),
-        ("matches('axb', 'a\\.b')", Ok(b(false))),
-        ("matches('1', '\\d')", Ok(b(true))),
-        ("matches('a', '\\d')", Ok(b(false))),
-        ("matches('a', '\\D')", Ok(b(true))),
-        ("matches('1', '\\D')", Ok(b(false))),
-        ("matches('A', '\\p{Lu}')", Ok(b(true))),
-        ("matches('a', '\\p{Lu}')", Ok(b(false))),
-        ("matches('a', '\\P{Lu}')", Ok(b(true))),
-        ("matches('A', '\\P{Lu}')", Ok(b(false))),
-        ("matches('ab', '(?:a)b')", Ok(b(true))),
+        ("matches('a\tb', 'a\\tb')", Ok(boolean(true))),
+        ("matches('a.b', 'a\\.b')", Ok(boolean(true))),
+        ("matches('axb', 'a\\.b')", Ok(boolean(false))),
+        ("matches('1', '\\d')", Ok(boolean(true))),
+        ("matches('a', '\\d')", Ok(boolean(false))),
+        ("matches('a', '\\D')", Ok(boolean(true))),
+        ("matches('1', '\\D')", Ok(boolean(false))),
+        ("matches('A', '\\p{Lu}')", Ok(boolean(true))),
+        ("matches('a', '\\p{Lu}')", Ok(boolean(false))),
+        ("matches('a', '\\P{Lu}')", Ok(boolean(true))),
+        ("matches('A', '\\P{Lu}')", Ok(boolean(false))),
+        ("matches('ab', '(?:a)b')", Ok(boolean(true))),
         ("matches('A', '\\x41')", Err("compile:FORX0002".into())),
         ("matches('a', '\\a')", Err("compile:FORX0002".into())),
         ("matches('a', 'a\\b')", Err("compile:FORX0002".into())),
@@ -275,12 +279,12 @@ fn single_char_escapes_match_their_character() {
     for (escape, literal) in escapes {
         assert_eq!(
             run(&format!("matches('{literal}', '^\\{escape}$')")),
-            Ok(b(true)),
+            Ok(boolean(true)),
             "\\{escape}"
         );
         assert_eq!(
             run(&format!("matches('x', '^\\{escape}$')")),
-            Ok(b(false)),
+            Ok(boolean(false)),
             "\\{escape}"
         );
     }
@@ -351,16 +355,16 @@ fn an_empty_sequence_is_not_a_pattern_or_flags() {
 #[test]
 fn escaped_backslash_is_not_a_construct() {
     let rows = [
-        (r"matches('\1', '\\1')", b(true)),
-        (r"matches('\i', '\\i')", b(true)),
-        ("matches('[', '[\\[]')", b(true)),
-        ("matches('a', '\\p{L}')", b(true)),
-        ("matches('1', '\\p{L}')", b(false)),
-        ("matches('1', '\\P{L}')", b(true)),
-        ("matches('m', '[a-z]')", b(true)),
-        ("matches('-', '[a-z]')", b(false)),
-        ("matches('-', '[a\\-z]')", b(true)),
-        ("matches('b', '[a\\-z]')", b(false)),
+        (r"matches('\1', '\\1')", boolean(true)),
+        (r"matches('\i', '\\i')", boolean(true)),
+        ("matches('[', '[\\[]')", boolean(true)),
+        ("matches('a', '\\p{L}')", boolean(true)),
+        ("matches('1', '\\p{L}')", boolean(false)),
+        ("matches('1', '\\P{L}')", boolean(true)),
+        ("matches('m', '[a-z]')", boolean(true)),
+        ("matches('-', '[a-z]')", boolean(false)),
+        ("matches('-', '[a\\-z]')", boolean(true)),
+        ("matches('b', '[a\\-z]')", boolean(false)),
     ];
     for (expr, expected) in rows {
         assert_eq!(run(expr), Ok(expected), "{expr}");
@@ -436,23 +440,21 @@ fn empty_matching_patterns() {
         ("replace('a', 'x*', 'y')", Err("compile:FORX0003".into())),
         ("tokenize('a', $v)", Err("FORX0003".into())),
         ("replace('a', $v, 'y')", Err("FORX0003".into())),
-        ("matches('a', 'x*')", Ok(b(true))),
+        ("matches('a', 'x*')", Ok(boolean(true))),
     ];
     for (expr, expected) in rows {
         assert_eq!(run_with(expr, "x*"), expected, "{expr}");
     }
 }
 
-/// The atomic values of `expr` on `<r/>`, nodes left out. The error is `compile:<code>` for an
-/// invalid regular expression, else the text of another parse or compile error, else the bare
-/// code of a dynamic error.
+/// The atomic values of `expr` on `<r/>`, or the error as text.
 fn run(expr: &str) -> Result<Vec<AtomicValue>, String> {
     run_with(expr, "")
 }
 
 /// Like [`run`] with `$v` bound to the string `value`, so a pattern taken from it is dynamic.
 fn run_with(expr: &str, value: &str) -> Result<Vec<AtomicValue>, String> {
-    let doc = roxmltree::Document::parse("<r/>").map_err(|err| err.to_string())?;
+    let doc = Document::parse("<r/>").map_err(|err| err.to_string())?;
     let ctx = factur_x_context().variable(QName::local("v"));
     let ast = Expr::parse(expr).map_err(|err| err.to_string())?;
     let program = Program::compile(&ast, &ctx).map_err(|err| match err {
@@ -471,8 +473,8 @@ fn run_with(expr: &str, value: &str) -> Result<Vec<AtomicValue>, String> {
         .into_items()
         .into_iter()
         .filter_map(|item| match item {
-            xsd_parser_xpath::Item::Atomic(value) => Some(value),
-            xsd_parser_xpath::Item::Node(_) => None,
+            Item::Atomic(value) => Some(value),
+            Item::Node(_) => None,
         })
         .collect())
 }
@@ -496,7 +498,7 @@ impl<'a, N> FunctionResolver<'a, N> for HostTokenize {
     }
 }
 
-fn b(value: bool) -> Vec<AtomicValue> {
+fn boolean(value: bool) -> Vec<AtomicValue> {
     vec![AtomicValue::Boolean(value)]
 }
 

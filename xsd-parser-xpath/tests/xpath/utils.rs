@@ -90,7 +90,7 @@ macro_rules! one {
 }
 
 /// The string result of `$expr`.
-macro_rules! s {
+macro_rules! string {
     ($expr:expr) => {
         match $crate::utils::one!($expr) {
             xsd_parser_xpath::AtomicValue::String(s) => s,
@@ -100,7 +100,7 @@ macro_rules! s {
 }
 
 /// The boolean result of `$expr`.
-macro_rules! b {
+macro_rules! boolean {
     ($expr:expr) => {
         match $crate::utils::one!($expr) {
             xsd_parser_xpath::AtomicValue::Boolean(b) => b,
@@ -126,4 +126,4 @@ macro_rules! dec {
 }
 
 pub(crate) use dec;
-pub(crate) use {b, err, eval, eval_with, one, s, value};
+pub(crate) use {boolean, err, eval, eval_with, one, string, value};

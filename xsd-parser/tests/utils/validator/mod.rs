@@ -86,12 +86,15 @@ pub(crate) fn peak_nodes(
 
 /// Reads `xml` with quick-xml and feeds the events to a stream over `set` that collects into
 /// `sink`, the stream is not finished yet.
-pub(crate) fn feed<'r, S: RuleSink>(
+pub(crate) fn feed<'r, S>(
     set: &'r RuleSet,
     resolver: Option<&'r Resolver>,
     sink: S,
     xml: &str,
-) -> Result<RuleStream<'r, S>, Box<dyn Error>> {
+) -> Result<RuleStream<'r, S>, Box<dyn Error>>
+where
+    S: RuleSink,
+{
     let mut reader = Reader::from_str(xml);
     let mut stream = RuleStream::new(set, resolver, sink);
     loop {
@@ -122,10 +125,8 @@ const CODE_LISTS: &str = r#"<codedb>
   <cl id="8"><enumeration value="EUR"/><enumeration value="USD"/></cl>
 </codedb>"#;
 
-/// `document()` over [`CODE_LISTS`] for the hand-written cases: it ignores its argument and
-/// returns the same code lists for every uri. The code lists are kept as an arena document for the
-/// stream and as a `roxmltree` document for the oracle. The corpus cases use the real code lists
-/// of the profile instead (`FileResolver` and [`OracleFile`]).
+/// `document()` over [`CODE_LISTS`] for every uri, as an arena document for the stream and as a
+/// `roxmltree` document for the oracle.
 #[derive(Debug)]
 pub(crate) struct TestResolver {
     codedb: Document,

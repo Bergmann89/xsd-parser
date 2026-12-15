@@ -42,39 +42,47 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error;
+
+    use roxmltree::Document;
+
     use crate::program::ir::{BuiltIn, FunctionRef, Ir};
     use crate::program::SlotValue;
     use crate::{AtomicValue, DynamicContext, EvalError, Program, RoxNode};
 
     #[test]
-    fn slots_are_read_lazily() {
-        let doc = roxmltree::Document::parse("<r/>").unwrap();
+    fn slots_are_read_lazily() -> Result<(), Box<dyn Error>> {
+        let doc = Document::parse("<r/>")?;
         let error = EvalError::new("FORG0001", "bad");
         let slots = vec![
             SlotValue::scalar(Ok(vec![AtomicValue::Integer(3)])),
             SlotValue::scalar(Err(error.clone())),
         ];
         let ctx = DynamicContext::new(RoxNode::root(&doc)).slots(slots);
-        let program = |ir| Program::from_ir(ir);
-        let slot = |index| Ir::Slot { index };
         let no = Ir::Call {
             function: FunctionRef::BuiltIn(BuiltIn::False),
             args: vec![],
         };
 
-        let read = program(slot(0)).evaluate(&ctx).unwrap();
+        let read = Program::from_ir(slot(0)).evaluate(&ctx)?;
         assert_eq!(read.atomize(), [AtomicValue::Integer(3)]);
-        let masked = program(Ir::And {
+        let masked = Program::from_ir(Ir::And {
             operands: vec![no, slot(1)],
         });
+        assert_eq!(masked.evaluate(&ctx)?.effective_boolean_value(), Ok(false));
         assert_eq!(
-            masked.evaluate(&ctx).unwrap().effective_boolean_value(),
-            Ok(false)
+            Program::from_ir(slot(1)).evaluate(&ctx).map(|_| ()),
+            Err(error)
         );
-        assert_eq!(program(slot(1)).evaluate(&ctx).map(|_| ()), Err(error));
         assert_eq!(
-            program(slot(7)).evaluate(&ctx).map_err(|e| e.code),
+            Program::from_ir(slot(7)).evaluate(&ctx).map_err(|e| e.code),
             Err("XPDY0002")
         );
+
+        Ok(())
+    }
+
+    fn slot(index: usize) -> Ir {
+        Ir::Slot { index }
     }
 }

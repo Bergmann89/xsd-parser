@@ -3,10 +3,11 @@
 use std::error::Error;
 
 use crate::utils::{path, path_with, program};
+use quick_xml::errors::{Error as QuickXmlError, IllFormedError};
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use xsd_parser_document::{
-    Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult, QueryStream,
+    BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult, QueryStream,
 };
 use xsd_parser_xpath::stream::{
     NodeType, Outcome as Detailed, Pattern, Query, QueryId, QueryPlan, QuerySink,
@@ -77,13 +78,31 @@ fn query_results_carry_the_atomic_values() -> Result<(), Box<dyn Error>> {
 #[test]
 fn malformed_xml_is_a_build_error() -> Result<(), Box<dyn Error>> {
     let plan = plan(SPECS, true)?;
+    let mut errors = Vec::new();
     for xml in ["<r>", "<r></r></r>", "<r/><r/>", "<r><p:x/></r>"] {
         let mut stream = QueryStream::new(&plan, None, Vec::<QueryResult>::new());
         let outcome =
             feed(&mut stream, xml).and_then(|()| stream.finish().map(drop).map_err(Into::into));
 
-        assert!(outcome.is_err(), "{xml}");
+        errors.push(outcome.err().ok_or("the input is accepted")?);
     }
+
+    assert!(matches!(
+        errors[0].downcast_ref(),
+        Some(BuildError::UnclosedElements(1))
+    ));
+    assert!(matches!(
+        errors[1].downcast_ref(),
+        Some(QuickXmlError::IllFormed(IllFormedError::UnmatchedEndTag(name))) if name == "r"
+    ));
+    assert!(matches!(
+        errors[2].downcast_ref(),
+        Some(BuildError::MultipleRoots)
+    ));
+    assert!(matches!(
+        errors[3].downcast_ref(),
+        Some(BuildError::UnknownPrefix(prefix)) if prefix == "p"
+    ));
 
     Ok(())
 }
@@ -158,6 +177,7 @@ impl Compiled {
             Some(context) => query.with_context(context.clone()),
             None => query,
         };
+
         let query = self
             .excluding
             .iter()
@@ -219,7 +239,10 @@ fn pattern(source: &str, ctx: &StaticContext<'_>) -> Result<Pattern, Box<dyn Err
     Ok(Pattern::compile(&Expr::parse(source)?, ctx)?)
 }
 
-fn feed<T: EventTarget>(target: &mut T, xml: &str) -> Result<(), Box<dyn Error>> {
+fn feed<T>(target: &mut T, xml: &str) -> Result<(), Box<dyn Error>>
+where
+    T: EventTarget,
+{
     let mut reader = Reader::from_str(xml);
     loop {
         match reader.read_event()? {
@@ -253,12 +276,14 @@ fn reference(specs: &[Spec], doc: &Document) -> Result<Vec<Row>, Box<dyn Error>>
                 })
                 .collect(),
         };
+
         for node in contexts {
             for (expression, outcome) in compiled.outcomes(node).into_iter().enumerate() {
                 rows.push((query, expression, path(node), outcome));
             }
         }
     }
+
     rows.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
 
     Ok(rows)

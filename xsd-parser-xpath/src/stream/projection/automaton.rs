@@ -423,19 +423,25 @@ static DEAD_STATE: AutomatonState = AutomatonState {
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error;
+
     use crate::program::{NameTest, NamespaceTest};
     use crate::stream::projection::{Globals, NeedStep};
     use crate::stream::Pattern;
-    use crate::{Expr, Program, QName, StaticContext};
+    use crate::test_support::compile;
+    use crate::{Expr, QName, StaticContext};
 
     use super::{Automaton, Content, Hold, NfaPath, ProjectionSet, ReportId};
 
     #[test]
-    fn needs_relative_to_a_pattern_become_document_paths() {
+    fn needs_relative_to_a_pattern_become_document_paths() -> Result<(), Box<dyn Error>> {
         let mut set = ProjectionSet::new();
-        let context = pattern("/r/s/t");
+        let context = pattern("/r/s/t")?;
         set.add_pattern(&context, &Globals::default());
-        set.add(&context, &program("../u/v = 1 and w").projection());
+        set.add(
+            &context,
+            &compile("../u/v = 1 and w", &StaticContext::new())?.projection(),
+        );
         let mut auto = Automaton::new(&set);
         let root = auto.step(Automaton::ROOT, &name("r"));
         let section = auto.step(root, &name("s"));
@@ -445,7 +451,8 @@ mod tests {
         let word = auto.step(target, &name("w"));
         let unknown = auto.step(section, &name("x"));
 
-        assert!(auto.state(section).live() && auto.state(section).needed().is_none());
+        assert!(auto.state(section).live());
+        assert_eq!(auto.state(section).needed(), None);
         assert_eq!(auto.state(target).needed(), Some(Hold::Up(0)));
         assert_eq!(
             (auto.state(value).needed(), auto.state(value).content()),
@@ -455,13 +462,16 @@ mod tests {
             (auto.state(word).needed(), auto.state(word).content()),
             (Some(Hold::Up(2)), Content::Element)
         );
-        assert!(!auto.state(unknown).live() && auto.state(unknown).needed().is_none());
+        assert!(!auto.state(unknown).live());
+        assert_eq!(auto.state(unknown).needed(), None);
+
+        Ok(())
     }
 
     #[test]
-    fn a_state_without_paths_steps_to_itself() {
+    fn a_state_without_paths_steps_to_itself() -> Result<(), Box<dyn Error>> {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("/a/b"), &Globals::default());
+        set.add_pattern(&pattern("/a/b")?, &Globals::default());
         let mut automaton = Automaton::new(&set);
 
         let dead = automaton.step(Automaton::ROOT, &name("x"));
@@ -469,35 +479,45 @@ mod tests {
         for local in ["y", "z", "w"] {
             assert_eq!(automaton.step(dead, &name(local)), dead);
         }
-        assert!(!automaton.state(dead).live() && automaton.state(dead).needed().is_none());
+
+        assert!(!automaton.state(dead).live());
+        assert_eq!(automaton.state(dead).needed(), None);
         assert_eq!(automaton.states.len(), states);
         assert!(automaton
             .states
             .get(dead.0)
             .is_some_and(|entry| entry.next.is_empty()));
+
+        Ok(())
     }
 
     #[test]
-    fn descendant_patterns_keep_every_element_live() {
+    fn descendant_patterns_keep_every_element_live() -> Result<(), Box<dyn Error>> {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("//b"), &Globals::default());
-        set.add(&pattern("//b"), &program("/r/c").projection());
+        set.add_pattern(&pattern("//b")?, &Globals::default());
+        set.add(
+            &pattern("//b")?,
+            &compile("/r/c", &StaticContext::new())?.projection(),
+        );
         let mut auto = Automaton::new(&set);
         let root = auto.step(Automaton::ROOT, &name("r"));
         let other = auto.step(root, &name("x"));
         let matched = auto.step(other, &name("b"));
         let absolute = auto.step(root, &name("c"));
 
-        assert!(auto.state(other).live() && auto.state(other).needed().is_none());
+        assert!(auto.state(other).live());
+        assert_eq!(auto.state(other).needed(), None);
         assert!(auto.state(matched).needed().is_some());
         assert_eq!(auto.state(absolute).needed(), Some(Hold::DocumentEnd));
         assert_eq!(auto.step(root, &name("x")), other);
+
+        Ok(())
     }
 
     #[test]
-    fn report_paths_report_without_keeping() {
+    fn report_paths_report_without_keeping() -> Result<(), Box<dyn Error>> {
         let mut set = ProjectionSet::new();
-        set.add_pattern(&pattern("/r/k"), &Globals::default());
+        set.add_pattern(&pattern("/r/k")?, &Globals::default());
         let id = ReportId(7);
         set.push(NfaPath::report_path(
             vec![NeedStep::Descendants, step("b"), step("c")],
@@ -510,9 +530,14 @@ mod tests {
         let other = auto.step(r, &name("c"));
 
         assert_eq!(auto.state(c).reports(), [id]);
-        assert!(auto.state(b).reports().is_empty() && auto.state(other).reports().is_empty());
-        assert!(!auto.state(b).live() && auto.state(b).needed().is_none());
-        assert!(!auto.state(c).live() && auto.state(c).needed().is_none());
+        assert!(auto.state(b).reports().is_empty());
+        assert!(auto.state(other).reports().is_empty());
+        assert!(!auto.state(b).live());
+        assert_eq!(auto.state(b).needed(), None);
+        assert!(!auto.state(c).live());
+        assert_eq!(auto.state(c).needed(), None);
+
+        Ok(())
     }
 
     #[test]
@@ -528,6 +553,7 @@ mod tests {
             for content in paths {
                 set.push(NfaPath::keep_path(vec![step("a")], content, Hold::Up(0)));
             }
+
             let mut auto = Automaton::new(&set);
             let a = auto.step(Automaton::ROOT, &name("a"));
 
@@ -546,11 +572,10 @@ mod tests {
         QName::local(local)
     }
 
-    fn pattern(expr: &str) -> Pattern {
-        Pattern::compile(&Expr::parse(expr).unwrap(), &StaticContext::new()).unwrap()
-    }
-
-    fn program(expr: &str) -> Program {
-        Program::compile(&Expr::parse(expr).unwrap(), &StaticContext::new()).unwrap()
+    fn pattern(expr: &str) -> Result<Pattern, Box<dyn Error>> {
+        Ok(Pattern::compile(
+            &Expr::parse(expr)?,
+            &StaticContext::new(),
+        )?)
     }
 }

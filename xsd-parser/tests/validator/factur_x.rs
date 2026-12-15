@@ -11,11 +11,225 @@ use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{EvalError, NodeKind, RoxNode, XNode};
 
-use crate::utils::validator::backend::{check_snapshot, Backend, Documents};
-use crate::utils::validator::schematron::{load_schematron, schema, SchRule};
-use crate::utils::validator::{eval_on, OracleFile, RESOLVER};
+use crate::utils::validator::{
+    backend::{check_snapshot, Backend, Documents},
+    schematron::{load_schematron, schema, SchRule},
+    {eval_on, OracleFile, RESOLVER},
+};
 
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
+
+#[test]
+fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
+    for profile in &PROFILES {
+        let (schema, lists) = profile.load()?;
+        for example in EXAMPLES {
+            let snapshot = format!("{}_{}", profile.name, example.trim_end_matches(".xml"));
+            check_snapshot(&schema, &load(example)?, &snapshot, lists.documents())?;
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
+    let mut falses = 0;
+    let mut errors = 0;
+    let profiles = PROFILES
+        .iter()
+        .map(|profile| Ok((profile.name, profile.load()?)))
+        .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
+    for (index, (example, from, to)) in MANIPULATIONS.into_iter().enumerate() {
+        let xml = load(example)?;
+        assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
+        let xml = xml.replace(from, to);
+        for (name, (schema, lists)) in &profiles {
+            let documents = lists.documents();
+            check_snapshot(
+                schema,
+                &xml,
+                &format!("{name}_manipulated_{index}"),
+                documents,
+            )?;
+            let actual = Backend::Projection.run_with(schema, &xml, documents)?;
+            falses += actual
+                .iter()
+                .filter(|outcome| outcome.result == Ok(false))
+                .count();
+            errors += actual
+                .iter()
+                .filter(|outcome| outcome.result.is_err())
+                .count();
+        }
+    }
+
+    assert_eq!(falses, 589);
+    assert_eq!(errors, 8);
+
+    Ok(())
+}
+
+/// Two rules of one group select the tax total, the first one only through a predicate that
+/// reaches up to the settlement; only the first match runs.
+#[test]
+fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn Error>> {
+    let schema = schema(vec![vec![
+        SchRule::new(
+            "//ram:TaxTotalAmount[@currencyID=../../ram:InvoiceCurrencyCode]",
+            &[],
+            &["xs:decimal(.) >= 0"],
+        ),
+        SchRule::new("//ram:TaxTotalAmount", &[], &["xs:decimal(.) > 0"]),
+    ]]);
+    let xml = load("en16931.xml")?;
+    let flipped = xml.replace(MANIPULATIONS[3].1, MANIPULATIONS[3].2);
+    for (index, xml) in [&xml, &flipped].into_iter().enumerate() {
+        let name = format!("EN16931_overlapping_{index}");
+        check_snapshot(&schema, xml, &name, Documents::hand_written())?;
+    }
+
+    assert_eq!(winning_rules(&schema, &xml)?, [0]);
+    assert_eq!(winning_rules(&schema, &flipped)?, [1]);
+
+    Ok(())
+}
+
+#[test]
+fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
+    let meta = schema(vec![
+        vec![SchRule::new(
+            "//ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+            &[],
+            &["count(*) > 3", "string(ram:*[1]) != ''"],
+        )],
+        vec![SchRule::new(
+            "//ram:LineTotalAmount",
+            &[],
+            &[
+                "following::ram:GrandTotalAmount",
+                "count(preceding::ram:LineID) >= 0",
+                "exists(root(.))",
+            ],
+        )],
+    ]);
+    let rules = meta.rule_set(&*RESOLVER, false, None)?;
+    assert_eq!(
+        rules.class(RuleId { group: 0, rule: 0 }),
+        Some(ProjectionClass::Subtree)
+    );
+    assert_eq!(
+        rules.class(RuleId { group: 1, rule: 0 }),
+        Some(ProjectionClass::Document)
+    );
+
+    let xml = load("en16931.xml")?;
+    check_snapshot(&meta, &xml, "EN16931_fallback", Documents::hand_written())?;
+
+    Ok(())
+}
+
+#[test]
+fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
+    let (schema, lists) = EN16931.load()?;
+    for total in [3, 30] {
+        check_snapshot(
+            &schema,
+            &with_line_items("en16931.xml", total)?,
+            &format!("EN16931_lines_{total}"),
+            lists.documents(),
+        )?;
+    }
+
+    Ok(())
+}
+
+#[test]
+fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<(), Box<dyn Error>> {
+    let big = with_line_items("en16931.xml", 10_000)?;
+
+    let full = Document::from_reader(big.as_bytes())?;
+    let full_nodes = count_nodes(full.root_node());
+    let (schema, lists) = EN16931.load()?;
+    let peak = Backend::Projection
+        .peak_nodes_with(&schema, &big, lists.documents())?
+        .ok_or("the projection has a peak")?;
+
+    assert!(peak * 3 < full_nodes, "peak {peak} of {full_nodes}");
+    assert!(peak <= 100_083, "peak {peak} above 100083 nodes");
+
+    Ok(())
+}
+
+#[test]
+fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
+    let (schema, lists) = EN16931.load()?;
+    let thousand = peak_with_items(&schema, &lists, "en16931.xml", 1_000)?;
+    let ten_thousand = peak_with_items(&schema, &lists, "en16931.xml", 10_000)?;
+
+    assert_eq!(thousand, Some(40));
+    assert_eq!(ten_thousand, thousand);
+
+    Ok(())
+}
+
+#[test]
+fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Error>> {
+    let (schema, lists) = PROFILES[4].load()?;
+    let one = peak_with_items(&schema, &lists, "extended.xml", 100)?.ok_or("no peak")?;
+    let two = peak_with_items(&schema, &lists, "extended.xml", 200)?.ok_or("no peak")?;
+    let three = peak_with_items(&schema, &lists, "extended.xml", 300)?.ok_or("no peak")?;
+    let first = two
+        .checked_sub(one)
+        .ok_or("the peak shrinks from 100 to 200")?;
+    let second = three
+        .checked_sub(two)
+        .ok_or("the peak shrinks from 200 to 300")?;
+
+    assert_eq!(second, first, "growth is not linear: {one} {two} {three}");
+    assert_eq!(
+        first, EXTENDED_NODES_PER_100_LINE_ITEMS,
+        "nodes per 100 line items"
+    );
+
+    Ok(())
+}
+
+#[test]
+fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
+    let mut unbounded = Vec::new();
+    for profile in &PROFILES {
+        let meta = profile.schematron()?;
+        let rules = meta.rule_set(&*RESOLVER, false, None)?;
+        for (group, pattern) in meta.patterns.iter().enumerate() {
+            for (rule, sch_rule) in pattern.rules.iter().enumerate() {
+                let class = rules.class(RuleId { group, rule });
+                if class != Some(ProjectionClass::Bounded) {
+                    let context = &sch_rule.context;
+                    unbounded.push(format!("{} {context}: {class:?}", profile.name));
+                }
+            }
+        }
+    }
+
+    assert_eq!(unbounded, Vec::<String>::new());
+
+    Ok(())
+}
+
+#[test]
+fn the_oracle_resolver_rejects_other_uris() -> Result<(), Box<dyn Error>> {
+    let lists = PROFILES[0].code_lists()?;
+    let name = "FACTUR-X_MINIMUM_codedb.xml";
+
+    let served = oracle_eval(&lists.oracle, &format!("count(document('{name}')//cl)"));
+    let other = oracle_eval(&lists.oracle, "document('FACTUR-X_BASIC_codedb.xml')");
+
+    assert_eq!(served, Ok(vec!["8".into()]));
+    assert_eq!(other.err().map(|error| error.code), Some("FODC0002"));
+
+    Ok(())
+}
 
 /// One Factur-X profile: its directory, the snapshot name, the spelling of the `.sch` file and the
 /// code list compiled in for the oracle.
@@ -24,6 +238,114 @@ struct Profile {
     name: &'static str,
     file: &'static str,
     codedb: &'static str,
+}
+
+impl Profile {
+    /// The Schematron file of the profile.
+    fn schematron(&self) -> Result<SchematronMeta, Box<dyn Error>> {
+        load_schematron(
+            &PathBuf::from(FACTUR_X)
+                .join("schema")
+                .join(self.dir)
+                .join(format!("FACTUR-X_{}.sch", self.file)),
+        )
+    }
+
+    /// The code list file of the profile as `document()` of the streams and of the oracle.
+    fn code_lists(&self) -> Result<CodeLists, Box<dyn Error>> {
+        let base = PathBuf::from(FACTUR_X).join("schema").join(self.dir);
+        let name = format!("FACTUR-X_{}_codedb.xml", self.file);
+
+        Ok(CodeLists {
+            stream: FileResolver::new(&base).with_document(&name)?,
+            oracle: OracleFile::new(&name, self.codedb)?,
+        })
+    }
+
+    /// The Schematron file and the code lists of the profile.
+    fn load(&self) -> Result<(SchematronMeta, CodeLists), Box<dyn Error>> {
+        Ok((self.schematron()?, self.code_lists()?))
+    }
+}
+
+fn load(example: &str) -> Result<String, Box<dyn Error>> {
+    Ok(read_to_string(
+        PathBuf::from(FACTUR_X).join("examples").join(example),
+    )?)
+}
+
+/// The number of nodes of the full-tree arena: the document node, elements, text and attributes.
+fn count_nodes(node: Node<'_>) -> usize {
+    let own = 1 + node.attributes().count();
+
+    own + node
+        .children()
+        .map(|child| match child.kind() {
+            NodeKind::Element => count_nodes(child),
+            _ => 1,
+        })
+        .sum::<usize>()
+}
+
+fn winning_rules(schema: &SchematronMeta, xml: &str) -> Result<Vec<usize>, Box<dyn Error>> {
+    Ok(Backend::Projection
+        .run(schema, xml)?
+        .into_iter()
+        .map(|outcome| outcome.id.rule)
+        .collect())
+}
+
+/// The accumulators peak on the example with about `items` line items.
+fn peak_with_items(
+    schema: &SchematronMeta,
+    lists: &CodeLists,
+    example: &str,
+    items: usize,
+) -> Result<Option<usize>, Box<dyn Error>> {
+    let xml = with_line_items(example, items)?;
+
+    Backend::Accumulators.peak_nodes_with(schema, &xml, lists.documents())
+}
+
+/// The example with its line items repeated until it has about `total` of them.
+fn with_line_items(example: &str, total: usize) -> Result<String, Box<dyn Error>> {
+    const ITEM: &str = "ram:IncludedSupplyChainTradeLineItem>";
+    let xml = load(example)?;
+    let start = xml.find(&format!("<{ITEM}")).ok_or("no line item")?;
+    let end = xml.rfind(&format!("</{ITEM}")).ok_or("no line item")? + ITEM.len() + 2;
+    let items = &xml[start..end];
+    let count = total / items.matches(&format!("<{ITEM}")).count();
+
+    Ok(format!(
+        "{}{}{}",
+        &xml[..start],
+        items.repeat(count),
+        &xml[end..]
+    ))
+}
+
+/// Evaluates `source` on a small `roxmltree` document and returns the atomized items as text.
+fn oracle_eval(oracle: &OracleFile, source: &str) -> Result<Vec<String>, EvalError> {
+    let document =
+        RoxDocument::parse("<r/>").map_err(|error| EvalError::new("TEST", error.to_string()))?;
+
+    eval_on(oracle, RoxNode::root(&document), source)
+}
+
+/// The code lists of one profile: the file as `document()` of the streams and of the oracle.
+#[derive(Debug)]
+struct CodeLists {
+    stream: FileResolver,
+    oracle: OracleFile,
+}
+
+impl CodeLists {
+    fn documents(&self) -> Documents<'_> {
+        Documents {
+            stream: &self.stream,
+            oracle: &self.oracle,
+        }
+    }
 }
 
 const PROFILES: [Profile; 5] = [
@@ -107,316 +429,6 @@ const MANIPULATIONS: [(&str, &str, &str); 4] = [
     ),
 ];
 
-fn load(example: &str) -> Result<String, Box<dyn Error>> {
-    Ok(read_to_string(
-        PathBuf::from(FACTUR_X).join("examples").join(example),
-    )?)
-}
-
-#[test]
-fn corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
-    for profile in &PROFILES {
-        let (schema, lists) = profile.load()?;
-        for example in EXAMPLES {
-            let snapshot = format!("{}_{}", profile.name, example.trim_end_matches(".xml"));
-            check_snapshot(&schema, &load(example)?, &snapshot, lists.documents())?;
-        }
-    }
-
-    Ok(())
-}
-
-#[test]
-fn manipulated_corpus_matches_the_snapshots() -> Result<(), Box<dyn Error>> {
-    let (mut falses, mut errors) = (0, 0);
-    let profiles = PROFILES
-        .iter()
-        .map(|profile| Ok((profile.name, profile.load()?)))
-        .collect::<Result<Vec<_>, Box<dyn Error>>>()?;
-    for (index, (example, from, to)) in MANIPULATIONS.into_iter().enumerate() {
-        let xml = load(example)?;
-        assert_eq!(xml.matches(from).count(), 1, "{example}: {from}");
-        let xml = xml.replace(from, to);
-        for (name, (schema, lists)) in &profiles {
-            let documents = lists.documents();
-            check_snapshot(
-                schema,
-                &xml,
-                &format!("{name}_manipulated_{index}"),
-                documents,
-            )?;
-            let actual = Backend::Projection.run_with(schema, &xml, documents)?;
-            falses += actual.iter().filter(|r| r.3 == Ok(false)).count();
-            errors += actual.iter().filter(|r| r.3.is_err()).count();
-        }
-    }
-
-    assert!(falses > 0, "no false outcome");
-    assert!(errors > 0, "no evaluation error");
-
-    Ok(())
-}
-
-/// Two rules of one group select the tax total, the first one only through a predicate that
-/// reaches up to the settlement; only the first match runs.
-#[test]
-fn overlapping_rules_of_a_group_run_the_first_match_only() -> Result<(), Box<dyn Error>> {
-    let schema = schema(vec![vec![
-        SchRule::new(
-            "//ram:TaxTotalAmount[@currencyID=../../ram:InvoiceCurrencyCode]",
-            &[],
-            &["xs:decimal(.) >= 0"],
-        ),
-        SchRule::new("//ram:TaxTotalAmount", &[], &["xs:decimal(.) > 0"]),
-    ]]);
-    let xml = load("en16931.xml")?;
-    let flipped = xml.replace(MANIPULATIONS[3].1, MANIPULATIONS[3].2);
-    for (index, xml) in [&xml, &flipped].into_iter().enumerate() {
-        let name = format!("EN16931_overlapping_{index}");
-        check_snapshot(&schema, xml, &name, Documents::hand_written())?;
-    }
-
-    let winner = |xml: &str| -> Result<Vec<usize>, Box<dyn Error>> {
-        Ok(Backend::Projection
-            .run(&schema, xml)?
-            .into_iter()
-            .map(|(id, ..)| id.rule)
-            .collect())
-    };
-
-    assert_eq!(winner(&xml)?, [0]);
-    assert_eq!(winner(&flipped)?, [1]);
-
-    Ok(())
-}
-
-#[test]
-fn fallback_classes_match_the_snapshot() -> Result<(), Box<dyn Error>> {
-    let meta = schema(vec![
-        vec![SchRule::new(
-            "//ram:SpecifiedTradeSettlementHeaderMonetarySummation",
-            &[],
-            &["count(*) > 3", "string(ram:*[1]) != ''"],
-        )],
-        vec![SchRule::new(
-            "//ram:LineTotalAmount",
-            &[],
-            &[
-                "following::ram:GrandTotalAmount",
-                "count(preceding::ram:LineID) >= 0",
-                "exists(root(.))",
-            ],
-        )],
-    ]);
-    let rules = meta.rule_set(&*RESOLVER, false, None)?;
-    assert_eq!(
-        rules.class(RuleId { group: 0, rule: 0 }),
-        Some(ProjectionClass::Subtree)
-    );
-    assert_eq!(
-        rules.class(RuleId { group: 1, rule: 0 }),
-        Some(ProjectionClass::Document)
-    );
-
-    let xml = load("en16931.xml")?;
-    check_snapshot(&meta, &xml, "EN16931_fallback", Documents::hand_written())?;
-
-    Ok(())
-}
-
-/// The number of nodes of the full-tree arena: the document node, elements, text and attributes.
-fn count_nodes(node: Node<'_>) -> usize {
-    let own = 1 + node.attributes().count();
-
-    own + node
-        .children()
-        .map(|child| match child.kind() {
-            NodeKind::Element => count_nodes(child),
-            _ => 1,
-        })
-        .sum::<usize>()
-}
-
-/// The example with its line items repeated until it has about `total` of them.
-fn with_line_items(example: &str, total: usize) -> Result<String, Box<dyn Error>> {
-    const ITEM: &str = "ram:IncludedSupplyChainTradeLineItem>";
-    let xml = load(example)?;
-    let start = xml.find(&format!("<{ITEM}")).ok_or("no line item")?;
-    let end = xml.rfind(&format!("</{ITEM}")).ok_or("no line item")? + ITEM.len() + 2;
-    let items = &xml[start..end];
-    let count = total / items.matches(&format!("<{ITEM}")).count();
-
-    Ok(format!(
-        "{}{}{}",
-        &xml[..start],
-        items.repeat(count),
-        &xml[end..]
-    ))
-}
-
-#[test]
-fn repeated_line_items_match_the_snapshots() -> Result<(), Box<dyn Error>> {
-    let (schema, lists) = EN16931.load()?;
-    for total in [3, 30] {
-        check_snapshot(
-            &schema,
-            &with_line_items("en16931.xml", total)?,
-            &format!("EN16931_lines_{total}"),
-            lists.documents(),
-        )?;
-    }
-
-    Ok(())
-}
-
-#[test]
-fn peak_nodes_stay_well_below_the_full_document_on_10k_line_items() -> Result<(), Box<dyn Error>> {
-    let big = with_line_items("en16931.xml", 10_000)?;
-
-    let full = Document::from_reader(big.as_bytes())?;
-    let full_nodes = count_nodes(full.root_node());
-    let (schema, lists) = EN16931.load()?;
-    let peak = Backend::Projection
-        .peak_nodes_with(&schema, &big, lists.documents())?
-        .ok_or("the projection has a peak")?;
-
-    assert!(peak * 3 < full_nodes, "peak {peak} of {full_nodes}");
-    assert!(peak <= 100_083, "peak {peak} above 100083 nodes");
-
-    Ok(())
-}
-
-#[test]
-fn accumulators_peak_does_not_grow_with_the_line_items() -> Result<(), Box<dyn Error>> {
-    let (schema, lists) = EN16931.load()?;
-    let peak = |items: usize| -> Result<Option<usize>, Box<dyn Error>> {
-        let xml = with_line_items("en16931.xml", items)?;
-
-        Backend::Accumulators.peak_nodes_with(&schema, &xml, lists.documents())
-    };
-    let (thousand, ten_thousand) = (peak(1_000)?, peak(10_000)?);
-
-    assert!(thousand.is_some());
-    assert_eq!(ten_thousand, thousand);
-
-    Ok(())
-}
-
 /// EXTENDED is not flat: line-level references to the header and joins between line items keep
-/// a few nodes per line item to the end of the document (streaming limits in the xpath README).
+/// a few nodes per line item to the end of the document.
 const EXTENDED_NODES_PER_100_LINE_ITEMS: usize = 1300;
-
-#[test]
-fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Error>> {
-    let (schema, lists) = PROFILES[4].load()?;
-    let peak = |items: usize| -> Result<usize, Box<dyn Error>> {
-        let xml = with_line_items("extended.xml", items)?;
-
-        Ok(Backend::Accumulators
-            .peak_nodes_with(&schema, &xml, lists.documents())?
-            .ok_or("no peak")?)
-    };
-    let (one, two, three) = (peak(100)?, peak(200)?, peak(300)?);
-    let first = two
-        .checked_sub(one)
-        .ok_or("the peak shrinks from 100 to 200")?;
-    let second = three
-        .checked_sub(two)
-        .ok_or("the peak shrinks from 200 to 300")?;
-
-    assert_eq!(second, first, "growth is not linear: {one} {two} {three}");
-    assert_eq!(
-        first, EXTENDED_NODES_PER_100_LINE_ITEMS,
-        "nodes per 100 line items"
-    );
-
-    Ok(())
-}
-
-#[test]
-fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
-    let mut unbounded = Vec::new();
-    for profile in &PROFILES {
-        let meta = profile.schematron()?;
-        let rules = meta.rule_set(&*RESOLVER, false, None)?;
-        for (group, pattern) in meta.patterns.iter().enumerate() {
-            for (rule, sch_rule) in pattern.rules.iter().enumerate() {
-                let class = rules.class(RuleId { group, rule });
-                if class != Some(ProjectionClass::Bounded) {
-                    let context = &sch_rule.context;
-                    unbounded.push(format!("{} {context}: {class:?}", profile.name));
-                }
-            }
-        }
-    }
-
-    assert_eq!(unbounded, Vec::<String>::new());
-
-    Ok(())
-}
-
-#[test]
-fn the_oracle_resolver_rejects_other_uris() -> Result<(), Box<dyn Error>> {
-    let lists = PROFILES[0].code_lists()?;
-    let name = "FACTUR-X_MINIMUM_codedb.xml";
-
-    let served = oracle_eval(&lists.oracle, &format!("count(document('{name}')//cl)"));
-    let other = oracle_eval(&lists.oracle, "document('FACTUR-X_BASIC_codedb.xml')");
-
-    assert_eq!(served, Ok(vec!["8".into()]));
-    assert_eq!(other.err().map(|error| error.code), Some("FODC0002"));
-
-    Ok(())
-}
-
-/// Evaluates `source` on a small `roxmltree` document and returns the atomized items as text.
-fn oracle_eval(oracle: &OracleFile, source: &str) -> Result<Vec<String>, EvalError> {
-    let document =
-        RoxDocument::parse("<r/>").map_err(|error| EvalError::new("TEST", error.to_string()))?;
-
-    eval_on(oracle, RoxNode::root(&document), source)
-}
-
-/// The code lists of one profile: the file as `document()` of the streams and of the oracle.
-#[derive(Debug)]
-struct CodeLists {
-    stream: FileResolver,
-    oracle: OracleFile,
-}
-
-impl CodeLists {
-    fn documents(&self) -> Documents<'_> {
-        Documents {
-            stream: &self.stream,
-            oracle: &self.oracle,
-        }
-    }
-}
-
-impl Profile {
-    /// The Schematron file of the profile.
-    fn schematron(&self) -> Result<SchematronMeta, Box<dyn Error>> {
-        load_schematron(
-            &PathBuf::from(FACTUR_X)
-                .join("schema")
-                .join(self.dir)
-                .join(format!("FACTUR-X_{}.sch", self.file)),
-        )
-    }
-
-    /// The code list file of the profile as `document()` of the streams and of the oracle.
-    fn code_lists(&self) -> Result<CodeLists, Box<dyn Error>> {
-        let base = PathBuf::from(FACTUR_X).join("schema").join(self.dir);
-        let name = format!("FACTUR-X_{}_codedb.xml", self.file);
-
-        Ok(CodeLists {
-            stream: FileResolver::new(&base).with_document(&name)?,
-            oracle: OracleFile::new(&name, self.codedb)?,
-        })
-    }
-
-    /// The Schematron file and the code lists of the profile.
-    fn load(&self) -> Result<(SchematronMeta, CodeLists), Box<dyn Error>> {
-        Ok((self.schematron()?, self.code_lists()?))
-    }
-}

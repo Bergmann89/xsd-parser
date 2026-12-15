@@ -17,7 +17,35 @@ use std::fs::{create_dir_all, write};
 pub(crate) mod oracle;
 
 /// One result: rule, test, location and outcome with the error reduced to its code.
-pub(crate) type Outcome = (RuleId, usize, String, Result<bool, String>);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Outcome {
+    pub(crate) id: RuleId,
+    pub(crate) test: usize,
+    pub(crate) location: String,
+    pub(crate) result: Result<bool, String>,
+}
+
+impl Outcome {
+    /// A successful outcome of test `test` of rule `rule` in group `group` at `location`.
+    pub(crate) fn ok(group: usize, rule: usize, test: usize, location: &str, value: bool) -> Self {
+        Self {
+            id: RuleId { group, rule },
+            test,
+            location: location.to_owned(),
+            result: Ok(value),
+        }
+    }
+
+    /// A failed outcome with the error code `code`.
+    pub(crate) fn err(group: usize, rule: usize, test: usize, location: &str, code: &str) -> Self {
+        Self {
+            id: RuleId { group, rule },
+            test,
+            location: location.to_owned(),
+            result: Err(code.to_owned()),
+        }
+    }
+}
 
 /// The `document()` of a run: `stream` for the rule streams, `oracle` for the reference. Both have
 /// to serve the same files.
@@ -77,17 +105,16 @@ impl Backend {
                 run_with(&set, Some(documents.stream), xml)?
             }
         };
+
         sort(&mut results);
 
         Ok(results
             .into_iter()
-            .map(|(id, test, location, outcome)| {
-                (
-                    id,
-                    test,
-                    location,
-                    outcome.map_err(|error| error.code.to_owned()),
-                )
+            .map(|(id, test, location, outcome)| Outcome {
+                id,
+                test,
+                location,
+                result: outcome.map_err(|error| error.code.to_owned()),
             })
             .collect())
     }
@@ -111,6 +138,7 @@ impl Backend {
         if self == Self::Oracle {
             return Ok(None);
         }
+
         let set = meta.rule_set(documents.stream, self == Self::Accumulators, None)?;
 
         Ok(Some(peak_nodes(&set, Some(documents.stream), xml)?))
@@ -135,7 +163,7 @@ pub(crate) fn check_labeled(
     documents: Documents<'_>,
 ) -> Result<(), Box<dyn Error>> {
     let mut expected = expected.to_vec();
-    expected.sort_by(|a, b| (a.0, &a.2, a.1).cmp(&(b.0, &b.2, b.1)));
+    expected.sort_by(|a, b| (a.id, &a.location, a.test).cmp(&(b.id, &b.location, b.test)));
     for backend in BACKENDS {
         assert_eq!(
             backend.run_with(meta, xml, documents)?,
@@ -145,21 +173,6 @@ pub(crate) fn check_labeled(
     }
 
     Ok(())
-}
-
-/// A successful outcome of test `test` of rule `rule` in group `group` at `location`.
-pub(crate) fn ok(group: usize, rule: usize, test: usize, location: &str, value: bool) -> Outcome {
-    (RuleId { group, rule }, test, location.to_owned(), Ok(value))
-}
-
-/// A failed outcome with the error code `code`.
-pub(crate) fn err(group: usize, rule: usize, test: usize, location: &str, code: &str) -> Outcome {
-    (
-        RuleId { group, rule },
-        test,
-        location.to_owned(),
-        Err(code.to_owned()),
-    )
 }
 
 /// Compares every backend with the snapshot `name`; with the `update-expectations` feature it
@@ -191,6 +204,7 @@ fn write_snapshot(path: &Path, text: &str) -> Result<(), Box<dyn Error>> {
     if let Some(parent) = path.parent() {
         create_dir_all(parent)?;
     }
+
     write(path, text)?;
 
     Ok(())
@@ -220,8 +234,14 @@ fn snapshot(
 }
 
 #[cfg(feature = "update-expectations")]
-fn render((id, test, location, outcome): &Outcome) -> String {
-    let outcome = match outcome {
+fn render(outcome: &Outcome) -> String {
+    let Outcome {
+        id,
+        test,
+        location,
+        result,
+    } = outcome;
+    let outcome = match result {
         Ok(value) => value.to_string(),
         Err(code) => format!("error:{code}"),
     };
@@ -237,6 +257,7 @@ fn parse(text: &str) -> Result<Vec<Outcome>, Box<dyn Error>> {
             let [group, rule, test, location, outcome] = fields.as_slice() else {
                 return Err(format!("malformed snapshot line `{line}`").into());
             };
+
             let outcome = match *outcome {
                 "true" => Ok(true),
                 "false" => Ok(false),
@@ -246,15 +267,15 @@ fn parse(text: &str) -> Result<Vec<Outcome>, Box<dyn Error>> {
                     .to_owned()),
             };
 
-            Ok((
-                RuleId {
+            Ok(Outcome {
+                id: RuleId {
                     group: group.parse()?,
                     rule: rule.parse()?,
                 },
-                test.parse()?,
-                (*location).to_owned(),
-                outcome,
-            ))
+                test: test.parse()?,
+                location: (*location).to_owned(),
+                result: outcome,
+            })
         })
         .collect()
 }
@@ -282,18 +303,7 @@ pub(crate) fn check_findings_snapshot(
     documents: Documents<'_>,
 ) -> Result<(), Box<dyn Error>> {
     let path = snapshot_path(name);
-    let lines = |accumulators| -> Result<Vec<String>, Box<dyn Error>> {
-        let set = meta.rule_set(documents.stream, accumulators, None)?;
-        let mut lines = findings(&set, documents.stream, xml)?
-            .iter()
-            .map(render_finding)
-            .collect::<Result<Vec<_>, _>>()?;
-        lines.sort();
-
-        Ok(lines)
-    };
-
-    let projection = lines(false)?;
+    let projection = finding_lines(meta, xml, documents, false)?;
     #[cfg(feature = "update-expectations")]
     write_snapshot(
         &path,
@@ -306,7 +316,12 @@ pub(crate) fn check_findings_snapshot(
     let expected: Vec<_> = expected.lines().map(str::to_owned).collect();
 
     assert_eq!(projection, expected, "projection on {name}");
-    assert_eq!(lines(true)?, expected, "accumulators on {name}");
+    assert_eq!(
+        finding_lines(meta, xml, documents, true)?,
+        expected,
+        "accumulators on {name}"
+    );
+
     check_oracle(meta, xml, name, documents)
 }
 
@@ -346,8 +361,27 @@ fn check_oracle(
     Ok(())
 }
 
+fn finding_lines(
+    meta: &SchematronMeta,
+    xml: &str,
+    documents: Documents<'_>,
+    accumulators: bool,
+) -> Result<Vec<String>, Box<dyn Error>> {
+    let set = meta.rule_set(documents.stream, accumulators, None)?;
+    let mut lines = findings(&set, documents.stream, xml)?
+        .iter()
+        .map(render_finding)
+        .collect::<Result<Vec<_>, _>>()?;
+    lines.sort();
+
+    Ok(lines)
+}
+
+fn dash(value: Option<&str>) -> &str {
+    value.unwrap_or("-")
+}
+
 fn render_finding(finding: &Finding) -> Result<String, Box<dyn Error>> {
-    let dash = |value: &Option<String>| value.clone().unwrap_or_else(|| "-".to_owned());
     let path = match &finding.document {
         Some(uri) => format!("[{uri}] {}", finding.path),
         None => finding.path.clone(),
@@ -356,13 +390,15 @@ fn render_finding(finding: &Finding) -> Result<String, Box<dyn Error>> {
     match &finding.kind {
         FindingKind::Fired { info, message, .. } => Ok(format!(
             "{} {} {path} {}",
-            dash(&info.id),
-            dash(&info.flag),
+            dash(info.id.as_deref()),
+            dash(info.flag.as_deref()),
             message.replace(['\n', '\r'], " ")
         )),
-        FindingKind::Failed { info, error, .. } => {
-            Ok(format!("{} Err {path} {}", dash(&info.id), error.code))
-        }
+        FindingKind::Failed { info, error, .. } => Ok(format!(
+            "{} Err {path} {}",
+            dash(info.id.as_deref()),
+            error.code
+        )),
         _ => Err("unknown kind of finding".into()),
     }
 }
