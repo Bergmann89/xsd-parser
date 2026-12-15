@@ -271,6 +271,20 @@ fn unsupported_schema_and_pattern_constructs_name_their_item() -> Result<(), Box
 }
 
 #[test]
+fn foreign_elements_with_and_without_a_namespace_are_accepted() -> Result<(), Box<dyn Error>> {
+    let schema = parse(&format!(
+        r#"<schema {SCHEMA}>
+            <local xmlns=""/><x:other xmlns:x="urn:x"/>
+            <pattern><rule context="/r">
+                <local xmlns=""/><x:other xmlns:x="urn:x"/><assert test="true()"/>
+            </rule></pattern>
+        </schema>"#
+    ))?;
+
+    check(&schema, "<r/>", &[ok(0, 0, 0, "/r[1]", true)])
+}
+
+#[test]
 fn unsupported_rule_constructs_name_their_item() -> Result<(), Box<dyn Error>> {
     use Got::{Compile, Parse, Unsupported};
 

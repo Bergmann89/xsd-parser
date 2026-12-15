@@ -33,7 +33,7 @@ macro_rules! message {
         message.text($text.as_ref());
         for content in $content {
             match content {
-                $enum::Any0(x) | $enum::Any1(x) => message.text(x.text_after.as_ref()),
+                $enum::Any0(x) => message.text(x.text_after.as_ref()),
                 $enum::ValueOf(x) => {
                     message.0.push(MessagePart::ValueOf { select: x.value.select.clone() });
                     message.text(x.text_after.as_ref());
@@ -389,7 +389,7 @@ impl<'a> Resolver<'a> {
                 SchemaContent::Phase(x) => (Target::Phase(x), false),
                 SchemaContent::Diagnostics(x) => (Target::Diagnostics(x), false),
                 SchemaContent::Properties(x) => (Target::Properties(x), false),
-                SchemaContent::Any0(x) | SchemaContent::Any1(x) => {
+                SchemaContent::Any0(x) => {
                     ix.functions.push(x);
 
                     continue;
@@ -430,7 +430,7 @@ impl<'a> Resolver<'a> {
                 PhaseContent::Include(x) => (self.include(frames, &x.href, Site::Phase)?, true),
                 PhaseContent::Let(x) => (Target::Let(x), false),
                 PhaseContent::Active(x) => (Target::Active(x), false),
-                PhaseContent::P(_) | PhaseContent::Any0(_) | PhaseContent::Any1(_) => continue,
+                PhaseContent::P(_) | PhaseContent::Any0(_) => continue,
             };
 
             match node {
@@ -465,10 +465,9 @@ impl<'a> Resolver<'a> {
                 PatternContent::Rule(x) => (self.descend(frames, Target::Rule(x)), true),
                 PatternContent::Param(x) => (Target::Param(x), false),
                 PatternContent::Let(x) => (Target::Let(x), false),
-                PatternContent::Title(_)
-                | PatternContent::P(_)
-                | PatternContent::Any0(_)
-                | PatternContent::Any1(_) => continue,
+                PatternContent::Title(_) | PatternContent::P(_) | PatternContent::Any0(_) => {
+                    continue
+                }
             };
 
             match node {
@@ -518,7 +517,7 @@ impl<'a> Resolver<'a> {
                     frames.pop();
                 }
                 DiagnosticsContent::Diagnostic(x) => ix.diagnostics.push(x),
-                DiagnosticsContent::Any0(_) | DiagnosticsContent::Any1(_) => (),
+                DiagnosticsContent::Any0(_) => (),
             }
         }
 
@@ -703,7 +702,7 @@ impl<'a> Resolver<'a> {
                 RuleContent::Assert(x) => (Target::Assert(x), false),
                 RuleContent::Report(x) => (Target::Report(x), false),
                 RuleContent::Extends(x) => (Target::Extends(x), false),
-                RuleContent::Any0(_) | RuleContent::Any1(_) => continue,
+                RuleContent::Any0(_) => continue,
             };
 
             match node {
@@ -1024,14 +1023,14 @@ impl Message {
 
     fn dir(&mut self, dir: &Dir) {
         self.text(dir.text_before.as_ref());
-        for DirContent::Any0(x) | DirContent::Any1(x) in &dir.content {
+        for DirContent::Any0(x) in &dir.content {
             self.text(x.text_after.as_ref());
         }
     }
 
     fn span(&mut self, span: &Span) {
         self.text(span.text_before.as_ref());
-        for SpanContent::Any0(x) | SpanContent::Any1(x) in &span.content {
+        for SpanContent::Any0(x) in &span.content {
             self.text(x.text_after.as_ref());
         }
     }
