@@ -5,9 +5,9 @@ use std::slice::from_ref;
 
 use rust_decimal::Decimal;
 
-use crate::program::CompareOp;
+use crate::value::{AtomicType, AtomicValue, EvalError};
 
-use super::{AtomicType, AtomicValue, EvalError};
+use super::CompareOp;
 
 /// The value of one accumulator, handed to the evaluation of the rest program through
 /// [`DynamicContext::slots`](crate::DynamicContext::slots). An error is a value too: it surfaces
@@ -105,29 +105,17 @@ impl KeyedValue {
         u64::from(value)
     }
 
-    /// The decimal an integer or decimal key is indexed by.
-    pub(crate) fn exact(value: &AtomicValue) -> Option<Decimal> {
-        match value {
-            AtomicValue::Integer(value) => Some(Decimal::from(*value)),
-            AtomicValue::Decimal(value) => Some(*value),
-            AtomicValue::String(_)
-            | AtomicValue::Boolean(_)
-            | AtomicValue::Double(_)
-            | AtomicValue::UntypedAtomic(_) => None,
-        }
-    }
-
     fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>) -> Scalar {
         let key = match key {
             Ok(key) => key,
-            Err(_) if self.key_first && self.first_multi => return Err(multiple_keys()),
+            Err(_) if self.key_first && self.first_multi => return Err(EvalError::several_items()),
             Err(error) if self.candidates => return Err(error),
             Err(_) => return self.nothing.clone(),
         };
         let value = match key.as_slice() {
             [] => None,
             [value] => Some(value),
-            _ => return Err(multiple_keys()),
+            _ => return Err(EvalError::several_items()),
         };
         let route = value.map(|value| self.route(value));
         let index = route.as_ref().and_then(|route| route.as_ref().ok());
@@ -186,11 +174,10 @@ impl KeyedValue {
                 AtomicValue::Boolean(value) => Ok(Index::Boolean(value)),
                 _ => Err(self.mismatch(value)),
             },
-            (KeyType::Exact, AtomicValue::Integer(_) | AtomicValue::Decimal(_)) => {
-                Self::exact(value)
-                    .map(Index::Exact)
-                    .ok_or_else(|| self.mismatch(value))
-            }
+            (KeyType::Exact, AtomicValue::Integer(_) | AtomicValue::Decimal(_)) => value
+                .to_decimal()
+                .map(Index::Exact)
+                .ok_or_else(|| self.mismatch(value)),
             (KeyType::Exact | KeyType::Double, AtomicValue::UntypedAtomic(_)) => {
                 Ok(double(&cast(AtomicType::Double)?))
             }
@@ -284,14 +271,6 @@ pub(crate) enum Applies {
     /// Lookups that equal one of these keys: the candidate passed the comparison and failed
     /// a conjunct behind it.
     Replay(Vec<AtomicValue>),
-}
-
-/// The error of a value comparison with a sequence of several items.
-pub(crate) fn multiple_keys() -> EvalError {
-    EvalError::new(
-        "XPTY0004",
-        "a single item was expected, found a sequence of several",
-    )
 }
 
 /// A lookup value reduced to the index it reads.

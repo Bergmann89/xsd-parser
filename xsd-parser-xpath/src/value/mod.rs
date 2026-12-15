@@ -10,13 +10,10 @@ mod atomic;
 mod decimal;
 mod error;
 mod sequence;
-mod slot;
 
 pub use self::atomic::{AtomicType, AtomicValue};
 pub use self::error::EvalError;
 pub use self::sequence::{Item, Sequence};
 
+pub(crate) use self::atomic::XML_WHITESPACE;
 pub(crate) use self::decimal::{exact_decimal, DecimalError};
-pub(crate) use self::slot::{
-    multiple_keys, Applies, Key, KeyError, KeyType, KeyedValue, Scalar, SlotValue,
-};

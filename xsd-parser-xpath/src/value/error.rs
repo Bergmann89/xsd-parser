@@ -31,6 +31,14 @@ impl EvalError {
         Self::new("XPTY0004", "a numeric operand was expected")
     }
 
+    /// `XPTY0004`: a single item was expected, the operand is a sequence of several.
+    pub(crate) fn several_items() -> Self {
+        Self::new(
+            "XPTY0004",
+            "a single item was expected, found a sequence of several",
+        )
+    }
+
     /// `FOAR0001`: division by zero.
     pub(crate) fn division_by_zero() -> Self {
         Self::new("FOAR0001", "division by zero")

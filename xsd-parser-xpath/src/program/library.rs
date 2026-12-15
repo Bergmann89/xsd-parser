@@ -296,10 +296,7 @@ impl Function {
             })
         })?;
         if body.uses_focus() {
-            return Err(CompileError::Unsupported {
-                construct: "focus in a function body",
-            }
-            .into());
+            return Err(CompileError::unsupported("focus in a function body").into());
         }
 
         let mut free = BTreeSet::new();

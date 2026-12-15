@@ -76,7 +76,7 @@ pub use self::evaluator::{
 pub use self::pattern::Pattern;
 pub use self::plan::QueryPlan;
 pub use self::projection::{Content, Hold, ProjectionClass};
-pub use self::query::{Query, QueryId};
+pub use self::query::{Query, QueryExpression, QueryId};
 
 #[cfg(feature = "roxmltree")]
 pub use self::evaluator::{evaluate_rox, RoxStore};

@@ -12,6 +12,7 @@ mod eval;
 mod ir;
 mod library;
 mod regex;
+mod slot;
 mod stream;
 
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
@@ -38,6 +39,7 @@ pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
 pub(crate) use self::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, NameTest, NamespaceTest, NodeTest, SetOp, Step,
 };
+pub(crate) use self::slot::{Applies, Key, KeyError, KeyType, KeyedValue, Scalar, SlotValue};
 
 /// An expression compiled to an owned, shareable program.
 #[derive(Debug, Clone, PartialEq)]
@@ -150,6 +152,13 @@ pub enum CompileError {
         /// What is wrong.
         message: String,
     },
+}
+
+impl CompileError {
+    /// An [`Unsupported`](Self::Unsupported) error for `construct`.
+    pub(crate) fn unsupported(construct: &'static str) -> Self {
+        Self::Unsupported { construct }
+    }
 }
 
 /// Lowers `ast` without wrapping it in a [`Program`].

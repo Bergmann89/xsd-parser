@@ -3,7 +3,8 @@
 use crate::node::XNode;
 use crate::program::context::DynamicContext;
 use crate::program::ir::Ir;
-use crate::value::{EvalError, Item, Sequence, SlotValue};
+use crate::program::SlotValue;
+use crate::value::{EvalError, Item, Sequence};
 
 use super::{Evaluator, Focus};
 
@@ -19,10 +20,7 @@ where
         focus: &Focus<N>,
     ) -> Result<Sequence<N>, EvalError> {
         let key = self.eval(key, focus).map(|key| key.atomize());
-        let slot = self
-            .ctx
-            .slot(index)
-            .ok_or_else(|| EvalError::new("XPDY0002", format!("no value for slot {index}")))?;
+        let slot = self.ctx.slot(index).ok_or_else(|| missing_slot(index))?;
 
         slot.lookup(key)
             .map(|values| values.into_iter().map(Item::Atomic).collect())
@@ -36,18 +34,20 @@ where
         match ctx.slot(index).map(SlotValue::scalar_result) {
             Some(Ok(values)) => Ok(values.iter().cloned().map(Item::Atomic).collect()),
             Some(Err(error)) => Err(error),
-            None => Err(EvalError::new(
-                "XPDY0002",
-                format!("no value for slot {index}"),
-            )),
+            None => Err(missing_slot(index)),
         }
     }
+}
+
+/// `XPDY0002`: the dynamic context holds no value for slot `index`.
+fn missing_slot(index: usize) -> EvalError {
+    EvalError::new("XPDY0002", format!("no value for slot {index}"))
 }
 
 #[cfg(test)]
 mod tests {
     use crate::program::ir::{BuiltIn, FunctionRef, Ir};
-    use crate::value::SlotValue;
+    use crate::program::SlotValue;
     use crate::{AtomicValue, DynamicContext, EvalError, Program, RoxNode};
 
     #[test]

@@ -19,9 +19,7 @@ pub struct Query {
     /// The variables in evaluation order.
     pub(super) lets: Vec<(QName, Program)>,
     /// The expressions in the order of their indices.
-    pub(super) expressions: Vec<Program>,
-    /// The details with the index of the expression they belong to.
-    pub(super) details: Vec<(usize, Program)>,
+    pub(super) expressions: Vec<QueryExpression>,
 }
 
 impl Query {
@@ -56,20 +54,14 @@ impl Query {
         self
     }
 
-    /// Adds an expression, its index is the number of expressions added before.
+    /// Adds an expression, its index is the number of expressions added before. A [`Program`]
+    /// is an expression without details.
     #[must_use]
-    pub fn with_expression(mut self, expression: Program) -> Self {
-        self.expressions.push(expression);
-
-        self
-    }
-
-    /// Adds a detail of `expression`: evaluated only when the sink asks for it while it receives
-    /// the result of `expression`, at the same context with the same lets and variables. A detail
-    /// of an index no expression has is never evaluated.
-    #[must_use]
-    pub fn with_detail(mut self, expression: usize, detail: Program) -> Self {
-        self.details.push((expression, detail));
+    pub fn with_expression<E>(mut self, expression: E) -> Self
+    where
+        E: Into<QueryExpression>,
+    {
+        self.expressions.push(expression.into());
 
         self
     }
@@ -78,6 +70,41 @@ impl Query {
     #[must_use]
     pub fn context(&self) -> Option<&Pattern> {
         self.context.as_ref()
+    }
+}
+
+/// An expression of a query with its details.
+#[derive(Debug, Clone)]
+pub struct QueryExpression {
+    /// The expression.
+    pub(super) program: Program,
+    /// The details in the order they were added.
+    pub(super) details: Vec<Program>,
+}
+
+impl QueryExpression {
+    /// Creates an expression without details.
+    #[must_use]
+    pub fn new(program: Program) -> Self {
+        Self {
+            program,
+            details: Vec::new(),
+        }
+    }
+
+    /// Adds a detail: evaluated only when the sink asks for it while it receives the result of
+    /// the expression, at the same context with the same lets and variables.
+    #[must_use]
+    pub fn with_detail(mut self, detail: Program) -> Self {
+        self.details.push(detail);
+
+        self
+    }
+}
+
+impl From<Program> for QueryExpression {
+    fn from(program: Program) -> Self {
+        Self::new(program)
     }
 }
 

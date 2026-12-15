@@ -79,6 +79,13 @@ impl CompareOp {
 }
 
 impl ArithOp {
+    /// The mean of `count` items whose sum is `sum`.
+    pub(crate) fn mean(sum: &AtomicValue, count: usize) -> Result<AtomicValue, EvalError> {
+        let count = i64::try_from(count).map_err(|_| EvalError::numeric_overflow())?;
+
+        Self::Div.apply(sum, &AtomicValue::Integer(count))
+    }
+
     /// Applies the operator to two numeric values.
     pub(crate) fn apply(
         self,
@@ -97,7 +104,7 @@ impl ArithOp {
                     )),
                 }
             }
-            _ => match (to_decimal(&left), to_decimal(&right)) {
+            _ => match (left.to_decimal(), right.to_decimal()) {
                 (Some(l), Some(r)) => decimal_arithmetic(self, l, r),
                 _ => Err(EvalError::arithmetic_overflow("operand is not a decimal")),
             },
@@ -113,7 +120,7 @@ impl AtomicValue {
             (AtomicValue::Double(_), _) | (_, AtomicValue::Double(_)) => {
                 self.to_double()?.partial_cmp(&right.to_double()?)
             }
-            _ => Some(to_decimal(self)?.cmp(&to_decimal(right)?)),
+            _ => Some(self.to_decimal()?.cmp(&right.to_decimal()?)),
         }
     }
 
@@ -152,13 +159,17 @@ impl AtomicValue {
             }
         }
     }
-}
 
-fn to_decimal(value: &AtomicValue) -> Option<Decimal> {
-    match value {
-        AtomicValue::Integer(value) => Some(Decimal::from(*value)),
-        AtomicValue::Decimal(value) => Some(*value),
-        _ => None,
+    /// The value of an integer or decimal as a decimal.
+    pub(crate) fn to_decimal(&self) -> Option<Decimal> {
+        match self {
+            AtomicValue::Integer(value) => Some(Decimal::from(*value)),
+            AtomicValue::Decimal(value) => Some(*value),
+            AtomicValue::String(_)
+            | AtomicValue::Boolean(_)
+            | AtomicValue::Double(_)
+            | AtomicValue::UntypedAtomic(_) => None,
+        }
     }
 }
 

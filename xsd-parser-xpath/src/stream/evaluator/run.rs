@@ -6,8 +6,8 @@ use std::mem::take;
 use std::rc::Rc;
 
 use crate::node::XNode;
-use crate::program::DynamicContext;
-use crate::value::{AtomicValue, EvalError, Item, Sequence, SlotValue};
+use crate::program::{DynamicContext, SlotValue};
+use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
 use super::super::accumulator::Accumulators;
 use super::super::plan::{
@@ -19,6 +19,16 @@ use super::store::{NodeStore, NodeType, PinScope, QuerySink, Resolver};
 /// The values of the constant document variables that hold no nodes, by position in the plan,
 /// for as long as a document is read.
 pub(super) type Constants = Vec<Option<Result<Vec<AtomicValue>, EvalError>>>;
+
+/// The element a batch of work is run for.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Event<H> {
+    /// The element that is being started or ended, the document in `finish`.
+    pub(super) element: H,
+    /// The depth of the element that just closed, `0` at the end of the document, `None` when an
+    /// element opens.
+    pub(super) closing: Option<usize>,
+}
 
 /// One batch of work on a store: decides candidates, evaluates what is complete and collects
 /// the pins to take and to release.
@@ -33,11 +43,8 @@ pub(super) struct Run<'a, S: NodeStore, K: QuerySink<S>> {
     values: Vec<Option<Result<Sequence<NodeType<'a, S>>, EvalError>>>,
     /// The nodes the batch works on.
     store: &'a S,
-    /// The element that is being started or ended, the document in `finish`.
-    current: S::Handle,
-    /// The depth of the element that just closed, `0` at the end of the document, `None` when an
-    /// element opens.
-    closing: Option<usize>,
+    /// The element the batch is run for.
+    event: Event<S::Handle>,
     /// The work and the accumulator results that have to wait.
     schedule: &'a mut Schedule<S::Handle, K::Tag>,
     /// Receives the outcomes.
@@ -54,13 +61,11 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
     pub(super) fn new(
         plan: &'a QueryPlan,
         resolver: Option<&'a Resolver<'a, S>>,
-        (store, current): (&'a S, S::Handle),
-        closing: Option<usize>,
-        (schedule, sink, constants): (
-            &'a mut Schedule<S::Handle, K::Tag>,
-            &'a mut K,
-            &'a mut Constants,
-        ),
+        store: &'a S,
+        event: Event<S::Handle>,
+        schedule: &'a mut Schedule<S::Handle, K::Tag>,
+        sink: &'a mut K,
+        constants: &'a mut Constants,
     ) -> Self {
         Self {
             plan,
@@ -68,8 +73,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             constants,
             values: vec![None; plan.variables().len()],
             store,
-            current,
-            closing,
+            event,
             schedule,
             sink,
             ready: Vec::new(),
@@ -95,7 +99,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
                 self.released.push((evaluation.node, scope));
             }
         }
-        if self.closing == Some(0) {
+        if self.event.closing == Some(0) {
             self.evaluate_fan_out();
         }
     }
@@ -105,7 +109,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         for ((query, expression), tags) in take(&mut self.schedule.fan_out) {
             self.evaluate(&Evaluation {
                 query,
-                node: self.current,
+                node: self.event.element,
                 tags,
                 scopes: Rc::default(),
                 expressions: vec![expression],
@@ -116,7 +120,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
 
     /// Whether everything below the element at depth `at` is complete.
     fn complete(&self, at: usize) -> bool {
-        self.closing.is_some_and(|closing| closing <= at)
+        self.event.closing.is_some_and(|closing| closing <= at)
     }
 
     /// Decides the candidates of an element. A candidate whose patterns reach nodes that are not
@@ -204,7 +208,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
         for (index, expression) in query.expressions.iter().enumerate() {
             if expression.fans_out() {
                 self.schedule
-                    .fan_out((candidate.query, index), query, candidate.tag.clone());
+                    .fan_out(candidate.query, index, query, candidate.tag.clone());
                 continue;
             }
             batches
@@ -346,7 +350,7 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
 
     /// The evaluation context for the document node of the current element.
     fn document_context(&self) -> Option<DynamicContext<'a, NodeType<'a, S>>> {
-        let document = successors(self.store.node(self.current), |node| node.parent()).last();
+        let document = successors(self.store.node(self.event.element), |node| node.parent()).last();
 
         document.map(|node| self.context_of(node))
     }
@@ -365,10 +369,14 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             return;
         };
         self.ensure_all(&query.variables);
-        let slots: Vec<(Vec<SlotValue>, Vec<Vec<SlotValue>>)> = evaluation
+        let reads: Vec<ReadExpression<'_>> = evaluation
             .expressions
             .iter()
-            .map(|&index| self.read_slots(query.expressions.get(index), &evaluation.scopes))
+            .filter_map(|&index| {
+                let expression = query.expressions.get(index)?;
+
+                Some(self.read_expression(index, expression, &evaluation.scopes))
+            })
             .collect();
         let context = match evaluation.pin {
             Some(_) => self.context(evaluation.node),
@@ -379,13 +387,9 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
                 "XPDY0002",
                 "the context node is not part of the projected document",
             );
-            for &index in &evaluation.expressions {
-                let details = query
-                    .expressions
-                    .get(index)
-                    .map_or(&[][..], |expression| &expression.details);
-                let outcome = Outcome::new(Err(error.clone()), Err(&error), (details, &[]));
-                self.report(evaluation, index, &outcome);
+            for read in &reads {
+                let outcome = Outcome::new(Err(error.clone()), Err(&error), &read.details);
+                self.report(evaluation, read.index, &outcome);
             }
 
             return;
@@ -405,44 +409,47 @@ impl<'a, S: NodeStore, K: QuerySink<S>> Run<'a, S, K> {
             }
         }
 
-        for (&index, (own, detail_slots)) in evaluation.expressions.iter().zip(slots) {
-            let Some(expression) = query.expressions.get(index) else {
-                continue;
-            };
+        for read in reads {
+            let expression = read.expression;
             let failed = failed
                 .clone()
                 .or_else(|| first_failed(&failed_variables, &expression.variables));
             let outcome = match &failed {
                 Some(error) => Err(error.clone()),
                 None => {
-                    ctx = ctx.slots(own);
+                    ctx = ctx.slots(read.slots);
 
                     expression.program.evaluate(&ctx)
                 }
             };
             ctx = ctx.slots(Vec::new());
             let context = failed.as_ref().map_or(Ok(&ctx), Err);
-            let details = (expression.details.as_slice(), detail_slots.as_slice());
-            self.report(evaluation, index, &Outcome::new(outcome, context, details));
+            let outcome = Outcome::new(outcome, context, &read.details);
+            self.report(evaluation, read.index, &outcome);
         }
     }
 
     /// The values of the accumulators `expression` reads, in slot order, and those each of its
     /// details reads. Each read releases the reference the evaluation held.
-    fn read_slots(
+    fn read_expression(
         &mut self,
-        expression: Option<&PlannedExpression>,
+        index: usize,
+        expression: &'a PlannedExpression,
         scopes: &[usize],
-    ) -> (Vec<SlotValue>, Vec<Vec<SlotValue>>) {
-        let own = expression.map(|expression| self.read(&expression.slots, scopes));
-        let details = expression
-            .map(|expression| expression.details.as_slice())
-            .unwrap_or_default()
-            .iter()
-            .map(|detail| self.read(&detail.slots, scopes))
-            .collect();
-
-        (own.unwrap_or_default(), details)
+    ) -> ReadExpression<'a> {
+        ReadExpression {
+            index,
+            expression,
+            slots: self.read(&expression.slots, scopes),
+            details: expression
+                .details
+                .iter()
+                .map(|detail| ReadDetail {
+                    detail,
+                    slots: self.read(&detail.slots, scopes),
+                })
+                .collect(),
+        }
     }
 
     fn read(&mut self, slots: &[SlotRef], scopes: &[usize]) -> Vec<SlotValue> {
@@ -498,6 +505,27 @@ fn first_failed(failed: &[(usize, EvalError)], reads: &[usize]) -> Option<EvalEr
         .map(|(_, error)| error.clone())
 }
 
+/// An expression of an evaluation with the accumulator results it and its details read.
+struct ReadExpression<'p> {
+    /// The index of the expression in its query.
+    index: usize,
+    /// The expression.
+    expression: &'p PlannedExpression,
+    /// The results of the accumulators the rest reads, in slot order.
+    slots: Vec<SlotValue>,
+    /// The details with the results they read.
+    details: Vec<ReadDetail<'p>>,
+}
+
+/// A detail with the accumulator results it reads.
+#[derive(Debug)]
+struct ReadDetail<'p> {
+    /// The detail.
+    detail: &'p PlannedDetail,
+    /// The results of the accumulators it reads, in slot order.
+    slots: Vec<SlotValue>,
+}
+
 /// The result of one expression at one candidate, and what is needed to evaluate its details
 /// on demand.
 #[derive(Debug)]
@@ -507,23 +535,20 @@ pub struct Outcome<'o, 'n, N> {
     /// The context of the evaluation with the lets bound and no slots, or the error that
     /// failed the lets or the context.
     context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
-    /// The details of the expression.
-    details: &'o [PlannedDetail],
-    /// The accumulator results each detail reads.
-    slots: &'o [Vec<SlotValue>],
+    /// The details of the expression with what they read.
+    details: &'o [ReadDetail<'o>],
 }
 
 impl<'o, 'n, N: XNode<'n>> Outcome<'o, 'n, N> {
     fn new(
         value: Result<Sequence<N>, EvalError>,
         context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
-        (details, slots): (&'o [PlannedDetail], &'o [Vec<SlotValue>]),
+        details: &'o [ReadDetail<'o>],
     ) -> Self {
         Self {
             value,
             context,
             details,
-            slots,
         }
     }
 
@@ -550,15 +575,15 @@ impl<'o, 'n, N: XNode<'n>> Outcome<'o, 'n, N> {
     /// slot values are cloned for a detail that is asked for only.
     #[must_use]
     pub fn detail(&self, index: usize) -> Option<Result<Sequence<N>, EvalError>> {
-        let detail = self.details.get(index)?;
+        let read = self.details.get(index)?;
         let ctx = match self.context {
             Ok(ctx) => ctx,
             Err(error) => return Some(Err(error.clone())),
         };
-        let slots = self.slots.get(index)?.clone();
+        let slots = read.slots.clone();
 
         Some(
-            detail
+            read.detail
                 .program
                 .evaluate(&ctx.with_node(ctx.context_node()).slots(slots)),
         )

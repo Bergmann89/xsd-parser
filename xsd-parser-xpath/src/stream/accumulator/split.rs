@@ -1,14 +1,14 @@
 //! The decomposition of the programs of a rule into accumulators and a rest program.
 
 use std::iter::once;
-use std::mem::take;
 use std::slice::from_ref;
 
 use crate::node::QName;
 use crate::program::{
-    Axis, BuiltIn, CompareOp, FunctionRef, Ir, NameTest, NamespaceTest, NodeTest, Program, SetOp,
+    Axis, BuiltIn, CompareOp, FunctionRef, Ir, KeyType, NameTest, NamespaceTest, NodeTest, Program,
+    SetOp,
 };
-use crate::value::{AtomicValue, KeyType};
+use crate::value::AtomicValue;
 
 use super::super::projection::{Anchor, NeedStep};
 use super::{Accumulator, FoldKind, Key, PerItem, Scope};
@@ -18,14 +18,14 @@ use super::{Accumulator, FoldKind, Key, PerItem, Scope};
 pub(crate) struct RuleSplit {
     /// The split of every test, in order.
     tests: Vec<Split>,
-    /// Whether the let of the same index is evaluated.
-    lets: Vec<bool>,
+    /// The lets that are evaluated, in order.
+    lets: Vec<(QName, Program)>,
 }
 
 impl RuleSplit {
     /// Splits the `tests` of a rule with the variables `lets` into accumulators and rest
     /// programs. A let that cannot fail and that no program still reads after the split is not
-    /// evaluated, see [`evaluates_let`](Self::evaluates_let): the accumulators read what it
+    /// evaluated, see [`lets`](Self::lets): the accumulators read what it
     /// stands for themselves.
     #[must_use]
     pub(crate) fn new(lets: &[(QName, Program)], tests: &[Program]) -> Self {
@@ -48,7 +48,10 @@ impl RuleSplit {
             .iter()
             .map(|test| {
                 let mut splitter = Splitter {
-                    lets: inlinable.clone(),
+                    scope: inlinable
+                        .iter()
+                        .map(|(name, value)| (name.clone(), Binding::Inlined(value.clone())))
+                        .collect(),
                     ..Splitter::default()
                 };
                 let rest = splitter.rest(test.ir(), true);
@@ -61,7 +64,7 @@ impl RuleSplit {
             .collect();
         let lets = lets
             .iter()
-            .map(|(name, _)| {
+            .filter(|(name, _)| {
                 let inlined = inlinable.iter().any(|(inlined, _)| inlined == name);
 
                 !inlined
@@ -69,6 +72,7 @@ impl RuleSplit {
                         .iter()
                         .any(|test| reads_variable(test.rest.ir(), name))
             })
+            .cloned()
             .collect();
 
         Self { tests, lets }
@@ -88,7 +92,7 @@ impl RuleSplit {
 
         Self {
             tests,
-            lets: vec![true; lets.len()],
+            lets: lets.to_vec(),
         }
     }
 
@@ -98,10 +102,10 @@ impl RuleSplit {
         &self.tests
     }
 
-    /// Whether the let `index` is evaluated by the rest programs.
+    /// The lets the rest programs evaluate, in order.
     #[must_use]
-    pub(crate) fn evaluates_let(&self, index: usize) -> bool {
-        self.lets.get(index).copied().unwrap_or(false)
+    pub(crate) fn lets(&self) -> &[(QName, Program)] {
+        &self.lets
     }
 }
 
@@ -126,12 +130,6 @@ impl Split {
     pub(crate) fn accumulators(&self) -> &[Accumulator] {
         &self.accumulators
     }
-
-    /// Whether any part of the test is streamed.
-    #[must_use]
-    pub(crate) fn is_streamed(&self) -> bool {
-        !self.accumulators.is_empty()
-    }
 }
 
 /// Replaces the streamable subexpressions of one program at the rule focus by slots.
@@ -139,12 +137,19 @@ impl Split {
 struct Splitter {
     /// The accumulators found so far, slot `n` reads `accumulators[n]`.
     accumulators: Vec<Accumulator>,
-    /// The lets that cannot fail, read through their value wherever they are read at the rule
-    /// context.
-    lets: Vec<(QName, Ir)>,
-    /// The variables bound by the `for` and quantified expressions around the expression being
-    /// split.
-    bound: Vec<QName>,
+    /// The variables in scope, the innermost last: the lets that cannot fail and the variables
+    /// bound around the expression being split.
+    scope: Vec<(QName, Binding)>,
+}
+
+/// What a variable in scope stands for.
+enum Binding {
+    /// A let that cannot fail: read through its value wherever it is read at the rule context.
+    Inlined(Ir),
+    /// A variable of a `for` or quantified expression: one item.
+    Item,
+    /// A let that is evaluated.
+    Value,
 }
 
 /// A path split into the parts of an accumulator.
@@ -209,9 +214,9 @@ impl Splitter {
             },
             Ir::For { var, source, body } => {
                 let source = self.rest(source, false);
-                self.bound.push(var.clone());
+                self.scope.push((var.clone(), Binding::Item));
                 let body = self.rest(body, false);
-                self.bound.pop();
+                self.scope.pop();
 
                 Ir::For {
                     var: var.clone(),
@@ -221,14 +226,14 @@ impl Splitter {
             }
             Ir::Let { var, value, body } if atomic_valued(value) => {
                 let value = self.rest(value, false);
-                let lets = take(&mut self.lets);
-                self.lets = lets
-                    .iter()
-                    .filter(|(name, _)| name != var)
-                    .cloned()
-                    .collect();
+                let shadows = !self.is_bound(var);
+                if shadows {
+                    self.scope.push((var.clone(), Binding::Value));
+                }
                 let body = self.rest(body, false);
-                self.lets = lets;
+                if shadows {
+                    self.scope.pop();
+                }
 
                 Ir::Let {
                     var: var.clone(),
@@ -243,9 +248,9 @@ impl Splitter {
                 test,
             } => {
                 let source = self.rest(source, false);
-                self.bound.push(var.clone());
+                self.scope.push((var.clone(), Binding::Item));
                 let test = self.rest(test, true);
-                self.bound.pop();
+                self.scope.pop();
 
                 Ir::Quantified {
                     every: *every,
@@ -555,14 +560,24 @@ impl Splitter {
 
     /// The value of the let `name` if it is read as a let at the rule context.
     fn let_value(&self, name: &QName) -> Option<&Ir> {
-        if self.bound.contains(name) {
-            return None;
+        match self.binding(name) {
+            Some(Binding::Inlined(value)) => Some(value),
+            _ => None,
         }
+    }
 
-        self.lets
+    /// Whether `name` is the variable of a `for` or quantified expression around the expression
+    /// being split.
+    fn is_bound(&self, name: &QName) -> bool {
+        matches!(self.binding(name), Some(Binding::Item))
+    }
+
+    fn binding(&self, name: &QName) -> Option<&Binding> {
+        self.scope
             .iter()
-            .find(|(let_name, _)| let_name == name)
-            .map(|(_, value)| value)
+            .rev()
+            .find(|(bound, _)| bound == name)
+            .map(|(_, binding)| binding)
     }
 
     /// Registers the accumulator for `form` and returns the expression that reads it.
@@ -852,14 +867,14 @@ impl Splitter {
             && !ir.calls_host()
             && !ir.calls_global_reader()
             && ir.any(&|ir| matches!(ir, Ir::Var { .. }))
-            && !ir.any(&|ir| matches!(ir, Ir::Var { name } if !self.bound.contains(name)))
+            && !ir.any(&|ir| matches!(ir, Ir::Var { name } if !self.is_bound(name)))
             && self.singleton(ir)
     }
 
     /// Whether `ir` is statically one item.
     fn singleton(&self, ir: &Ir) -> bool {
         match ir {
-            Ir::Var { name } => self.bound.contains(name),
+            Ir::Var { name } => self.is_bound(name),
             Ir::Literal { .. } => true,
             Ir::Cast { expr, .. } | Ir::Unary { expr, .. } => self.singleton(expr),
             Ir::Arithmetic { head, tail } => {
@@ -913,7 +928,6 @@ fn reads_variable(ir: &Ir, name: &QName) -> bool {
 /// or all atomic values, and a descendant step is only safe if the candidates cannot nest.
 fn tail_program(tail: &[Ir], predicated: bool) -> Option<Ir> {
     let (last, init) = tail.split_last()?;
-    let is_step = |ir: &Ir| matches!(ir, Ir::Step { step } if step.predicates.is_empty());
     let is_attribute = |ir: &Ir| matches!(ir, Ir::Step { step } if step.axis == Axis::Attribute);
     let shape = if predicated {
         init.iter().all(is_step) && (is_step(last) || atomic_valued(last))
@@ -946,11 +960,15 @@ fn tail_program(tail: &[Ir], predicated: bool) -> Option<Ir> {
     usable.then_some(program)
 }
 
+/// Whether `ir` is a step without predicates.
+fn is_step(ir: &Ir) -> bool {
+    matches!(ir, Ir::Step { step } if step.predicates.is_empty())
+}
+
 /// The type of the keys `ir` evaluates to on a candidate, `None` if it is no key: a path of steps
 /// without predicates gives the untyped values of its nodes, a cast or constructor of such a
 /// path, or a path ending in one, gives values of its type.
 fn key_type(ir: &Ir) -> Option<KeyType> {
-    let is_step = |ir: &Ir| matches!(ir, Ir::Step { step } if step.predicates.is_empty());
     let operand = |ir: &Ir| match ir {
         Ir::ContextItem => true,
         Ir::Path { steps } => steps.iter().all(is_step),
@@ -1159,7 +1177,7 @@ mod tests {
             "string(.) = ''",
             "exists(@x)",
         ] {
-            assert!(!split(test).is_streamed(), "{test}");
+            assert!(!streamed(&split(test)), "{test}");
         }
         assert_eq!(
             render(&split("count(l) = last()")),
@@ -1180,7 +1198,7 @@ mod tests {
             "l/v = 3",
             "count(.//a | i/a) = 3",
         ] {
-            assert!(split(test).is_streamed(), "{test}");
+            assert!(streamed(&split(test)), "{test}");
         }
     }
 
@@ -1192,7 +1210,7 @@ mod tests {
             "sum(l[@t = last()]/v) = 2",
             "every $x in l/v satisfies $x > position()",
         ] {
-            assert!(!split(test).is_streamed(), "{test}");
+            assert!(!streamed(&split(test)), "{test}");
         }
     }
 
@@ -1201,9 +1219,40 @@ mod tests {
         let ctx = library();
 
         // both functions atomize their argument, only `typed` declares an atomic result
-        assert!(!split_in("let $v := u:untyped(count(l)) return $v = 1", &ctx).is_streamed());
-        assert!(split_in("let $v := u:typed(count(l)) return $v = 1", &ctx).is_streamed());
-        assert!(split_in("u:untyped(count(l)) = 1", &ctx).is_streamed());
+        assert!(!streamed(&split_in(
+            "let $v := u:untyped(count(l)) return $v = 1",
+            &ctx
+        )));
+        assert!(streamed(&split_in(
+            "let $v := u:typed(count(l)) return $v = 1",
+            &ctx
+        )));
+        assert!(streamed(&split_in("u:untyped(count(l)) = 1", &ctx)));
+    }
+
+    #[test]
+    fn a_let_and_a_for_variable_of_one_name_shadow_each_other() {
+        for (test, expected) in [
+            ("for $x in (1, 2) return count(l[@t = $x]) = 1", true),
+            (
+                "for $x in (1, 2) return (let $x := 3 return count(l[@t = $x]) = 1)",
+                true,
+            ),
+            (
+                "for $y in (1, 2) return (let $x := 3 return count(l[@t = $x]) = 1)",
+                false,
+            ),
+            (
+                "let $x := 3 return (for $x in (1, 2) return count(l[@t = $x]) = 1)",
+                true,
+            ),
+        ] {
+            assert_eq!(streamed(&split(test)), expected, "{test}");
+        }
+    }
+
+    fn streamed(split: &Split) -> bool {
+        !split.accumulators().is_empty()
     }
 
     fn split(test: &str) -> Split {

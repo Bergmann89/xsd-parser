@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use xsd_parser_xpath::stream::{Pattern, ProjectionClass, Query, QueryId, QueryPlan};
+use xsd_parser_xpath::stream::{
+    Pattern, ProjectionClass, Query, QueryExpression, QueryId, QueryPlan,
+};
 use xsd_parser_xpath::{Program, QName};
 
 /// A rule: a context pattern, variables and tests.
@@ -46,12 +48,10 @@ impl Rule {
     /// the lets bound and only when it asks for them.
     #[must_use]
     pub fn with_test_info(mut self, test: Program, info: TestInfo, messages: Vec<Program>) -> Self {
-        let expression = self.infos.len();
-        self.query = messages
+        let expression = messages
             .into_iter()
-            .fold(self.query.with_expression(test), |query, message| {
-                query.with_detail(expression, message)
-            });
+            .fold(QueryExpression::new(test), QueryExpression::with_detail);
+        self.query = self.query.with_expression(expression);
         self.infos.push(Arc::new(info));
 
         self

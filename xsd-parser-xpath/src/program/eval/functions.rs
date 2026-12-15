@@ -8,7 +8,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 
 use crate::node::XNode;
 use crate::program::ir::{ArithOp, BuiltIn, BuiltIn as B, CompareOp};
-use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, XML_WHITESPACE};
 
 use super::axis::NodeExt;
 use super::Focus;
@@ -204,11 +204,8 @@ where
         if values.is_empty() {
             return Ok(Sequence::new());
         }
-        let count = i64::try_from(values.len()).map_err(|_| EvalError::numeric_overflow())?;
 
-        ArithOp::Div
-            .apply(&total(&values)?, &AtomicValue::Integer(count))
-            .map(Sequence::from)
+        ArithOp::mean(&total(&values)?, values.len()).map(Sequence::from)
     }
 
     /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
@@ -498,6 +495,3 @@ pub(crate) fn same_value(left: &AtomicValue, right: &AtomicValue) -> bool {
 pub(crate) fn is_nan(value: &AtomicValue) -> bool {
     value.to_double().is_some_and(f64::is_nan)
 }
-
-/// The characters XML treats as whitespace.
-const XML_WHITESPACE: [char; 4] = [' ', '\t', '\r', '\n'];

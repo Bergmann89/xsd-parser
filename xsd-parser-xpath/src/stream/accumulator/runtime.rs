@@ -4,8 +4,8 @@ use std::borrow::Borrow;
 use std::cmp::Reverse;
 
 use crate::node::{NameRef, QName, XNode};
-use crate::program::{DynamicContext, Program};
-use crate::value::{AtomicValue, EvalError, Item, Sequence, SlotValue};
+use crate::program::{DynamicContext, Program, SlotValue};
+use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
 use super::super::projection::{NeedStep, ReportId};
 use super::fold::{Failure, Fold, Items, Outcome, Stage};
@@ -101,11 +101,7 @@ impl Accumulators {
                         continue;
                     };
                     let value = instance.state.finish();
-                    if plan
-                        .nodes
-                        .get(index)
-                        .is_some_and(|node| node.parent.is_some())
-                    {
+                    if plan.nodes.get(index).is_some_and(|node| node.level > 0) {
                         nested.push((index, value));
                     } else {
                         finished.push(Finished {

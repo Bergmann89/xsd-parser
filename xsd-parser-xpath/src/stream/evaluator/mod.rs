@@ -25,8 +25,8 @@ use super::plan::{PatternId, QueryPlan};
 use super::projection::{Automaton, Content, Hold, StateId};
 use super::query::QueryId;
 
-use self::run::{Constants, Run};
-use self::schedule::{Candidate, Decision, Schedule, Work};
+use self::run::{Constants, Event, Run};
+use self::schedule::{Candidate, Decision, Schedule, SlotKey, Work};
 
 /// Evaluates the queries of a [`QueryPlan`] in one pass over the elements of a document.
 ///
@@ -211,7 +211,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
             {
                 let scope = depth.checked_sub(1).and_then(|at| self.open.get(at));
                 let scope = scope.map(|open| open.serial);
-                self.schedule.deliver((accumulator, scope), value);
+                self.schedule.deliver(SlotKey { accumulator, scope }, value);
             }
         }
         let work = self.schedule.work.remove(&depth).unwrap_or_default();
@@ -234,7 +234,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
     {
         let mut pending = Vec::new();
         if let Some(node) = store.node(document) {
-            for &query in self.plan.document_queries() {
+            for query in self.plan.document_queries() {
                 let Some(planned) = self.plan.query(query) else {
                     continue;
                 };
@@ -267,7 +267,7 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
         }
         for finished in self.accumulators.finish(&self.plan.accumulators) {
             self.schedule
-                .deliver((finished.accumulator, None), finished.value);
+                .deliver(SlotKey::document(finished.accumulator), finished.value);
         }
         let work = take(&mut self.schedule.work)
             .into_values()
@@ -367,9 +367,14 @@ impl<'p, H: Copy + Ord, T> Evaluator<'p, H, T> {
             let mut run = Run::new(
                 self.plan,
                 resolver,
-                (&*store, current),
-                closing,
-                (&mut self.schedule, sink, &mut self.constants),
+                &*store,
+                Event {
+                    element: current,
+                    closing,
+                },
+                &mut self.schedule,
+                sink,
+                &mut self.constants,
             );
             run.process(work);
 

@@ -166,9 +166,7 @@ impl<'c> Compiler<'c> {
             return if expr.tail.is_empty() {
                 Ok(head)
             } else {
-                Err(CompileError::Unsupported {
-                    construct: "chained comparison",
-                })
+                Err(CompileError::unsupported("chained comparison"))
             };
         };
         let right = self.string_concat(&right.0)?;
@@ -185,9 +183,7 @@ impl<'c> Compiler<'c> {
         match parts {
             [] => Ok(Ir::Empty),
             [part] => self.range(part),
-            _ => Err(CompileError::Unsupported {
-                construct: "string concatenation operator",
-            }),
+            _ => Err(CompileError::unsupported("string concatenation operator")),
         }
     }
 
@@ -340,9 +336,7 @@ impl<'c> Compiler<'c> {
         match expr.0.as_slice() {
             [] => Ok(Ir::Empty),
             [path] => self.path(path),
-            _ => Err(CompileError::Unsupported {
-                construct: "simple map operator",
-            }),
+            _ => Err(CompileError::unsupported("simple map operator")),
         }
     }
 
@@ -406,11 +400,7 @@ impl<'c> Compiler<'c> {
             AxisStepOp::DescendantOrSelf => Axis::DescendantOrSelf,
             AxisStepOp::FollowingSibling => Axis::FollowingSibling,
             AxisStepOp::Following => Axis::Following,
-            AxisStepOp::Namespace => {
-                return Err(CompileError::Unsupported {
-                    construct: "namespace axis",
-                })
-            }
+            AxisStepOp::Namespace => return Err(CompileError::unsupported("namespace axis")),
             AxisStepOp::Parent => Axis::Parent,
             AxisStepOp::Ancestor => Axis::Ancestor,
             AxisStepOp::PrecedingSibling => Axis::PrecedingSibling,
@@ -490,13 +480,10 @@ impl<'c> Compiler<'c> {
     fn literal(literal: &Literal<'_>) -> Result<Ir, CompileError> {
         let value = match literal {
             Literal::String(text) => AtomicValue::String(text.value()),
-            Literal::Numeric(NumericLiteral::Integer(value)) => {
-                AtomicValue::Integer(i64::try_from(value.0).map_err(|_| {
-                    CompileError::Unsupported {
-                        construct: "integer literal out of range",
-                    }
-                })?)
-            }
+            Literal::Numeric(NumericLiteral::Integer(value)) => AtomicValue::Integer(
+                i64::try_from(value.0)
+                    .map_err(|_| CompileError::unsupported("integer literal out of range"))?,
+            ),
             Literal::Numeric(NumericLiteral::Decimal(value)) => AtomicValue::Decimal(value.0),
             Literal::Numeric(NumericLiteral::Double(value)) => AtomicValue::Double(value.0),
         };
@@ -556,15 +543,11 @@ impl<'c> Compiler<'c> {
             KindTest::Text => Ok(NodeTest::Text),
             KindTest::Document(document) => match document.0 {
                 None => Ok(NodeTest::Document),
-                Some(_) => Err(CompileError::Unsupported {
-                    construct: "document-node with element test",
-                }),
+                Some(_) => Err(CompileError::unsupported("document-node with element test")),
             },
             KindTest::Element(element) => {
                 if element.type_name.is_some() {
-                    return Err(CompileError::Unsupported {
-                        construct: "typed element or attribute test",
-                    });
+                    return Err(CompileError::unsupported("typed element or attribute test"));
                 }
                 let name = match &element.name {
                     Some(ElementNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
@@ -575,9 +558,7 @@ impl<'c> Compiler<'c> {
             }
             KindTest::Attribute(attribute) => {
                 if attribute.type_name.is_some() {
-                    return Err(CompileError::Unsupported {
-                        construct: "typed element or attribute test",
-                    });
+                    return Err(CompileError::unsupported("typed element or attribute test"));
                 }
                 let name = match &attribute.name {
                     Some(AttribNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
@@ -586,21 +567,11 @@ impl<'c> Compiler<'c> {
 
                 Ok(NodeTest::Attribute(name))
             }
-            KindTest::SchemaElement(_) => Err(CompileError::Unsupported {
-                construct: "schema-element test",
-            }),
-            KindTest::SchemaAttribute(_) => Err(CompileError::Unsupported {
-                construct: "schema-attribute test",
-            }),
-            KindTest::PI(_) => Err(CompileError::Unsupported {
-                construct: "processing-instruction test",
-            }),
-            KindTest::NamespaceNode => Err(CompileError::Unsupported {
-                construct: "namespace-node test",
-            }),
-            KindTest::Comment => Err(CompileError::Unsupported {
-                construct: "comment test",
-            }),
+            KindTest::SchemaElement(_) => Err(CompileError::unsupported("schema-element test")),
+            KindTest::SchemaAttribute(_) => Err(CompileError::unsupported("schema-attribute test")),
+            KindTest::PI(_) => Err(CompileError::unsupported("processing-instruction test")),
+            KindTest::NamespaceNode => Err(CompileError::unsupported("namespace-node test")),
+            KindTest::Comment => Err(CompileError::unsupported("comment test")),
         }
     }
 
@@ -645,9 +616,8 @@ impl<'c> Compiler<'c> {
 
     fn single_type(&self, type_: &SingleType<'_>) -> Result<(AtomicType, bool), CompileError> {
         let name = self.resolve(&type_.name, None)?;
-        let target = AtomicType::from_qname(&name).ok_or(CompileError::Unsupported {
-            construct: "cast target type",
-        })?;
+        let target =
+            AtomicType::from_qname(&name).ok_or(CompileError::unsupported("cast target type"))?;
 
         Ok((target, type_.optional))
     }
@@ -689,9 +659,7 @@ impl<'c> Compiler<'c> {
                 {
                     Ok(ItemTest::AnyAtomic)
                 } else {
-                    Err(CompileError::Unsupported {
-                        construct: "sequence type",
-                    })
+                    Err(CompileError::unsupported("sequence type"))
                 }
             }
             ItemType::Parens(inner) => self.item_test(&inner.0),

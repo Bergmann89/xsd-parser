@@ -117,10 +117,7 @@ impl<N> Sequence<N> {
         N: XNode<'a>,
     {
         if self.len() > 1 {
-            return Err(EvalError::new(
-                "XPTY0004",
-                "a single item was expected, found a sequence of several",
-            ));
+            return Err(EvalError::several_items());
         }
 
         Ok(self.atomize().pop())

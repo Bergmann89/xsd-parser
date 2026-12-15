@@ -2,13 +2,14 @@
 
 mod stream;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::sync::Arc;
 
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 use crate::program::library::FunctionLibrary;
-use crate::value::{EvalError, Sequence, SlotValue};
+use crate::program::SlotValue;
+use crate::value::{EvalError, Sequence};
 
 /// The host functions a [`StaticContext`] lets an expression call, by name and arity.
 ///
@@ -51,10 +52,8 @@ pub trait FunctionResolver<'a, N>: FunctionSignatures {
 pub struct StaticContext<'a> {
     /// Namespace URI by prefix.
     namespaces: HashMap<String, String>,
-    /// The variables an expression may refer to.
-    variables: HashSet<QName>,
-    /// The declared variables whose value is never a number.
-    booleans: HashSet<QName>,
+    /// The variables an expression may refer to, each with whether its value is never a number.
+    variables: HashMap<QName, bool>,
     /// The host functions an expression may call.
     functions: Option<&'a dyn FunctionSignatures>,
     /// The user functions an expression may call.
@@ -76,8 +75,7 @@ impl<'a> StaticContext<'a> {
 
         Self {
             namespaces,
-            variables: HashSet::new(),
-            booleans: HashSet::new(),
+            variables: HashMap::new(),
             functions: None,
             library: None,
         }
@@ -95,8 +93,7 @@ impl<'a> StaticContext<'a> {
     /// positional. It replaces an earlier [`boolean_variable`](Self::boolean_variable) of the name.
     #[must_use]
     pub fn variable(mut self, name: QName) -> Self {
-        self.booleans.remove(&name);
-        self.variables.insert(name);
+        self.variables.insert(name, false);
 
         self
     }
@@ -105,8 +102,7 @@ impl<'a> StaticContext<'a> {
     /// predicate is a filter and not a position.
     #[must_use]
     pub fn boolean_variable(mut self, name: QName) -> Self {
-        self.booleans.insert(name.clone());
-        self.variables.insert(name);
+        self.variables.insert(name, true);
 
         self
     }
@@ -153,11 +149,11 @@ impl<'a> StaticContext<'a> {
     }
 
     pub(crate) fn is_declared(&self, name: &QName) -> bool {
-        self.variables.contains(name)
+        self.variables.contains_key(name)
     }
 
     pub(crate) fn is_boolean(&self, name: &QName) -> bool {
-        self.booleans.contains(name)
+        self.variables.get(name).copied().unwrap_or(false)
     }
 }
 

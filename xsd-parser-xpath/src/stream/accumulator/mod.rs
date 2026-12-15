@@ -20,8 +20,8 @@ pub(crate) use self::runtime::{Accumulators, Finished};
 pub(crate) use self::split::{RuleSplit, Split};
 
 use crate::node::QName;
-use crate::program::{CompareOp, Ir, Program};
-use crate::value::{AtomicValue, KeyType};
+use crate::program::{CompareOp, Ir, KeyType, Program};
+use crate::value::AtomicValue;
 
 use super::pattern::Pattern;
 use super::projection::{
@@ -193,7 +193,6 @@ impl AccumulatorPlan {
             .map_or(0, |parent| parent.level.saturating_add(1));
         self.nodes.push(PlanNode {
             accumulator: accumulator.clone(),
-            parent,
             level,
             children: Vec::new(),
             opens_at_document: false,
@@ -325,9 +324,8 @@ impl FoldKind {
 struct PlanNode {
     /// The accumulator.
     accumulator: Accumulator,
-    /// The accumulator whose filter this one is nested in.
-    parent: Option<usize>,
-    /// How deeply it is nested, `0` for the accumulator of a test.
+    /// How deeply it is nested in the filter of another accumulator, `0` for the accumulator of a
+    /// test.
     level: usize,
     /// The accumulators nested in its filter, in the slot order of the filter.
     children: Vec<usize>,

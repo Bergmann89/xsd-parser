@@ -3,10 +3,8 @@
 
 use std::collections::HashMap;
 
-use crate::value::{
-    multiple_keys, Applies, AtomicType, AtomicValue, EvalError, Key as EntryKey, KeyError, KeyType,
-    KeyedValue, SlotValue,
-};
+use crate::program::{Applies, Key as EntryKey, KeyError, KeyType, KeyedValue, SlotValue};
+use crate::value::{AtomicType, AtomicValue, EvalError};
 
 use super::fold::{Fold, Outcome};
 use super::{FoldKind, Key};
@@ -88,7 +86,7 @@ impl KeyedFold {
                     self.add_strings(texts, Some(outcome));
                 }
                 _ => self.record(KeyError {
-                    error: multiple_keys(),
+                    error: EvalError::several_items(),
                     applies: Applies::Any,
                     before: Vec::new(),
                 }),
@@ -168,7 +166,7 @@ impl KeyedFold {
     /// Folds into every distinct integer or decimal of the keys.
     fn add_exacts(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
         let mut seen = Vec::new();
-        for value in keys.iter().filter_map(KeyedValue::exact) {
+        for value in keys.iter().filter_map(AtomicValue::to_decimal) {
             if !seen.contains(&value) {
                 seen.push(value);
                 fold_into(

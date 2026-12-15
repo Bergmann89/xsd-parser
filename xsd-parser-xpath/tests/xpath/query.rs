@@ -8,7 +8,7 @@ use std::error::Error;
 use roxmltree::{Document, NodeId as RoxId};
 use xsd_parser_xpath::stream::{
     evaluate_rox, Content, Hold, Need, NodeOf, NodeStore, NodeType, Outcome as Detailed, Pattern,
-    PinScope, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+    PinScope, Query, QueryExpression, QueryId, QueryPlan, QuerySink, RoxStore,
 };
 use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionDefinition,
@@ -1236,13 +1236,32 @@ impl WithDetails {
             .iter()
             .map(|source| program(source, &ctx))
             .collect::<Result<_, _>>()?;
-        let query = details.iter().fold(compiled.query(), |query, detail| {
-            query.with_detail(0, detail.clone())
-        });
+        let Compiled {
+            context,
+            excluding,
+            lets,
+            expressions,
+        } = compiled;
+        let [expression] = expressions.as_slice() else {
+            return Err("the spec has not exactly one expression".into());
+        };
+        let owner = details
+            .iter()
+            .fold(QueryExpression::new(expression.clone()), |owner, detail| {
+                owner.with_detail(detail.clone())
+            });
+        let query = Compiled {
+            context,
+            excluding,
+            lets: lets.clone(),
+            expressions: Vec::new(),
+        }
+        .query()
+        .with_expression(owner);
 
         Ok(Self {
             query,
-            lets: compiled.lets,
+            lets,
             details,
         })
     }

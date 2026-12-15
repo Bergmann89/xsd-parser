@@ -11,6 +11,9 @@ use crate::node::{QName, XS_NAMESPACE};
 
 use super::{exact_decimal, DecimalError, EvalError};
 
+/// The characters XML treats as whitespace.
+pub(crate) const XML_WHITESPACE: [char; 4] = [' ', '\t', '\r', '\n'];
+
 /// Atomic types supported by the evaluator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicType {
@@ -158,7 +161,7 @@ fn fmt_double(value: f64, f: &mut Formatter<'_>) -> FmtResult {
 }
 
 fn cast_lexical(text: &str, target: AtomicType) -> Result<AtomicValue, EvalError> {
-    let trimmed = text.trim_matches([' ', '\t', '\r', '\n']);
+    let trimmed = text.trim_matches(XML_WHITESPACE);
     let invalid = || {
         EvalError::new(
             "FORG0001",

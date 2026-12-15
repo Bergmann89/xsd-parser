@@ -1,6 +1,6 @@
 //! The parts of a program only the streaming analysis uses.
 
-use super::{CompileError, Ir, Program};
+use super::{Ir, Program};
 
 impl Program {
     /// Whether the program calls a host function anywhere, predicates included. A host function
@@ -18,12 +18,5 @@ impl Program {
     /// The lowered expression.
     pub(crate) fn ir(&self) -> &Ir {
         &self.ir
-    }
-}
-
-impl CompileError {
-    /// An [`Unsupported`](Self::Unsupported) error for `construct`.
-    pub(crate) fn unsupported(construct: &'static str) -> Self {
-        Self::Unsupported { construct }
     }
 }

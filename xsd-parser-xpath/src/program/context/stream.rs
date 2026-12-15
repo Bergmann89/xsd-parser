@@ -1,6 +1,6 @@
 //! The accumulator results a streamed program reads from its dynamic context.
 
-use crate::value::SlotValue;
+use crate::program::SlotValue;
 
 use super::DynamicContext;
 

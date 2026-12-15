@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use crate::value::SlotValue;
+use crate::program::SlotValue;
 
 use super::super::accumulator::AccumulatorId;
 use super::super::plan::{PatternId, PlannedExpression, PlannedQuery, SlotRef};
@@ -49,7 +49,8 @@ impl<H, T> Schedule<H, T> {
     /// document-wide instances it reads wait for their results.
     pub(super) fn fan_out(
         &mut self,
-        (id, expression): (QueryId, usize),
+        id: QueryId,
+        expression: usize,
         query: &PlannedQuery,
         tag: Rc<T>,
     ) {
@@ -66,14 +67,17 @@ impl<H, T> Schedule<H, T> {
     /// Makes the document-wide instances `expression` reads wait for their results.
     pub(super) fn reserve(&mut self, expression: &PlannedExpression) {
         for slot in expression.all_slots() {
-            self.slots.entry((slot.accumulator, None)).or_default().refs += 1;
+            self.slots
+                .entry(SlotKey::document(slot.accumulator))
+                .or_default()
+                .refs += 1;
         }
     }
 
     /// Stores the result of an instance if an expression waits for it. A document-wide result
     /// is kept either way: the expressions that read it may be decided after it arrives.
     pub(super) fn deliver(&mut self, key: SlotKey, value: SlotValue) {
-        if key.1.is_none() {
+        if key.scope.is_none() {
             self.slots.entry(key).or_default().value = Some(value);
         } else if let Some(entry) = self.slots.get_mut(&key) {
             entry.value = Some(value);
@@ -150,7 +154,23 @@ pub(super) struct Evaluation<H, T> {
 
 /// An accumulator instance by accumulator and the serial number of its scope element, `None` for
 /// the document.
-pub(super) type SlotKey = (AccumulatorId, Option<usize>);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct SlotKey {
+    /// The accumulator.
+    pub(super) accumulator: AccumulatorId,
+    /// The serial number of the scope element, `None` for the document.
+    pub(super) scope: Option<usize>,
+}
+
+impl SlotKey {
+    /// The document-wide instance of `accumulator`.
+    pub(super) fn document(accumulator: AccumulatorId) -> Self {
+        Self {
+            accumulator,
+            scope: None,
+        }
+    }
+}
 
 /// The instance `slot` reads for an element opened with `scopes`, `None` if its scope lies above
 /// the document node.
@@ -158,12 +178,15 @@ pub(super) fn slot_key(slot: &SlotRef, scopes: &[usize]) -> Option<SlotKey> {
     let up = match slot.anchor {
         Anchor::Context => 0,
         Anchor::Ancestor(levels) => levels,
-        Anchor::DocumentEnd => return Some((slot.accumulator, None)),
+        Anchor::DocumentEnd => return Some(SlotKey::document(slot.accumulator)),
     };
     let depth = scopes.len().checked_sub(up)?;
     let scope = depth.checked_sub(1).and_then(|at| scopes.get(at));
 
-    Some((slot.accumulator, scope.copied()))
+    Some(SlotKey {
+        accumulator: slot.accumulator,
+        scope: scope.copied(),
+    })
 }
 
 /// The depth of the element whose close completes what `anchor` reaches from an element at

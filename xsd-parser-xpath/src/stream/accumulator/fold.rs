@@ -1,7 +1,7 @@
 //! The state of one accumulator instance and the order its errors win in.
 
-use crate::program::{extreme_of, is_nan, numeric_value, same_value, ArithOp, CompareOp};
-use crate::value::{AtomicType, AtomicValue, EvalError, Scalar};
+use crate::program::{extreme_of, is_nan, numeric_value, same_value, ArithOp, CompareOp, Scalar};
+use crate::value::{AtomicType, AtomicValue, EvalError};
 
 use super::FoldKind;
 
@@ -281,10 +281,7 @@ impl Fold {
             }
             State::Single { first, more } => {
                 if more {
-                    return Err(EvalError::new(
-                        "XPTY0004",
-                        "a single item was expected, found a sequence of several",
-                    ));
+                    return Err(EvalError::several_items());
                 }
 
                 Ok(first.into_iter().collect())
@@ -327,11 +324,8 @@ fn average(total: Total, count: usize) -> Scalar {
     let Some(sum) = total.value else {
         return Ok(Vec::new());
     };
-    let count = i64::try_from(count).map_err(|_| EvalError::numeric_overflow())?;
 
-    ArithOp::Div
-        .apply(&sum, &AtomicValue::Integer(count))
-        .map(|average| vec![average])
+    ArithOp::mean(&sum, count).map(|average| vec![average])
 }
 
 /// Keeps the best value of the type of `item` in `reps`, and remembers a NaN.
