@@ -1,7 +1,5 @@
 //! Path expressions, steps, node tests, predicates and lookups.
 
-use std::fmt::{Display, Formatter, Result as FmtResult};
-
 use nom::{
     branch::alt,
     bytes::complete::{tag, take},
@@ -14,8 +12,8 @@ use nom::{
 };
 
 use super::{
-    is_reserved_function_name, trim0, ArgumentList, BracedURILiteral, EQName, Expr, IntegerLiteral,
-    KindTest, NCName, ParenthesizedExpr, PrimaryExpr, QName,
+    is_reserved_function_name, trim0, BracedURILiteral, EQName, Expr, KindTest, NCName,
+    PrimaryExpr, QName,
 };
 
 /// Implementation of [`PathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PathExpr).
@@ -24,25 +22,13 @@ use super::{
 /// [36] PathExpr ::= ("/" RelativePathExpr?) | ("//" RelativePathExpr) | RelativePathExpr
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum PathExpr<'a> {
+pub(crate) enum PathExpr<'a> {
     /// Root.
     Root(Option<RelativePathExpr<'a>>),
     /// Descendant.
     Descendant(RelativePathExpr<'a>),
     /// Relative.
     Relative(RelativePathExpr<'a>),
-}
-
-impl PathExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> PathExpr<'static> {
-        match self {
-            Self::Root(x) => PathExpr::Root(x.map(RelativePathExpr::into_owned)),
-            Self::Descendant(x) => PathExpr::Descendant(x.into_owned()),
-            Self::Relative(x) => PathExpr::Relative(x.into_owned()),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -61,52 +47,26 @@ impl_nom_parser! {
     }
 }
 
-impl Display for PathExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::Root(None) => write!(f, "/"),
-            Self::Root(Some(expr)) => write!(f, "/{}", expr),
-            Self::Descendant(expr) => write!(f, "//{}", expr),
-            Self::Relative(expr) => write!(f, "{}", expr),
-        }
-    }
-}
-
 /// Implementation of [`RelativePathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-RelativePathExpr).
 ///
 /// ```text
 /// [37] RelativePathExpr ::= StepExpr (("/" | "//") StepExpr)*
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct RelativePathExpr<'a> {
+pub(crate) struct RelativePathExpr<'a> {
     /// Left-most operand.
-    pub head: StepExpr<'a>,
+    pub(crate) head: StepExpr<'a>,
     /// Remaining operands (with their operators), in source order.
-    pub tail: Vec<(RelativePathExprOp, StepExpr<'a>)>,
+    pub(crate) tail: Vec<(RelativePathExprOp, StepExpr<'a>)>,
 }
 
 /// Relative path expression operator.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum RelativePathExprOp {
+pub(crate) enum RelativePathExprOp {
     /// Child.
     Child,
     /// Descendant.
     Descendant,
-}
-
-impl RelativePathExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> RelativePathExpr<'static> {
-        RelativePathExpr {
-            head: self.head.into_owned(),
-            tail: self
-                .tail
-                .into_iter()
-                .map(|(op, expr)| (op, expr.into_owned()))
-                .collect(),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -138,51 +98,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for RelativePathExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let Self { head, tail } = self;
-
-        head.fmt(f)?;
-
-        for (op, step) in tail {
-            write!(f, "{op}{step}")?;
-        }
-
-        Ok(())
-    }
-}
-
-impl Display for RelativePathExprOp {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::Child => write!(f, "/"),
-            Self::Descendant => write!(f, "//"),
-        }
-    }
-}
-
 /// Implementation of [`StepExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-StepExpr).
 ///
 /// ```text
 /// [38] StepExpr ::= PostfixExpr | AxisStep
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum StepExpr<'a> {
+pub(crate) enum StepExpr<'a> {
     /// Axis.
     Axis(AxisStep<'a>),
     /// Postfix.
     Postfix(PostfixExpr<'a>),
-}
-
-impl StepExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> StepExpr<'static> {
-        match self {
-            Self::Axis(x) => StepExpr::Axis(x.into_owned()),
-            Self::Postfix(x) => StepExpr::Postfix(x.into_owned()),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -246,15 +172,6 @@ impl_nom_parser! {
     }
 }
 
-impl Display for StepExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            StepExpr::Axis(expr) => expr.fmt(f),
-            StepExpr::Postfix(expr) => expr.fmt(f),
-        }
-    }
-}
-
 /// Implementation of [`AxisStep`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AxisStep).
 ///
 /// ```text
@@ -278,18 +195,18 @@ impl Display for StepExpr<'_> {
 /// [45] AbbrevReverseStep ::= ".."
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct AxisStep<'a> {
+pub(crate) struct AxisStep<'a> {
     /// Operator.
-    pub op: AxisStepOp,
+    pub(crate) op: AxisStepOp,
     /// Test.
-    pub test: NodeTest<'a>,
+    pub(crate) test: NodeTest<'a>,
     /// Predicates.
-    pub predicates: PredicateList<'a>,
+    pub(crate) predicates: PredicateList<'a>,
 }
 
 /// Helper type for [`AxisStep`].
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum AxisStepOp {
+pub(crate) enum AxisStepOp {
     /* Forward */
     /// Child.
     Child,
@@ -319,18 +236,6 @@ pub enum AxisStepOp {
     Preceding,
     /// Ancestor or self.
     AncestorOrSelf,
-}
-
-impl AxisStep<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> AxisStep<'static> {
-        AxisStep {
-            op: self.op,
-            test: self.test.into_owned(),
-            predicates: self.predicates.into_owned(),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -393,63 +298,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for AxisStep<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let Self {
-            op,
-            test,
-            predicates,
-        } = self;
-
-        match op {
-            // Abbreviated reverse
-            AxisStepOp::Parent
-                if matches!(test, NodeTest::Kind(KindTest::AnyKind)) && predicates.is_empty() =>
-            {
-                write!(f, "..")
-            }
-
-            // Abbreviated forward
-            AxisStepOp::Attribute if matches!(test, NodeTest::Name(NameTest::EQName(_))) => {
-                write!(f, "@{test}{predicates}")
-            }
-            AxisStepOp::Child if matches!(self.test, NodeTest::Name(_)) => {
-                write!(f, "{test}{predicates}")
-            }
-
-            // Full form
-            op => write!(f, "{op}::{test}{predicates}"),
-        }
-    }
-}
-
-impl Display for AxisStepOp {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::Self_ => write!(f, "self"),
-            Self::Child => write!(f, "child"),
-            Self::Attribute => write!(f, "attribute"),
-            Self::Descendant => write!(f, "descendant"),
-            Self::DescendantOrSelf => write!(f, "descendant-or-self"),
-            Self::Following => write!(f, "following"),
-            Self::FollowingSibling => write!(f, "following-sibling"),
-            Self::Namespace => write!(f, "namespace"),
-            Self::Parent => write!(f, "parent"),
-            Self::Ancestor => write!(f, "ancestor"),
-            Self::Preceding => write!(f, "preceding"),
-            Self::PrecedingSibling => write!(f, "preceding-sibling"),
-            Self::AncestorOrSelf => write!(f, "ancestor-or-self"),
-        }
-    }
-}
-
 /// Implementation of [`NodeTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-NodeTest).
 ///
 /// ```text
 /// [46] NodeTest ::= KindTest | NameTest
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum NodeTest<'a> {
+pub(crate) enum NodeTest<'a> {
     /// Kind.
     Kind(KindTest<'a>),
     /// Name.
@@ -459,17 +314,8 @@ pub enum NodeTest<'a> {
 impl NodeTest<'_> {
     /// The `node()` kind test.
     #[must_use]
-    pub fn node() -> Self {
+    pub(crate) fn node() -> Self {
         Self::Kind(KindTest::AnyKind)
-    }
-
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> NodeTest<'static> {
-        match self {
-            Self::Kind(x) => NodeTest::Kind(x.into_owned()),
-            Self::Name(x) => NodeTest::Name(x.into_owned()),
-        }
     }
 }
 
@@ -481,37 +327,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for NodeTest<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::Kind(x) => x.fmt(f),
-            Self::Name(x) => x.fmt(f),
-        }
-    }
-}
-
 /// Implementation of [`NameTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-NameTest).
 ///
 /// ```text
 /// [47] NameTest ::= EQName | Wildcard
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum NameTest<'a> {
+pub(crate) enum NameTest<'a> {
     /// Eq name.
     EQName(EQName<'a>),
     /// Wildcard.
     Wildcard(Wildcard<'a>),
-}
-
-impl NameTest<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> NameTest<'static> {
-        match self {
-            Self::EQName(x) => NameTest::EQName(x.into_owned()),
-            Self::Wildcard(x) => NameTest::Wildcard(x.into_owned()),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -526,22 +352,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for NameTest<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            NameTest::EQName(x) => x.fmt(f),
-            NameTest::Wildcard(x) => x.fmt(f),
-        }
-    }
-}
-
 /// Implementation of [`Wildcard`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Wildcard).
 ///
 /// ```text
 /// [48] Wildcard ::= "*" | (NCName ":*") | ("*:" NCName) | (BracedURILiteral "*")
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum Wildcard<'a> {
+pub(crate) enum Wildcard<'a> {
     /// Any: `*`
     Any,
 
@@ -553,19 +370,6 @@ pub enum Wildcard<'a> {
 
     /// URI qualified `Q{uri}*`
     UriQualified(BracedURILiteral<'a>),
-}
-
-impl Wildcard<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> Wildcard<'static> {
-        match self {
-            Self::Any => Wildcard::Any,
-            Self::Suffix(x) => Wildcard::Suffix(x.into_owned()),
-            Self::Prefix(x) => Wildcard::Prefix(x.into_owned()),
-            Self::UriQualified(x) => Wildcard::UriQualified(x.into_owned()),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -586,54 +390,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for Wildcard<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::Any => write!(f, "*"),
-            Self::Suffix(x) => write!(f, "{x}:*"),
-            Self::Prefix(x) => write!(f, "*:{x}"),
-            Self::UriQualified(x) => write!(f, "{x}*"),
-        }
-    }
-}
-
 /// Implementation of [`PostfixExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PostfixExpr).
 ///
 /// ```text
-/// [49] PostfixExpr ::= PrimaryExpr ( Predicate | ArgumentList | Lookup )*
+/// [49] PostfixExpr ::= PrimaryExpr Predicate*
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct PostfixExpr<'a> {
+pub(crate) struct PostfixExpr<'a> {
     /// Primary.
-    pub primary: PrimaryExpr<'a>,
-    /// Suffixes.
-    pub suffixes: Vec<PostfixExprOp<'a>>,
-}
-
-/// Postfix expression operator.
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub enum PostfixExprOp<'a> {
-    /// Lookup.
-    Lookup(Lookup<'a>),
-    /// Predicate.
-    Predicate(Predicate<'a>),
-    /// Argument list.
-    ArgumentList(ArgumentList<'a>),
-}
-
-impl PostfixExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> PostfixExpr<'static> {
-        PostfixExpr {
-            primary: self.primary.into_owned(),
-            suffixes: self
-                .suffixes
-                .into_iter()
-                .map(PostfixExprOp::into_owned)
-                .collect(),
-        }
-    }
+    pub(crate) primary: PrimaryExpr<'a>,
+    /// Predicates.
+    pub(crate) predicates: Vec<Predicate<'a>>,
 }
 
 impl_nom_parser! {
@@ -641,42 +408,9 @@ impl_nom_parser! {
         let rest = input.trim_ascii();
 
         let (rest, primary) = PrimaryExpr::nom(rest)?;
-        let (rest, suffixes) = many0(alt((
-            Predicate::nom.map(PostfixExprOp::Predicate),
-            ArgumentList::nom.map(PostfixExprOp::ArgumentList),
-            Lookup::nom.map(PostfixExprOp::Lookup),
-        )))
-        .parse(rest)?;
+        let (rest, predicates) = many0(Predicate::nom).parse(rest)?;
 
-        Ok((rest, Self { primary, suffixes }))
-    }
-}
-
-impl Display for PostfixExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        self.primary.fmt(f)?;
-
-        for suffix in &self.suffixes {
-            match suffix {
-                PostfixExprOp::Predicate(x) => x.fmt(f)?,
-                PostfixExprOp::ArgumentList(x) => x.fmt(f)?,
-                PostfixExprOp::Lookup(x) => x.fmt(f)?,
-            }
-        }
-
-        Ok(())
-    }
-}
-
-impl PostfixExprOp<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> PostfixExprOp<'static> {
-        match self {
-            Self::Lookup(x) => PostfixExprOp::Lookup(x.into_owned()),
-            Self::Predicate(x) => PostfixExprOp::Predicate(x.into_owned()),
-            Self::ArgumentList(x) => PostfixExprOp::ArgumentList(x.into_owned()),
-        }
+        Ok((rest, Self { primary, predicates }))
     }
 }
 
@@ -686,17 +420,7 @@ impl PostfixExprOp<'_> {
 /// [51] PredicateList ::= Predicate*
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct PredicateList<'a>(pub Vec<Predicate<'a>>);
-
-impl PredicateList<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> PredicateList<'static> {
-        PredicateList(self.0.into_iter().map(Predicate::into_owned).collect())
-    }
-}
-
-impl_deref_mut!(PredicateList<'a>, Vec<Predicate<'a>>);
+pub(crate) struct PredicateList<'a>(pub(crate) Vec<Predicate<'a>>);
 
 impl_nom_parser! {
     fn PredicateList<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -706,32 +430,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for PredicateList<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        for pred in &self.0 {
-            write!(f, "{pred}")?;
-        }
-        Ok(())
-    }
-}
-
 /// Implementation of [`Predicate`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Predicate).
 ///
 /// ```text
 /// [52] Predicate ::= "[" Expr "]"
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct Predicate<'a>(pub Expr<'a>);
-
-impl Predicate<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> Predicate<'static> {
-        Predicate(self.0.into_owned())
-    }
-}
-
-impl_deref_mut!(Predicate<'a>, Expr<'a>);
+pub(crate) struct Predicate<'a>(pub(crate) Expr<'a>);
 
 impl_nom_parser! {
     fn Predicate<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -740,130 +445,5 @@ impl_nom_parser! {
         delimited(trim0(tag("[")), Expr::nom, trim0(tag("]")))
             .map(Self)
             .parse(rest)
-    }
-}
-
-impl Display for Predicate<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "[{}]", self.0)
-    }
-}
-
-/// Implementation of [`Lookup`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Lookup).
-///
-/// ```text
-/// [53] Lookup ::= "?" KeySpecifier
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct Lookup<'a>(pub KeySpecifier<'a>);
-
-impl Lookup<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> Lookup<'static> {
-        Lookup(self.0.into_owned())
-    }
-}
-
-impl_deref_mut!(Lookup<'a>, KeySpecifier<'a>);
-
-impl_nom_parser! {
-    fn Lookup<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
-
-        preceded(tag("?"), KeySpecifier::nom).map(Self).parse(rest)
-    }
-}
-
-impl Display for Lookup<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "?{}", self.0)
-    }
-}
-
-/// Implementation of [`KeySpecifier`](https://www.w3.org/TR/xpath-31/#prod-xpath31-KeySpecifier).
-///
-/// ```text
-/// [54] KeySpecifier ::= NCName | IntegerLiteral | ParenthesizedExpr | "*"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub enum KeySpecifier<'a> {
-    /// Wildcard.
-    Wildcard,
-    /// Nc name.
-    NCName(NCName<'a>),
-    /// Integer.
-    Integer(IntegerLiteral),
-    /// Parens.
-    Parens(ParenthesizedExpr<'a>),
-}
-
-impl KeySpecifier<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> KeySpecifier<'static> {
-        match self {
-            Self::Wildcard => KeySpecifier::Wildcard,
-            Self::NCName(x) => KeySpecifier::NCName(x.into_owned()),
-            Self::Integer(x) => KeySpecifier::Integer(x),
-            Self::Parens(x) => KeySpecifier::Parens(x.into_owned()),
-        }
-    }
-}
-
-impl_nom_parser! {
-    fn KeySpecifier<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
-
-        alt((
-            tag("*").map(|_| Self::Wildcard),
-            ParenthesizedExpr::nom.map(Self::Parens),
-            IntegerLiteral::nom.map(Self::Integer),
-            NCName::nom.map(Self::NCName),
-        ))
-        .parse(rest)
-    }
-}
-
-impl Display for KeySpecifier<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::NCName(x) => x.fmt(f),
-            Self::Integer(x) => x.fmt(f),
-            Self::Parens(x) => x.fmt(f),
-            Self::Wildcard => write!(f, "*"),
-        }
-    }
-}
-
-/// Implementation of [`UnaryLookup`](https://www.w3.org/TR/xpath-31/#prod-xpath31-UnaryLookup).
-///
-/// ```text
-/// [76] UnaryLookup ::= "?" KeySpecifier
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub struct UnaryLookup<'a>(pub KeySpecifier<'a>);
-
-impl UnaryLookup<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> UnaryLookup<'static> {
-        UnaryLookup(self.0.into_owned())
-    }
-}
-
-impl_deref_mut!(UnaryLookup<'a>, KeySpecifier<'a>);
-
-impl_nom_parser! {
-    fn UnaryLookup<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = input.trim_ascii();
-
-        preceded(tag("?"), KeySpecifier::nom).map(Self).parse(rest)
-    }
-}
-
-impl Display for UnaryLookup<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "?{}", self.0)
     }
 }

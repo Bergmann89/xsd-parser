@@ -1,8 +1,7 @@
 #![doc = include_str!("../README.md")]
 
-pub mod ast;
+mod ast;
 
-#[cfg(feature = "stream")]
 pub mod stream;
 
 mod node;

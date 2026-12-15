@@ -86,20 +86,12 @@ fn unknown_prefix_and_undeclared_variable() {
 #[test]
 fn unsupported_constructs() {
     for input in [
-        "map { 'a': 1 }",
-        "[1, 2]",
-        "array { 1 }",
-        "'a' => upper-case()",
         "(1, 2) ! string()",
-        "function($x) { $x }",
-        "count#1",
         "'a' || 'b'",
         "a/comment()",
         "a/processing-instruction()",
         "a/namespace-node()",
         "namespace::*",
-        "substring(?, 1)",
-        "$v?a",
         "1 = 1 = 1",
         "1 cast as xs:date",
         "a/schema-element(b)",

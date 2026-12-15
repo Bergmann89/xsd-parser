@@ -1,6 +1,7 @@
-//! Lossless `XPath` 3.1 syntax tree and its parser, see the
+//! `XPath` syntax tree and its parser, see the
 //! [official specification](https://www.w3.org/TR/xpath-31/#prod-xpath31-XPath).
 //!
+//! The grammar is `XPath` 2.0 plus `let`, string concatenation and the simple map operator.
 //! Evaluation supports a subset only, see the crate docs.
 
 #[macro_use]
@@ -22,14 +23,15 @@ mod path;
 mod primary;
 mod types;
 
-pub use self::control::*;
+pub(crate) use self::control::*;
 pub use self::error::ParseError;
-pub use self::expr::*;
-pub use self::lexical::*;
-pub use self::operator::*;
-pub use self::path::*;
-pub use self::primary::*;
-pub use self::types::*;
+pub use self::expr::Expr;
+pub(crate) use self::expr::*;
+pub(crate) use self::lexical::*;
+pub(crate) use self::operator::*;
+pub(crate) use self::path::*;
+pub(crate) use self::primary::*;
+pub(crate) use self::types::*;
 
 /// Deepest nesting of expressions the parser accepts. Deeper input is a [`ParseError`]
 /// instead of a stack overflow.
@@ -80,7 +82,7 @@ impl<'a> SequenceType<'a> {
     /// # Errors
     ///
     /// Returns a [`ParseError`] if `input` is not a valid sequence type.
-    pub fn parse(input: &'a str) -> Result<Self, ParseError> {
+    pub(crate) fn parse(input: &'a str) -> Result<Self, ParseError> {
         parse_complete(input, Self::nom)
     }
 }

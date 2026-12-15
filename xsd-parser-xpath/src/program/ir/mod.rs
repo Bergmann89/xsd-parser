@@ -1,8 +1,6 @@
 //! The owned intermediate representation the compiler lowers the syntax tree into.
 
 mod builtin;
-
-#[cfg(feature = "stream")]
 mod stream;
 
 pub(crate) use self::builtin::BuiltIn;
@@ -202,14 +200,12 @@ pub(crate) enum Ir {
         type_: SequenceType,
     },
     /// The result of accumulator `index`, read from the dynamic context.
-    #[cfg(feature = "stream")]
     Slot {
         /// The position of the value in [`DynamicContext::slots`](crate::DynamicContext::slots).
         index: usize,
     },
     /// The result of accumulator `index` for the key `key`: the keyed accumulator folded
     /// the candidates by their keys, the key is evaluated by the evaluator.
-    #[cfg(feature = "stream")]
     SlotLookup {
         /// The position of the value in [`DynamicContext::slots`](crate::DynamicContext::slots).
         index: usize,
@@ -272,7 +268,6 @@ impl Ir {
             | Ir::Root
             | Ir::Var { .. }
             | Ir::Step { .. } => Vec::new(),
-            #[cfg(feature = "stream")]
             Ir::Slot { .. } => Vec::new(),
             Ir::Path { steps: items }
             | Ir::Sequence { items }
@@ -286,7 +281,6 @@ impl Ir {
             | Ir::Castable { expr: a, .. }
             | Ir::InstanceOf { expr: a, .. }
             | Ir::Treat { expr: a, .. } => vec![a],
-            #[cfg(feature = "stream")]
             Ir::SlotLookup { key: a, .. } => vec![a],
             Ir::Range { from: a, to: b }
             | Ir::GeneralCompare {
@@ -669,7 +663,6 @@ impl UserRef {
     }
 
     /// Whether the function declares an atomic result type.
-    #[cfg(feature = "stream")]
     pub(crate) fn atomic_result(&self) -> bool {
         self.library
             .result(self.index)
@@ -693,7 +686,6 @@ impl UserRef {
     }
 
     /// Whether the function or a function it calls calls a host function.
-    #[cfg(feature = "stream")]
     pub(crate) fn calls_host(&self) -> bool {
         self.library.calls_host(self.index)
     }

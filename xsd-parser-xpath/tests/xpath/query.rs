@@ -80,6 +80,56 @@ const DECIDED_AT_END_SPECS: &[Spec] = &[
     spec(Some("//a"), &["//a[count(//b) > 5]"], &[], &["count(//b)"]),
 ];
 
+const ACCUMULATED_XML: &str = r#"<r><l t="a"><v>1</v><v>2</v><c>B</c></l><l t="b"><v>x</v><c>S</c><d/><d/><d/></l><l t="a"><v>3.5</v><k>19</k><k>19.00</k></l><s><l t="a"><v>4</v></l></s><rate>19</rate></r>"#;
+
+const NESTED_XML: &str = "<r><i><a>1</a><i><a>2</a></i><a>3</a></i></r>";
+
+// tests whose accumulators the plan folds while the document streams by
+const ACCUMULATED: &[(Spec, &str)] = &[
+    (
+        spec(Some("/r"), &[], &[], &["count(l) = 3"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["count(//l) = 4"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["count(l/v) = 4"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["count(l/@t) = 3"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["exists(s/l/v)"]),
+        ACCUMULATED_XML,
+    ),
+    (spec(Some("/r"), &[], &[], &["empty(l/e)"]), ACCUMULATED_XML),
+    (spec(Some("/r"), &[], &[], &["not(l/d)"]), ACCUMULATED_XML),
+    (
+        spec(Some("/r"), &[], &[], &["boolean(//d)"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["l/c and not(//q)"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("//v"), &[], &[], &["count(../v) = 2"]),
+        ACCUMULATED_XML,
+    ),
+    (
+        spec(Some("//i"), &[], &[], &["count(.//a) = 3"]),
+        NESTED_XML,
+    ),
+    (
+        spec(Some("/r"), &[], &[], &["count(../../x) = 0"]),
+        ACCUMULATED_XML,
+    ),
+];
+
 type Outcome = Result<Vec<AtomicValue>, &'static str>;
 
 type Row = (usize, usize, RoxId, Outcome);
@@ -97,6 +147,29 @@ fn queries_equal_the_reference_with_and_without_accumulators() -> Result<(), Box
             let rows = run(&plan(specs, accumulators)?, &doc, &mut store, None);
 
             assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn accumulated_tests_equal_the_reference() -> Result<(), Box<dyn Error>> {
+    for (spec, xml) in ACCUMULATED {
+        let doc = Document::parse(xml)?;
+        let specs = [*spec];
+        let expected = reference(&specs, &doc)?;
+
+        for accumulators in [false, true] {
+            let mut store = TestStore::new(&doc);
+            let rows = run(&plan(&specs, accumulators)?, &doc, &mut store, None);
+
+            assert!(!rows.rows.is_empty(), "{:?}", spec.expressions);
+            assert_eq!(
+                rows.rows, expected,
+                "{:?}, accumulators: {accumulators}",
+                spec.expressions
+            );
         }
     }
 

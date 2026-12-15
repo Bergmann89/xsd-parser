@@ -1,7 +1,7 @@
 //! Names, literals, comments and the low-level token helpers.
 
 use std::borrow::Cow;
-use std::fmt::{Display, Formatter, Result as FmtResult};
+use std::fmt::{Formatter, Result as FmtResult};
 use std::str::from_utf8;
 
 use nom::{
@@ -23,22 +23,11 @@ use crate::value::exact_decimal;
 /// [112] EQName ::= QName | URIQualifiedName
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum EQName<'a> {
+pub(crate) enum EQName<'a> {
     /// Q name.
     QName(QName<'a>),
     /// Uri qualified name.
     URIQualifiedName(URIQualifiedName<'a>),
-}
-
-impl EQName<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> EQName<'static> {
-        match self {
-            Self::QName(x) => EQName::QName(x.into_owned()),
-            Self::URIQualifiedName(x) => EQName::URIQualifiedName(x.into_owned()),
-        }
-    }
 }
 
 impl_nom_parser! {
@@ -53,15 +42,6 @@ impl_nom_parser! {
     }
 }
 
-impl Display for EQName<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::QName(q) => q.fmt(f),
-            Self::URIQualifiedName(u) => u.fmt(f),
-        }
-    }
-}
-
 /// Implementation of [`IntegerLiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-IntegerLiteral).
 ///
 /// ```text
@@ -69,9 +49,7 @@ impl Display for EQName<'_> {
 /// [125] Digits         ::= [0-9]+
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct IntegerLiteral(pub u128);
-
-impl_deref_mut!(IntegerLiteral, u128);
+pub(crate) struct IntegerLiteral(pub(crate) u128);
 
 impl_nom_parser! {
     fn IntegerLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
@@ -88,12 +66,6 @@ impl_nom_parser! {
     }
 }
 
-impl Display for IntegerLiteral {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{}", self.0)
-    }
-}
-
 /// Implementation of [`DecimalLiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-DecimalLiteral).
 ///
 /// ```text
@@ -105,9 +77,7 @@ impl Display for IntegerLiteral {
 /// fraction digits, more than 28-29 significant digits in total, or a value beyond the range of
 /// [`Decimal`] is a parse error.
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct DecimalLiteral(pub Decimal);
-
-impl_deref_mut!(DecimalLiteral, Decimal);
+pub(crate) struct DecimalLiteral(pub(crate) Decimal);
 
 impl_nom_parser! {
     fn DecimalLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
@@ -134,16 +104,6 @@ impl_nom_parser! {
     }
 }
 
-impl Display for DecimalLiteral {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        if self.0.scale() == 0 {
-            write!(f, "{}.0", self.0)
-        } else {
-            write!(f, "{}", self.0)
-        }
-    }
-}
-
 /// Implementation of [`DoubleLiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-DoubleLiteral).
 ///
 /// ```text
@@ -151,9 +111,7 @@ impl Display for DecimalLiteral {
 /// [125] Digits        ::= [0-9]+
 /// ```
 #[derive(Debug, Clone)]
-pub struct DoubleLiteral(pub f64);
-
-impl_deref_mut!(DoubleLiteral, f64);
+pub(crate) struct DoubleLiteral(pub(crate) f64);
 
 impl_nom_parser! {
     fn DoubleLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
@@ -186,12 +144,6 @@ impl PartialEq for DoubleLiteral {
     }
 }
 
-impl Display for DoubleLiteral {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{:e}", self.0)
-    }
-}
-
 /// Implementation of [`StringLiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-StringLiteral).
 ///
 /// ```text
@@ -200,17 +152,7 @@ impl Display for DoubleLiteral {
 /// [120] EscapeApos ::= "''"
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub struct StringLiteral<'a>(Cow<'a, [u8]>, char);
-
-impl StringLiteral<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> StringLiteral<'static> {
-        StringLiteral(Cow::Owned(self.0.into_owned()), self.1)
-    }
-}
-
-impl_deref!(StringLiteral<'a>, Cow<'a, [u8]>);
+pub(crate) struct StringLiteral<'a>(Cow<'a, [u8]>, char);
 
 impl_nom_parser! {
     fn StringLiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -245,15 +187,12 @@ impl_nom_parser! {
     }
 }
 
-impl Display for StringLiteral<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let Self(x, s) = self;
+impl StringLiteral<'_> {
+    /// The text of the literal, a doubled quote collapsed into one.
+    pub(crate) fn value(&self) -> String {
+        let quote = self.1;
 
-        write!(f, "{s}")?;
-        format_utf8_slice(x, f)?;
-        write!(f, "{s}")?;
-
-        Ok(())
+        String::from_utf8_lossy(&self.0).replace(&format!("{quote}{quote}"), &quote.to_string())
     }
 }
 
@@ -273,22 +212,11 @@ impl std::fmt::Debug for StringLiteral<'_> {
 /// [117] URIQualifiedName ::= BracedURILiteral NCName
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct URIQualifiedName<'a> {
+pub(crate) struct URIQualifiedName<'a> {
     /// Namespace uri.
-    pub namespace_uri: BracedURILiteral<'a>,
+    pub(crate) namespace_uri: BracedURILiteral<'a>,
     /// Local name.
-    pub local_name: NCName<'a>,
-}
-
-impl URIQualifiedName<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> URIQualifiedName<'static> {
-        URIQualifiedName {
-            namespace_uri: self.namespace_uri.into_owned(),
-            local_name: self.local_name.into_owned(),
-        }
-    }
+    pub(crate) local_name: NCName<'a>,
 }
 
 impl_nom_parser! {
@@ -304,34 +232,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for URIQualifiedName<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let Self {
-            namespace_uri,
-            local_name,
-        } = self;
-
-        write!(f, "{namespace_uri}{local_name}")
-    }
-}
-
 /// Implementation of [`BracedURILiteral`](https://www.w3.org/TR/xpath-31/#prod-xpath31-BracedURILiteral).
 ///
 /// ```text
 /// [118] BracedURILiteral ::= "Q" "{" [^{}]* "}"
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub struct BracedURILiteral<'a>(pub Cow<'a, [u8]>);
-
-impl BracedURILiteral<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> BracedURILiteral<'static> {
-        BracedURILiteral(Cow::Owned(self.0.into_owned()))
-    }
-}
-
-impl_deref_mut!(BracedURILiteral<'a>, Cow<'a, [u8]>);
+pub(crate) struct BracedURILiteral<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn BracedURILiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -340,16 +247,6 @@ impl_nom_parser! {
         delimited(trim0(tag("Q{")), take_until("}"), trim0(tag("}")))
             .map(|b: &[u8]| Self(Cow::Borrowed(b.trim_ascii())))
             .parse(rest)
-    }
-}
-
-impl Display for BracedURILiteral<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "Q{{")?;
-        format_utf8_slice(&self.0, f)?;
-        write!(f, "}}")?;
-
-        Ok(())
     }
 }
 
@@ -363,68 +260,17 @@ impl std::fmt::Debug for BracedURILiteral<'_> {
     }
 }
 
-/// Implementation of [`Comment`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Comment).
-///
-/// ```text
-/// [121] Comment         ::= "(:" (CommentContents | Comment)* ":)"
-/// [124] Char            ::= [http://www.w3.org/TR/REC-xml#NT-Char]XML
-/// [126] CommentContents ::= (Char+ - (Char* ('(:' | ':)') Char*))
-/// ```
-#[derive(Clone, Eq, PartialEq)]
-pub struct Comment<'a>(pub Cow<'a, [u8]>);
-
-impl Comment<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> Comment<'static> {
-        Comment(Cow::Owned(self.0.into_owned()))
-    }
-}
-
-impl_deref_mut!(Comment<'a>, Cow<'a, [u8]>);
-
-impl Display for Comment<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "(:")?;
-        format_utf8_slice(&self.0, f)?;
-        write!(f, ":)")?;
-
-        Ok(())
-    }
-}
-
-impl std::fmt::Debug for Comment<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "Comment(\"")?;
-        format_utf8_slice(&self.0, f)?;
-        write!(f, "\")")?;
-
-        Ok(())
-    }
-}
-
 /// Implementation of [`QName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-QName).
 ///
 /// ```text
 /// [122] QName ::= Names (per [XML Namespaces spec](http://www.w3.org/TR/REC-xml-names/#NT-QName))
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct QName<'a> {
+pub(crate) struct QName<'a> {
     /// Prefix.
-    pub prefix: Option<NCName<'a>>,
+    pub(crate) prefix: Option<NCName<'a>>,
     /// Local.
-    pub local: NCName<'a>,
-}
-
-impl QName<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> QName<'static> {
-        QName {
-            prefix: self.prefix.map(NCName::into_owned),
-            local: self.local.into_owned(),
-        }
-    }
+    pub(crate) local: NCName<'a>,
 }
 
 impl_nom_parser! {
@@ -450,34 +296,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for QName<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let Self { prefix, local } = self;
-
-        match prefix {
-            Some(prefix) => write!(f, "{prefix}:{local}"),
-            None => local.fmt(f),
-        }
-    }
-}
-
 /// Implementation of [`NCName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-NCName).
 ///
 /// ```text
 /// [123] NCName ::= Names  (per [XML Namespaces spec](http://www.w3.org/TR/REC-xml-names/#NT-NCName))
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub struct NCName<'a>(pub Cow<'a, [u8]>);
-
-impl NCName<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> NCName<'static> {
-        NCName(Cow::Owned(self.0.into_owned()))
-    }
-}
-
-impl_deref_mut!(NCName<'a>, Cow<'a, [u8]>);
+pub(crate) struct NCName<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn NCName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -494,12 +319,6 @@ impl_nom_parser! {
         recognize((take_while1(is_ncname_start), take_while(is_ncname_char)))
             .map(|b| Self(Cow::Borrowed(b)))
             .parse(rest)
-    }
-}
-
-impl Display for NCName<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        format_utf8_slice(&self.0, f)
     }
 }
 

@@ -12,8 +12,6 @@ mod eval;
 mod ir;
 mod library;
 mod regex;
-
-#[cfg(feature = "stream")]
 mod stream;
 
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
@@ -36,10 +34,7 @@ pub(crate) use self::ir::Ir;
 use self::compile::Compiler;
 use self::eval::{Evaluator, Focus};
 
-#[cfg(feature = "stream")]
 pub(crate) use self::eval::{extreme_of, is_nan, numeric_value, same_value};
-
-#[cfg(feature = "stream")]
 pub(crate) use self::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, NameTest, NamespaceTest, NodeTest, SetOp, Step,
 };
@@ -138,9 +133,8 @@ pub enum CompileError {
     },
 
     /// The construct is outside the supported subset. The message names it, for example
-    /// `map constructor`, `arrow operator`, `simple map operator`,
-    /// `string concatenation operator`, `namespace axis`, `schema-element test`,
-    /// `function item` or `cast target type` (a type other than the five atomic ones).
+    /// `simple map operator`, `string concatenation operator`, `namespace axis`,
+    /// `schema-element test` or `cast target type` (a type other than the five atomic ones).
     #[error("unsupported construct: {construct}")]
     Unsupported {
         /// Name of the unsupported construct.

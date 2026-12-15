@@ -1,7 +1,5 @@
 //! `for`, `let`, quantified and `if` expressions.
 
-use std::fmt::{Display, Formatter, Result as FmtResult};
-
 use nom::{
     branch::alt, bytes::complete::tag, multi::separated_list1, sequence::preceded, IResult, Parser,
 };
@@ -14,22 +12,11 @@ use super::{trim0, Expr, ExprSingle, VarName};
 /// [8] ForExpr ::= SimpleForClause "return" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct ForExpr<'a> {
+pub(crate) struct ForExpr<'a> {
     /// Clause.
-    pub clause: SimpleForClause<'a>,
+    pub(crate) clause: SimpleForClause<'a>,
     /// Return expression.
-    pub return_expr: ExprSingle<'a>,
-}
-
-impl ForExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> ForExpr<'static> {
-        ForExpr {
-            clause: self.clause.into_owned(),
-            return_expr: self.return_expr.into_owned(),
-        }
-    }
+    pub(crate) return_expr: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -53,34 +40,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for ForExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{} return {}", self.clause, self.return_expr)
-    }
-}
-
 /// Implementation of [`SimpleForClause`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleForClause).
 ///
 /// ```text
 /// [9] SimpleForClause ::= "for" SimpleForBinding ("," SimpleForBinding)*
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct SimpleForClause<'a>(pub Vec<SimpleForBinding<'a>>);
-
-impl SimpleForClause<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> SimpleForClause<'static> {
-        SimpleForClause(
-            self.0
-                .into_iter()
-                .map(SimpleForBinding::into_owned)
-                .collect(),
-        )
-    }
-}
-
-impl_deref_mut!(SimpleForClause<'a>, Vec<SimpleForBinding<'a>>);
+pub(crate) struct SimpleForClause<'a>(pub(crate) Vec<SimpleForBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleForClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -95,44 +61,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for SimpleForClause<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "for ")?;
-
-        for (i, binding) in self.0.iter().enumerate() {
-            if i > 0 {
-                write!(f, ", {binding}")?;
-            } else {
-                write!(f, "{binding}")?;
-            }
-        }
-
-        Ok(())
-    }
-}
-
 /// Implementation of [`SimpleForBinding`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleForBinding).
 ///
 /// ```text
 /// [10] SimpleForBinding ::= "$" VarName "in" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct SimpleForBinding<'a> {
+pub(crate) struct SimpleForBinding<'a> {
     /// Var.
-    pub var: VarName<'a>,
+    pub(crate) var: VarName<'a>,
     /// In expression.
-    pub in_expr: ExprSingle<'a>,
-}
-
-impl SimpleForBinding<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> SimpleForBinding<'static> {
-        SimpleForBinding {
-            var: self.var.into_owned(),
-            in_expr: self.in_expr.into_owned(),
-        }
-    }
+    pub(crate) in_expr: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -151,34 +90,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for SimpleForBinding<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "${} in {}", self.var, self.in_expr)
-    }
-}
-
 /// Implementation of [`LetExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-LetExpr).
 ///
 /// ```text
 /// [11] LetExpr ::= SimpleLetClause "return" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct LetExpr<'a> {
+pub(crate) struct LetExpr<'a> {
     /// Clause.
-    pub clause: SimpleLetClause<'a>,
+    pub(crate) clause: SimpleLetClause<'a>,
     /// Return expression.
-    pub return_expr: ExprSingle<'a>,
-}
-
-impl LetExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> LetExpr<'static> {
-        LetExpr {
-            clause: self.clause.into_owned(),
-            return_expr: self.return_expr.into_owned(),
-        }
-    }
+    pub(crate) return_expr: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -202,34 +124,13 @@ impl_nom_parser! {
     }
 }
 
-impl Display for LetExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "{} return {}", self.clause, self.return_expr)
-    }
-}
-
 /// Implementation of [`SimpleLetClause`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleLetClause).
 ///
 /// ```text
 /// [12] SimpleLetClause ::= "let" SimpleLetBinding ("," SimpleLetBinding)*
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct SimpleLetClause<'a>(pub Vec<SimpleLetBinding<'a>>);
-
-impl SimpleLetClause<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> SimpleLetClause<'static> {
-        SimpleLetClause(
-            self.0
-                .into_iter()
-                .map(SimpleLetBinding::into_owned)
-                .collect(),
-        )
-    }
-}
-
-impl_deref_mut!(SimpleLetClause<'a>, Vec<SimpleLetBinding<'a>>);
+pub(crate) struct SimpleLetClause<'a>(pub(crate) Vec<SimpleLetBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleLetClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -244,44 +145,17 @@ impl_nom_parser! {
     }
 }
 
-impl Display for SimpleLetClause<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "let ")?;
-
-        for (i, binding) in self.0.iter().enumerate() {
-            if i > 0 {
-                write!(f, ", {binding}")?;
-            } else {
-                write!(f, "{binding}")?;
-            }
-        }
-
-        Ok(())
-    }
-}
-
 /// Implementation of [`SimpleLetBinding`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleLetBinding).
 ///
 /// ```text
 /// [13] SimpleLetBinding ::= "$" VarName ":=" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct SimpleLetBinding<'a> {
+pub(crate) struct SimpleLetBinding<'a> {
     /// Var.
-    pub var: VarName<'a>,
+    pub(crate) var: VarName<'a>,
     /// Value.
-    pub value: ExprSingle<'a>,
-}
-
-impl SimpleLetBinding<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> SimpleLetBinding<'static> {
-        SimpleLetBinding {
-            var: self.var.into_owned(),
-            value: self.value.into_owned(),
-        }
-    }
+    pub(crate) value: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -295,30 +169,24 @@ impl_nom_parser! {
     }
 }
 
-impl Display for SimpleLetBinding<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "${} := {}", self.var, self.value)
-    }
-}
-
 /// Implementation of [`QuantifiedExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-QuantifiedExpr).
 ///
 /// ```text
 /// [14] QuantifiedExpr ::= ("some" | "every") "$" VarName "in" ExprSingle ("," "$" VarName "in" ExprSingle)* "satisfies" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct QuantifiedExpr<'a> {
+pub(crate) struct QuantifiedExpr<'a> {
     /// Quantifier.
-    pub quantifier: Quantifier,
+    pub(crate) quantifier: Quantifier,
     /// Bindings.
-    pub bindings: Vec<QuantifiedBinding<'a>>,
+    pub(crate) bindings: Vec<QuantifiedBinding<'a>>,
     /// Satisfies.
-    pub satisfies: ExprSingle<'a>,
+    pub(crate) satisfies: ExprSingle<'a>,
 }
 
 /// Helper type used in [`QuantifiedExpr`].
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum Quantifier {
+pub(crate) enum Quantifier {
     /// Some.
     Some,
     /// Every.
@@ -327,27 +195,11 @@ pub enum Quantifier {
 
 /// Helper type used in [`QuantifiedExpr`].
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct QuantifiedBinding<'a> {
+pub(crate) struct QuantifiedBinding<'a> {
     /// Var.
-    pub var: VarName<'a>,
+    pub(crate) var: VarName<'a>,
     /// In expression.
-    pub in_expr: ExprSingle<'a>,
-}
-
-impl QuantifiedExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> QuantifiedExpr<'static> {
-        QuantifiedExpr {
-            quantifier: self.quantifier,
-            bindings: self
-                .bindings
-                .into_iter()
-                .map(QuantifiedBinding::into_owned)
-                .collect(),
-            satisfies: self.satisfies.into_owned(),
-        }
-    }
+    pub(crate) in_expr: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -376,36 +228,6 @@ impl_nom_parser! {
     }
 }
 
-impl Display for QuantifiedExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        let keyword = match self.quantifier {
-            Quantifier::Some => "some",
-            Quantifier::Every => "every",
-        };
-
-        write!(f, "{keyword} ")?;
-        for (i, binding) in self.bindings.iter().enumerate() {
-            if i > 0 {
-                write!(f, ", {binding}")?;
-            } else {
-                write!(f, "{binding}")?;
-            }
-        }
-        write!(f, " satisfies {}", self.satisfies)
-    }
-}
-
-impl QuantifiedBinding<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> QuantifiedBinding<'static> {
-        QuantifiedBinding {
-            var: self.var.into_owned(),
-            in_expr: self.in_expr.into_owned(),
-        }
-    }
-}
-
 impl_nom_parser! {
     fn QuantifiedBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = input.trim_ascii();
@@ -422,37 +244,19 @@ impl_nom_parser! {
     }
 }
 
-impl Display for QuantifiedBinding<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "${} in {}", self.var, self.in_expr)
-    }
-}
-
 /// Implementation of [`IfExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-IfExpr).
 ///
 /// ```text
 /// [15] IfExpr ::= "if" "(" Expr ")" "then" ExprSingle "else" ExprSingle
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub struct IfExpr<'a> {
+pub(crate) struct IfExpr<'a> {
     /// Condition.
-    pub condition: Expr<'a>,
+    pub(crate) condition: Expr<'a>,
     /// Then.
-    pub then_: ExprSingle<'a>,
+    pub(crate) then_: ExprSingle<'a>,
     /// Else.
-    pub else_: ExprSingle<'a>,
-}
-
-impl IfExpr<'_> {
-    /// Converts the object to an owned version of the same type with a `'static` lifetime.
-    #[must_use]
-    pub fn into_owned(self) -> IfExpr<'static> {
-        IfExpr {
-            condition: self.condition.into_owned(),
-            then_: self.then_.into_owned(),
-            else_: self.else_.into_owned(),
-        }
-    }
+    pub(crate) else_: ExprSingle<'a>,
 }
 
 impl_nom_parser! {
@@ -479,15 +283,5 @@ impl_nom_parser! {
                 else_,
             },
         ))
-    }
-}
-
-impl Display for IfExpr<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(
-            f,
-            "if ({}) then {} else {}",
-            self.condition, self.then_, self.else_
-        )
     }
 }

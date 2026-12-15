@@ -1,6 +1,5 @@
 //! Static and dynamic contexts and the host function resolver.
 
-#[cfg(feature = "stream")]
 mod stream;
 
 use std::collections::{HashMap, HashSet};
@@ -9,10 +8,7 @@ use std::sync::Arc;
 
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 use crate::program::library::FunctionLibrary;
-use crate::value::{EvalError, Sequence};
-
-#[cfg(feature = "stream")]
-use crate::value::SlotValue;
+use crate::value::{EvalError, Sequence, SlotValue};
 
 /// The host functions a [`StaticContext`] lets an expression call, by name and arity.
 ///
@@ -192,7 +188,6 @@ pub struct DynamicContext<'a, N> {
     /// Host function resolver for calls that are not built in.
     resolver: Option<&'a dyn FunctionResolver<'a, N>>,
     /// The results of the accumulators a streamed program reads.
-    #[cfg(feature = "stream")]
     slots: Vec<SlotValue>,
 }
 
@@ -205,7 +200,6 @@ impl<'a, N> DynamicContext<'a, N> {
             variables: HashMap::new(),
             globals: HashMap::new(),
             resolver: None,
-            #[cfg(feature = "stream")]
             slots: Vec::new(),
         }
     }
@@ -267,10 +261,8 @@ where
         debug
             .field("node", &self.node)
             .field("variables", &self.variables)
-            .field("globals", &self.globals);
-
-        #[cfg(feature = "stream")]
-        debug.field("slots", &self.slots.len());
+            .field("globals", &self.globals)
+            .field("slots", &self.slots.len());
 
         debug.finish_non_exhaustive()
     }

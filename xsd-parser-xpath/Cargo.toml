@@ -18,8 +18,6 @@ all-features = true
 default = []
 # Implement the node trait for `roxmltree` documents (`RoxNode`)
 roxmltree = ["dep:roxmltree"]
-# Streaming evaluation of queries over a node store (module `stream`)
-stream = []
 
 [dependencies]
 nom = { workspace = true }
@@ -38,4 +36,4 @@ workspace = true
 
 [[example]]
 name = "stream"
-required-features = ["stream", "roxmltree"]
+required-features = ["roxmltree"]

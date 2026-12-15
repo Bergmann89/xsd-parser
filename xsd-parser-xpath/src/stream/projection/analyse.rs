@@ -98,9 +98,6 @@ struct Global {
 struct Value {
     /// The nodes of the document the expression can yield.
     paths: Vec<Path>,
-    /// Whether it can also yield nodes outside the document, such as the result of
-    /// `document()`. Their needs are not part of the stream.
-    foreign: bool,
     /// Whether it can also yield document nodes the analysis cannot name.
     unknown: bool,
 }
@@ -122,7 +119,6 @@ impl Value {
 
     fn union(&mut self, other: Value) {
         self.paths.extend(other.paths);
-        self.foreign |= other.foreign;
         self.unknown |= other.unknown;
     }
 }
@@ -494,7 +490,6 @@ impl<'g> Analyser<'g> {
     fn step(&mut self, step: &Step, focus: &Value) -> Value {
         let upward = matches!(step.axis, Axis::Ancestor | Axis::AncestorOrSelf);
         let mut result = Value {
-            foreign: focus.foreign,
             unknown: focus.unknown && upward,
             ..Value::default()
         };
@@ -576,10 +571,7 @@ impl<'g> Analyser<'g> {
                     self.document |= !value.paths.is_empty() || value.unknown;
                 }
 
-                Value {
-                    foreign: true,
-                    ..Value::default()
-                }
+                Value::default()
             }
             FunctionRef::BuiltIn(function) => {
                 self.built_in(*function, args, focus);
@@ -622,14 +614,7 @@ impl<'g> Analyser<'g> {
             self.document |= !value.paths.is_empty() || value.unknown;
         }
 
-        if atomic {
-            Value::default()
-        } else {
-            Value {
-                foreign: true,
-                ..Value::default()
-            }
-        }
+        Value::default()
     }
 
     fn built_in(&mut self, function: BuiltIn, args: &[Ir], focus: &Value) {

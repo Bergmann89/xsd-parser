@@ -9,8 +9,6 @@ mod convert;
 mod functions;
 mod ops;
 mod regex;
-
-#[cfg(feature = "stream")]
 mod stream;
 
 use std::cmp::Ordering;
@@ -28,7 +26,6 @@ use self::axis::NodeExt;
 use self::convert::convert;
 use self::ops::text;
 
-#[cfg(feature = "stream")]
 pub(crate) use self::functions::{extreme_of, is_nan, numeric_value, same_value};
 
 /// Largest number of items a `to` range may produce. A larger range fails with `XPDY0130`
@@ -207,9 +204,7 @@ where
             }
             Ir::Convert { expr, type_ } => convert(self.eval(expr, focus)?, type_),
             Ir::Call { function, args } => self.call(function, args, focus),
-            #[cfg(feature = "stream")]
             Ir::Slot { index } => Self::slot(self.ctx, *index),
-            #[cfg(feature = "stream")]
             Ir::SlotLookup { index, key } => self.slot_lookup(*index, key, focus),
         }
     }

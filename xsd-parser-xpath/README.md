@@ -2,13 +2,13 @@
 
 `XPath` parser, compiler and reference evaluator for `xsd-parser`.
 
-An expression goes through three steps: `Expr::parse` builds a lossless syntax tree, `Program::compile` resolves names against a `StaticContext` and lowers the tree into an owned program, and `Program::evaluate` runs the program against any tree whose nodes implement `XNode` in a `DynamicContext`. The crate exists to run Schematron assertions as a reference, it is not a general purpose `XPath` engine.
+An expression goes through three steps: `Expr::parse` builds a syntax tree, `Program::compile` resolves names against a `StaticContext` and lowers the tree into an owned program, and `Program::evaluate` runs the program against any tree whose nodes implement `XNode` in a `DynamicContext`. The crate exists to run Schematron assertions as a reference, it is not a general purpose `XPath` engine.
 
 ## Supported subset
 
 The evaluator implements `XPath` 2.0 semantics for `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double` and `xs:untypedAtomic` (the type of every node value), with path expressions, predicates, general and value comparisons, arithmetic, `for`, `some` and `every`, `if`, `to` ranges, set operators and a library of the common string, numeric, boolean, node and sequence functions. The processor is not schema-aware: nothing is typed by a schema, node values stay untyped and need an explicit `xs:decimal(..)` or similar.
 
-The parser accepts the `XPath` 3.1 grammar, the compiler rejects every construct it cannot evaluate (for example maps, arrays, arrow and simple map operators, `schema-element` tests, the namespace axis) with `CompileError::Unsupported`, and unknown functions with `CompileError::UnknownFunction`. Functions that are not built in, such as `document()`, are provided by the host through a `FunctionResolver`. The same resolver is handed to the `StaticContext` as `FunctionSignatures`, so the compiler knows which calls exist.
+The parser does not know the `XPath` 3.1 constructs for maps, arrays, lookups, function items, the arrow operator and partial application: such an expression is a `ParseError`. The compiler rejects the remaining constructs it cannot evaluate (for example the simple map and string concatenation operators, `schema-element` tests, the namespace axis) with `CompileError::Unsupported`, and unknown functions with `CompileError::UnknownFunction`. Functions that are not built in, such as `document()`, are provided by the host through a `FunctionResolver`. The same resolver is handed to the `StaticContext` as `FunctionSignatures`, so the compiler knows which calls exist.
 
 Built-in functions take precedence over host functions: a host `FunctionResolver` can add any function that is not built in, but it cannot override a built-in, the regex functions included. The streaming analysis relies on knowing what a built-in does.
 
@@ -18,10 +18,10 @@ The regex functions `matches` (2-3 arguments), `replace` (3-4) and `tokenize` (2
 
 ## Streaming
 
-The `stream` module (feature `stream`) evaluates many queries in one pass over a node store, so a consumer of an event stream can keep only the nodes the queries need. A `Query` is an optional context `Pattern`, excluding patterns, `let` bindings and expressions. A `QueryPlan` bundles queries: `QueryPlan::new` keeps the nodes a query needs, `QueryPlan::with_accumulators` folds aggregates such as `count` and `sum` while the document streams by and drops the nodes they came from. An `Evaluator` runs a plan over any `NodeStore` in document order and reports to a `QuerySink`. With the `roxmltree` feature, `RoxStore` and `evaluate_rox` run a plan on a full `roxmltree` document, which is the easy way to compare a plan against the reference evaluator.
+The `stream` module evaluates many queries in one pass over a node store, so a consumer of an event stream can keep only the nodes the queries need. A `Query` is an optional context `Pattern`, excluding patterns, `let` bindings and expressions. A `QueryPlan` bundles queries: `QueryPlan::new` keeps the nodes a query needs, `QueryPlan::with_accumulators` folds aggregates such as `count` and `sum` while the document streams by and drops the nodes they came from. An `Evaluator` runs a plan over any `NodeStore` in document order and reports to a `QuerySink`. With the `roxmltree` feature, `RoxStore` and `evaluate_rox` run a plan on a full `roxmltree` document, which is the easy way to compare a plan against the reference evaluator.
 
 ```rust
-# #[cfg(all(feature = "stream", feature = "roxmltree"))]
+# #[cfg(feature = "roxmltree")]
 # fn main() -> Result<(), Box<dyn std::error::Error>> {
 use xsd_parser_xpath::stream::{
     evaluate_rox, NodeType, Outcome, Pattern, Query, QueryId, QueryPlan, QuerySink, RoxStore,
@@ -64,14 +64,13 @@ evaluate_rox(&plan, RoxNode::root(&document), &mut store, &mut sink, None);
 assert_eq!(sink.0, [(0, 0, vec![AtomicValue::Integer(2)])]);
 # Ok(())
 # }
-# #[cfg(not(all(feature = "stream", feature = "roxmltree")))]
+# #[cfg(not(feature = "roxmltree"))]
 # fn main() {}
 ```
 
 ## Features
 
 - `roxmltree` implements the node trait for `roxmltree` documents (`RoxNode`). The arena document of `xsd-parser` lives in the crate `xsd-parser-document`.
-- `stream` enables the module `stream` described above.
 
 ## Limits
 
@@ -81,7 +80,7 @@ assert_eq!(sink.0, [(0, 0, vec![AtomicValue::Integer(2)])]);
 - `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.
 - Names in expressions are ASCII only.
 - There are no date and time types.
-- Streaming (`stream`): an expression the plan cannot stream keeps the nodes it reads; that costs memory, never correctness. Shapes that keep nodes per matched item or are slow:
+- Streaming: an expression the plan cannot stream keeps the nodes it reads; that costs memory, never correctness. Shapes that keep nodes per matched item or are slow:
   - Positional predicates (`l[1]`, `l[last()]`) and keyed comparisons with `<` or `>` are not accumulated.
   - A predicate that compares with a value later in the document, for example `count(t[@c = /r/h/c])` at a line whose header comes after the lines: every match waits for the end of the document with the nodes its predicate reads.
   - Joins between items of the same document, for example `some $p in //l/id satisfies $p = p` or `every $i in //l[..] satisfies .. sum(for $c in //l[pid = $i/id] return ..)`: the values of every item are kept to the end of the document, and a loop over one document path inside a loop over another takes time quadratic in the number of items.

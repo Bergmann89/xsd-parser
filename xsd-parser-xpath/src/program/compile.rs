@@ -11,14 +11,14 @@ use super::ir::{
 use super::regex::{RegexCall, RegexFunction};
 use super::{CompileError, StaticContext};
 use crate::ast::{
-    AdditiveExpr, AdditiveExprOp, AndExpr, Argument, ArrowExpr, AttribNameOrWildcard, AxisStep,
-    AxisStepOp, CastExpr, CastableExpr, ComparisonExpr, ComparisonExprOp, EQName,
-    ElementNameOrWildcard, Expr, ExprSingle, FunctionCall, InstanceOfExpr, IntersectExceptExpr,
-    IntersectExceptExprOp, ItemType, KindTest, Literal, MultiplicativeExpr, MultiplicativeExprOp,
-    NameTest as AstNameTest, NodeTest as AstNodeTest, NumericLiteral, OccurrenceIndicator, OrExpr,
-    PathExpr, PostfixExpr, PostfixExprOp, PrimaryExpr, Quantifier, RangeExpr, RelativePathExpr,
-    RelativePathExprOp, SequenceType as AstSequenceType, SimpleMapExpr, SingleType, StepExpr,
-    TreatExpr, UnaryExpr, UnaryExprOp, UnionExpr, Wildcard,
+    AdditiveExpr, AdditiveExprOp, AndExpr, AttribNameOrWildcard, AxisStep, AxisStepOp, CastExpr,
+    CastableExpr, ComparisonExpr, ComparisonExprOp, EQName, ElementNameOrWildcard, Expr,
+    ExprSingle, FunctionCall, InstanceOfExpr, IntersectExceptExpr, IntersectExceptExprOp, ItemType,
+    KindTest, Literal, MultiplicativeExpr, MultiplicativeExprOp, NameTest as AstNameTest,
+    NodeTest as AstNodeTest, NumericLiteral, OccurrenceIndicator, OrExpr, PathExpr, PostfixExpr,
+    PrimaryExpr, Quantifier, RangeExpr, RelativePathExpr, RelativePathExprOp,
+    SequenceType as AstSequenceType, SimpleMapExpr, SingleType, StepExpr, TreatExpr, UnaryExpr,
+    UnaryExprOp, UnionExpr, Wildcard,
 };
 use crate::node::{QName, FN_NAMESPACE, XS_NAMESPACE};
 use crate::value::{AtomicType, AtomicValue};
@@ -174,82 +174,10 @@ impl<'c> Compiler<'c> {
         let right = self.string_concat(&right.0)?;
         let (left, right) = (Box::new(head), Box::new(right));
 
-        Ok(match op {
-            ComparisonExprOp::Equal => Ir::GeneralCompare {
-                op: CompareOp::Eq,
-                left,
-                right,
-            },
-            ComparisonExprOp::NotEqual => Ir::GeneralCompare {
-                op: CompareOp::Ne,
-                left,
-                right,
-            },
-            ComparisonExprOp::LowerThan => Ir::GeneralCompare {
-                op: CompareOp::Lt,
-                left,
-                right,
-            },
-            ComparisonExprOp::LowerEqual => Ir::GeneralCompare {
-                op: CompareOp::Le,
-                left,
-                right,
-            },
-            ComparisonExprOp::GreaterThan => Ir::GeneralCompare {
-                op: CompareOp::Gt,
-                left,
-                right,
-            },
-            ComparisonExprOp::GreaterEqual => Ir::GeneralCompare {
-                op: CompareOp::Ge,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueEqual => Ir::ValueCompare {
-                op: CompareOp::Eq,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueNotEqual => Ir::ValueCompare {
-                op: CompareOp::Ne,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueLowerThan => Ir::ValueCompare {
-                op: CompareOp::Lt,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueLowerEqual => Ir::ValueCompare {
-                op: CompareOp::Le,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueGreaterThan => Ir::ValueCompare {
-                op: CompareOp::Gt,
-                left,
-                right,
-            },
-            ComparisonExprOp::ValueGreaterEqual => Ir::ValueCompare {
-                op: CompareOp::Ge,
-                left,
-                right,
-            },
-            ComparisonExprOp::Is => Ir::NodeCompare {
-                op: NodeCompareOp::Is,
-                left,
-                right,
-            },
-            ComparisonExprOp::Precedes => Ir::NodeCompare {
-                op: NodeCompareOp::Precedes,
-                left,
-                right,
-            },
-            ComparisonExprOp::Follows => Ir::NodeCompare {
-                op: NodeCompareOp::Follows,
-                left,
-                right,
-            },
+        Ok(match Comparison::from(*op) {
+            Comparison::General(op) => Ir::GeneralCompare { op, left, right },
+            Comparison::Value(op) => Ir::ValueCompare { op, left, right },
+            Comparison::Node(op) => Ir::NodeCompare { op, left, right },
         })
     }
 
@@ -375,7 +303,7 @@ impl<'c> Compiler<'c> {
     }
 
     fn cast(&mut self, expr: &CastExpr<'_>) -> Result<Ir, CompileError> {
-        let inner = self.arrow(&expr.expr)?;
+        let inner = self.unary(&expr.expr)?;
 
         match &expr.type_ {
             Some(type_) => {
@@ -389,16 +317,6 @@ impl<'c> Compiler<'c> {
             }
             None => Ok(inner),
         }
-    }
-
-    fn arrow(&mut self, expr: &ArrowExpr<'_>) -> Result<Ir, CompileError> {
-        if !expr.functions.is_empty() {
-            return Err(CompileError::Unsupported {
-                construct: "arrow operator",
-            });
-        }
-
-        self.unary(&expr.expr)
     }
 
     fn unary(&mut self, expr: &UnaryExpr<'_>) -> Result<Ir, CompileError> {
@@ -535,22 +453,8 @@ impl<'c> Compiler<'c> {
     fn postfix(&mut self, expr: &PostfixExpr<'_>) -> Result<Ir, CompileError> {
         let primary = self.primary(&expr.primary)?;
         let mut predicates = Vec::new();
-        for suffix in &expr.suffixes {
-            match suffix {
-                PostfixExprOp::Predicate(predicate) => {
-                    predicates.push(self.predicate(&predicate.0)?);
-                }
-                PostfixExprOp::Lookup(_) => {
-                    return Err(CompileError::Unsupported {
-                        construct: "lookup operator",
-                    });
-                }
-                PostfixExprOp::ArgumentList(_) => {
-                    return Err(CompileError::Unsupported {
-                        construct: "dynamic function call",
-                    });
-                }
-            }
+        for predicate in &expr.predicates {
+            predicates.push(self.predicate(&predicate.0)?);
         }
 
         if predicates.is_empty() {
@@ -579,25 +483,13 @@ impl<'c> Compiler<'c> {
                 None => Ok(Ir::Empty),
             },
             PrimaryExpr::FunctionCall(call) => self.function_call(call),
-            PrimaryExpr::FunctionItem(_) => Err(CompileError::Unsupported {
-                construct: "function item",
-            }),
-            PrimaryExpr::MapConstructor(_) => Err(CompileError::Unsupported {
-                construct: "map constructor",
-            }),
-            PrimaryExpr::ArrayConstructor(_) => Err(CompileError::Unsupported {
-                construct: "array constructor",
-            }),
-            PrimaryExpr::UnaryLookup(_) => Err(CompileError::Unsupported {
-                construct: "unary lookup",
-            }),
             PrimaryExpr::ContextItem => Ok(Ir::ContextItem),
         }
     }
 
     fn literal(literal: &Literal<'_>) -> Result<Ir, CompileError> {
         let value = match literal {
-            Literal::String(text) => AtomicValue::String(string_literal(&text.to_string())),
+            Literal::String(text) => AtomicValue::String(text.value()),
             Literal::Numeric(NumericLiteral::Integer(value)) => {
                 AtomicValue::Integer(i64::try_from(value.0).map_err(|_| {
                     CompileError::Unsupported {
@@ -616,14 +508,7 @@ impl<'c> Compiler<'c> {
         let mut args = Vec::new();
         let name = self.resolve(&call.name, Some(FN_NAMESPACE))?;
         for argument in &call.arguments.0 {
-            match argument {
-                Argument::Expr(expr) => args.push(self.single(expr)?),
-                Argument::Placeholder => {
-                    return Err(CompileError::Unsupported {
-                        construct: "argument placeholder",
-                    });
-                }
-            }
+            args.push(self.single(argument)?);
         }
 
         let arity = args.len();
@@ -810,11 +695,6 @@ impl<'c> Compiler<'c> {
                 }
             }
             ItemType::Parens(inner) => self.item_test(&inner.0),
-            ItemType::Function(_) | ItemType::Map(_) | ItemType::Array(_) => {
-                Err(CompileError::Unsupported {
-                    construct: "sequence type",
-                })
-            }
         }
     }
 
@@ -896,16 +776,33 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// Strips the delimiters of the printed literal and collapses a doubled delimiter.
-fn string_literal(printed: &str) -> String {
-    let Some(quote) = printed.chars().next() else {
-        return String::new();
-    };
-    let inner = printed
-        .get(1..printed.len().saturating_sub(1))
-        .unwrap_or_default();
+/// The kind of comparison a [`ComparisonExprOp`] stands for, with its operator.
+enum Comparison {
+    General(CompareOp),
+    Value(CompareOp),
+    Node(NodeCompareOp),
+}
 
-    inner.replace(&format!("{quote}{quote}"), &quote.to_string())
+impl From<ComparisonExprOp> for Comparison {
+    fn from(op: ComparisonExprOp) -> Self {
+        match op {
+            ComparisonExprOp::Equal => Self::General(CompareOp::Eq),
+            ComparisonExprOp::NotEqual => Self::General(CompareOp::Ne),
+            ComparisonExprOp::LowerThan => Self::General(CompareOp::Lt),
+            ComparisonExprOp::LowerEqual => Self::General(CompareOp::Le),
+            ComparisonExprOp::GreaterThan => Self::General(CompareOp::Gt),
+            ComparisonExprOp::GreaterEqual => Self::General(CompareOp::Ge),
+            ComparisonExprOp::ValueEqual => Self::Value(CompareOp::Eq),
+            ComparisonExprOp::ValueNotEqual => Self::Value(CompareOp::Ne),
+            ComparisonExprOp::ValueLowerThan => Self::Value(CompareOp::Lt),
+            ComparisonExprOp::ValueLowerEqual => Self::Value(CompareOp::Le),
+            ComparisonExprOp::ValueGreaterThan => Self::Value(CompareOp::Gt),
+            ComparisonExprOp::ValueGreaterEqual => Self::Value(CompareOp::Ge),
+            ComparisonExprOp::Is => Self::Node(NodeCompareOp::Is),
+            ComparisonExprOp::Precedes => Self::Node(NodeCompareOp::Precedes),
+            ComparisonExprOp::Follows => Self::Node(NodeCompareOp::Follows),
+        }
+    }
 }
 
 impl From<Option<String>> for NamespaceTest {

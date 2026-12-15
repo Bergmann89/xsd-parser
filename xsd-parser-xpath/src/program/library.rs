@@ -152,7 +152,6 @@ impl FunctionLibrary {
             .map_or(&NONE, |function| &function.globals)
     }
 
-    #[cfg(feature = "stream")]
     pub(crate) fn calls_host(&self, index: usize) -> bool {
         self.function(index)
             .is_some_and(|function| function.calls_host)

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use xsd_parser_xpath::{Expr, ParseError, MAX_NESTING_DEPTH};
 
 use crate::utils::corpus;
@@ -14,20 +16,6 @@ fn corpus_parses_completely() {
         .filter_map(|xpath| Expr::parse(&xpath).err().map(|err| (xpath, err)))
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
-}
-
-#[test]
-fn corpus_roundtrips_through_display() {
-    for xpath in corpus() {
-        let first = Expr::parse(&xpath).unwrap();
-        let printed = first.to_string();
-        let second = Expr::parse(&printed)
-            .unwrap_or_else(|err| panic!("reparse of `{printed}` failed: {err}"));
-        assert_eq!(
-            first, second,
-            "roundtrip changed the AST of `{xpath}` (printed `{printed}`)"
-        );
-    }
 }
 
 #[test]
@@ -52,30 +40,6 @@ fn invalid_input_is_rejected() {
 }
 
 #[test]
-fn comparison_operators_keep_their_kind() {
-    for input in [
-        "a = b", "a != b", "a < b", "a <= b", "a > b", "a >= b", "a eq b", "a ne b", "a lt b",
-        "a le b", "a gt b", "a ge b", "a is b", "a << b", "a >> b",
-    ] {
-        assert_eq!(reprint(input), Ok(input.to_owned()));
-    }
-}
-
-#[test]
-fn full_reverse_axes_parse() {
-    for input in [
-        "parent::a",
-        "ancestor::*",
-        "ancestor-or-self::a",
-        "preceding::a",
-        "preceding-sibling::a[1]",
-        "a/ancestor::node()",
-    ] {
-        assert_eq!(reprint(input), Ok(input.to_owned()));
-    }
-}
-
-#[test]
 fn kind_tests_are_not_function_calls() {
     for input in [
         "a/text()",
@@ -87,18 +51,6 @@ fn kind_tests_are_not_function_calls() {
         let debug = format!("{:?}", Expr::parse(input).unwrap());
         assert!(!debug.contains("FunctionCall"), "{input}: {debug}");
     }
-}
-
-#[test]
-fn decimal_literals_keep_their_digits() {
-    assert_eq!(reprint("1.50"), Ok("1.50".to_owned()));
-    assert_eq!(reprint("100.00"), Ok("100.00".to_owned()));
-    assert_eq!(
-        reprint("0.1000000000000000000000000001"),
-        Ok("0.1000000000000000000000000001".to_owned())
-    );
-    assert!(reprint("1.").unwrap().contains('.'));
-    assert!(reprint(".5").unwrap().contains('.'));
 }
 
 #[test]
@@ -118,28 +70,6 @@ fn decimal_literals_beyond_precision_or_range_are_parse_errors() {
         );
     }
     assert!(Expr::parse("0.0000000000000000000000000001").is_ok());
-}
-
-#[test]
-fn unary_signs_may_be_separated_by_whitespace() {
-    assert_eq!(reprint("- -1"), reprint("--1"));
-    assert_eq!(reprint("- - - -1"), reprint("----1"));
-    assert_eq!(reprint("+ - 1"), reprint("+-1"));
-    assert!(reprint("- -1").is_ok());
-}
-
-#[test]
-fn doubled_quotes_are_escapes_inside_string_literals() {
-    for input in [
-        "'it''s'",
-        r#""a""b""#,
-        "''''",
-        "concat('it''s', 'x')",
-        r#""""""#,
-    ] {
-        assert_eq!(reprint(input), Ok(input.to_owned()));
-    }
-    assert_eq!(Expr::parse("'it''s").unwrap_err().offset, 0);
 }
 
 #[test]
@@ -170,17 +100,82 @@ fn nesting_limit() {
 }
 
 #[test]
-fn inline_functions_parse_as_function_items() {
-    for input in ["function($x) { $x }", "1 + function() { 2 }"] {
-        let result = Expr::parse(input);
-        assert!(result.is_ok(), "{input}: {result:?}");
-        let debug = format!("{result:?}");
-        assert!(debug.contains("Inline"), "{input}: {debug}");
+fn comparison_operators_keep_their_kind() {
+    let inputs = [
+        "a = b", "a != b", "a < b", "a <= b", "a > b", "a >= b", "a eq b", "a ne b", "a lt b",
+        "a le b", "a gt b", "a ge b", "a is b", "a << b", "a >> b",
+    ];
+    let trees: HashSet<String> = inputs
+        .into_iter()
+        .map(|input| format!("{:?}", Expr::parse(input).unwrap()))
+        .collect();
+    assert_eq!(trees.len(), inputs.len());
+}
+
+#[test]
+fn reverse_axes_parse() {
+    for input in [
+        "parent::a",
+        "ancestor::*",
+        "ancestor-or-self::a",
+        "preceding::a",
+        "preceding-sibling::a[1]",
+        "a/ancestor::node()",
+    ] {
+        assert!(Expr::parse(input).is_ok(), "{input}");
     }
 }
 
-fn reprint(input: &str) -> Result<String, ParseError> {
-    Expr::parse(input).map(|expr| expr.to_string())
+#[test]
+fn decimal_literals_keep_their_digits() {
+    for digits in ["1.50", "100.00", "0.1000000000000000000000000001"] {
+        let debug = format!("{:?}", Expr::parse(digits).unwrap());
+        assert!(debug.contains(digits), "{digits}: {debug}");
+    }
+}
+
+#[test]
+fn unary_signs_may_be_separated_by_whitespace() {
+    assert_eq!(Expr::parse("- -1"), Expr::parse("--1"));
+    assert_eq!(Expr::parse("- - - -1"), Expr::parse("----1"));
+    assert_eq!(Expr::parse("+ - 1"), Expr::parse("+-1"));
+    assert!(Expr::parse("- -1").is_ok());
+}
+
+#[test]
+fn doubled_quotes_are_escapes_inside_string_literals() {
+    for input in [
+        "'it''s'",
+        r#""a""b""#,
+        "''''",
+        "concat('it''s', 'x')",
+        r#""""""#,
+    ] {
+        assert!(Expr::parse(input).is_ok(), "{input}");
+    }
+    assert_eq!(Expr::parse("'it''s").unwrap_err().offset, 0);
+}
+
+#[test]
+fn xpath_31_constructs_are_rejected() {
+    for input in [
+        "$m => f()",
+        "map { 'a': 1 }",
+        "map{}",
+        "array { 1, 2 }",
+        "[1, 2]",
+        "$m?a",
+        "?a",
+        "abs#1",
+        "function($x) { $x }",
+        "abs(?)",
+        "$f(1)",
+        "1 instance of map(*)",
+        "1 instance of array(*)",
+        "1 instance of function(*)",
+    ] {
+        assert!(Expr::parse(input).is_err(), "{input}");
+    }
 }
 
 fn nested(open: &str, depth: usize, close: &str) -> String {
