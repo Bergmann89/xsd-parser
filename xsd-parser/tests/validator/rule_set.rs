@@ -481,6 +481,61 @@ fn message_whitespace_is_normalized() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn xslt3_operators_and_comments_in_tests_and_messages() -> Result<(), Box<dyn Error>> {
+    let schema = parse(&format!(
+        r#"<schema {SCHEMA} queryBinding="xslt3">
+            <pattern><rule context="/r/l (: every line :)">
+                <assert test="count(a ! @id) = 2"/>
+                <assert test="string-join(a ! string(@id), '-') || '!' = 'p-q!'"/>
+                <assert test="(: line :) @n || ':' || count(a) = '1:2'"/>
+                <assert test="(a ! (xs:integer(@id) + 1)) = 1"/>
+            </rule></pattern>
+            <pattern><rule context="/r/l">
+                <assert test="false()">line <value-of select="@n || ' of ' || count(../l)"/>: <value-of select="string-join(a ! string(@id), ',')"/></assert>
+            </rule></pattern>
+        </schema>"#
+    ))?;
+    let xml = r#"<r><l n="1"><a id="p">x</a><a id="q">y</a></l><l n="2"><a id="z">y</a></l></r>"#;
+
+    check(
+        &schema,
+        xml,
+        &[
+            Outcome::ok(0, 0, 0, "/r[1]/l[1]", true),
+            Outcome::ok(0, 0, 1, "/r[1]/l[1]", true),
+            Outcome::ok(0, 0, 2, "/r[1]/l[1]", true),
+            Outcome::err(0, 0, 3, "/r[1]/l[1]", "FORG0001"),
+            Outcome::ok(0, 0, 0, "/r[1]/l[2]", false),
+            Outcome::ok(0, 0, 1, "/r[1]/l[2]", false),
+            Outcome::ok(0, 0, 2, "/r[1]/l[2]", false),
+            Outcome::err(0, 0, 3, "/r[1]/l[2]", "FORG0001"),
+            Outcome::ok(1, 0, 0, "/r[1]/l[1]", false),
+            Outcome::ok(1, 0, 0, "/r[1]/l[2]", false),
+        ],
+    )?;
+
+    for accumulators in [false, true] {
+        let set = schema.rule_set(&*RESOLVER, accumulators, None)?;
+        let findings = feed(&set, Some(&*RESOLVER), Vec::<Finding>::new(), xml)?.finish()?;
+        let fired: Vec<_> = findings
+            .into_iter()
+            .filter_map(|finding| match finding.kind {
+                FindingKind::Fired { message, .. } => Some(message),
+                _ => None,
+            })
+            .collect();
+
+        assert_eq!(
+            fired,
+            ["", "", "", "line 1 of 2: p,q", "line 2 of 2: z"],
+            "accumulators: {accumulators}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
 fn diagnostics_and_properties_render_in_findings() -> Result<(), Box<dyn Error>> {
     let (findings, _) = collect::<Vec<Finding>>(
         r#"<pattern><rule context="/r/a">

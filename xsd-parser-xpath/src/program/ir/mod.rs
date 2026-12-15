@@ -43,6 +43,13 @@ pub(crate) enum Ir {
         /// The steps in evaluation order.
         steps: Vec<Ir>,
     },
+    /// `E1 ! E2 ! ...`: evaluates each operand but the first once per item of the previous
+    /// result, with that item as focus, and concatenates the results in order, without sorting
+    /// or removing duplicates. Chains are flat vectors so their length costs no stack.
+    Map {
+        /// The operands in evaluation order; the first one runs with the focus of the map.
+        steps: Vec<Ir>,
+    },
     /// Primary expression with predicates.
     Filter {
         /// The expression whose items are filtered.
@@ -279,6 +286,7 @@ impl Ir {
             | Ir::Step { .. } => Vec::new(),
             Ir::Slot { .. } => Vec::new(),
             Ir::Path { steps: items }
+            | Ir::Map { steps: items }
             | Ir::Sequence { items }
             | Ir::And { operands: items }
             | Ir::Or { operands: items }
@@ -414,7 +422,7 @@ impl Ir {
     pub(crate) fn uses_focus(&self) -> bool {
         match self {
             Ir::ContextItem | Ir::Root | Ir::Step { .. } => true,
-            Ir::Path { steps } => steps.first().is_some_and(Ir::uses_focus),
+            Ir::Path { steps } | Ir::Map { steps } => steps.first().is_some_and(Ir::uses_focus),
             Ir::Filter { base, .. } => base.uses_focus(),
             Ir::Call {
                 function: FunctionRef::BuiltIn(function),

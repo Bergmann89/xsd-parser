@@ -200,6 +200,7 @@ impl Ir {
             | Ir::Var { .. }
             | Ir::Step { .. }
             | Ir::Path { .. }
+            | Ir::Map { .. }
             | Ir::Filter { .. }
             | Ir::Sequence { .. }
             | Ir::For { .. }

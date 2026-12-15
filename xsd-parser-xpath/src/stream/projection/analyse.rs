@@ -280,7 +280,7 @@ impl<'g> Analyser<'g> {
             Ir::Root => Value::from_path(Path::new(Start::Root)),
             Ir::Var { name } => self.variable(name),
             Ir::Step { step } => self.step(step, focus),
-            Ir::Path { steps } => {
+            Ir::Path { steps } | Ir::Map { steps } => {
                 let mut current = focus.clone();
                 for (index, step) in steps.iter().enumerate() {
                     if index > 0 && !matches!(step, Ir::Step { .. }) {
@@ -412,6 +412,7 @@ impl<'g> Analyser<'g> {
             | Ir::Var { .. }
             | Ir::Step { .. }
             | Ir::Path { .. }
+            | Ir::Map { .. }
             | Ir::Filter { .. }
             | Ir::Sequence { .. }
             | Ir::Set { .. }

@@ -47,6 +47,24 @@ fn predicates_decide_at_their_anchor() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn a_simple_map_in_a_predicate_decides_at_its_anchor() -> Result<(), Box<dyn Error>> {
+    let p = pattern("//ram:T[ram:U ! @c = ../../ram:C ! string(.)]")?;
+    assert!(p.has_predicates());
+
+    let xml = format!(
+        r#"<r xmlns:ram="{RAM}"><ram:C>EUR</ram:C><ram:S><ram:T><ram:U c="EUR"/><ram:U c="USD"/></ram:T><ram:T><ram:U c="USD"/></ram:T></ram:S></r>"#
+    );
+    let doc = Document::parse(&xml)?;
+    let root = RoxNode::root(&doc).children().next().ok_or("no root")?;
+    let section = root.children().nth(1).ok_or("no section")?;
+    let ts: Vec<_> = section.children().collect();
+    assert!(p.evaluate(&DynamicContext::new(ts[0]))?);
+    assert!(!p.evaluate(&DynamicContext::new(ts[1]))?);
+
+    Ok(())
+}
+
+#[test]
 fn patterns_may_contain_comments() -> Result<(), Box<dyn Error>> {
     let plain = pattern("//ram:A[ram:B = 1]/ram:C | /rsm:I")?;
     let commented = pattern(
@@ -79,6 +97,9 @@ fn unsupported_pattern_shapes_are_compile_errors() {
         "ram:A[1]",
         "ram:A[position() = last()]",
         "ram:A[ram:B/xs:integer(.)]",
+        "ram:A ! ram:B",
+        "ram:A/(ram:B ! ram:C)",
+        "ram:A[ram:B ! position() = 2]",
     ] {
         assert!(
             matches!(pattern(expr), Err(e) if matches!(

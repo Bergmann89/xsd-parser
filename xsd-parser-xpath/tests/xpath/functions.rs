@@ -530,7 +530,17 @@ fn compile_rejects() {
         construct: "focus in a function body",
     };
 
-    for body in [".", "@x", "a/b", "/", "string()", "position()"] {
+    for body in [
+        ".",
+        "@x",
+        "a/b",
+        "/",
+        "string()",
+        "position()",
+        ". ! 1",
+        "(., 1) ! 2",
+        "@x ! (. + 1)",
+    ] {
         assert_eq!(
             compile_error(vec![definition("f", select(body))]),
             FunctionError::Compile {
@@ -539,6 +549,10 @@ fn compile_rejects() {
             },
             "{body}"
         );
+    }
+
+    for body in ["(1, 2) ! (. + position())", "1 ! string(.) ! (. || 'x')"] {
+        assert_eq!(compile_body(select(body)), Ok(()), "{body}");
     }
 
     assert_eq!(

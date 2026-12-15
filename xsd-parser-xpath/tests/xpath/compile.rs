@@ -91,7 +91,6 @@ fn unknown_prefix_and_undeclared_variable() {
 #[test]
 fn unsupported_constructs() {
     for input in [
-        "(1, 2) ! string()",
         "a/comment()",
         "a/processing-instruction()",
         "a/namespace-node()",
@@ -124,6 +123,10 @@ fn supported_constructs_compile() {
         "ancestor::a",
         "preceding-sibling::*[1]",
         "1 to 3",
+        "(1, 2) ! string()",
+        "a ! b ! c",
+        "a ! (. + 1) ! (b, @c)",
+        "$v ! ..",
         "a | b",
         "a intersect b",
         "a except b",
@@ -164,6 +167,8 @@ fn free_variables_are_the_names_not_bound_inside() -> Result<(), Box<dyn Error>>
     assert_eq!(free_names("for $x in $x return $x")?, ["x"]);
     assert_eq!(free_names("let $x := $a return $x")?, ["a"]);
     assert_eq!(free_names("let $x := $x return $x")?, ["x"]);
+    assert_eq!(free_names("$a ! (. + $b) ! $c")?, ["a", "b", "c"]);
+    assert_eq!(free_names("for $x in $a return $x ! (. + $b)")?, ["a", "b"]);
     assert_eq!(free_names("/r/a[@n = $b]/c[$a]")?, ["a", "b"]);
     assert_eq!(free_names("(/r/a)[$c]")?, ["c"]);
     assert!(free_names("1 + count(/r)")?.is_empty());

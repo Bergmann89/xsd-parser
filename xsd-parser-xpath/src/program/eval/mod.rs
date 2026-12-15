@@ -109,6 +109,7 @@ where
             Ir::Var { name } => self.variable(name),
             Ir::Step { step } => self.step(step, focus),
             Ir::Path { steps } => self.path(steps, focus),
+            Ir::Map { steps } => self.map(steps, focus),
             Ir::Filter { base, predicates } => {
                 let mut items = self.eval(base, focus)?.into_items();
                 for predicate in predicates {
@@ -389,30 +390,18 @@ where
 
     /// Evaluates `step` once per node of `left`.
     fn path_step(&mut self, left: Sequence<N>, step: &Ir) -> Result<Sequence<N>, EvalError> {
-        let mut nodes = Vec::new();
-        for item in left.into_items() {
-            match item {
-                Item::Node(node) => nodes.push(node),
-                Item::Atomic(_) => {
-                    return Err(EvalError::new(
-                        "XPTY0019",
-                        "every step of a path except the last must return nodes",
-                    ))
-                }
-            }
+        if left
+            .items()
+            .iter()
+            .any(|item| matches!(item, Item::Atomic(_)))
+        {
+            return Err(EvalError::new(
+                "XPTY0019",
+                "every step of a path except the last must return nodes",
+            ));
         }
 
-        let size = nodes.len();
-        let mut items = Vec::new();
-        for (index, node) in nodes.into_iter().enumerate() {
-            let inner = Focus {
-                item: Item::Node(node),
-                position: index + 1,
-                size,
-            };
-
-            items.extend(self.eval(step, &inner)?.into_items());
-        }
+        let items = self.map_step(left, step)?.into_items();
 
         if items.iter().all(|item| matches!(item, Item::Atomic(_))) {
             return Ok(Sequence::from(items));
@@ -430,6 +419,38 @@ where
         nodes.dedup();
 
         Ok(Sequence::from(nodes))
+    }
+
+    fn map(&mut self, steps: &[Ir], focus: &Focus<N>) -> Result<Sequence<N>, EvalError> {
+        let Some((first, rest)) = steps.split_first() else {
+            return Ok(Sequence::new());
+        };
+
+        let mut current = self.eval(first, focus)?;
+        for step in rest {
+            current = self.map_step(current, step)?;
+        }
+
+        Ok(current)
+    }
+
+    /// Evaluates `step` once per item of `left`, the item being the context item, and
+    /// concatenates the results.
+    fn map_step(&mut self, left: Sequence<N>, step: &Ir) -> Result<Sequence<N>, EvalError> {
+        let items = left.into_items();
+        let size = items.len();
+        let mut result = Vec::new();
+        for (index, item) in items.into_iter().enumerate() {
+            let inner = Focus {
+                item,
+                position: index + 1,
+                size,
+            };
+
+            result.extend(self.eval(step, &inner)?.into_items());
+        }
+
+        Ok(Sequence::from(result))
     }
 
     /// Applies one predicate to `items`. A numeric result selects the item at that position, any

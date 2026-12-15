@@ -463,6 +463,130 @@ fn string_concatenation_takes_one_item_per_operand() {
 }
 
 #[test]
+fn simple_map_evaluates_the_operand_once_per_item() {
+    for (expr, expected) in [
+        ("(1, 2) ! (. + 1)", vec![int(2), int(3)]),
+        ("(1, 2) ! (. * 2) ! (. + 1)", vec![int(3), int(5)]),
+        ("(1, 2, 3) ! position()", vec![int(1), int(2), int(3)]),
+        ("(1, 2, 3) ! last()", vec![int(3), int(3), int(3)]),
+        (
+            "(1, 2) ! (10, 20) ! (. + 1)",
+            vec![int(11), int(21), int(11), int(21)],
+        ),
+        (
+            "(1, 2) ! ((10, 20) ! (. + 1))",
+            vec![int(11), int(21), int(11), int(21)],
+        ),
+        (
+            "(1, 2) ! ((10, 20) ! position())",
+            vec![int(1), int(2), int(1), int(2)],
+        ),
+        ("(1, 2) ! ()", vec![]),
+        ("() ! 1", vec![]),
+        ("/r/zz ! string(.)", vec![]),
+        ("(1, 2) ! (. || 'x')", vec![text("1x"), text("2x")]),
+        (
+            "/r/d ! string(.)",
+            vec![text("10"), text("20"), text("abc")],
+        ),
+        (
+            "/r/d ! (position() || '/' || last())",
+            vec![text("1/3"), text("2/3"), text("3/3")],
+        ),
+        ("/r/a ! b ! string(.)", vec![text("y"), text("z")]),
+        (
+            "/r/a ! (b, @id) ! string()",
+            vec![text("1"), text("y"), text("z"), text("2")],
+        ),
+        ("/r/a[2] ! (b ! position())", vec![int(1), int(2)]),
+        ("/r/d[. = '20'] ! position()", vec![int(1)]),
+        ("1 ! 2 ! .", vec![int(2)]),
+        ("1 + 2 ! (. * 3)", vec![int(7)]),
+        (
+            "(: c :) (1, 2) (: c :) ! (: c :) (. + 1)",
+            vec![int(2), int(3)],
+        ),
+    ] {
+        assert_eq!(value!(expr), expected, "{expr}");
+    }
+}
+
+#[test]
+fn simple_map_neither_sorts_nor_removes_duplicates() {
+    assert_eq!(
+        value!("(/r/d[2], /r/d[1]) ! string(.)"),
+        [text("20"), text("10")]
+    );
+    assert_eq!(
+        value!("(/r/d[1], /r/d[1]) ! string(.)"),
+        [text("10"), text("10")]
+    );
+    assert_eq!(one!("count(/r/a ! ..)"), int(2));
+    assert_eq!(one!("count(/r/a/..)"), int(1));
+    assert_eq!(
+        value!("/r/a/b ! ../@id ! string(.)"),
+        [text("2"), text("2")]
+    );
+    assert_eq!(value!("/r/a[2]/b ! string(..)"), [text("yz"), text("yz")]);
+}
+
+#[test]
+fn simple_map_binds_tighter_than_the_operators_around_it() {
+    assert_eq!(one!("- 2 ! (. + 1)"), int(-3));
+    assert_eq!(one!("(- 2) ! (. + 1)"), int(-1));
+    assert_eq!(one!("1 + 2 ! (. * 3) * 2"), int(13));
+    assert_eq!(value!("/r/a ! b/string()"), [text("y"), text("z")]);
+    assert_eq!(value!("/r/a ! b[2]/string()"), [text("z")]);
+    assert!(boolean!("count(/r/a ! b) = 2"));
+    assert!(boolean!("/r/a ! @id != '1'"));
+    assert!(boolean!("1 != 2"));
+    assert_eq!(
+        value!("(1, 2) ! (. != 1)"),
+        [AtomicValue::Boolean(false), AtomicValue::Boolean(true)]
+    );
+}
+
+#[test]
+fn simple_map_in_predicates_and_with_variables() {
+    assert_eq!(one!("count(/r/a[b ! string(.) = 'z'])"), int(1));
+    assert_eq!(one!("count(/r/a[b ! position() = 2])"), int(1));
+    assert_eq!(one!("count(/r/a[(b ! position())[2] = 2])"), int(1));
+    assert_eq!(
+        value!("for $x in (1, 2) return ($x ! (. + $x))"),
+        [int(2), int(4)]
+    );
+    assert_eq!(
+        value!("let $n := /r/a[2] return $n ! b ! string(.)"),
+        [text("y"), text("z")]
+    );
+    assert!(boolean!("some $x in /r/d satisfies $x ! number(.) = 20"));
+}
+
+#[test]
+fn simple_map_errors() {
+    for (expr, code) in [
+        ("1 ! /", "XPTY0020"),
+        ("'a' ! b", "XPTY0020"),
+        ("(1, 2) ! ..", "XPTY0020"),
+        ("(1, 2) ! xs:integer('x')", "FORG0001"),
+        ("/r/d ! (. + 1)", "FORG0001"),
+        ("(1, 0) ! (1 idiv .)", "FOAR0001"),
+        ("(1, 2) ! ((1, 2) || 'x')", "XPTY0004"),
+    ] {
+        assert_eq!(err!(expr), code, "{expr}");
+    }
+}
+
+#[test]
+fn long_simple_map_chains_do_not_overflow_the_stack() {
+    assert_eq!(one!(&format!("1{}", " ! .".repeat(30_000))), int(1));
+    assert_eq!(
+        one!(&format!("1{}", " ! (. + 1)".repeat(30_000))),
+        int(30_001)
+    );
+}
+
+#[test]
 fn binary_operators_are_left_associative() {
     assert_eq!(one!("10 - 2 - 3"), int(5));
     assert_eq!(one!("8 div 2 div 2"), dec!("2"));

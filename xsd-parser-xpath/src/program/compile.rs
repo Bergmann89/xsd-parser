@@ -375,7 +375,9 @@ impl<'c> Compiler<'c> {
         match expr.0.as_slice() {
             [] => Ok(Ir::Empty),
             [path] => self.path(path),
-            _ => Err(CompileError::unsupported("simple map operator")),
+            paths => Ok(Ir::Map {
+                steps: self.all(paths, Self::path)?,
+            }),
         }
     }
 

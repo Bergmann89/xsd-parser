@@ -355,6 +355,35 @@ mod tests {
     }
 
     #[test]
+    fn a_simple_map_needs_what_its_operands_reach() -> Result<(), Box<dyn Error>> {
+        for (map, path) in [
+            ("ram:A ! ram:B = 1", "ram:A/ram:B = 1"),
+            ("ram:A ! @x = 1", "ram:A/@x = 1"),
+            ("ram:A ! ram:B ! ram:C = 1", "ram:A/ram:B/ram:C = 1"),
+            ("count(ram:A ! ram:B)", "count(ram:A/ram:B)"),
+            ("sum(ram:A ! ../ram:B)", "sum(ram:A/../ram:B)"),
+            ("ram:A ! position() = 1", "ram:A/position() = 1"),
+            ("ram:A ! (ram:B, ram:C) = 1", "ram:A/(ram:B, ram:C) = 1"),
+            ("ram:A[ram:B ! @x = 1]", "ram:A[ram:B/@x = 1]"),
+        ] {
+            let (map, path) = (projection(map)?, projection(path)?);
+
+            assert_eq!(map.render(), path.render(), "{map:?}");
+            assert_eq!((map.class(), map.anchor()), (path.class(), path.anchor()));
+        }
+
+        assert_eq!(projection("ram:A ! ram:B = 1")?.render(), ["./A/B ="]);
+        assert_eq!(projection("ram:A ! @x = 1")?.render(), ["./A "]);
+        assert_eq!(
+            projection("ram:A ! ../../ram:B = 1")?.anchor(),
+            Anchor::Ancestor(1)
+        );
+        assert!(projection("(1, 2) ! (. + 1) = 3")?.needs_nothing());
+
+        Ok(())
+    }
+
+    #[test]
     fn node_valued_lets_feed_the_test() -> Result<(), Box<dyn Error>> {
         let ctx = context().variable(QName::local("v"));
         let let_ = compile("@format", &ctx)?;

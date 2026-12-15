@@ -95,6 +95,75 @@ const DECIDED_AT_END_SPECS: &[Spec] = &[
 
 const ACCUMULATED_XML: &str = r#"<r><l t="a"><v>1</v><v>2</v><c>B</c></l><l t="b"><v>x</v><c>S</c><d/><d/><d/></l><l t="a"><v>3.5</v><k>19</k><k>19.00</k></l><s><l t="a"><v>4</v></l></s><rate>19</rate></r>"#;
 
+const MAP_XML: &str = r#"<r id="0"><a x="1" n="2"><b x="1"><c>1</c><c>2</c></b><b x="2"/></a><a x="3"><b><c>3</c></b></a><e><b x="9"/></e></r>"#;
+
+// simple maps of paths, atomic items, the inner focus, upward steps and errors
+const MAP_SPECS: &[Spec] = &[
+    Spec::new(
+        Some("/r"),
+        &[],
+        &[],
+        &[
+            "//a ! @x",
+            "a ! b ! c",
+            "a ! (b, @x)",
+            "a ! (@x, b) ! name(.)",
+            "a ! position()",
+            "a ! last()",
+            "a ! ../@id",
+            "a/b ! ../@x",
+            "a ! (., ..) ! name()",
+            "a ! (b ! (c ! string(.)))",
+            "string-join(a[b ! @x = 1]/@n, ',')",
+            "string-join(a[b ! c = 3]/@x, ',')",
+            "count(a ! b)",
+            "count(a ! b ! c)",
+            "count(a[b ! @x = 1])",
+            "exists(a[b ! c = 3])",
+            "count(a[count(b ! c) > 1]/b)",
+            "count(for $i in a return $i ! b)",
+            "sum(for $i in a return $i ! xs:integer(@x))",
+            "every $i in a satisfies $i ! @x > 0",
+            "count(a/b ! ../@x)",
+            "sum(a ! xs:integer(@x))",
+            "string-join(a ! b ! string(@x), ',')",
+            "for $i in a return $i ! b ! @x",
+            "some $i in a satisfies $i ! b ! c = 3",
+            "(1, 2) ! (. + 1)",
+            "(1, 2, 3) ! position()",
+            "() ! 1",
+            "a ! ()",
+            "a ! xs:integer(@n) ! (. + 1)",
+            "a ! (xs:integer(@x) idiv 0)",
+            "(1, 2) ! xs:integer('x')",
+            "'s' ! b",
+            "1 ! ..",
+        ],
+    ),
+    Spec::new(
+        Some("//a"),
+        &[],
+        &[],
+        &[
+            "b ! @x",
+            "b ! position()",
+            "b ! last()",
+            "../b ! @x",
+            ". ! b ! c",
+            "count(b ! c)",
+            "count(b) + count(b ! c)",
+            "string-join(b ! string(@x), ',')",
+        ],
+    ),
+    Spec::new(Some("//b"), &[], &[], &["(., ..) ! name()", ".. ! @x"]),
+    Spec::new(
+        None,
+        &[],
+        &[],
+        &["//a ! @x", "count(//a ! b ! c)", "/r ! a ! @n"],
+    ),
+];
+
 const NESTED_XML: &str = "<r><i><a>1</a><i><a>2</a></i><a>3</a></i></r>";
 
 // tests whose accumulators the plan folds while the document streams by
@@ -142,6 +211,11 @@ const ACCUMULATED: &[(Spec, &str)] = &[
     (
         Spec::new(Some("//i"), &[], &[], &["count(.//a) = 3"]),
         NESTED_XML,
+    ),
+    // a simple map is kept as a rest program, an aggregate beside it streams
+    (
+        Spec::new(Some("/r"), &[], &[], &["count(l) + count(l ! v) = 7"]),
+        ACCUMULATED_XML,
     ),
     (
         Spec::new(
@@ -206,6 +280,82 @@ fn accumulated_tests_equal_the_reference() -> Result<(), Box<dyn Error>> {
                 spec.expressions
             );
         }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn simple_map_queries_equal_the_reference_with_and_without_accumulators(
+) -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(MAP_XML)?;
+    let expected = reference(MAP_SPECS, &doc)?;
+
+    assert!(expected.iter().any(|row| row.3 == Err("FOAR0001")));
+    assert!(expected.iter().any(|row| row.3 == Err("FORG0001")));
+    assert!(expected.iter().any(|row| row.3 == Err("XPTY0020")));
+    assert!(expected.iter().filter(|row| row.3.is_ok()).count() > 40);
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let rows = run(&plan(MAP_SPECS, accumulators)?, &doc, &mut store, None);
+
+        assert_eq!(rows.rows, expected, "accumulators: {accumulators}");
+        assert!(store.balanced());
+    }
+
+    Ok(())
+}
+
+#[test]
+fn a_simple_map_is_kept_as_a_rest_program() -> Result<(), Box<dyn Error>> {
+    let specs = [Spec::new(
+        Some("/r"),
+        &[],
+        &[],
+        &["count(l ! v)", "count(l/v)", "count(l) + count(l ! v)"],
+    )];
+
+    assert_eq!(plan(&specs, true)?.is_streamed(QueryId(0), 0), Some(false));
+    assert_eq!(plan(&specs, true)?.is_streamed(QueryId(0), 1), Some(true));
+    assert_eq!(plan(&specs, true)?.is_streamed(QueryId(0), 2), Some(true));
+
+    Ok(())
+}
+
+#[test]
+fn a_function_body_may_map() -> Result<(), Box<dyn Error>> {
+    const VARIABLES: Variables = Variables {
+        values: &[],
+        functions: map_functions,
+    };
+    const SPECS: &[Spec] = &[Spec::new(
+        Some("//a"),
+        &[],
+        &[],
+        &[
+            "h:texts(v)",
+            "h:texts(@n)",
+            "h:texts(.//v)",
+            "sum(h:plus(v/xs:integer(.)))",
+            "h:texts(a)",
+        ],
+    )];
+    let doc = Document::parse(r#"<r><a n="1"><v>3</v><a n="2"><v>4</v><a/></a></a></r>"#)?;
+    let expected = VARIABLES.reference(SPECS, &doc)?;
+
+    assert_eq!(expected.len(), 3 * 5);
+    assert!(expected
+        .iter()
+        .any(|row| row.3 == Ok(vec![AtomicValue::String("3".into())])));
+    for accumulators in [false, true] {
+        let mut store = TestStore::new(&doc);
+        let plan = VARIABLES.plan(SPECS, accumulators)?;
+
+        assert_eq!(
+            run(&plan, &doc, &mut store, None).rows,
+            expected,
+            "accumulators: {accumulators}"
+        );
     }
 
     Ok(())
@@ -520,6 +670,45 @@ fn string_concatenation_needs_what_concat_needs() -> Result<(), Box<dyn Error>> 
     assert_eq!(concatenated[3], Need::Drop, "{concatenated:?}");
     assert_ne!(concatenated[2], Need::Drop, "{concatenated:?}");
     assert_ne!(concatenated[4], Need::Drop, "{concatenated:?}");
+
+    Ok(())
+}
+
+#[test]
+fn a_simple_map_keeps_the_nodes_of_every_operand() -> Result<(), Box<dyn Error>> {
+    const fn at_root(expression: &'static [&'static str]) -> Spec {
+        Spec::new(Some("/r"), &[], &[], expression)
+    }
+
+    const CASES: &[(Spec, Spec)] = &[
+        (at_root(&["string(a ! b)"]), at_root(&["string(a/b)"])),
+        (at_root(&["a ! b = 'x'"]), at_root(&["a/b = 'x'"])),
+        (
+            at_root(&["count(a ! b ! ../c)"]),
+            at_root(&["count(a/b/../c)"]),
+        ),
+        (at_root(&["a ! (b, c) = 'x'"]), at_root(&["a/(b, c) = 'x'"])),
+        (
+            at_root(&["a ! position() = 1"]),
+            at_root(&["a/position() = 1"]),
+        ),
+        (at_root(&["d ! (a/b) = 'x'"]), at_root(&["d/(a/b) = 'x'"])),
+    ];
+
+    for (mapped, walked) in CASES {
+        assert_eq!(
+            open_all(&[*mapped])?,
+            open_all(&[*walked])?,
+            "{:?}",
+            mapped.expressions
+        );
+    }
+
+    let kept = open_all(&[at_root(&["a ! b = 'x'"])])?;
+
+    assert_ne!(kept[2], Need::Drop, "{kept:?}");
+    assert_eq!(kept[3], Need::Drop, "{kept:?}");
+    assert_eq!(kept[4], Need::Drop, "{kept:?}");
 
     Ok(())
 }
@@ -1510,6 +1699,14 @@ impl Variables {
 
 fn no_functions() -> Vec<FunctionDefinition> {
     Vec::new()
+}
+
+/// The functions `h:texts` and `h:plus`, which map over their argument.
+fn map_functions() -> Vec<FunctionDefinition> {
+    vec![
+        utils::function(NS, "texts", &["n"], None, "$n ! string(.)"),
+        utils::function(NS, "plus", &["n"], None, "$n ! (. + 1)"),
+    ]
 }
 
 /// The functions `h:double`, `h:attribute`, `h:chain`, `h:cousin-v`, `h:decimal-or-zero` and

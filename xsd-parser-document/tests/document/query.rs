@@ -45,6 +45,45 @@ fn query_stream_equals_the_full_tree_reference() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Every query has a plan of its own, so no other one keeps the nodes it needs.
+#[test]
+fn a_simple_map_keeps_what_its_operands_reach() -> Result<(), Box<dyn Error>> {
+    let xml = r"<r><a><b><x/><x/></b><b/><l>7</l></a><a><b><x/></b><l>8</l></a></r>";
+    let document = Document::from_reader(xml.as_bytes())?;
+    for specs in [
+        [spec(Some("//a"), &[], &[], &["count(b ! x)"])],
+        [spec(Some("//a"), &[], &[], &["string-join(b ! ../l, '-')"])],
+        [spec(
+            Some("//a"),
+            &[],
+            &[],
+            &["string-join(b ! string(count(x)), '-')"],
+        )],
+        [spec(
+            Some("//a"),
+            &[],
+            &[],
+            &["string-join(b ! (position() || ../l), '-')"],
+        )],
+    ] {
+        let expected = reference(&specs, &document)?;
+        for accumulators in [false, true] {
+            let plan = plan(&specs, accumulators)?;
+            let mut stream = QueryStream::new(&plan, None, Located::default());
+            feed(&mut stream, xml)?;
+
+            assert_eq!(
+                stream.finish()?.sorted(),
+                expected,
+                "accumulators: {accumulators}, {:?}",
+                specs[0].expressions
+            );
+        }
+    }
+
+    Ok(())
+}
+
 #[test]
 fn query_results_carry_the_atomic_values() -> Result<(), Box<dyn Error>> {
     let plan = plan(

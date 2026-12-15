@@ -308,6 +308,7 @@ impl Splitter {
             | Ir::SlotLookup { .. }
             | Ir::Step { .. }
             | Ir::Path { .. }
+            | Ir::Map { .. }
             | Ir::Filter { .. }
             | Ir::Set { .. }
             | Ir::And { .. }
