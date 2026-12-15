@@ -294,9 +294,11 @@ impl DynamicData<'_> {
             .filter_map(|x| x.render_deserializer_init_element(ctx, type_ident, deserializer_ident))
             .collect::<Vec<_>>();
         let variants_init_type = variants_init_type.is_empty().not().then(|| {
-            let body = if let Some(default) = self.get_default_type_name(ctx) {
+            let body = if let Some(init_default) = self.render_deserializer_init_default(ctx) {
                 quote! {
-                    let type_name = helper.get_dynamic_type_from_attrib(&event)?.unwrap_or(#default).into_owned();
+                    let Some(type_name) = helper.get_dynamic_type_from_attrib(&event)?.map(|x| x.into_owned()) else {
+                        #init_default
+                    };
 
                     #( #variants_init_type )*
                 }
@@ -443,20 +445,15 @@ impl DynamicData<'_> {
         ctx.quick_xml_deserialize().append(code);
     }
 
-    fn get_default_type_name(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+    /// Renders the initialization for elements without `xsi:type`. Their type is
+    /// known from the schema, so it is not resolved using the document namespaces.
+    fn render_deserializer_init_default(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         let default = self.derived_types.iter().find(|x| {
             x.key.type_ == IdentType::Type
                 && x.meta.relationship == DeriveRelationship::ConcreteType
         })?;
 
-        let ident = &default.key;
-        let s_name = ident.name.to_string();
-
-        let cow = resolve_quick_xml_ident!(ctx, "::alloc::borrow::Cow");
-
-        Some(quote! {
-            #cow::Borrowed(#s_name)
-        })
+        Some(default.render_deserializer_init_body(ctx, &self.type_ident, &self.deserializer_ident))
     }
 }
 
@@ -493,9 +490,34 @@ impl DerivedType<'_> {
         type_ident: &Ident2,
         deserializer_ident: &Ident2,
     ) -> TokenStream {
+        let Self { key, b_name, .. } = self;
+
+        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::QName");
+
+        let body = self.render_deserializer_init_body(ctx, type_ident, deserializer_ident);
+
+        if let Some(ns_name) = resolve_ns_const(ctx, key.ns) {
+            quote! {
+                if matches!(helper.resolve_element_local_name(#qname(&type_name), &#ns_name), Some(#b_name)) {
+                    #body
+                }
+            }
+        } else {
+            quote! {
+                if type_name.as_bytes() == #b_name {
+                    #body
+                }
+            }
+        }
+    }
+
+    fn render_deserializer_init_body(
+        &self,
+        ctx: &Context<'_, '_>,
+        type_ident: &Ident2,
+        deserializer_ident: &Ident2,
+    ) -> TokenStream {
         let Self {
-            key,
-            b_name,
             target_type,
             variant_ident,
             ..
@@ -512,7 +534,6 @@ impl DerivedType<'_> {
 
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
-        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::QName");
         let with_deserializer =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
         let deserializer_output =
@@ -520,7 +541,7 @@ impl DerivedType<'_> {
 
         ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
 
-        let body = quote! {
+        quote! {
             let #deserializer_output {
                 artifact,
                 event,
@@ -535,20 +556,6 @@ impl DerivedType<'_> {
                 event,
                 allow_any,
             });
-        };
-
-        if let Some(ns_name) = resolve_ns_const(ctx, key.ns) {
-            quote! {
-                if matches!(helper.resolve_element_local_name(#qname(&type_name), &#ns_name), Some(#b_name)) {
-                    #body
-                }
-            }
-        } else {
-            quote! {
-                if type_name.as_bytes() == #b_name {
-                    #body
-                }
-            }
         }
     }
 
@@ -1558,9 +1565,11 @@ impl ComplexDataEnum<'_> {
         };
 
         let elements_by_type = elements_by_type.is_empty().not().then(|| {
-            let body = if let Some(default) = self.get_default_type_name(ctx) {
+            let body = if let Some(init_default) = self.render_deserializer_init_default(ctx) {
                 quote! {
-                    let type_name = helper.get_dynamic_type_from_attrib_bytes(x)?.unwrap_or(#default).into_owned();
+                    let Some(type_name) = helper.get_dynamic_type_from_attrib_bytes(x)?.map(|x| x.into_owned()) else {
+                        #init_default
+                    };
 
                     #( #elements_by_type )*
                 }
@@ -1621,19 +1630,17 @@ impl ComplexDataEnum<'_> {
         })
     }
 
-    fn get_default_type_name(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+    /// Renders the initialization for elements without `xsi:type`. Their type is
+    /// known from the schema, so it is not resolved using the document namespaces.
+    fn render_deserializer_init_default(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         let default = self
             .elements
             .iter()
             .find(|x| x.meta().flags.contains(ElementMetaFlags::DEFAULT_ELEMENT))?;
 
-        let s_name = &default.s_name;
+        let call_handler = default.deserializer_enum_variant_call_handler(ctx);
 
-        let cow = resolve_quick_xml_ident!(ctx, "::alloc::borrow::Cow");
-
-        Some(quote! {
-            #cow::Borrowed(#s_name)
-        })
+        Some(default.deserializer_init_element_body(ctx, &call_handler))
     }
 
     fn render_deserializer_fn_from_bytes_start(&self, ctx: &mut Context<'_, '_>) -> TokenStream {
@@ -3733,18 +3740,7 @@ impl ComplexDataElement<'_> {
         }
 
         let b_name = &self.b_name;
-        let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
-
-        let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
-
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
-
-        let body = quote! {
-            let output = <#target_type as #with_deserializer>::init(helper, event)?;
-
-            return #call_handler;
-        };
+        let body = self.deserializer_init_element_body(ctx, call_handler);
 
         if let Some(ns_name) = resolve_ns_const(ctx, self.meta().ident.ns) {
             Some(quote! {
@@ -3758,6 +3754,25 @@ impl ComplexDataElement<'_> {
                     #body
                 }
             })
+        }
+    }
+
+    fn deserializer_init_element_body(
+        &self,
+        ctx: &Context<'_, '_>,
+        call_handler: &TokenStream,
+    ) -> TokenStream {
+        let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
+
+        let with_deserializer =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+
+        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+
+        quote! {
+            let output = <#target_type as #with_deserializer>::init(helper, event)?;
+
+            return #call_handler;
         }
     }
 
@@ -3917,12 +3932,17 @@ impl ComplexDataElement<'_> {
         get_qname: &TokenStream,
         get_type_name: &TokenStream,
     ) -> Option<TokenStream> {
+        let call_handler = self.deserializer_enum_variant_call_handler(ctx);
+
+        self.deserializer_init_element(ctx, &call_handler, get_qname, get_type_name)
+    }
+
+    fn deserializer_enum_variant_call_handler(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let default = resolve_build_in!(ctx, "::core::default::Default");
 
         let handler_ident = self.handler_ident();
-        let call_handler = quote!(self.#handler_ident(helper, #default::default(), None, output));
 
-        self.deserializer_init_element(ctx, &call_handler, get_qname, get_type_name)
+        quote!(self.#handler_ident(helper, #default::default(), None, output))
     }
 
     fn deserializer_enum_variant_init_group(

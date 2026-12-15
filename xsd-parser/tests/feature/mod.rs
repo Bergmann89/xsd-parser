@@ -34,6 +34,7 @@ mod documentation;
 mod duplicate_idents;
 mod duplicate_type_name;
 mod dynamic_type;
+mod dynamic_type_default_namespace;
 mod dynamic_type_element_name;
 mod dynamic_type_member_generated_first;
 mod dynamic_type_same_type_elements;

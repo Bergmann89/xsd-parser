@@ -140,7 +140,6 @@ impl WithDeserializer for DogType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use std::borrow::Cow;
     use xsd_parser_types::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
@@ -427,10 +426,13 @@ pub mod quick_xml_deserialize {
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if helper.check_start_tag_name(&event, ns, name) {
-                    let type_name = helper
+                    let Some(type_name) = helper
                         .get_dynamic_type_from_attrib_bytes(x)?
-                        .unwrap_or(Cow::Borrowed("animal"))
-                        .into_owned();
+                        .map(|x| x.into_owned())
+                    else {
+                        let output = <super::AnimalDyn as WithDeserializer>::init(helper, event)?;
+                        return self.handle_animal(helper, Default::default(), None, output);
+                    };
                     if matches!(
                         helper.resolve_element_local_name(QName(&type_name), &super::NS_TNS),
                         Some(b"animal")
