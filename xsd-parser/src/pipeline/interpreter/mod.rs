@@ -48,7 +48,10 @@ use crate::pipeline::generator::{
 use crate::pipeline::renderer::{Context as RendererContext, ValueRendererBox};
 use crate::traits::{NameBuilderExt as _, Naming};
 
-pub use error::{Error, ResolveErrorKind, SchematronResolveError};
+pub use error::Error;
+
+#[cfg(feature = "validator")]
+pub use error::{ResolveErrorKind, SchematronResolveError};
 
 use self::state::State;
 

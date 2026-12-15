@@ -50,11 +50,17 @@ jobs:
         cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny "warnings"
         cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default --optional-deps num,serde --no-dev-deps -- --deny "warnings"
 
+    - name: cargo clippy (xsd-parser without validator)
+      run: cargo clippy -p xsd-parser --lib -- --deny "warnings"
+
     - name: cargo fmt
       run: cargo fmt --all --check
 
     - name: cargo test
       run: cargo test
+
+    - name: cargo test (xsd-parser with validator)
+      run: cargo test -p xsd-parser --features validator
 
     - name: cargo doc
       run: cargo doc --no-deps

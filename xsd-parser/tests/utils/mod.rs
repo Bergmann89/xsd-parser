@@ -1,12 +1,13 @@
 #![allow(dead_code, missing_docs, unreachable_pub)]
 #![cfg_attr(feature = "update-expectations", allow(unused_imports))]
 
-pub mod validator;
-
 mod generator;
 mod optimizer;
 mod quick_xml;
 mod serde;
+
+#[cfg(feature = "validator")]
+pub mod validator;
 
 use xsd_parser::config::{Config, Generate, GeneratorFlags, OptimizerFlags};
 

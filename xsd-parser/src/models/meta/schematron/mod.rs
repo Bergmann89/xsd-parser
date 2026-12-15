@@ -5,7 +5,7 @@
 //! abstract patterns and their parameters are resolved, expressions are kept as strings and
 //! nothing refers to a file anymore.
 //!
-//! With feature `validator`, [`SchematronMeta::rule_set`] turns the patterns, rules and tests into
+//! [`SchematronMeta::rule_set`] turns the patterns, rules and tests into
 //! a `RuleSet` of `xsd_parser_types::quick_xml::validator`, which a `RuleStream` runs on the
 //! events of an XML document. A result names the pattern, the rule and the test by their indices
 //! in the [`SchematronMeta`]. Constructs the rule set cannot express fail with a
@@ -55,13 +55,11 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
-#[cfg(feature = "validator")]
+mod rule_set;
+
 pub use self::rule_set::{SchematronError, SchematronItem};
 
 use crate::models::schema::sch::Ns;
-
-#[cfg(feature = "validator")]
-mod rule_set;
 
 /// A resolved Schematron `schema`.
 #[derive(Debug, Clone, Eq, PartialEq)]

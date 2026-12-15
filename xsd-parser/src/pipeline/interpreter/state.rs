@@ -7,6 +7,8 @@ mod fix_element_naming_conflicts;
 mod generate_types;
 mod prepare_modules;
 mod prepare_schemas;
+
+#[cfg(feature = "validator")]
 mod schematron;
 
 use std::collections::btree_map::{BTreeMap, Entry};
@@ -106,6 +108,7 @@ impl<'a> State<'a> {
     }
 
     pub(super) fn finish(mut self) -> Result<(MetaTypes, IdentCache), Error> {
+        #[cfg(feature = "validator")]
         self.interpret_schematrons()?;
         self.create_node_cache()?;
         self.prepare_custom_aliases();

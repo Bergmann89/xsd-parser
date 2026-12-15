@@ -13,12 +13,14 @@ mod dynamic;
 mod element;
 mod enumeration;
 mod reference;
-mod schematron;
 mod simple;
 mod type_;
 mod type_eq;
 mod types;
 mod union;
+
+#[cfg(feature = "validator")]
+mod schematron;
 
 use std::ops::{Bound, Range};
 
@@ -32,18 +34,18 @@ pub use self::element::{
 };
 pub use self::enumeration::{EnumerationMeta, EnumerationMetaVariant, EnumerationMetaVariants};
 pub use self::reference::ReferenceMeta;
-pub use self::schematron::{
-    DiagnosticMeta, FunctionBody, FunctionMeta, FunctionParam, FunctionResult, FunctionValue,
-    FunctionVariable, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta,
-    SchematronMeta, TestKind, TestMeta,
-};
-#[cfg(feature = "validator")]
-pub use self::schematron::{SchematronError, SchematronItem};
 pub use self::simple::{SimpleMeta, WhiteSpace};
 pub use self::type_::{BuildInMeta, MetaType, MetaTypeVariant};
 pub use self::type_eq::TypeEq;
 pub use self::types::{MetaTypes, ModuleMeta, SchemaMeta};
 pub use self::union::{UnionMeta, UnionMetaType, UnionMetaTypes};
+
+#[cfg(feature = "validator")]
+pub use self::schematron::{
+    DiagnosticMeta, FunctionBody, FunctionMeta, FunctionParam, FunctionResult, FunctionValue,
+    FunctionVariable, LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta,
+    SchematronError, SchematronItem, SchematronMeta, TestKind, TestMeta,
+};
 
 /// Constrains defined by the different facets of a type.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]

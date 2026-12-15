@@ -54,6 +54,7 @@ This library provides the following features:
 - **User-Defined Types:** Inject existing types into the generated code to reuse predefined structures.
 - **`serde` Support:** Generate code for serialization and deserialization using [`serde`](https://docs.rs/serde) with [`serde_xml`](https://docs.rs/serde-xml-rs) or [`quick_xml`](https://docs.rs/quick-xml) as serializer/deserializer.
 - **`quick_xml` Support:** Direct serialization/deserialization support using [`quick_xml`](https://docs.rs/quick-xml), avoiding `serde` limitations and leveraging asynchronous features. Code generated for very large schemas may need a higher `#![recursion_limit]` (e.g. `256`) in the crate that includes it.
+- **Schematron Support (feature `validator`):** With the cargo feature `validator`, the `Parser` also loads Schematron files (`.sch`) and the `Interpreter` resolves them into rule sets that validate XML documents. Without the feature the crate does not know Schematron, and a `.sch` file passed as XML schema fails to parse like any other file that is not an XML schema.
 
 
 # Getting Started

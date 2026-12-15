@@ -7,12 +7,18 @@ use xsd_parser_types::misc::Namespace;
 use crate::models::{
     code::IdentPath,
     data::PathData,
-    schema::{xs::FormChoiceType, NamespaceId, SchemaId, SchematronId},
+    schema::{xs::FormChoiceType, NamespaceId, SchemaId},
     Name, Naming, TypeIdent,
 };
 use crate::traits::{NameBuilder as NameBuilderTrait, Naming as NamingTrait};
 
-use super::{MetaType, MetaTypeVariant, SchematronMeta};
+use super::{MetaType, MetaTypeVariant};
+
+#[cfg(feature = "validator")]
+use crate::models::schema::SchematronId;
+
+#[cfg(feature = "validator")]
+use super::SchematronMeta;
 
 /// Intermediate representation of all resolved type and module metadata.
 ///
@@ -35,6 +41,7 @@ pub struct MetaTypes {
     pub schemas: BTreeMap<SchemaId, SchemaMeta>,
 
     /// Map of the resolved Schematron schemas, one per loaded file with a `schema` root.
+    #[cfg(feature = "validator")]
     pub schematrons: BTreeMap<SchematronId, SchematronMeta>,
 
     /// Trait to control how name generation is done in `xsd_parser`.
@@ -170,6 +177,7 @@ impl Default for MetaTypes {
             items: Default::default(),
             modules: Default::default(),
             schemas: Default::default(),
+            #[cfg(feature = "validator")]
             schematrons: Default::default(),
             naming: Box::new(Naming::default()),
         }

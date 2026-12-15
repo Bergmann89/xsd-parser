@@ -2,6 +2,7 @@ This directory contains different examples that show some features of `xsd-parse
 
 - `simple` - Probably the most simple example, at least, a starting point to understand `xsd-parser` or start more complex applications.
 - `update_schema` - It demonstrates a more advanced use of the generator to create types from the schema with deserialization support enabled.
+- `update_schematron` - Generates the Schematron types of `xsd-parser` from the Schematron schema. It needs the feature `validator` (`cargo run --example update_schematron --features validator`).
 - `custom_names` - Short example that shows how to assign custom defined names to the generated types.
 - `custom_naming` - Self-contained example that shows how to plug a custom `Naming` implementation into `Config::with_naming` to avoid name collisions.
 - `custom_variants` - Similar to `custom_names`, this example shows how to assign custom names for enumeration variants.

@@ -97,7 +97,6 @@ mod redefine;
 mod ref_to_attribute;
 mod schema_display_name;
 mod schema_no_prefix;
-mod schematron;
 mod sequence;
 mod sequence_with_choice;
 mod sequence_with_choice_nested;
@@ -130,3 +129,6 @@ mod unknown_element_in_wildcard;
 mod unknown_element_models;
 mod with_namespace_trait;
 mod xsd_string;
+
+#[cfg(feature = "validator")]
+mod schematron;

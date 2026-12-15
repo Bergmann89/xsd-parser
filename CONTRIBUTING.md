@@ -39,11 +39,11 @@ See [`xsd-parser/tests/README.md`](xsd-parser/tests/README.md) for how to add a 
 If you change the generated code, update the expected files with the `update-expectations` feature and review the diff:
 
 ```sh
-cargo test -p xsd-parser --features update-expectations
-cargo test -p xsd-parser --features update-expectations,base64
+cargo test -p xsd-parser --features update-expectations,validator
+cargo test -p xsd-parser --features update-expectations,validator,base64
 ```
 
-The commands also rewrite the validator snapshots under `xsd-parser/tests/validator/expected/`. Then run the tests without the feature, they compile the updated expectations and run the read/write tests against them. Do not use `cargo test --all-features`, it enables `update-expectations` and rewrites the expected files instead of checking them.
+The commands also rewrite the validator snapshots under `xsd-parser/tests/validator/expected/`. The Schematron support and its tests sit behind the feature `validator`, so the commands need it. Then run the tests without `update-expectations`, they compile the updated expectations and run the read/write tests against them. Do not use `cargo test --all-features`, it enables `update-expectations` and rewrites the expected files instead of checking them.
 
 A bug fix should come with a test that fails without the fix. The rule results of the validator tests are snapshots too, they live in `xsd-parser/tests/validator/expected/` and are rewritten by the commands above.
 
@@ -57,10 +57,14 @@ cargo clippy --all-targets --all-features -- --deny warnings
 cargo hack clippy -p xsd-parser-xpath --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo hack clippy -p xsd-parser-types --each-feature --exclude-features default --optional-deps num,serde --no-dev-deps -- --deny warnings
+cargo clippy -p xsd-parser --lib -- --deny warnings
 cargo test
+cargo test -p xsd-parser --features validator
 cargo test -p xsd-parser-types --features async,base64,num,serde,validator
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 ```
+
+The default `cargo test` builds `xsd-parser` without the feature `validator`, so the Schematron code and its tests are only covered by the `--features validator` line, and the `--lib` clippy line checks the crate without the feature.
 
 The `cargo hack` lines need [cargo-hack](https://github.com/taiki-e/cargo-hack) (`cargo install cargo-hack --locked`). They build every feature combination of the crates with the lints on, so a gated item that is only used with another feature shows up as dead code.
 

@@ -10,4 +10,6 @@ mod optimizer;
 mod renderer;
 mod schema;
 mod utils;
+
+#[cfg(feature = "validator")]
 mod validator;

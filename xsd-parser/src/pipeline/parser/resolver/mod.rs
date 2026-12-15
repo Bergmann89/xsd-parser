@@ -141,13 +141,15 @@ impl Display for ResolveRequest {
 }
 
 fn strip_name_ext(s: &str) -> &str {
-    if let Some(s) = s.strip_suffix(".xml") {
-        s
-    } else if let Some(s) = s.strip_suffix(".xsd") {
-        s
-    } else if let Some(s) = s.strip_suffix(".sch") {
-        s
-    } else {
-        s
-    }
+    NAME_EXTENSIONS
+        .iter()
+        .find_map(|extension| s.strip_suffix(extension))
+        .unwrap_or(s)
 }
+
+const NAME_EXTENSIONS: &[&str] = &[
+    ".xml",
+    ".xsd",
+    #[cfg(feature = "validator")]
+    ".sch",
+];
