@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:s="http://example.com/shapes"
+    targetNamespace="http://example.com/shapes"
+    elementFormDefault="qualified">
+
+    <xs:complexType name="Point">
+        <xs:sequence>
+            <xs:element name="x" type="xs:int" />
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="ColoredPoint">
+        <xs:complexContent>
+            <xs:extension base="s:Point">
+                <xs:sequence>
+                    <xs:element name="color" type="xs:string" />
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+</xs:schema>

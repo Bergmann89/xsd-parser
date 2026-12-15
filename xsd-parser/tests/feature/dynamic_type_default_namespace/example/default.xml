@@ -1,0 +1,9 @@
+<Drawing xmlns="http://example.com" xmlns:s="http://example.com/shapes" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <point>
+        <s:x>1</s:x>
+    </point>
+    <point xsi:type="s:ColoredPoint">
+        <s:x>2</s:x>
+        <s:color>red</s:color>
+    </point>
+</Drawing>
