@@ -91,10 +91,10 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
         tag: &Box<str>,
         outcome: Outcome<'_, 'n, N>,
     ) {
-        let (Some(rule), Some(info)) = (
-            self.rules.rule_id(query),
-            self.rules.info(query, expression),
-        ) else {
+        let Some(planned) = self.rules.planned(query) else {
+            return;
+        };
+        let Some(info) = planned.infos.get(expression) else {
             return;
         };
         let messages = |index| {
@@ -108,7 +108,7 @@ impl<S: RuleSink> QuerySink<ProjectedBuilder> for Rules<'_, S> {
             })
         };
         let result = TestResult {
-            rule,
+            rule: planned.id,
             test: expression,
             location: tag,
             document: None,

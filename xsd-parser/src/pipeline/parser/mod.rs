@@ -511,7 +511,7 @@ where
             }
         }
 
-        let (declared_ns, target_ns) = match kind {
+        let namespaces = match kind {
             SchemaKind::Xsd => self.load_xsd(id, name, &key.1, &req, buffer)?,
             #[cfg(feature = "validator")]
             SchemaKind::Schematron => self.load_schematron(id, name, &key.1, buffer)?,
@@ -520,11 +520,11 @@ where
         self.cache
             .entry(key)
             .or_insert_with(|| CacheEntry {
-                declared_ns,
+                declared_ns: namespaces.declared,
                 ids: HashMap::new(),
             })
             .ids
-            .entry(target_ns)
+            .entry(namespaces.effective)
             .or_default()
             .insert(id);
 
@@ -540,7 +540,7 @@ where
         location: &Url,
         req: &ResolveRequest,
         buffer: TResolver::Buffer,
-    ) -> Result<DeclaredAndTargetNs, Error<TResolver::Error>> {
+    ) -> Result<TargetNamespaces, Error<TResolver::Error>> {
         let reader = IoReader::new(buffer);
         let reader = SchemaReader::new(reader);
         let mut reader = reader.with_error_info();
@@ -565,7 +565,10 @@ where
 
         self.add_schema(id, name, schema, Some(location.clone()), reader.namespaces);
 
-        Ok((declared_ns, target_ns))
+        Ok(TargetNamespaces {
+            declared: declared_ns,
+            effective: target_ns,
+        })
     }
 
     /// Returns the namespace a schema of `location` gets for `req`: its declared
@@ -661,7 +664,11 @@ where
 }
 
 /// The declared and the effective target namespace of a loaded schema.
-type DeclaredAndTargetNs = (Option<Namespace>, Option<Namespace>);
+#[derive(Default)]
+struct TargetNamespaces {
+    declared: Option<Namespace>,
+    effective: Option<Namespace>,
+}
 
 struct SchemaReader<R> {
     inner: R,

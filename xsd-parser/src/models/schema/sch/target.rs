@@ -71,17 +71,21 @@ impl<'a> Target<'a> {
         found
     }
 
-    /// The `href` of every `include` and `extends` in the tree below `root`, `root` included.
-    pub(crate) fn hrefs(root: &'a SchematronRoot) -> Vec<&'a str> {
-        let mut hrefs = Vec::new();
-
+    /// Passes the `href` of every `include` and `extends` in the tree below `root`, `root`
+    /// included, to `f`.
+    pub(crate) fn hrefs<F>(root: &'a SchematronRoot, mut f: F)
+    where
+        F: FnMut(&'a str),
+    {
         Self::from_root(root).visit(&mut |item| match item {
-            Item::Include(x) => hrefs.push(x.href.as_str()),
-            Item::Element(Self::Extends(x)) => hrefs.extend(x.href.as_deref()),
+            Item::Include(x) => f(x.href.as_str()),
+            Item::Element(Self::Extends(x)) => {
+                if let Some(href) = &x.href {
+                    f(href);
+                }
+            }
             Item::Element(_) => (),
         });
-
-        hrefs
     }
 
     fn id(self) -> Option<&'a str> {

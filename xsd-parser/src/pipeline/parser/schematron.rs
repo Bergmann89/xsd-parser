@@ -23,7 +23,7 @@ use crate::models::schema::{SchematronId, SchematronInfo, SchematronRoot};
 
 use super::resolver::{ResolveRequest, ResolveRequestType};
 use super::{
-    include_req, DeclaredAndTargetNs, Error, Parser, Resolver, SchemaKind, SchemasBuilder,
+    include_req, Error, Parser, Resolver, SchemaKind, SchemasBuilder, TargetNamespaces,
     TempSchemaId, XmlErrorWithLocation,
 };
 
@@ -203,7 +203,7 @@ where
         name: Option<String>,
         location: &Url,
         buffer: TResolver::Buffer,
-    ) -> Result<DeclaredAndTargetNs, Error<TResolver::Error>> {
+    ) -> Result<TargetNamespaces, Error<TResolver::Error>> {
         let root =
             RootReader::read(IoReader::new(buffer)).map_err(|error| XmlErrorWithLocation {
                 error,
@@ -212,7 +212,7 @@ where
 
         self.add_schematron(id, name, Some(location.clone()), root);
 
-        Ok((None, None))
+        Ok(TargetNamespaces::default())
     }
 
     fn add_schematron(
@@ -225,17 +225,17 @@ where
         let mut dependencies = BTreeMap::new();
 
         if self.resolve_includes {
-            for href in Target::hrefs(&root) {
+            Target::hrefs(&root, |href| {
                 let (target, _fragment) = href.split_once('#').unwrap_or((href, ""));
                 if target.is_empty() || dependencies.contains_key(href) {
-                    continue;
+                    return;
                 }
 
                 let req = include_req(target, None, location.as_ref());
                 let dependency = self.add_pending(SchemaKind::Schematron, req);
 
                 dependencies.insert(href.to_owned(), dependency);
-            }
+            });
         }
 
         self.schematrons.push(SchematronEntry {

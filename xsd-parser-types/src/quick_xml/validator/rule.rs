@@ -78,10 +78,8 @@ impl RuleGroup {
 pub struct RuleSet {
     /// The queries of all rules, group after group.
     pub(super) plan: QueryPlan,
-    /// The first query of each group, then the number of queries.
-    offsets: Vec<usize>,
-    /// The description of every test of every query.
-    infos: Vec<Vec<Arc<TestInfo>>>,
+    /// What the stream needs to report a query as a rule, indexed like the queries of the plan.
+    queries: Vec<PlannedRule>,
 }
 
 impl RuleSet {
@@ -111,9 +109,8 @@ impl RuleSet {
         accumulators: bool,
     ) -> Self {
         let mut queries = Vec::new();
-        let mut offsets = vec![0];
-        let mut infos = Vec::new();
-        for group in groups {
+        let mut planned = Vec::new();
+        for (group_index, group) in groups.into_iter().enumerate() {
             let contexts: Vec<Option<Pattern>> = group
                 .rules
                 .iter()
@@ -122,16 +119,20 @@ impl RuleSet {
             for (position, rule) in group.rules.into_iter().enumerate() {
                 let earlier = contexts.iter().take(position).flatten().cloned();
 
-                infos.push(rule.infos);
+                planned.push(PlannedRule {
+                    id: RuleId {
+                        group: group_index,
+                        rule: position,
+                    },
+                    infos: rule.infos,
+                });
                 queries.push(earlier.fold(rule.query, Query::excluding));
             }
-            offsets.push(queries.len());
         }
 
         Self {
             plan: QueryPlan::with_variables(variables, queries, accumulators),
-            offsets,
-            infos,
+            queries: planned,
         }
     }
 
@@ -141,33 +142,26 @@ impl RuleSet {
         self.plan.class(self.query_id(rule)?)
     }
 
-    /// The description of test `test` of `query`, `None` for an unknown test.
-    pub(super) fn info(&self, query: QueryId, test: usize) -> Option<&Arc<TestInfo>> {
-        self.infos.get(query.0)?.get(test)
-    }
-
-    /// The rule of `query`, `None` for an unknown query.
-    pub(super) fn rule_id(&self, query: QueryId) -> Option<RuleId> {
-        let group = self
-            .offsets
-            .partition_point(|&first| first <= query.0)
-            .checked_sub(1)?;
-        let first = *self.offsets.get(group)?;
-        let last = *self.offsets.last()?;
-
-        (query.0 < last).then(|| RuleId {
-            group,
-            rule: query.0 - first,
-        })
+    /// The rule of `query` with the descriptions of its tests, `None` for an unknown query.
+    pub(super) fn planned(&self, query: QueryId) -> Option<&PlannedRule> {
+        self.queries.get(query.0)
     }
 
     fn query_id(&self, rule: RuleId) -> Option<QueryId> {
-        let first = *self.offsets.get(rule.group)?;
-        let end = *self.offsets.get(rule.group.checked_add(1)?)?;
-        let query = first.checked_add(rule.rule)?;
-
-        (query < end).then_some(QueryId(query))
+        self.queries
+            .binary_search_by_key(&rule, |planned| planned.id)
+            .ok()
+            .map(QueryId)
     }
+}
+
+/// A query of the plan as the rule it was planned from.
+#[derive(Debug)]
+pub(super) struct PlannedRule {
+    /// The rule.
+    pub(super) id: RuleId,
+    /// The description of every test of the rule, in test order.
+    pub(super) infos: Vec<Arc<TestInfo>>,
 }
 
 /// Identifies a rule by its group and its position in the group.

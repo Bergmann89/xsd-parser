@@ -15,15 +15,10 @@ use xsd_parser_types::xpath::{
 };
 
 use super::{
-    FunctionBody, FunctionMeta, FunctionResult, FunctionValue, FunctionVariable, LetMeta,
-    MessagePart, PatternMeta, PhaseMeta, RuleMeta, SchematronMeta, TestKind, TestMeta,
+    DiagnosticMeta, FunctionBody, FunctionMeta, FunctionResult, FunctionValue, FunctionVariable,
+    LetMeta, MessagePart, PatternMeta, PhaseMeta, PropertyMeta, RuleMeta, SchematronMeta, TestKind,
+    TestMeta,
 };
-
-/// The selected patterns with their index in the schema, and the selected phase with its index.
-type Selection<'a> = (
-    Vec<(usize, &'a PatternMeta)>,
-    Option<(usize, &'a PhaseMeta)>,
-);
 
 impl SchematronMeta {
     /// Converts the schema into a [`RuleSet`]: one rule group per selected pattern, one rule per
@@ -47,16 +42,16 @@ impl SchematronMeta {
         accumulators: bool,
         phase: Option<&str>,
     ) -> Result<RuleSet, SchematronError> {
-        let (selected, phase) = self.selected_patterns(phase)?;
+        let selection = self.selected_patterns(phase)?;
         let ctx = self
             .namespaces
             .iter()
             .fold(StaticContext::new().resolver(functions), |ctx, ns| {
                 ctx.namespace(&ns.prefix, &ns.uri)
             });
-        let (variables, ctx) =
-            declare_globals(&self.globals(&selected, phase), &self.functions, ctx)?;
-        let groups = selected
+        let (variables, ctx) = declare_globals(&self.globals(&selection), &self.functions, ctx)?;
+        let groups = selection
+            .patterns
             .into_iter()
             .map(|(index, pattern)| pattern.rule_group(self, index, &ctx))
             .collect::<Result<Vec<_>, _>>()?;
@@ -66,24 +61,21 @@ impl SchematronMeta {
 
     /// The `let`s that are global variables: the ones of the schema, of the effective phase and
     /// of the selected patterns without `documents`, with their place.
-    fn globals<'a>(
-        &'a self,
-        selected: &[(usize, &'a PatternMeta)],
-        phase: Option<(usize, &'a PhaseMeta)>,
-    ) -> Vec<(&'a LetMeta, SchematronItem)> {
+    fn globals<'a>(&'a self, selection: &Selection<'a>) -> Vec<(&'a LetMeta, SchematronItem)> {
         let schema = self
             .lets
             .iter()
             .enumerate()
             .map(|(index, item)| (item, SchematronItem::SchemaLet { index }));
-        let phase = phase.into_iter().flat_map(|(phase, meta)| {
+        let phase = selection.phase.into_iter().flat_map(|(phase, meta)| {
             let at = move |index| SchematronItem::PhaseLet { phase, index };
             meta.lets
                 .iter()
                 .enumerate()
                 .map(move |(i, item)| (item, at(i)))
         });
-        let patterns = selected
+        let patterns = selection
+            .patterns
             .iter()
             .filter(|(_, pattern)| pattern.documents.is_none())
             .flat_map(|&(pattern, meta)| {
@@ -106,7 +98,12 @@ impl SchematronMeta {
         };
         let patterns = self.patterns.iter().enumerate();
         let (index, phase) = match effective {
-            None | Some("#ALL") => return Ok((patterns.collect(), None)),
+            None | Some("#ALL") => {
+                return Ok(Selection {
+                    patterns: patterns.collect(),
+                    phase: None,
+                })
+            }
             Some(id) => self
                 .phases
                 .iter()
@@ -123,7 +120,10 @@ impl SchematronMeta {
             })
             .collect();
 
-        Ok((patterns, Some((index, phase))))
+        Ok(Selection {
+            patterns,
+            phase: Some((index, phase)),
+        })
     }
 }
 
@@ -145,86 +145,80 @@ impl PatternMeta {
             .rules
             .iter()
             .enumerate()
-            .map(|(rule, meta)| meta.compile(schema, self, rule, (pattern, ctx)))
+            .map(|(rule, meta)| {
+                let compiler = RuleCompiler {
+                    diagnostics: &schema.diagnostics,
+                    properties: &schema.properties,
+                    pattern_id: self.id.as_deref(),
+                    pattern,
+                    rule,
+                };
+
+                compiler.compile(meta, ctx)
+            })
             .collect::<Result<_, _>>()?;
 
         Ok(RuleGroup::new(rules))
     }
 }
 
-impl RuleMeta {
-    fn compile(
-        &self,
-        schema: &SchematronMeta,
-        owner: &PatternMeta,
-        rule: usize,
-        (pattern, base): (usize, &StaticContext<'_>),
-    ) -> Result<Rule, SchematronError> {
-        let at = SchematronItem::Context { pattern, rule };
-        let context = ContextPattern::compile(&parse(&self.context, at)?, base)
+impl RuleCompiler<'_> {
+    fn compile(&self, meta: &RuleMeta, base: &StaticContext<'_>) -> Result<Rule, SchematronError> {
+        let at = SchematronItem::Context {
+            pattern: self.pattern,
+            rule: self.rule,
+        };
+        let context = ContextPattern::compile(&parse(&meta.context, at)?, base)
             .map_err(|source| SchematronError::Compile { at, source })?;
         let mut compiled = Rule::new(context);
         let mut ctx = base.clone();
-        let mut names: Vec<&str> = Vec::new();
-        for item in &self.lets {
+        for (index, item) in meta.lets.iter().enumerate() {
             let at = SchematronItem::Let {
-                pattern,
-                rule,
-                index: names.len(),
+                pattern: self.pattern,
+                rule: self.rule,
+                index,
             };
-            let name = item.checked(&names, at)?;
+            let name = item.checked(&meta.lets[..index], at)?;
             let value = compile(&item.value, &ctx, at)?;
             compiled = compiled.with_let(QName::local(name), value);
             ctx = ctx.variable(QName::local(name));
-            names.push(name);
         }
-        for (test, item) in self.tests.iter().enumerate() {
-            let at = SchematronItem::Test {
-                pattern,
-                rule,
-                test,
-            };
-            let (info, messages) = item.describe(schema, owner, &ctx, (pattern, rule, test))?;
+        for (test, item) in meta.tests.iter().enumerate() {
+            let at = self.test(test);
+            let (info, messages) = self.describe(item, &ctx, test)?;
             compiled = compiled.with_test_info(compile(&item.test, &ctx, at)?, info, messages);
         }
 
         Ok(compiled)
     }
-}
 
-impl TestMeta {
-    /// The description of the test and the programs of its message, of the messages of its
-    /// diagnostics and of the messages of its properties, in this order, that the templates refer
-    /// to by index.
+    /// The description of the test number `test` and the programs of its message, of the messages
+    /// of its diagnostics and of the messages of its properties, in this order, that the
+    /// templates refer to by index.
     fn describe(
         &self,
-        schema: &SchematronMeta,
-        owner: &PatternMeta,
+        meta: &TestMeta,
         ctx: &StaticContext<'_>,
-        (pattern, rule, test): (usize, usize, usize),
+        test: usize,
     ) -> Result<(TestInfo, Vec<Program>), SchematronError> {
-        let at = SchematronItem::Test {
-            pattern,
-            rule,
-            test,
-        };
+        let at = self.test(test);
         let mut programs = Vec::new();
         let mut template = |parts: &[MessagePart]| {
             let message = |index| SchematronItem::Message {
-                pattern,
-                rule,
+                pattern: self.pattern,
+                rule: self.rule,
                 test,
                 index,
             };
 
             template(parts, ctx, &mut programs, message)
         };
-        let message = template(&self.message)?;
-        let diagnostics = self
+        let message = template(&meta.message)?;
+        let diagnostics = meta
             .diagnostics
             .iter()
             .map(|id| {
-                let found = schema.diagnostics.iter().find(|item| item.id == *id);
+                let found = self.diagnostics.iter().find(|item| item.id == *id);
                 let found = found.ok_or(SchematronError::unsupported(at, "unknown diagnostic"))?;
 
                 Ok(Detail {
@@ -233,11 +227,11 @@ impl TestMeta {
                 })
             })
             .collect::<Result<_, SchematronError>>()?;
-        let properties = self
+        let properties = meta
             .properties
             .iter()
             .map(|id| {
-                let found = schema.properties.iter().find(|item| item.id == *id);
+                let found = self.properties.iter().find(|item| item.id == *id);
                 let found = found.ok_or(SchematronError::unsupported(at, "unknown property"))?;
 
                 Ok(PropertyDetail {
@@ -249,23 +243,31 @@ impl TestMeta {
             })
             .collect::<Result<_, SchematronError>>()?;
         let info = TestInfo {
-            kind: match self.kind {
+            kind: match meta.kind {
                 TestKind::Assert => RuleTestKind::Assert,
                 TestKind::Report => RuleTestKind::Report,
             },
-            pattern: owner.id.clone(),
-            id: self.id.clone(),
-            flag: self.flag.clone(),
-            role: self.role.clone(),
-            see: self.see.clone(),
-            icon: self.icon.clone(),
-            fpi: self.fpi.clone(),
+            pattern: self.pattern_id.map(ToOwned::to_owned),
+            id: meta.id.clone(),
+            flag: meta.flag.clone(),
+            role: meta.role.clone(),
+            see: meta.see.clone(),
+            icon: meta.icon.clone(),
+            fpi: meta.fpi.clone(),
             message,
             diagnostics,
             properties,
         };
 
         Ok((info, programs))
+    }
+
+    fn test(&self, test: usize) -> SchematronItem {
+        SchematronItem::Test {
+            pattern: self.pattern,
+            rule: self.rule,
+            test,
+        }
     }
 }
 
@@ -340,10 +342,10 @@ impl LetMeta {
         Ok(&self.name)
     }
 
-    /// The name of the let if it is usable: a local name without an earlier let of that name.
-    fn checked(&self, names: &[&str], at: SchematronItem) -> Result<&str, SchematronError> {
+    /// The name of the let if it is usable: a local name that no `earlier` let has.
+    fn checked(&self, earlier: &[LetMeta], at: SchematronItem) -> Result<&str, SchematronError> {
         let name = self.local_name(at)?;
-        if names.contains(&self.name.as_str()) {
+        if earlier.iter().any(|x| x.name == self.name) {
             return Err(SchematronError::unsupported(at, "duplicate let name"));
         }
 
@@ -359,17 +361,15 @@ fn declare_globals<'a>(
     functions: &[FunctionMeta],
     ctx: StaticContext<'a>,
 ) -> Result<(Vec<(QName, Program)>, StaticContext<'a>), SchematronError> {
-    let mut first: Vec<(&str, SchematronItem)> = Vec::new();
-    for &(item, at) in lets {
+    for (index, &(item, at)) in lets.iter().enumerate() {
         let name = item.local_name(at)?;
-        if let Some(&(_, first)) = first.iter().find(|(known, _)| *known == name) {
+        if let Some(&(_, first)) = lets[..index].iter().find(|(x, _)| x.name == item.name) {
             return Err(SchematronError::DuplicateVariable {
                 name: name.to_owned(),
                 first,
                 second: at,
             });
         }
-        first.push((name, at));
     }
     let declared = lets
         .iter()
@@ -383,48 +383,50 @@ fn declare_globals<'a>(
         .iter()
         .map(|&(item, at)| {
             let program = compile(&item.value, &declared, at)?;
-            let reads = program.variables();
 
-            Ok((QName::local(&item.name), program, reads))
+            Ok(PendingLet {
+                name: QName::local(&item.name),
+                reads: program.variables(),
+                program,
+            })
         })
         .collect::<Result<Vec<_>, SchematronError>>()?;
     let mut sorted = Vec::new();
     while !pending.is_empty() {
         let ready = pending
             .iter()
-            .position(|(_, _, reads)| pending.iter().all(|(name, _, _)| !reads.contains(name)));
+            .position(|x| pending.iter().all(|y| !x.reads.contains(&y.name)));
         match ready {
-            Some(position) => sorted.push(pending.remove(position)),
+            Some(position) => {
+                let item = pending.remove(position);
+                sorted.push((item.name, item.program));
+            }
             None => return Err(cycle(pending)),
         }
     }
 
     let ctx = sorted
         .iter()
-        .filter(|(_, program, _)| program.is_boolean_valued())
-        .fold(declared, |ctx, (name, _, _)| {
+        .filter(|(_, program)| program.is_boolean_valued())
+        .fold(declared, |ctx, (name, _)| {
             ctx.boolean_variable(name.clone())
         });
-    let variables = sorted
-        .into_iter()
-        .map(|(name, program, _)| (name, program))
-        .collect();
 
-    Ok((variables, ctx))
+    Ok((sorted, ctx))
 }
 
 /// The cycle error of the `pending` variables that read each other without a way out: what no
 /// other pending variable reads only waits for the cycle and is dropped.
-fn cycle(mut pending: Vec<(QName, Program, BTreeSet<QName>)>) -> SchematronError {
+fn cycle(mut pending: Vec<PendingLet>) -> SchematronError {
     while let Some(position) = pending
         .iter()
-        .position(|(name, _, _)| pending.iter().all(|(_, _, reads)| !reads.contains(name)))
+        .position(|x| pending.iter().all(|y| !y.reads.contains(&x.name)))
     {
         pending.remove(position);
     }
 
     SchematronError::VariableCycle {
-        names: pending.into_iter().map(|(name, _, _)| name.local).collect(),
+        names: pending.into_iter().map(|x| x.name.local).collect(),
     }
 }
 
@@ -662,4 +664,27 @@ fn template(
             Ok(TemplatePart::Value(value))
         })
         .collect()
+}
+
+/// The selected patterns with their index in the schema, and the selected phase with its index.
+struct Selection<'a> {
+    patterns: Vec<(usize, &'a PatternMeta)>,
+    phase: Option<(usize, &'a PhaseMeta)>,
+}
+
+/// A global `let` that is not yet in the order where each reads only earlier ones.
+struct PendingLet {
+    name: QName,
+    program: Program,
+    reads: BTreeSet<QName>,
+}
+
+/// Compiles the rules of one pattern. It knows the place of the rule and the diagnostics and
+/// properties the tests of the rule refer to.
+struct RuleCompiler<'a> {
+    diagnostics: &'a [DiagnosticMeta],
+    properties: &'a [PropertyMeta],
+    pattern_id: Option<&'a str>,
+    pattern: usize,
+    rule: usize,
 }
