@@ -4,7 +4,7 @@ use nom::{
     branch::alt, bytes::complete::tag, multi::separated_list1, sequence::preceded, IResult, Parser,
 };
 
-use super::{skip, trim0, Expr, ExprSingle, VarName};
+use super::{trim0, Expr, ExprSingle, VarName};
 
 /// Implementation of [`ForExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ForExpr).
 ///
@@ -21,17 +21,15 @@ pub(crate) struct ForExpr<'a> {
 
 impl_nom_parser! {
     fn ForExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (clause, _, return_expr)) = (
+        let (input, (clause, _, return_expr)) = (
             SimpleForClause::nom,
             trim0(tag("return")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
         Ok((
-            rest,
+            input,
             Self {
                 clause,
                 return_expr,
@@ -50,14 +48,12 @@ pub(crate) struct SimpleForClause<'a>(pub(crate) Vec<SimpleForBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleForClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         preceded(
             trim0(tag("for")),
             separated_list1(trim0(tag(",")), SimpleForBinding::nom),
         )
         .map(Self)
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -76,17 +72,15 @@ pub(crate) struct SimpleForBinding<'a> {
 
 impl_nom_parser! {
     fn SimpleForBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (_, var, _, in_expr)) = (
+        let (input, (_, var, _, in_expr)) = (
             tag("$"),
             VarName::nom,
             trim0(tag("in")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
-        Ok((rest, Self { var, in_expr }))
+        Ok((input, Self { var, in_expr }))
     }
 }
 
@@ -105,17 +99,15 @@ pub(crate) struct LetExpr<'a> {
 
 impl_nom_parser! {
     fn LetExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (clause, _, return_expr)) = (
+        let (input, (clause, _, return_expr)) = (
             SimpleLetClause::nom,
             trim0(tag("return")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
         Ok((
-            rest,
+            input,
             Self {
                 clause,
                 return_expr,
@@ -134,14 +126,12 @@ pub(crate) struct SimpleLetClause<'a>(pub(crate) Vec<SimpleLetBinding<'a>>);
 
 impl_nom_parser! {
     fn SimpleLetClause<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         preceded(
             trim0(tag("let")),
             separated_list1(trim0(tag(",")), SimpleLetBinding::nom),
         )
         .map(Self)
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -160,12 +150,10 @@ pub(crate) struct SimpleLetBinding<'a> {
 
 impl_nom_parser! {
     fn SimpleLetBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
+        let (input, (_, var, _, value)) =
+            (tag("$"), VarName::nom, trim0(tag(":=")), ExprSingle::nom).parse(input)?;
 
-        let (rest, (_, var, _, value)) =
-            (tag("$"), VarName::nom, trim0(tag(":=")), ExprSingle::nom).parse(rest)?;
-
-        Ok((rest, Self { var, value }))
+        Ok((input, Self { var, value }))
     }
 }
 
@@ -204,9 +192,7 @@ pub(crate) struct QuantifiedBinding<'a> {
 
 impl_nom_parser! {
     fn QuantifiedExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (quantifier, bindings, _, satisfies)) = (
+        let (input, (quantifier, bindings, _, satisfies)) = (
             alt((
                 trim0(tag("some")).map(|_| Quantifier::Some),
                 trim0(tag("every")).map(|_| Quantifier::Every),
@@ -215,10 +201,10 @@ impl_nom_parser! {
             trim0(tag("satisfies")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
         Ok((
-            rest,
+            input,
             Self {
                 quantifier,
                 bindings,
@@ -230,17 +216,15 @@ impl_nom_parser! {
 
 impl_nom_parser! {
     fn QuantifiedBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (_, var, _, in_expr)) = (
+        let (input, (_, var, _, in_expr)) = (
             tag("$"),
             VarName::nom,
             trim0(tag("in")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
-        Ok((rest, Self { var, in_expr }))
+        Ok((input, Self { var, in_expr }))
     }
 }
 
@@ -261,9 +245,7 @@ pub(crate) struct IfExpr<'a> {
 
 impl_nom_parser! {
     fn IfExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, (_, _, condition, _, _, then_, _, else_)) = (
+        let (input, (_, _, condition, _, _, then_, _, else_)) = (
             trim0(tag("if")),
             trim0(tag("(")),
             Expr::nom,
@@ -273,10 +255,10 @@ impl_nom_parser! {
             trim0(tag("else")),
             ExprSingle::nom,
         )
-            .parse(rest)?;
+            .parse(input)?;
 
         Ok((
-            rest,
+            input,
             Self {
                 condition,
                 then_,

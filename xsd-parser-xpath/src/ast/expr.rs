@@ -4,7 +4,7 @@ use nom::{
     branch::alt, bytes::complete::tag, error::Error, multi::separated_list1, IResult, Parser,
 };
 
-use super::{skip, trim0, DepthGuard, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr};
+use super::{trim0, DepthGuard, ForExpr, IfExpr, LetExpr, OrExpr, QuantifiedExpr};
 
 /// Implementation of [`Expr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-Expr).
 ///
@@ -16,11 +16,9 @@ pub struct Expr<'a>(pub(crate) Vec<ExprSingle<'a>>);
 
 impl_nom_parser! {
     fn Expr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         separated_list1(trim0(tag(",")), ExprSingle::nom)
             .map(Self)
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -66,18 +64,17 @@ impl_nom_parser! {
         }
 
         let _guard = DepthGuard::enter(input)?;
-        let rest = skip(input)?;
 
-        if is_for_expr(rest) {
-            ForExpr::nom.map(Box::new).map(Self::For).parse(rest)
-        } else if is_let_expr(rest) {
-            LetExpr::nom.map(Box::new).map(Self::Let).parse(rest)
-        } else if is_quantified_expr(rest) {
-            QuantifiedExpr::nom.map(Box::new).map(Self::Quantified).parse(rest)
-        } else if is_if_expr(rest) {
-            IfExpr::nom.map(Box::new).map(Self::If).parse(rest)
+        if is_for_expr(input) {
+            ForExpr::nom.map(Box::new).map(Self::For).parse(input)
+        } else if is_let_expr(input) {
+            LetExpr::nom.map(Box::new).map(Self::Let).parse(input)
+        } else if is_quantified_expr(input) {
+            QuantifiedExpr::nom.map(Box::new).map(Self::Quantified).parse(input)
+        } else if is_if_expr(input) {
+            IfExpr::nom.map(Box::new).map(Self::If).parse(input)
         } else {
-            OrExpr::nom.map(Box::new).map(Self::Or).parse(rest)
+            OrExpr::nom.map(Box::new).map(Self::Or).parse(input)
         }
     }
 }

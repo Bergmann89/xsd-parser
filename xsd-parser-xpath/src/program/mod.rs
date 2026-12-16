@@ -23,14 +23,13 @@ use crate::ast::Expr;
 use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
+pub use self::compile::MAX_PROGRAM_DEPTH;
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
 pub use self::eval::{MAX_EVAL_DEPTH, MAX_RANGE_ITEMS};
 pub use self::library::{
     FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
     FunctionValue, FunctionVariable,
 };
-
-pub use self::compile::MAX_PROGRAM_DEPTH;
 
 pub(crate) use self::ir::Ir;
 pub(crate) use self::ir::{

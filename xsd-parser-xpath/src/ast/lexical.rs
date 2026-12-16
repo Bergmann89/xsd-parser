@@ -32,13 +32,11 @@ pub(crate) enum EQName<'a> {
 
 impl_nom_parser! {
     fn EQName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         alt((
             URIQualifiedName::nom.map(Self::URIQualifiedName),
             QName::nom.map(Self::QName),
         ))
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -53,8 +51,6 @@ pub(crate) struct IntegerLiteral(pub(crate) u128);
 
 impl_nom_parser! {
     fn IntegerLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = skip(input)?;
-
         recognize(digit1)
             .map_res(|b: &[u8]| {
                 let s = from_utf8(b).map_err(|_| ())?;
@@ -62,7 +58,7 @@ impl_nom_parser! {
 
                 Ok::<Self, ()>(Self(v))
             })
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -81,15 +77,13 @@ pub(crate) struct DecimalLiteral(pub(crate) Decimal);
 
 impl_nom_parser! {
     fn DecimalLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = skip(input)?;
-
         let (after, literal) = recognize(alt((
             (tag("."), digit1).map(|_| ()),
             (digit1, tag("."), digit0).map(|_| ()),
         )))
-        .parse(rest)?;
+        .parse(input)?;
         let text = from_utf8(literal)
-            .map_err(|_| Err::Error(Error::new(rest, ErrorKind::Digit)))?;
+            .map_err(|_| Err::Error(Error::new(input, ErrorKind::Digit)))?;
         let text = match (text.strip_prefix('.'), text.strip_suffix('.')) {
             (Some(fraction), _) => format!("0.{fraction}"),
             (_, Some(integer)) => format!("{integer}.0"),
@@ -99,7 +93,7 @@ impl_nom_parser! {
         // A valid literal that `xs:decimal` cannot hold is final: no other literal matches it.
         match exact_decimal(&text) {
             Ok(value) => Ok((after, Self(value))),
-            Err(_) => Err(Err::Failure(Error::new(rest, ErrorKind::LengthValue))),
+            Err(_) => Err(Err::Failure(Error::new(input, ErrorKind::LengthValue))),
         }
     }
 }
@@ -115,8 +109,6 @@ pub(crate) struct DoubleLiteral(pub(crate) f64);
 
 impl_nom_parser! {
     fn DoubleLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = skip(input)?;
-
         recognize((
             alt((
                 (tag("."), digit1).map(|_| ()),
@@ -132,7 +124,7 @@ impl_nom_parser! {
 
             Ok::<Self, ()>(Self(v))
         })
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -172,13 +164,11 @@ impl_nom_parser! {
             }
         }
 
-        let rest = skip(input)?;
-
         alt((
             (|i| quoted(i, b'"')).map(|b: &[u8]| Self(Cow::Borrowed(b), '"')),
             (|i| quoted(i, b'\'')).map(|b: &[u8]| Self(Cow::Borrowed(b), '\'')),
         ))
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -216,14 +206,12 @@ pub(crate) struct URIQualifiedName<'a> {
 
 impl_nom_parser! {
     fn URIQualifiedName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         (BracedURILiteral::nom, NCName::token)
             .map(|(namespace_uri, local_name)| Self {
                 namespace_uri,
                 local_name,
             })
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -237,11 +225,9 @@ pub(crate) struct BracedURILiteral<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn BracedURILiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         delimited(tag("Q{"), take_until("}"), tag("}"))
             .map(|b: &[u8]| Self(Cow::Borrowed(b.trim_ascii())))
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -270,10 +256,8 @@ pub(crate) struct QName<'a> {
 
 impl_nom_parser! {
     fn QName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        let (rest, first) = NCName::token(rest)?;
-        let (rest, second) = opt(preceded(tag(":"), NCName::token)).parse(rest)?;
+        let (input, first) = NCName::token(input)?;
+        let (input, second) = opt(preceded(tag(":"), NCName::token)).parse(input)?;
 
         let ret = if let Some(local) = second {
             Self {
@@ -287,7 +271,7 @@ impl_nom_parser! {
             }
         };
 
-        Ok((rest, ret))
+        Ok((input, ret))
     }
 }
 
@@ -309,7 +293,7 @@ pub(crate) struct NCName<'a>(pub(crate) Cow<'a, [u8]>);
 
 impl_nom_parser! {
     fn NCName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        Self::token(skip(input)?)
+        Self::token(input)
     }
 }
 

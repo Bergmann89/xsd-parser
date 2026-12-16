@@ -10,8 +10,7 @@ use nom::{
 };
 
 use super::{
-    skip, trim0, DecimalLiteral, DoubleLiteral, EQName, Expr, ExprSingle, IntegerLiteral,
-    StringLiteral,
+    trim0, DecimalLiteral, DoubleLiteral, EQName, Expr, ExprSingle, IntegerLiteral, StringLiteral,
 };
 
 /// Implementation of [`ArgumentList`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ArgumentList).
@@ -24,15 +23,13 @@ pub(crate) struct ArgumentList<'a>(pub(crate) Vec<ExprSingle<'a>>);
 
 impl_nom_parser! {
     fn ArgumentList<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         delimited(
             trim0(tag("(")),
             separated_list0(trim0(tag(",")), ExprSingle::nom),
             trim0(tag(")")),
         )
         .map(Self)
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -62,8 +59,6 @@ pub(crate) enum PrimaryExpr<'a> {
 
 impl_nom_parser! {
     fn PrimaryExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         alt((
             Literal::nom.map(Self::Literal),
             VarRef::nom.map(Self::VarRef),
@@ -71,7 +66,7 @@ impl_nom_parser! {
             FunctionCall::nom.map(Self::FunctionCall),
             tag(".").map(|_| Self::ContextItem),
         ))
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -90,13 +85,11 @@ pub(crate) enum Literal<'a> {
 
 impl_nom_parser! {
     fn Literal<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         alt((
             StringLiteral::nom.map(Self::String),
             NumericLiteral::nom.map(Self::Numeric),
         ))
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -117,14 +110,12 @@ pub(crate) enum NumericLiteral {
 
 impl_nom_parser! {
     fn NumericLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
-        let rest = skip(input)?;
-
         alt((
             DoubleLiteral::nom.map(Self::Double),
             DecimalLiteral::nom.map(Self::Decimal),
             IntegerLiteral::nom.map(Self::Integer),
         ))
-        .parse(rest)
+        .parse(input)
     }
 }
 
@@ -138,9 +129,7 @@ pub(crate) struct VarRef<'a>(pub(crate) VarName<'a>);
 
 impl_nom_parser! {
     fn VarRef<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
-        preceded(tag("$"), VarName::nom).map(Self).parse(rest)
+        preceded(tag("$"), VarName::nom).map(Self).parse(input)
     }
 }
 
@@ -161,11 +150,9 @@ pub(crate) struct ParenthesizedExpr<'a>(pub(crate) Option<Expr<'a>>);
 
 impl_nom_parser! {
     fn ParenthesizedExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         delimited(trim0(tag("(")), opt(Expr::nom), trim0(tag(")")))
             .map(Self)
-            .parse(rest)
+            .parse(input)
     }
 }
 
@@ -184,8 +171,6 @@ pub(crate) struct FunctionCall<'a> {
 
 impl_nom_parser! {
     fn FunctionCall<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        let rest = skip(input)?;
-
         (
             verify(EQName::nom, |name: &EQName<'_>| {
                 !matches!(name, EQName::QName(name) if name.is_reserved_function_name())
@@ -193,6 +178,6 @@ impl_nom_parser! {
             ArgumentList::nom,
         )
             .map(|(name, arguments)| Self { name, arguments })
-            .parse(rest)
+            .parse(input)
     }
 }
