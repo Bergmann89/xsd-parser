@@ -126,7 +126,8 @@ pub struct PatternMeta {
     /// Id of the pattern.
     pub id: Option<String>,
 
-    /// The `documents` expression.
+    /// The `documents` expression as written, the parameters of an `is-a` pattern are not
+    /// substituted: a rule set rejects it.
     pub documents: Option<String>,
 
     /// The `let` elements of the pattern.

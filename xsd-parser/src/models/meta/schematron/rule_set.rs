@@ -39,6 +39,13 @@ impl SchematronMeta {
         phase: Option<&str>,
     ) -> Result<RuleSet, SchematronError> {
         let selection = self.selected_patterns(phase)?;
+        if let Some(&(pattern, _)) = selection.patterns.iter().find(|x| x.1.documents.is_some()) {
+            return Err(SchematronError::unsupported(
+                SchematronItem::Documents { pattern },
+                "documents",
+            ));
+        }
+
         let ctx = self
             .namespaces
             .iter()
@@ -56,7 +63,7 @@ impl SchematronMeta {
     }
 
     /// The `let`s that are global variables: the ones of the schema, of the effective phase and
-    /// of the selected patterns without `documents`, with their place.
+    /// of the selected patterns, with their place.
     fn globals<'a>(&'a self, selection: &Selection<'a>) -> Vec<(&'a LetMeta, SchematronItem)> {
         let schema = self
             .lets
@@ -70,16 +77,12 @@ impl SchematronMeta {
                 .map(move |(index, item)| (item, SchematronItem::PhaseLet { phase, index }))
         });
 
-        let patterns = selection
-            .patterns
-            .iter()
-            .filter(|(_, pattern)| pattern.documents.is_none())
-            .flat_map(|&(pattern, meta)| {
-                meta.lets
-                    .iter()
-                    .enumerate()
-                    .map(move |(index, item)| (item, SchematronItem::PatternLet { pattern, index }))
-            });
+        let patterns = selection.patterns.iter().flat_map(|&(pattern, meta)| {
+            meta.lets
+                .iter()
+                .enumerate()
+                .map(move |(index, item)| (item, SchematronItem::PatternLet { pattern, index }))
+        });
 
         schema.chain(phase).chain(patterns).collect()
     }
@@ -337,21 +340,13 @@ impl Display for SchematronItem {
 }
 
 impl PatternMeta {
-    /// Compiles the rules of the pattern number `pattern` into a group. A pattern with
-    /// `documents` is not supported.
+    /// Compiles the rules of the pattern number `pattern` into a group.
     fn rule_group(
         &self,
         schema: &SchematronMeta,
         pattern: usize,
         ctx: &StaticContext<'_>,
     ) -> Result<RuleGroup, SchematronError> {
-        if self.documents.is_some() {
-            return Err(SchematronError::unsupported(
-                SchematronItem::Documents { pattern },
-                "documents",
-            ));
-        }
-
         let rules = self
             .rules
             .iter()

@@ -240,6 +240,11 @@ fn unsupported_schema_and_pattern_constructs_name_their_item() -> Result<(), Box
             r#"<pattern documents="x"/>"#,
             Unsupported(SchematronItem::Documents { pattern: 0 }, "documents"),
         ),
+        (
+            "",
+            r#"<pattern abstract="true" id="a" documents="x"/><pattern is-a="a"/>"#,
+            Unsupported(SchematronItem::Documents { pattern: 0 }, "documents"),
+        ),
     ];
 
     for (attributes, body, expected) in rows {

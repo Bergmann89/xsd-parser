@@ -461,7 +461,7 @@ fn is_a_substitutes_params_longest_first() -> Result<(), Box<dyn StdError>> {
         return Err(format!("expected one rule, got {:?}", pattern.rules).into());
     };
 
-    assert_eq!(pattern.documents.as_deref(), Some("A"));
+    assert_eq!(pattern.documents.as_deref(), Some("$BR-1"));
     assert_eq!(pattern.lets, [let_meta("l", "A")]);
     assert_eq!(rule.context, "A");
     assert_eq!(rule.lets, [let_meta("x", "B")]);
@@ -523,7 +523,7 @@ fn rules_in_an_is_a_pattern() -> Result<(), Box<dyn StdError>> {
 }
 
 #[test]
-fn documents_inherited_substituted_and_overridden() -> Result<(), Box<dyn StdError>> {
+fn documents_are_inherited_and_overridden() -> Result<(), Box<dyn StdError>> {
     let meta = resolve_str(&schema(
         "",
         r#"<pattern abstract="true" id="abs" documents="$d"/>
@@ -537,7 +537,7 @@ fn documents_inherited_substituted_and_overridden() -> Result<(), Box<dyn StdErr
         .map(|x| x.documents.as_deref())
         .collect();
 
-    assert_eq!(documents, [Some("D1"), Some("own")]);
+    assert_eq!(documents, [Some("$d"), Some("own")]);
 
     Ok(())
 }

@@ -603,17 +603,13 @@ impl<'a> Resolver<'a> {
             .iter()
             .map(|x| LetMeta::read(x, &at))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut documents = pattern.documents.clone();
+        let documents = pattern
+            .documents
+            .clone()
+            .or_else(|| source.pattern.documents.clone());
         if let Some(substitution) = &substitution {
             for x in &mut lets {
                 substitution.apply(&mut x.value);
-            }
-
-            if documents.is_none() {
-                documents.clone_from(&source.pattern.documents);
-                if let Some(x) = &mut documents {
-                    substitution.apply(x);
-                }
             }
         }
 
