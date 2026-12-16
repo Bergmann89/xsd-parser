@@ -28,7 +28,7 @@ impl_nom_parser! {
     fn SingleType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let rest = skip(input)?;
 
-        (SimpleTypeName::nom, opt(tag("?")))
+        (SimpleTypeName::nom, opt(trim0(tag("?"))))
             .map(|(name, opt)| Self {
                 name,
                 optional: opt.is_some(),
@@ -314,7 +314,7 @@ impl_nom_parser! {
             trim0(tag("(")),
             opt((
                 AttribNameOrWildcard::nom,
-                opt(preceded(tag(","), TypeName::nom)),
+                opt(preceded(trim0(tag(",")), TypeName::nom)),
             )),
             trim0(tag(")")),
         )
@@ -412,7 +412,7 @@ impl_nom_parser! {
             trim0(tag("(")),
             opt((
                 ElementNameOrWildcard::nom,
-                opt((tag(","), TypeName::nom, opt(tag("?")))
+                opt((trim0(tag(",")), TypeName::nom, opt(trim0(tag("?"))))
                     .map(|(_, t, opt_q)| (t, opt_q.is_some()))),
             )),
             trim0(tag(")")),

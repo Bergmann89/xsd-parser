@@ -380,7 +380,7 @@ impl_nom_parser! {
             // NCName:*
             terminated(NCName::nom, tag(":*")).map(Self::Suffix),
             // *:NCName
-            preceded(tag("*:"), NCName::nom).map(Self::Prefix),
+            preceded(tag("*:"), NCName::token).map(Self::Prefix),
             // *
             tag("*").map(|_| Self::Any),
         ))

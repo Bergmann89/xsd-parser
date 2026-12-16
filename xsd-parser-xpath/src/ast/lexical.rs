@@ -316,7 +316,7 @@ impl_nom_parser! {
 impl<'a> NCName<'a> {
     /// The name at the very start of `input`: no whitespace or comment may precede it, as inside
     /// a [`QName`].
-    fn token(input: &'a [u8]) -> IResult<&'a [u8], Self> {
+    pub(super) fn token(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         fn is_ncname_start(b: u8) -> bool {
             b.is_ascii_alphabetic() || b == b'_'
         }

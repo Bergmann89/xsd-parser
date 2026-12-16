@@ -229,6 +229,24 @@ fn comments_are_ignorable_whitespace() {
         ("a (: c :) || (: c :) b", "a || b"),
         ("document-node (: c :) ( (: c :) )", "document-node()"),
         ("(: é :) a", "a"),
+        ("1 cast as xs:integer (: c :) ?", "1 cast as xs:integer?"),
+        ("1 cast as xs:integer ?", "1 cast as xs:integer?"),
+        (
+            "1 instance of element(a (: c :), xs:string)",
+            "1 instance of element(a,xs:string)",
+        ),
+        (
+            "1 instance of element(a , xs:string)",
+            "1 instance of element(a,xs:string)",
+        ),
+        (
+            "1 instance of element(a,xs:string (: c :) ?)",
+            "1 instance of element(a,xs:string?)",
+        ),
+        (
+            "1 instance of attribute(a , xs:string)",
+            "1 instance of attribute(a,xs:string)",
+        ),
     ] {
         assert_eq!(Expr::parse(commented), Expr::parse(plain), "{commented}");
         assert!(Expr::parse(commented).is_ok(), "{commented}");
@@ -263,6 +281,7 @@ fn comments_are_not_allowed_inside_names_and_numbers() {
         ("1e(:c:)5", 1),
         ("Q{urn:x}(:c:)a", 1),
         ("child:(:c:):a", 5),
+        ("*:(:c:)a", 1),
     ] {
         let err = Expr::parse(input).unwrap_err();
 
