@@ -67,6 +67,11 @@ jobs:
       env:
         RUSTDOCFLAGS: '-D warnings'
 
+    - name: cargo doc (xsd-parser with validator)
+      run: cargo doc --no-deps -p xsd-parser --features validator
+      env:
+        RUSTDOCFLAGS: '-D warnings'
+
     - name: cargo build
       run: cargo build --release
 

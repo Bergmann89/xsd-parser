@@ -62,9 +62,10 @@ cargo test
 cargo test -p xsd-parser --features validator
 cargo test -p xsd-parser-types --features async,base64,num,serde,validator
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
+RUSTDOCFLAGS='-D warnings' cargo doc --no-deps -p xsd-parser --features validator
 ```
 
-The default `cargo test` builds `xsd-parser` without the feature `validator`, so the Schematron code and its tests are only covered by the `--features validator` line, and the `--lib` clippy line checks the crate without the feature.
+The default `cargo test` builds `xsd-parser` without the feature `validator`, so the Schematron code and its tests are only covered by the `--features validator` line, and the `--lib` clippy line checks the crate without the feature. The second `cargo doc` line builds the docs of the gated code.
 
 The `cargo hack` lines need [cargo-hack](https://github.com/taiki-e/cargo-hack) (`cargo install cargo-hack --locked`). They build every feature combination of the crates with the lints on, so a gated item that is only used with another feature shows up as dead code.
 
