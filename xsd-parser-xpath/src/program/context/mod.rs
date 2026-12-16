@@ -1,7 +1,5 @@
 //! Static and dynamic contexts and the host function resolver.
 
-mod stream;
-
 use std::collections::HashMap;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::sync::Arc;
@@ -254,6 +252,30 @@ impl<'a, TNode> DynamicContext<'a, TNode> {
 
     pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, TNode>> {
         self.resolver
+    }
+
+    /// Sets the accumulator results the rest program of a streamed test reads: slot `n` is
+    /// `slots[n]`.
+    #[must_use]
+    pub(crate) fn slots(mut self, slots: Vec<SlotValue>) -> Self {
+        self.slots = slots.into();
+
+        self
+    }
+
+    pub(crate) fn slot(&self, index: usize) -> Option<&SlotValue> {
+        self.slots.get(index)
+    }
+
+    /// The same context with `node` as the context item.
+    pub(crate) fn with_node(&self, node: TNode) -> Self {
+        Self {
+            node,
+            variables: Arc::clone(&self.variables),
+            globals: Arc::clone(&self.globals),
+            resolver: self.resolver,
+            slots: Arc::clone(&self.slots),
+        }
     }
 }
 

@@ -13,7 +13,6 @@ mod ir;
 mod library;
 mod regex;
 mod slot;
-mod stream;
 
 use std::collections::BTreeSet;
 
@@ -92,20 +91,37 @@ impl Program {
         free
     }
 
+    /// Whether the value can never be a number: a comparison, a boolean function, a path to
+    /// nodes and the like. `1` and `$a` are not.
+    #[must_use]
+    pub fn is_boolean_valued(&self) -> bool {
+        self.ir.is_boolean_valued()
+    }
+
+    /// Whether the program calls a host function anywhere, predicates included. A host function
+    /// receives the context node, so such a program cannot run without its context.
+    #[must_use]
+    pub(crate) fn calls_host(&self) -> bool {
+        self.ir.calls_host()
+    }
+
     /// The global variables the library functions the program calls read, transitively.
     #[must_use]
-    pub fn called_globals(&self) -> BTreeSet<QName> {
+    pub(crate) fn called_globals(&self) -> BTreeSet<QName> {
         let mut found = BTreeSet::new();
         self.ir.called_globals(&mut found);
 
         found
     }
 
-    /// Whether the value can never be a number: a comparison, a boolean function, a path to
-    /// nodes and the like. `1` and `$a` are not.
-    #[must_use]
-    pub fn is_boolean_valued(&self) -> bool {
-        self.ir.is_boolean_valued()
+    /// Wraps an already lowered expression.
+    pub(crate) fn from_ir(ir: Ir) -> Program {
+        Program { ir }
+    }
+
+    /// The lowered expression.
+    pub(crate) fn ir(&self) -> &Ir {
+        &self.ir
     }
 }
 
