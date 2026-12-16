@@ -774,11 +774,14 @@ impl<'c> Compiler<'c> {
         }
     }
 
-    fn all<TItem, TOutput>(
+    fn all<TItem, TOutput, TCompile>(
         &mut self,
         items: &[TItem],
-        mut compile: impl FnMut(&mut Self, &TItem) -> Result<TOutput, CompileError>,
-    ) -> Result<Vec<TOutput>, CompileError> {
+        mut compile: TCompile,
+    ) -> Result<Vec<TOutput>, CompileError>
+    where
+        TCompile: FnMut(&mut Self, &TItem) -> Result<TOutput, CompileError>,
+    {
         items.iter().map(|item| compile(self, item)).collect()
     }
 }
@@ -804,7 +807,7 @@ impl Ir {
     }
 
     /// `head` alone when there is no operator, otherwise the whole chain as one node.
-    fn chain<Op>(head: Ir, tail: Vec<(Op, Ir)>, make: fn(Box<Ir>, Vec<(Op, Ir)>) -> Ir) -> Self {
+    fn chain<TOp>(head: Ir, tail: Vec<(TOp, Ir)>, make: fn(Box<Ir>, Vec<(TOp, Ir)>) -> Ir) -> Self {
         if tail.is_empty() {
             head
         } else {

@@ -113,10 +113,13 @@ where
     ///
     /// Will return an suitable error if the reader could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
-    pub fn add_schematron_from_reader<TReader: BufRead>(
+    pub fn add_schematron_from_reader<TReader>(
         self,
         reader: TReader,
-    ) -> Result<Self, Error<TResolver::Error>> {
+    ) -> Result<Self, Error<TResolver::Error>>
+    where
+        TReader: BufRead,
+    {
         self.add_named_schematron_from_reader_impl(None, reader)
     }
 
@@ -129,20 +132,26 @@ where
     ///
     /// Will return an suitable error if the reader could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
-    pub fn add_named_schematron_from_reader<TReader: BufRead>(
+    pub fn add_named_schematron_from_reader<TReader>(
         self,
         name: String,
         reader: TReader,
-    ) -> Result<Self, Error<TResolver::Error>> {
+    ) -> Result<Self, Error<TResolver::Error>>
+    where
+        TReader: BufRead,
+    {
         self.add_named_schematron_from_reader_impl(Some(name), reader)
     }
 
     #[instrument(err, level = "trace", skip(self, reader))]
-    fn add_named_schematron_from_reader_impl<TReader: BufRead>(
+    fn add_named_schematron_from_reader_impl<TReader>(
         mut self,
         name: Option<String>,
         reader: TReader,
-    ) -> Result<Self, Error<TResolver::Error>> {
+    ) -> Result<Self, Error<TResolver::Error>>
+    where
+        TReader: BufRead,
+    {
         let root = RootReader::read(IoReader::new(reader)).map_err(XmlErrorWithLocation::from)?;
         let id = self.temp_schema_id();
 
@@ -159,10 +168,13 @@ where
     /// Will return an suitable error if the file could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
     #[instrument(err, level = "trace", skip(self))]
-    pub fn add_schematron_from_file<TPath: AsRef<Path> + Debug>(
+    pub fn add_schematron_from_file<TPath>(
         self,
         path: TPath,
-    ) -> Result<Self, Error<TResolver::Error>> {
+    ) -> Result<Self, Error<TResolver::Error>>
+    where
+        TPath: AsRef<Path> + Debug,
+    {
         let url = Self::file_url(path.as_ref())?;
 
         self.add_schematron_from_url(url)

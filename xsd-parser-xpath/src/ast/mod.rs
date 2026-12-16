@@ -90,10 +90,10 @@ impl<'a> SequenceType<'a> {
 }
 
 /// Runs `parser` on the whole of `input`; trailing input is an error.
-fn parse_complete<'a, T>(
+fn parse_complete<'a, TOutput>(
     input: &'a str,
-    parser: fn(&'a [u8]) -> IResult<&'a [u8], T>,
-) -> Result<T, ParseError> {
+    parser: fn(&'a [u8]) -> IResult<&'a [u8], TOutput>,
+) -> Result<TOutput, ParseError> {
     let bytes = input.as_bytes();
     let result = parser(bytes).and_then(|(rest, parsed)| Ok((skip(rest)?, parsed)));
     match result {

@@ -38,14 +38,14 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Collect {
 
     fn candidate(&mut self, _: QueryId, _: RoxNode<'d, 'i>, _: NodeType<'_, RoxStore<'d, 'i>>) {}
 
-    fn result<'n, N>(
+    fn result<'n, TNode>(
         &mut self,
         query: QueryId,
         expression: usize,
         _: &(),
-        outcome: Outcome<'_, 'n, N>,
+        outcome: Outcome<'_, 'n, TNode>,
     ) where
-        N: XNode<'n>,
+        TNode: XNode<'n>,
     {
         if let Ok(sequence) = outcome.into_value() {
             self.0.push((query.0, expression, sequence.atomize()));
