@@ -1,68 +1,16 @@
-use std::fmt::Debug;
-use std::ops::{Deref, DerefMut};
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-#[cfg(feature = "quick-xml")]
-use std::fmt::{Formatter, Result as FmtResult};
-
-#[cfg(feature = "quick-xml")]
 use quick_xml::events::Event;
 
-#[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent, DeserializerOutput,
     DeserializerResult, ElementNamespace, Error, IterSerializer, SerializeHelper, Serializer,
     WithDeserializer, WithSerializer,
 };
 
-use super::text::Text;
-
-#[cfg(feature = "quick-xml")]
 use super::text::TextDeserializer;
+use super::{Mixed, Text};
 
-/// Used to represent xml elements with mixed content
-#[derive(Default, Debug, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
-pub struct Mixed<T> {
-    /// The actual element
-    pub value: T,
-
-    /// The text after the element
-    pub text_after: Option<Text>,
-}
-
-impl<T> Mixed<T> {
-    /// Create a new [`Mixed`] instance from the passed `value`.
-    #[must_use]
-    pub fn new(value: T) -> Self {
-        Self {
-            value,
-            text_after: None,
-        }
-    }
-
-    /// Set the text after the actual XML element.
-    #[must_use]
-    pub fn with_text_after(mut self, text: Text) -> Self {
-        self.text_after = Some(text);
-
-        self
-    }
-}
-
-impl<T> Deref for Mixed<T> {
-    type Target = T;
-
-    fn deref(&self) -> &Self::Target {
-        &self.value
-    }
-}
-
-impl<T> DerefMut for Mixed<T> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.value
-    }
-}
-
-#[cfg(feature = "quick-xml")]
 impl<T> WithSerializer for Mixed<T>
 where
     T: WithSerializer,
@@ -97,7 +45,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> WithDeserializer for Mixed<T>
 where
     T: WithDeserializer,
@@ -106,7 +53,6 @@ where
 }
 
 /// Implements the [`Serializer`](crate::quick_xml::Serializer) trait for the [`Mixed`] types.
-#[cfg(feature = "quick-xml")]
 pub enum MixedSerializer<'ser, T>
 where
     T: WithSerializer,
@@ -130,7 +76,6 @@ where
     Done,
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> Debug for MixedSerializer<'_, T>
 where
     T: WithSerializer,
@@ -150,7 +95,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'ser, T> Serializer<'ser> for MixedSerializer<'ser, T>
 where
     T: WithSerializer,
@@ -192,7 +136,6 @@ where
 }
 
 /// Implements the [`Deserializer`] trait for the [`Mixed`] types.
-#[cfg(feature = "quick-xml")]
 pub enum MixedDeserializer<T>
 where
     T: WithDeserializer,
@@ -219,7 +162,6 @@ where
     },
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> Debug for MixedDeserializer<T>
 where
     T: WithDeserializer,
@@ -239,7 +181,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> MixedDeserializer<T>
 where
     T: WithDeserializer,
@@ -373,7 +314,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'de, T> Deserializer<'de, Mixed<T>> for MixedDeserializer<T>
 where
     T: WithDeserializer,

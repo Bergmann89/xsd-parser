@@ -25,7 +25,7 @@ use quick_xml::{
 use crate::misc::RawByteStr;
 
 #[cfg(feature = "quick-xml")]
-use crate::quick_xml::{Error, ErrorKind};
+use super::AttributeError;
 
 #[cfg(not(feature = "quick-xml"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -57,10 +57,10 @@ impl<'a> Attributes<'a> {
     ///
     /// # Errors
     ///
-    /// Raises a [`DuplicateAttribute`](ErrorKind::DuplicateAttribute) error if
-    /// the passed attribute is already part of the list.
+    /// Raises a [`Duplicate`](AttributeError::Duplicate) error if the passed
+    /// attribute is already part of the list.
     #[cfg(feature = "quick-xml")]
-    pub fn push(&mut self, attrib: Attribute<'_>) -> Result<(), Error> {
+    pub fn push(&mut self, attrib: Attribute<'_>) -> Result<(), AttributeError> {
         let key = Key(Cow::Owned(attrib.key.0.as_bytes().to_owned()));
 
         match self.0.entry(key) {
@@ -69,9 +69,7 @@ impl<'a> Attributes<'a> {
 
                 Ok(())
             }
-            Entry::Occupied(e) => {
-                Err(ErrorKind::DuplicateAttribute(RawByteStr::from_slice(e.key())).into())
-            }
+            Entry::Occupied(e) => Err(AttributeError::Duplicate(RawByteStr::from_slice(e.key()))),
         }
     }
 
@@ -200,7 +198,7 @@ impl Value<'_> {
     ///
     /// Throws an error if the value could not be unescaped.
     #[inline]
-    pub fn unescape(&self) -> Result<Cow<'_, str>, Error> {
+    pub fn unescape(&self) -> Result<Cow<'_, str>, AttributeError> {
         self.unescape_with(resolve_predefined_entity)
     }
 
@@ -216,7 +214,7 @@ impl Value<'_> {
     pub fn unescape_with<'entity>(
         &self,
         resolve_entity: impl FnMut(&str) -> Option<&'entity str>,
-    ) -> Result<Cow<'_, str>, Error> {
+    ) -> Result<Cow<'_, str>, AttributeError> {
         self.decode_and_unescape_with(UTF_8, resolve_entity)
     }
 
@@ -226,7 +224,10 @@ impl Value<'_> {
     ///
     /// Throws an error if the value could not be unescaped.
     #[inline]
-    pub fn decode_and_unescape(&self, encoding: &'static Encoding) -> Result<Cow<'_, str>, Error> {
+    pub fn decode_and_unescape(
+        &self,
+        encoding: &'static Encoding,
+    ) -> Result<Cow<'_, str>, AttributeError> {
         self.decode_and_unescape_with(encoding, resolve_predefined_entity)
     }
 
@@ -243,7 +244,7 @@ impl Value<'_> {
         &self,
         encoding: &'static Encoding,
         resolve_entity: impl FnMut(&str) -> Option<&'entity str>,
-    ) -> Result<Cow<'_, str>, Error> {
+    ) -> Result<Cow<'_, str>, AttributeError> {
         let decoded = decode(&self.0, encoding)?;
 
         match unescape_with(&decoded, resolve_entity)? {

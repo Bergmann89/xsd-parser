@@ -19,7 +19,8 @@ use quick_xml::{
 };
 use thiserror::Error;
 
-use crate::xml::NamespacesShared;
+use crate::misc::Namespace as XmlNamespace;
+use crate::xml::{NamespacesShared, QName as ResolvedQName};
 
 use super::{Error, ErrorKind, RawByteStr, XmlReader, XmlReaderSync};
 
@@ -733,6 +734,26 @@ impl DeserializeHelper {
         attribute: bool,
     ) -> (ResolveResult<'_>, LocalName<'n>) {
         self.resolver.resolve(name, !attribute)
+    }
+
+    /// Creates a [`QName`](ResolvedQName) from the passed `raw` bytes and resolves its
+    /// namespace in the current context of the parsed XML.
+    ///
+    /// The namespace stays unresolved if `raw` is not valid UTF-8.
+    #[must_use]
+    pub fn resolve_qname(&self, raw: &[u8]) -> ResolvedQName {
+        let ns = from_utf8(raw)
+            .ok()
+            .and_then(|raw| match self.resolve(QName(raw), false).0 {
+                ResolveResult::Unbound | ResolveResult::Unknown(_) => None,
+                ResolveResult::Bound(ns) => Some(XmlNamespace::new(ns.0.as_bytes().to_owned())),
+            });
+        let qname = ResolvedQName::from_bytes(raw.to_owned());
+
+        match ns {
+            Some(ns) => qname.with_namespace(ns),
+            None => qname,
+        }
     }
 
     /// Gets a copy of the shared namespaces in the current context of the

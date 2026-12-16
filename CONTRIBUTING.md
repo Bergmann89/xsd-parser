@@ -6,7 +6,7 @@ Thanks for your interest in improving `xsd-parser`! Bug reports, schemas that do
 
 Most problems depend on the schema and the configuration, so please include:
 
-- the `xsd-parser` and `xsd-parser-runtime` versions,
+- the `xsd-parser`, `xsd-parser-runtime` and `xsd-parser-types` versions,
 - the schema (or a minimal schema that reproduces the problem, or a link to it),
 - the `Config` you use (flags, render steps, custom types),
 - the full error message, or the generated code that is wrong or does not compile.
@@ -16,7 +16,8 @@ Please use the issue templates, they ask for exactly this.
 ## Repository Layout
 
 - `xsd-parser`: the code generator. The pipeline lives in `src/pipeline` (parser, interpreter, optimizer, generator, renderer), the models in `src/models`.
-- `xsd-parser-runtime`: the runtime crate that is used by the generated code.
+- `xsd-parser-runtime`: the runtime crate that is used by the generated code (serializer, deserializer, validator). It re-exports the types of `xsd-parser-types`.
+- `xsd-parser-types`: the base types (names, namespaces and XML values) without serializers and deserializers.
 - `examples`: standalone example crates (`read_write`, `bpmn`, `vsme`). Smaller examples are in `xsd-parser/examples`.
 - `benchmark`: performance and memory benchmarks of the generated code.
 
@@ -56,11 +57,13 @@ cargo fmt --all --check
 cargo clippy --all-targets --all-features -- --deny warnings
 cargo hack clippy -p xsd-parser-xpath --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
-cargo hack clippy -p xsd-parser-runtime --each-feature --exclude-features default --optional-deps num,serde --no-dev-deps -- --deny warnings
+cargo hack clippy -p xsd-parser-runtime --each-feature --exclude-features default --no-dev-deps -- --deny warnings
+cargo hack clippy -p xsd-parser-types --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo clippy -p xsd-parser --lib -- --deny warnings
 cargo test
 cargo test -p xsd-parser --features validator
 cargo test -p xsd-parser-runtime --features async,base64,num,serde,validator
+cargo test -p xsd-parser-types --all-features
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps -p xsd-parser --features validator
 ```
@@ -78,7 +81,7 @@ If you touched code generation, also run the example crates (`cd examples/read_w
 - Public items need doc comments (`missing_docs` is enabled).
 - Do not panic on user input or schema content. Return an error instead, ideally one that names the affected type or file.
 - Keep changes focused: one fix or feature per pull request, without unrelated reformatting or dependency updates.
-- Changes to the public API of `xsd-parser` or `xsd-parser-runtime`, or to the generated code, should be mentioned in the pull request description, so they can be noted in the changelog.
+- Changes to the public API of `xsd-parser`, `xsd-parser-runtime` or `xsd-parser-types`, or to the generated code, should be mentioned in the pull request description, so they can be noted in the changelog.
 
 ## Commits and Pull Requests
 

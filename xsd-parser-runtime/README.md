@@ -22,6 +22,10 @@ The crate provides:
 - helper traits and adapters for `quick-xml`-based serialization and
   deserialization (incl. optional async support)
 
+The types come from [`xsd-parser-types`](https://crates.io/crates/xsd-parser-types)
+and are re-exported at the same place (`misc`, `traits`, `xml`), so generated code
+needs this crate only.
+
 If you use `xsd-parser` to generate Rust code, you must also depend on
 `xsd-parser-runtime` in your own crate and enable the correct feature flags.
 Generated code will reference the runtime types from this crate, and missing
@@ -40,6 +44,9 @@ xsd-parser-runtime = { version = "0.1", features = [ "xml", "async", "quick-xml"
 Available features:
 
   - `xml` - enables the unstructured XML types
+  - `base64` - enables the decoding type for `xs:base64Binary`
+  - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType` and implements the `quick-xml` traits for them
+  - `serde` - implements `Serialize` and `Deserialize` for `Text`, `HexString`, `HexBinary`, `Base64String` and, with `base64`, `Base64Binary`
   - `async` - adds async deserializer reader support
   - `quick-xml` - enables serialization/deserialization support
   - `validator` - enables the streaming evaluation of XPath rules on `quick-xml` events (implies `quick-xml`)

@@ -59,7 +59,7 @@ This library provides the following features:
 
 # Getting Started
 
-The usual setup generates the code in the build script of your crate. Add `xsd-parser` as build dependency and `xsd-parser-runtime` (with the features your generated code needs, e.g. `quick-xml`) as normal dependency:
+The usual setup generates the code in the build script of your crate. Add `xsd-parser` as build dependency and `xsd-parser-runtime` (with the features your generated code needs, e.g. `quick-xml`) as normal dependency. The runtime re-exports the base types of `xsd-parser-types`, so it is the only crate that generated code needs:
 
 ```toml
 [dependencies]

@@ -1,49 +1,47 @@
 //! The [`xml`](self) module contains different types to store unstructured XML
 //! data. This is useful to represents `xs:any` and `xs:anyAttribute` information
 //! from the XML schema.
+//!
+//! The types themselves are defined in `xsd-parser-types` and re-exported here, this module
+//! adds the [`quick_xml`](crate::quick_xml) serializers and deserializers for them.
 
+#[cfg(feature = "quick-xml")]
 mod any_simple_type;
-mod attributes;
+
+#[cfg(feature = "quick-xml")]
 mod base64;
+
+#[cfg(feature = "quick-xml")]
 mod element;
+
+#[cfg(feature = "quick-xml")]
 mod hex;
+
+#[cfg(feature = "quick-xml")]
 mod mixed;
+
+#[cfg(feature = "quick-xml")]
 mod namespace_scope;
-mod namespaces;
+
+#[cfg(feature = "quick-xml")]
 mod nillable;
+
+#[cfg(feature = "quick-xml")]
 mod qname;
+
+#[cfg(feature = "quick-xml")]
 mod text;
-mod value;
 
-pub use self::base64::{Base64Binary, Base64String};
-pub use self::hex::{HexBinary, HexString};
+pub use xsd_parser_types::xml::*;
 
-pub use self::any_simple_type::{AnySimpleType, Decimal, Integer, Unsigned};
-pub use self::attributes::{
-    AnyAttributes, Attributes, Key as AttributeKey, Value as AttributeValue,
-};
-pub use self::element::{AnyElement, AnyElements, Element, Elements};
-pub use self::mixed::Mixed;
+#[cfg(feature = "quick-xml")]
+pub use self::any_simple_type::{AnySimpleTypeDeserializer, AnySimpleTypeSerializer};
 
 #[cfg(feature = "quick-xml")]
 pub use self::mixed::{MixedDeserializer, MixedSerializer};
 
-pub use self::namespace_scope::NamespaceScope;
-pub use self::namespaces::{
-    Key as NamespaceKey, Namespaces, NamespacesShared, Value as NamespaceValue,
-};
-pub use self::nillable::Nillable;
-
 #[cfg(feature = "quick-xml")]
 pub use self::nillable::{NillableDeserializer, NillableSerializer};
 
-pub use self::qname::QName;
-pub use self::text::Text;
-
 #[cfg(feature = "quick-xml")]
 pub use self::text::{TextDeserializer, TextSerializer};
-
-pub use self::value::Value;
-
-#[cfg(feature = "quick-xml")]
-pub use self::any_simple_type::{AnySimpleTypeDeserializer, AnySimpleTypeSerializer};

@@ -13,6 +13,7 @@ use quick_xml::{
 use thiserror::Error;
 
 use crate::misc::{Namespace, RawByteStr};
+use crate::xml::AttributeError;
 
 /// Quick XML Error
 #[derive(Debug)]
@@ -279,6 +280,16 @@ impl Error {
         self.elements = Some(info.elements.clone());
 
         self
+    }
+}
+
+impl From<AttributeError> for Kind {
+    fn from(error: AttributeError) -> Self {
+        match error {
+            AttributeError::Duplicate(name) => Self::DuplicateAttribute(name),
+            AttributeError::Encoding(error) => Self::EncodingError(error),
+            AttributeError::Escape(error) => Self::EscapeError(error),
+        }
     }
 }
 

@@ -1,0 +1,45 @@
+[package]
+name = "xsd-parser-types"
+version = "0.5.0"
+description = "Names, namespaces and XML values used by xsd-parser and the code it generates"
+
+license.workspace = true
+edition.workspace = true
+authors.workspace = true
+keywords.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = []
+
+# Enable support for base64 encoding/decoding
+base64 = ["dep:base64"]
+
+# Enable support for dynamic xml types
+xml = ["dep:indexmap"]
+
+# Enable the `quick-xml` types in the dynamic xml types and the conversions from them
+quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml", "dep:thiserror"]
+
+# Enable exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`
+num = ["dep:num"]
+
+# Enable `serde` support for the types
+serde = ["dep:serde", "dep:const-hex"]
+
+[dependencies]
+base64 = { workspace = true, optional = true }
+const-hex = { workspace = true, optional = true }
+encoding_rs = { workspace = true, optional = true }
+indexmap = { workspace = true, optional = true }
+num = { workspace = true, optional = true }
+quick-xml = { workspace = true, optional = true, features = ["encoding"] }
+serde = { workspace = true, optional = true, features = ["derive"] }
+thiserror = { workspace = true, optional = true }
+
+[lints]
+workspace = true

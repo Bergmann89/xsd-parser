@@ -1,20 +1,10 @@
 #![allow(missing_docs)]
 
 use std::borrow::Cow;
-use std::fmt::Display;
-
-use crate::xml::NamespacesShared;
-
-#[cfg(feature = "num")]
-use num::{BigInt, BigRational, BigUint};
-
-#[cfg(feature = "quick-xml")]
 use std::str::from_utf8;
 
-#[cfg(feature = "quick-xml")]
 use quick_xml::events::{BytesStart, Event};
 
-#[cfg(feature = "quick-xml")]
 use crate::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
@@ -25,180 +15,13 @@ use crate::{
     },
 };
 
-use super::QName;
-
-#[cfg(feature = "num")]
-pub type Decimal = BigRational;
-
-#[cfg(not(feature = "num"))]
-pub type Decimal = f64;
-
-#[cfg(feature = "num")]
-pub type Integer = BigInt;
-
-#[cfg(not(feature = "num"))]
-pub type Integer = isize;
-
-#[cfg(feature = "num")]
-pub type Unsigned = BigUint;
-
-#[cfg(not(feature = "num"))]
-pub type Unsigned = usize;
-
-#[cfg(feature = "base64")]
-type Base64Binary = crate::xml::Base64Binary;
-
-#[cfg(not(feature = "base64"))]
-type Base64Binary = crate::xml::Base64String;
-
-/// Type that represents an `xs:anySimpleType` value.
-#[derive(Debug, Clone)]
-pub enum AnySimpleType {
-    String(String),
-    Boolean(bool),
-
-    Float(f32),
-    Double(f64),
-    Decimal(Decimal),
-
-    Duration(String),
-    DateTime(String),
-    Time(String),
-    Date(String),
-    GYearMonth(String),
-    GYear(String),
-    GMonthDay(String),
-    GMonth(String),
-    GDay(String),
-
-    HexBinary(Vec<u8>),
-    Base64Binary(Base64Binary),
-
-    AnyURI(String),
-    QName(QName),
-    Notation(String),
-
-    Integer(Integer),
-    PositiveInteger(Unsigned),
-    NegativeInteger(Integer),
-    NonNegativeInteger(Unsigned),
-    NonPositiveInteger(Integer),
-
-    Long(i64),
-    Int(i32),
-    Short(i16),
-    Byte(i8),
-
-    UnsignedLong(u64),
-    UnsignedInt(u32),
-    UnsignedShort(u16),
-    UnsignedByte(u8),
-
-    NormalizedString(String),
-    Token(String),
-    Language(String),
-    NmToken(String),
-    Name(String),
-    NcName(String),
-    Id(String),
-    IdRef(String),
-    Entity(String),
-
-    NmTokens(Vec<String>),
-    IdRefs(Vec<String>),
-    Entities(Vec<String>),
-
-    Unknown {
-        /// Type of the value stored in `content`, if it was specified in the XML.
-        type_: Option<QName>,
-
-        /// Actual content of the value, as a string.
-        content: String,
-
-        /// Namespaces that were in scope when the value was parsed, which may be
-        /// needed to resolve the `type_` if it is present.
-        namespaces: NamespacesShared<'static>,
-    },
-}
-
-impl AnySimpleType {
-    /// Converts the value to a string, which can be used for serialization.
-    ///
-    /// If the value is of a type that has a specific string representation
-    /// (e.g. `boolean`, `integer`, etc.), it will be converted to that representation.
-    /// Otherwise, the original string content will be returned.
-    #[must_use]
-    pub fn to_str(&self) -> Cow<'_, str> {
-        use AnySimpleType as S;
-
-        match self {
-            S::Boolean(x) => Cow::Owned(x.to_string()),
-
-            S::Float(x) => Cow::Owned(x.to_string()),
-            S::Double(x) => Cow::Owned(x.to_string()),
-            S::Decimal(x) => Cow::Owned(x.to_string()),
-
-            S::String(x)
-            | S::Duration(x)
-            | S::DateTime(x)
-            | S::Time(x)
-            | S::Date(x)
-            | S::GYearMonth(x)
-            | S::GYear(x)
-            | S::GMonthDay(x)
-            | S::GMonth(x)
-            | S::GDay(x)
-            | S::AnyURI(x)
-            | S::Notation(x)
-            | S::NormalizedString(x)
-            | S::Token(x)
-            | S::Language(x)
-            | S::NmToken(x)
-            | S::Name(x)
-            | S::NcName(x)
-            | S::Id(x)
-            | S::IdRef(x)
-            | S::Entity(x)
-            | S::Unknown { content: x, .. } => Cow::Borrowed(x),
-
-            S::HexBinary(x) => Cow::Owned(x.iter().fold(String::new(), |mut s, b| {
-                use std::fmt::Write;
-                let _ = write!(s, "{b:02X}");
-                s
-            })),
-            S::Base64Binary(x) => Cow::Owned(format_base64_binary(x)),
-            S::QName(x) => Cow::Owned(x.to_string()),
-
-            S::Integer(x) => Cow::Owned(x.to_string()),
-            S::PositiveInteger(x) => Cow::Owned(x.to_string()),
-            S::NegativeInteger(x) => Cow::Owned(x.to_string()),
-            S::NonNegativeInteger(x) => Cow::Owned(x.to_string()),
-            S::NonPositiveInteger(x) => Cow::Owned(x.to_string()),
-
-            S::Long(x) => Cow::Owned(x.to_string()),
-            S::Int(x) => Cow::Owned(x.to_string()),
-            S::Short(x) => Cow::Owned(x.to_string()),
-            S::Byte(x) => Cow::Owned(x.to_string()),
-
-            S::UnsignedLong(x) => Cow::Owned(x.to_string()),
-            S::UnsignedInt(x) => Cow::Owned(x.to_string()),
-            S::UnsignedShort(x) => Cow::Owned(x.to_string()),
-            S::UnsignedByte(x) => Cow::Owned(x.to_string()),
-
-            S::NmTokens(x) => Cow::Owned(format_vec(x)),
-            S::IdRefs(x) => Cow::Owned(format_vec(x)),
-            S::Entities(x) => Cow::Owned(format_vec(x)),
-        }
-    }
-}
+use super::{AnySimpleType, QName};
 
 /// The value declares the namespaces of its `xsi:type` when it is serialized.
-#[cfg(feature = "quick-xml")]
 impl CollectNamespaces for AnySimpleType {
     fn collect_namespaces(&self, _: &mut SerializeHelper, _: &mut BytesStart<'_>) {}
 }
 
-#[cfg(feature = "quick-xml")]
 impl WithSerializer for AnySimpleType {
     type Serializer<'x>
         = AnySimpleTypeSerializer<'x>
@@ -229,12 +52,10 @@ impl WithSerializer for AnySimpleType {
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl WithDeserializer for AnySimpleType {
     type Deserializer = AnySimpleTypeDeserializer;
 }
 
-#[cfg(feature = "quick-xml")]
 impl SerializeBytes for AnySimpleType {
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
         let _helper = helper;
@@ -243,7 +64,6 @@ impl SerializeBytes for AnySimpleType {
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl DeserializeBytes for AnySimpleType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         Self::deserialize_str(helper, from_utf8(bytes)?)
@@ -259,7 +79,6 @@ impl DeserializeBytes for AnySimpleType {
 }
 
 #[derive(Debug)]
-#[cfg(feature = "quick-xml")]
 pub enum AnySimpleTypeSerializer<'ser> {
     Begin {
         name: &'ser str,
@@ -276,7 +95,6 @@ pub enum AnySimpleTypeSerializer<'ser> {
     Done,
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
     #[allow(clippy::too_many_lines)]
     fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
@@ -314,17 +132,13 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
                     S::GMonth(x) => (Some(QName::from_bytes(b"xs:gMonth")), x.clone()),
                     S::GDay(x) => (Some(QName::from_bytes(b"xs:gDay")), x.clone()),
 
-                    S::HexBinary(x) => (
+                    S::HexBinary(_) => (
                         Some(QName::from_bytes(b"xs:hexBinary")),
-                        x.iter().fold(String::new(), |mut s, b| {
-                            use std::fmt::Write;
-                            let _ = write!(s, "{b:02X}");
-                            s
-                        }),
+                        value.to_str().into_owned(),
                     ),
-                    S::Base64Binary(x) => (
+                    S::Base64Binary(_) => (
                         Some(QName::from_bytes(b"xs:base64Binary")),
-                        format_base64_binary(x),
+                        value.to_str().into_owned(),
                     ),
 
                     S::AnyURI(x) => (Some(QName::from_bytes(b"xs:anyURI")), x.clone()),
@@ -379,9 +193,18 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
                     S::IdRef(x) => (Some(QName::from_bytes(b"xs:IDREF")), x.clone()),
                     S::Entity(x) => (Some(QName::from_bytes(b"xs:ENTITY")), x.clone()),
 
-                    S::NmTokens(x) => (Some(QName::from_bytes(b"xs:NMTOKENS")), format_vec(x)),
-                    S::IdRefs(x) => (Some(QName::from_bytes(b"xs:IDREFS")), format_vec(x)),
-                    S::Entities(x) => (Some(QName::from_bytes(b"xs:ENTITIES")), format_vec(x)),
+                    S::NmTokens(_) => (
+                        Some(QName::from_bytes(b"xs:NMTOKENS")),
+                        value.to_str().into_owned(),
+                    ),
+                    S::IdRefs(_) => (
+                        Some(QName::from_bytes(b"xs:IDREFS")),
+                        value.to_str().into_owned(),
+                    ),
+                    S::Entities(_) => (
+                        Some(QName::from_bytes(b"xs:ENTITIES")),
+                        value.to_str().into_owned(),
+                    ),
 
                     S::Unknown {
                         type_,
@@ -436,13 +259,11 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
 }
 
 #[derive(Debug)]
-#[cfg(feature = "quick-xml")]
 pub struct AnySimpleTypeDeserializer {
     type_: Option<String>,
     content: ContentDeserializer<String>,
 }
 
-#[cfg(feature = "quick-xml")]
 impl AnySimpleTypeDeserializer {
     fn handle_content_output<'a>(
         helper: &mut DeserializeHelper,
@@ -481,7 +302,7 @@ impl AnySimpleTypeDeserializer {
 
         let type_ = type_
             .as_ref()
-            .map(|name| QName::from_helper(helper, name.as_bytes()));
+            .map(|name| helper.resolve_qname(name.as_bytes()));
         let x = type_.as_ref().map(QName::local_name);
 
         macro_rules! map_err {
@@ -516,10 +337,11 @@ impl AnySimpleTypeDeserializer {
 
                 Ok(S::HexBinary(map_err!(bytes)))
             }
-            Some(b"base64Binary") => Ok(S::Base64Binary(parse_base64_binary(&content)?)),
+            Some(b"base64Binary") => AnySimpleType::from_base64_str(&content)
+                .ok_or_else(|| ErrorKind::InvalidData(content.as_bytes().to_vec().into()).into()),
 
             Some(b"anyURI") => Ok(S::AnyURI(content)),
-            Some(b"QName") => Ok(S::QName(QName::from_helper(helper, content.as_bytes()))),
+            Some(b"QName") => Ok(S::QName(helper.resolve_qname(content.as_bytes()))),
             Some(b"NOTATION") => Ok(S::Notation(content)),
 
             Some(b"integer") => Ok(S::Integer(map_err!(content.parse()))),
@@ -561,7 +383,6 @@ impl AnySimpleTypeDeserializer {
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'de> Deserializer<'de, AnySimpleType> for AnySimpleTypeDeserializer {
     fn init(
         helper: &mut DeserializeHelper,
@@ -612,47 +433,6 @@ impl<'de> Deserializer<'de, AnySimpleType> for AnySimpleTypeDeserializer {
     }
 }
 
-#[inline]
-#[cfg(feature = "base64")]
-fn format_base64_binary(bytes: &[u8]) -> String {
-    use base64::{prelude::BASE64_STANDARD, Engine};
-
-    BASE64_STANDARD.encode(bytes)
-}
-
-#[inline]
-#[cfg(not(feature = "base64"))]
-fn format_base64_binary(s: &str) -> String {
-    s.to_string()
-}
-
-#[inline]
-#[cfg(feature = "base64")]
-fn parse_base64_binary(bytes: &str) -> Result<Base64Binary, Error> {
-    use base64::{prelude::BASE64_STANDARD, Engine};
-
-    Ok(BASE64_STANDARD
-        .decode(bytes)
-        .map_err(|_| ErrorKind::InvalidData(bytes.as_bytes().to_vec().into()))?
-        .into())
-}
-
-#[inline]
-#[cfg(all(feature = "quick-xml", not(feature = "base64")))]
-#[allow(clippy::unnecessary_wraps)]
-fn parse_base64_binary(s: &str) -> Result<Base64Binary, Error> {
-    Ok(s.to_string().into())
-}
-
-fn format_vec<X: Display>(items: &[X]) -> String {
-    items
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-#[cfg(feature = "quick-xml")]
 fn parse_vec(content: &str) -> Vec<String> {
     content
         .split_whitespace()

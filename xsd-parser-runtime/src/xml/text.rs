@@ -1,74 +1,19 @@
-use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::ops::{Deref, DerefMut};
-
-#[cfg(feature = "quick-xml")]
 use std::borrow::Cow;
-
-#[cfg(feature = "quick-xml")]
 use std::mem::replace;
 
-#[cfg(feature = "quick-xml")]
 use quick_xml::{
     escape::{escape, unescape},
     events::{BytesText, Event},
 };
 
-#[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent, DeserializerOutput,
     DeserializerResult, Error, ErrorKind, SerializeHelper, Serializer, WithDeserializer,
     WithSerializer,
 };
 
-/// Type to represent text values inside a XML.
-#[derive(Default, Debug, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Text(pub String);
+use super::Text;
 
-impl Text {
-    /// Create a new [`Text`] instance from the passed `value`.
-    #[must_use]
-    pub fn new<S: Into<String>>(value: S) -> Self {
-        Self(value.into())
-    }
-
-    /// Return the content of this text object as string slice.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl Display for Text {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        self.0.fmt(f)
-    }
-}
-
-impl<X> From<X> for Text
-where
-    X: Into<String>,
-{
-    fn from(value: X) -> Self {
-        Self::new(value)
-    }
-}
-
-impl Deref for Text {
-    type Target = String;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl DerefMut for Text {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
-#[cfg(feature = "quick-xml")]
 impl WithSerializer for Text {
     type Serializer<'x> = TextSerializer<'x>;
 
@@ -84,13 +29,11 @@ impl WithSerializer for Text {
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl WithDeserializer for Text {
     type Deserializer = TextDeserializer;
 }
 
 /// Implemented the [`Serializer`](crate::quick_xml::Serializer) trait for [`Text`].
-#[cfg(feature = "quick-xml")]
 #[derive(Debug)]
 pub enum TextSerializer<'ser> {
     /// Emit events for the contained text value.
@@ -103,7 +46,6 @@ pub enum TextSerializer<'ser> {
     Done,
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'ser> Serializer<'ser> for TextSerializer<'ser> {
     fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
         let _helper = helper;
@@ -118,7 +60,6 @@ impl<'ser> Serializer<'ser> for TextSerializer<'ser> {
 }
 
 /// Implemented the [`Deserializer`] trait for [`Text`].
-#[cfg(feature = "quick-xml")]
 #[derive(Debug)]
 pub enum TextDeserializer {
     /// Init the deserializer
@@ -131,7 +72,6 @@ pub enum TextDeserializer {
     },
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'de> Deserializer<'de, Text> for TextDeserializer {
     fn init(helper: &mut DeserializeHelper, event: Event<'de>) -> DeserializerResult<'de, Text> {
         Self::Init.next(helper, event)

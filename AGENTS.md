@@ -16,7 +16,7 @@ If you only use `xsd-parser` in another project, the "Getting Started" and "Comm
 
 Everything Schematron sits behind the feature `validator` of `xsd-parser`, the default `cargo test` does not run those tests. Run the `xsd-parser` tests with `--features validator` too.
 
-Run all checks from [`CONTRIBUTING.md`](CONTRIBUTING.md#checks) before you report a change as done. Clippy runs with `--deny warnings` and the pedantic lints of the workspace, also for test code. The `benchmark` crate is not a default workspace member, so check it explicitly when the generated code or `xsd-parser-runtime` changes.
+Run all checks from [`CONTRIBUTING.md`](CONTRIBUTING.md#checks) before you report a change as done. Clippy runs with `--deny warnings` and the pedantic lints of the workspace, also for test code. The `benchmark` crate is not a default workspace member, so check it explicitly when the generated code, `xsd-parser-runtime` or `xsd-parser-types` changes.
 
 ## Generated Code
 

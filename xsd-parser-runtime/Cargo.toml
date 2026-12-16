@@ -19,19 +19,26 @@ default = []
 async = ["dep:futures", "dep:tokio", "quick-xml/async-tokio"]
 
 # Enable support for base64 encoding/decoding
-base64 = ["dep:base64"]
+base64 = ["xsd-parser-types/base64", "dep:base64"]
+
+# Enable support for exact numbers in the dynamic xml types
+num = ["xsd-parser-types/num", "dep:num"]
+
+# Enable `serde` support for the types
+serde = ["xsd-parser-types/serde"]
 
 # Enable support for dynamic xml types
-xml = ["dep:indexmap", "dep:encoding_rs"]
+xml = ["xsd-parser-types/xml"]
 
 # Enable support for `quick-xml` de-/serialization
 quick-xml = [
     "xml",
+    "xsd-parser-types/quick-xml",
+    "dep:encoding_rs",
     "dep:quick-xml",
     "dep:regex",
     "dep:thiserror",
     "dep:const-hex",
-    "dep:base64",
 ]
 
 # Enable the streaming rule validator based on `xsd-parser-xpath` and `xsd-parser-document`
@@ -42,14 +49,13 @@ base64 = { workspace = true, optional = true }
 const-hex = { workspace = true, optional = true }
 encoding_rs = { workspace = true, optional = true }
 futures = { workspace = true, optional = true }
-indexmap = { workspace = true, optional = true }
 num = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true, features = ["encoding"] }
 regex = { workspace = true, optional = true }
-serde = { workspace = true, optional = true, features = ["derive"] }
 thiserror = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
 xsd-parser-document = { workspace = true, optional = true }
+xsd-parser-types = { workspace = true }
 xsd-parser-xpath = { workspace = true, optional = true }
 
 [[example]]

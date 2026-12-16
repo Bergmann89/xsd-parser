@@ -3271,15 +3271,28 @@ dependencies = [
  "const-hex",
  "encoding_rs",
  "futures",
- "indexmap 2.14.2",
  "num",
  "quick-xml",
  "regex",
- "serde",
  "thiserror 2.0.21",
  "tokio",
  "xsd-parser-document",
+ "xsd-parser-types",
  "xsd-parser-xpath",
+]
+
+[[package]]
+name = "xsd-parser-types"
+version = "0.5.0"
+dependencies = [
+ "base64",
+ "const-hex",
+ "encoding_rs",
+ "indexmap 2.14.2",
+ "num",
+ "quick-xml",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -1,119 +1,16 @@
-use std::fmt::Debug;
-use std::ops::{Deref, DerefMut};
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-use crate::traits::WithNamespace;
-
-#[cfg(feature = "quick-xml")]
-use std::fmt::{Formatter, Result as FmtResult};
-
-#[cfg(feature = "quick-xml")]
 use quick_xml::events::{BytesStart, Event};
 
-#[cfg(feature = "quick-xml")]
 use crate::misc::Namespace;
-
-#[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     CollectNamespaces, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
     DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind, SerializeHelper,
     Serializer, WithDeserializer, WithSerializer,
 };
 
-/// Implements a nillable XML element.
-///
-/// ```xml
-/// <element xsi:nil="true" />
-/// ```
-#[derive(Default, Debug, Clone, Hash, Eq, PartialEq, Ord, PartialOrd)]
-pub struct Nillable<T>(pub Option<T>);
+use super::Nillable;
 
-impl<T> Nillable<T> {
-    /// Create a new [`Nillable`] instance that contains the passed `value`.
-    #[inline]
-    #[must_use]
-    pub fn new(value: T) -> Self {
-        Self(Some(value))
-    }
-
-    /// Create a new [`Nillable`] instance that is `nil`.
-    #[inline]
-    #[must_use]
-    pub fn nil() -> Self {
-        Self(None)
-    }
-
-    /// Extracts the inner `Option<T>`.
-    #[inline]
-    pub fn into_inner(self) -> Option<T> {
-        self.0
-    }
-
-    /// Returns `true` if this instance is `nil`, `false` otherwise.
-    #[inline]
-    pub fn is_nil(&self) -> bool {
-        self.0.is_none()
-    }
-
-    /// Returns the contained [`Some`] value, consuming the `self` value.
-    ///
-    /// Panics if the nillable does not contain a value.
-    #[inline]
-    pub fn unwrap(self) -> T {
-        self.0.unwrap()
-    }
-}
-
-impl<T> From<Nillable<T>> for Option<T> {
-    #[inline]
-    fn from(value: Nillable<T>) -> Self {
-        value.0
-    }
-}
-
-impl<T> From<T> for Nillable<T> {
-    #[inline]
-    fn from(value: T) -> Self {
-        Self(Some(value))
-    }
-}
-
-impl<T> From<Option<T>> for Nillable<T> {
-    #[inline]
-    fn from(value: Option<T>) -> Self {
-        Self(value)
-    }
-}
-
-impl<T> Deref for Nillable<T> {
-    type Target = Option<T>;
-
-    #[inline]
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl<T> DerefMut for Nillable<T> {
-    #[inline]
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
-impl<T> WithNamespace for Nillable<T>
-where
-    T: WithNamespace,
-{
-    fn prefix() -> Option<&'static str> {
-        T::prefix()
-    }
-
-    fn namespace() -> Option<&'static str> {
-        T::namespace()
-    }
-}
-
-#[cfg(feature = "quick-xml")]
 impl<T> CollectNamespaces for Nillable<T>
 where
     T: CollectNamespaces,
@@ -129,7 +26,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> WithSerializer for Nillable<T>
 where
     T: WithSerializer,
@@ -166,7 +62,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> WithDeserializer for Nillable<T>
 where
     T: WithDeserializer,
@@ -175,7 +70,6 @@ where
 }
 
 /// Implements the [`Serializer`](crate::quick_xml::Serializer) trait for the [`Nillable`] types.
-#[cfg(feature = "quick-xml")]
 pub enum NillableSerializer<'ser, T>
 where
     T: WithSerializer + 'ser,
@@ -199,7 +93,6 @@ where
     Done,
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'ser, T> Debug for NillableSerializer<'ser, T>
 where
     T: WithSerializer + 'ser,
@@ -217,7 +110,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'ser, T> Serializer<'ser> for NillableSerializer<'ser, T>
 where
     T: WithSerializer + 'ser,
@@ -255,7 +147,6 @@ where
 }
 
 /// Implements the [`Deserializer`] trait for the [`Nillable`] types.
-#[cfg(feature = "quick-xml")]
 pub enum NillableDeserializer<T>
 where
     T: WithDeserializer,
@@ -270,7 +161,6 @@ where
     EndTag,
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> Debug for NillableDeserializer<T>
 where
     T: WithDeserializer,
@@ -283,7 +173,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<T> NillableDeserializer<T>
 where
     T: WithDeserializer,
@@ -361,7 +250,6 @@ where
     }
 }
 
-#[cfg(feature = "quick-xml")]
 impl<'de, T> Deserializer<'de, Nillable<T>> for NillableDeserializer<T>
 where
     T: WithDeserializer,
