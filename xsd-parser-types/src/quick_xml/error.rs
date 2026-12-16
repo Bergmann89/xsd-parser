@@ -198,6 +198,11 @@ pub enum Kind {
     /// Unexpected end of element.
     #[error("Unexpected EoL!")]
     UnexpectedEoL,
+
+    /// The document has more nested elements than the
+    /// [`MaxDepthReader`](super::MaxDepthReader) allows.
+    #[error("Maximum nesting depth exceeded (max={0})")]
+    MaxDepthExceeded(usize),
 }
 
 /// Error raised by different XML value validation functions.
