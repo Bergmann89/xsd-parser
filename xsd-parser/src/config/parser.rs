@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use bitflags::bitflags;
 use url::Url;
 
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 
 /// Configuration for the schema parser.
 #[derive(Debug, Clone)]

@@ -13,7 +13,7 @@
 //!
 //! Alternatives: `Program::evaluate` on a parsed tree (`roxmltree` or `Document::from_reader`)
 //! when the whole document fits in memory, an own `NodeStore` of `xsd-parser-xpath` for another
-//! node source, and `RuleStream` of `xsd-parser-types` for Schematron-style rules.
+//! node source, and `RuleStream` of `xsd-parser-runtime` for Schematron-style rules.
 
 use std::error::Error;
 

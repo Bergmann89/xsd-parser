@@ -10,8 +10,8 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Versions of `xsd-parser` and `xsd-parser-types`
-      placeholder: xsd-parser 1.6.0, xsd-parser-types 0.3.0
+      description: Versions of `xsd-parser` and `xsd-parser-runtime`
+      placeholder: xsd-parser 1.6.0, xsd-parser-runtime 0.1.0
     validations:
       required: true
   - type: textarea

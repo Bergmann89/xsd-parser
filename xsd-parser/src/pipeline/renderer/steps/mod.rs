@@ -145,7 +145,8 @@ impl SimpleData<'_> {
         let result = ctx.resolve_build_in("::core::result::Result");
         let try_from = ctx.resolve_build_in("::core::convert::TryFrom");
         let deref = ctx.resolve_ident_path("::core::ops::Deref");
-        let validate_error = ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+        let validate_error =
+            ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
         let code = quote! {
             impl #type_ident {
@@ -201,7 +202,7 @@ impl ConstrainsData<'_> {
             let result = ctx.resolve_build_in("::core::result::Result");
 
             let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
             quote! {
                 pub fn validate_str(s: &str) -> #result<(), #validate_error> {
@@ -229,7 +230,7 @@ impl ConstrainsData<'_> {
             let result = ctx.resolve_build_in("::core::result::Result");
 
             let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
             quote! {
                 pub fn validate_value(value: &#target_type) -> #result<(), #validate_error> {
@@ -252,7 +253,8 @@ impl ConstrainsData<'_> {
         let str_ = ctx.resolve_build_in("::core::primitive::str");
         let regex = ctx.resolve_ident_path("::regex::Regex");
         let lazy_lock = ctx.resolve_ident_path("::std::sync::LazyLock");
-        let validate_error = ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+        let validate_error =
+            ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
         let blocks = self.meta.patterns.iter().map(|group| {
             let sz = group.len();
@@ -285,7 +287,7 @@ impl ConstrainsData<'_> {
     fn render_validate_total_digits(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         self.meta.total_digits.map(|x| {
             let total_digits =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::total_digits");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::total_digits");
 
             quote! {
                 #total_digits(s, #x)?;
@@ -296,7 +298,7 @@ impl ConstrainsData<'_> {
     fn render_validate_fraction_digits(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         self.meta.fraction_digits.map(|x| {
             let fraction_digits =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::fraction_digits");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::fraction_digits");
 
             quote! {
                 #fraction_digits(s, #x)?;
@@ -317,7 +319,7 @@ impl ConstrainsData<'_> {
             };
 
             let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
             Some(quote! {
                 if #check {
@@ -336,7 +338,7 @@ impl ConstrainsData<'_> {
             };
 
             let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
             quote! {
                 if #check {
@@ -356,7 +358,7 @@ impl ConstrainsData<'_> {
 
                 let x = x.render(ctx);
                 let validate_error =
-                    ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                    ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
                 Some(quote! {
                     if *value < #x {
@@ -371,7 +373,7 @@ impl ConstrainsData<'_> {
 
                 let x = x.render(ctx);
                 let validate_error =
-                    ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                    ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
                 Some(quote! {
                     if *value <= #x {
@@ -392,7 +394,7 @@ impl ConstrainsData<'_> {
 
                 let x = x.render(ctx);
                 let validate_error =
-                    ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                    ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
                 Some(quote! {
                     if *value > #x {
@@ -407,7 +409,7 @@ impl ConstrainsData<'_> {
 
                 let x = x.render(ctx);
                 let validate_error =
-                    ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+                    ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::ValidateError");
 
                 Some(quote! {
                     if *value >= #x {

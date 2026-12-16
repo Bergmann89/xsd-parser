@@ -26,7 +26,7 @@ mod quick_xml {
 
 #[cfg(not(feature = "update-expectations"))]
 mod read_write {
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DecodingIoReader, DeserializeSync, Encoding, EncodingWriter,
     };
 

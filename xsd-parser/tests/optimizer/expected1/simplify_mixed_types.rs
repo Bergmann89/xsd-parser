@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::Text;
+use xsd_parser_runtime::xml::Text;
 pub struct MixedChoiceListType {
     pub content: Vec<MixedChoiceListTypeContent>,
 }

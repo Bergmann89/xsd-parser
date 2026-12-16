@@ -3,7 +3,7 @@ use std::ops::Deref;
 use bit_set::BitSet;
 use proc_macro2::{Ident as Ident2, Literal, TokenStream};
 use quote::{format_ident, quote};
-use xsd_parser_types::xml::NamespacesShared;
+use xsd_parser_runtime::xml::NamespacesShared;
 
 use crate::config::GeneratorFlags;
 use crate::models::{

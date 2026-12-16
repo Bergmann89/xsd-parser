@@ -3,7 +3,7 @@ use std::io::BufReader;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use xsd_parser_types::quick_xml::Event;
+use xsd_parser_runtime::quick_xml::Event;
 
 use super::quick_xml::{quick_xml_event_cmp, FilteredIter, IterReader};
 

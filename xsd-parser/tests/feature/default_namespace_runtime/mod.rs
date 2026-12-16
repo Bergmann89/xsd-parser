@@ -6,7 +6,7 @@ use xsd_parser::{
     pipeline::renderer::NamespaceSerialization,
     Config, IdentType,
 };
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::utils::{generate_test, ConfigEx};
 
@@ -118,7 +118,7 @@ macro_rules! case {
                 #[test]
                 #[cfg(not(feature = "update-expectations"))]
                 fn $name() {
-                    use xsd_parser_types::quick_xml::SerializeHelper;
+                    use xsd_parser_runtime::quick_xml::SerializeHelper;
 
                     let default: Option<Namespace> = $default;
                     let mut helper = SerializeHelper::default();
@@ -192,7 +192,7 @@ case!(
 // root in another namespace than the runtime default (dynamic mode).
 #[cfg(not(feature = "update-expectations"))]
 mod wrap {
-    use xsd_parser_types::quick_xml::SerializeHelper;
+    use xsd_parser_runtime::quick_xml::SerializeHelper;
 
     use super::dynamic::generated;
     use super::*;
@@ -215,7 +215,7 @@ mod wrap {
 // the prefix of T is only used by the `xsi:type` value, so it is kept.
 #[cfg(not(feature = "update-expectations"))]
 mod zoo {
-    use xsd_parser_types::quick_xml::SerializeHelper;
+    use xsd_parser_runtime::quick_xml::SerializeHelper;
 
     use super::*;
 

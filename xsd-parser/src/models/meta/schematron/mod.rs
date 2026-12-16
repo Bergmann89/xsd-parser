@@ -6,13 +6,13 @@
 //! nothing refers to a file anymore.
 //!
 //! [`SchematronMeta::rule_set`] turns the patterns, rules and tests into
-//! a `RuleSet` of `xsd_parser_types::quick_xml::validator`, which a `RuleStream` runs on the
+//! a `RuleSet` of `xsd_parser_runtime::quick_xml::validator`, which a `RuleStream` runs on the
 //! events of an XML document. A result names the pattern, the rule and the test by their indices
 //! in the [`SchematronMeta`]. Constructs the rule set cannot express fail with a
 //! [`SchematronError`] that names their place.
 //!
 //! Rules that call `document()` need a host function for it: a `FileResolver` of
-//! `xsd_parser_types::quick_xml::validator` loads the code lists from a base directory, is passed
+//! `xsd_parser_runtime::quick_xml::validator` loads the code lists from a base directory, is passed
 //! as `functions` to `rule_set` and as the resolver to the stream.
 //!
 //! # Example
@@ -21,8 +21,8 @@
 //! use quick_xml::events::Event;
 //! use quick_xml::Reader;
 //! use xsd_parser::{Interpreter, Parser};
-//! use xsd_parser_types::quick_xml::validator::{RuleResult, RuleStream};
-//! use xsd_parser_types::xpath::{FunctionSignatures, QName};
+//! use xsd_parser_runtime::quick_xml::validator::{RuleResult, RuleStream};
+//! use xsd_parser_runtime::xpath::{FunctionSignatures, QName};
 //!
 //! struct NoFunctions;
 //!
@@ -57,7 +57,7 @@
 
 mod rule_set;
 
-pub use xsd_parser_types::quick_xml::validator::TestKind;
+pub use xsd_parser_runtime::quick_xml::validator::TestKind;
 
 use crate::models::schema::sch::Ns;
 

@@ -1,4 +1,4 @@
-use xsd_parser_types::AsAny;
+use xsd_parser_runtime::AsAny;
 pub struct Abstract(pub Box<dyn AbstractTrait>);
 pub trait AbstractTrait: AsAny {}
 impl Abstract {

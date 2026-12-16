@@ -12,7 +12,7 @@ homepage.workspace = true
 [dependencies]
 anyhow = { workspace = true }
 num = { workspace = true }
-xsd-parser-types = { workspace = true, features = [ "quick-xml" ] }
+xsd-parser-runtime = { workspace = true, features = [ "quick-xml" ] }
 
 [build-dependencies]
 anyhow = { workspace = true }

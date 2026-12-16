@@ -21,7 +21,7 @@ serde-xml-rs-v7 = { workspace = true }
 sysinfo = { workspace = true }
 
 xsd-parser = { workspace = true, features = [ "validator" ] }
-xsd-parser-types = { workspace = true, features = [ "quick-xml", "serde", "validator" ] }
+xsd-parser-runtime = { workspace = true, features = [ "quick-xml", "serde", "validator" ] }
 xsd-parser-xpath = { workspace = true }
 
 [build-dependencies]

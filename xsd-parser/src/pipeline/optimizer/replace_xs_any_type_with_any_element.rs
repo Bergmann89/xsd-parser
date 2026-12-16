@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::{
     meta::{CustomMeta, MetaTypeVariant},
@@ -9,11 +9,11 @@ use crate::models::{
 use super::Optimizer;
 
 impl Optimizer {
-    /// Replaces the `xs:anyType` with [`AnyElement`](xsd_parser_types::xml::AnyElement).
+    /// Replaces the `xs:anyType` with [`AnyElement`](xsd_parser_runtime::xml::AnyElement).
     ///
     /// See [`Optimizer::replace_xs_any_type`] for details.
     pub fn replace_xs_any_type_with_any_element(self) -> Self {
-        self.replace_xs_any_type("::xsd_parser_types::xml::AnyElement")
+        self.replace_xs_any_type("::xsd_parser_runtime::xml::AnyElement")
     }
 
     /// Normally the `xs:anyType` is a complex type accepting any number of

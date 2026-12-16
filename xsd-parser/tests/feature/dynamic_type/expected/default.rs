@@ -1,5 +1,5 @@
 use core::fmt::Debug;
-use xsd_parser_types::AsAny;
+use xsd_parser_runtime::AsAny;
 pub type List = ListType;
 #[derive(Debug)]
 pub struct ListType {

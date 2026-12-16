@@ -79,7 +79,7 @@ impl<'types> Renderer<'types> {
             derive: vec![IdentPath::from_ident(format_ident!("Debug"))],
             dyn_type_traits: Vec::new(),
             alloc_crate: format_ident!("std"),
-            xsd_parser_types: format_ident!("xsd_parser_types"),
+            xsd_parser_runtime: format_ident!("xsd_parser_runtime"),
         };
 
         Self {
@@ -195,13 +195,13 @@ impl<'types> Renderer<'types> {
         self
     }
 
-    /// Set the name of the `xsd-parser-types` create that the generator should use for
+    /// Set the name of the `xsd-parser-runtime` create that the generator should use for
     /// generating the code.
     ///
-    /// This is useful if the `xsd-parser-types` create can not be resolved by the default
+    /// This is useful if the `xsd-parser-runtime` create can not be resolved by the default
     /// name in your environment. You can just set a name that suites your needs.
-    pub fn xsd_parser_types<S: Display>(mut self, value: S) -> Self {
-        self.meta.xsd_parser_types = format_ident!("{value}");
+    pub fn xsd_parser_runtime<S: Display>(mut self, value: S) -> Self {
+        self.meta.xsd_parser_runtime = format_ident!("{value}");
 
         self
     }
@@ -224,8 +224,10 @@ impl<'types> Renderer<'types> {
                     _ => x.clone(),
                 });
 
-                let as_any =
-                    IdentPath::from_parts([meta.xsd_parser_types.clone()], format_ident!("AsAny"));
+                let as_any = IdentPath::from_parts(
+                    [meta.xsd_parser_runtime.clone()],
+                    format_ident!("AsAny"),
+                );
 
                 traits.chain(Some(as_any)).collect()
             }

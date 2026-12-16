@@ -3,7 +3,7 @@ mod schematron;
 
 use thiserror::Error;
 
-use xsd_parser_types::misc::{Namespace, NamespacePrefix, RawByteStr};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix, RawByteStr};
 
 use crate::models::{
     schema::xs::{AttributeType, Facet},

@@ -27,7 +27,7 @@ mod quick_xml {
 #[cfg(not(feature = "update-expectations"))]
 mod read {
     use super::quick_xml::{Foo, FooTypeContent};
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use crate::utils::quick_xml_read_test_result;
 

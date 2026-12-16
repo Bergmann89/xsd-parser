@@ -11,7 +11,7 @@ use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
 
 use url::Url;
 
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 pub use self::file_resolver::FileResolver;
 pub use self::many_resolver::ManyResolver;

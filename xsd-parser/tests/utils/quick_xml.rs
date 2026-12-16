@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use quick_xml::{escape::unescape, events::BytesText, Reader};
-use xsd_parser_types::quick_xml::{
+use xsd_parser_runtime::quick_xml::{
     DeserializeAsync, DeserializeSync, ErrorReader, Event, IoReader, SerializeHelper, Serializer,
     WithSerializer, Writer, XmlReader,
 };

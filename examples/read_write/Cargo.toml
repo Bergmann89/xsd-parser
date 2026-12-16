@@ -6,7 +6,7 @@ publish = false
 
 [dependencies]
 num = "0.4.3"
-xsd-parser-types = { workspace = true, features = [ "quick-xml" ] }
+xsd-parser-runtime = { workspace = true, features = [ "quick-xml" ] }
 
 [build-dependencies]
 xsd-parser = { workspace = true }

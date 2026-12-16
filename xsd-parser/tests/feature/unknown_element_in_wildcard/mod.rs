@@ -3,7 +3,7 @@ use xsd_parser::{Config, IdentType};
 use crate::utils::{generate_test, ConfigEx};
 
 #[cfg(not(feature = "update-expectations"))]
-use xsd_parser_types::quick_xml::ErrorKind;
+use xsd_parser_runtime::quick_xml::ErrorKind;
 
 #[cfg(not(feature = "update-expectations"))]
 use crate::utils::{quick_xml_read_test, quick_xml_read_test_result};

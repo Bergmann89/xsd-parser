@@ -22,7 +22,7 @@ mod quick_xml {
 mod read {
     use std::mem::replace;
 
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DeserializeSync, Error, ErrorKind, Event, SliceReader, XmlReader, XmlReaderSync,
     };
 

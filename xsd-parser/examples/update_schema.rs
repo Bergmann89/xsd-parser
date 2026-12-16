@@ -101,13 +101,13 @@ fn main() -> Result<(), Error> {
         (
             IdentQuadruple::from((IdentType::Element, "xs:appinfo")),
             MetaType::from(
-                CustomMeta::new("AnyElement").include_from("xsd_parser_types::xml::AnyElement"),
+                CustomMeta::new("AnyElement").include_from("xsd_parser_runtime::xml::AnyElement"),
             ),
         ),
         (
             IdentQuadruple::from((IdentType::Element, "xs:documentation")),
             MetaType::from(
-                CustomMeta::new("AnyElement").include_from("xsd_parser_types::xml::AnyElement"),
+                CustomMeta::new("AnyElement").include_from("xsd_parser_runtime::xml::AnyElement"),
             ),
         ),
     ];
@@ -237,7 +237,7 @@ fn wrap_struct(
             occurs: Occurs::Single,
             type_ident: format_ident!("{outer}Type"),
             target_type: PathData::from_path(IdentPath::from_str("NamespaceScope").unwrap())
-                .with_using("xsd_parser_types::xml::NamespaceScope")
+                .with_using("xsd_parser_runtime::xml::NamespaceScope")
                 .with_generic(IdentPath::from_ident(format_ident!("{inner}Type"))),
             trait_impls: Vec::new(),
         }),

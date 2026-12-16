@@ -35,7 +35,7 @@ mod quick_xml {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! read {
     ($ty:ty, $xml:expr) => {{
-        use xsd_parser_types::quick_xml::{DeserializeSync, SliceReader};
+        use xsd_parser_runtime::quick_xml::{DeserializeSync, SliceReader};
 
         <$ty>::deserialize(&mut SliceReader::new($xml))
     }};
@@ -43,7 +43,7 @@ macro_rules! read {
 
 #[cfg(not(feature = "update-expectations"))]
 mod read {
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use super::quick_xml;
 

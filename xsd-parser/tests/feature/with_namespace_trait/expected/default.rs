@@ -1,7 +1,7 @@
 pub type Message = MessageType;
 #[derive(Debug)]
 pub struct MessageType;
-impl xsd_parser_types::WithNamespace for MessageType {
+impl xsd_parser_runtime::WithNamespace for MessageType {
     fn prefix() -> Option<&'static str> {
         Some("test")
     }

@@ -12,7 +12,7 @@
 //! cargo run --example validate_schematron --features validator -- rules.sch document.xml
 //! ```
 //!
-//! See the `rule_stream` example of `xsd-parser-types` for rules that are built by hand.
+//! See the `rule_stream` example of `xsd-parser-runtime` for rules that are built by hand.
 
 use std::path::PathBuf;
 
@@ -21,7 +21,7 @@ use clap::Parser as ClapParser;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use xsd_parser::{Interpreter, Parser};
-use xsd_parser_types::quick_xml::validator::{FileResolver, Finding, FindingKind, RuleStream};
+use xsd_parser_runtime::quick_xml::validator::{FileResolver, Finding, FindingKind, RuleStream};
 
 #[derive(ClapParser)]
 struct Args {

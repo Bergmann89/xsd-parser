@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::Base64String;
+use xsd_parser_runtime::xml::Base64String;
 pub type DirectoryReq = DirectoryReqType;
 #[derive(Debug)]
 pub struct DirectoryReqType {

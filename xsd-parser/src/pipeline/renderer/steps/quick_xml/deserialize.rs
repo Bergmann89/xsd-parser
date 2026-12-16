@@ -110,15 +110,15 @@ impl UnionData<'_> {
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_ident!(ctx, "xsd_parser_types::quick_xml::Error");
-        let error_kind = resolve_ident!(ctx, "xsd_parser_types::quick_xml::ErrorKind");
+        let error = resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::Error");
+        let error_kind = resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::ErrorKind");
         let deserialize_bytes =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::DeserializeBytes");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::DeserializeBytes");
         let deserialize_helper =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::DeserializeHelper");
         let with_deserializer_from_bytes = resolve_ident!(
             ctx,
-            "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
+            "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
         let code = quote! {
@@ -199,7 +199,7 @@ impl DynamicData<'_> {
         };
 
         let with_deserializer =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
         let code = quote! {
             impl #with_deserializer for #type_ident {
@@ -227,7 +227,7 @@ impl DynamicData<'_> {
             let variant_ident = &x.variant_ident;
 
             let with_deserializer =
-                resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+                resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
             Some(quote! {
                 #variant_ident(<#target_type as #with_deserializer>::Deserializer),
@@ -256,20 +256,20 @@ impl DynamicData<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Deserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Deserializer");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         let config = ctx.get_ref::<DeserializerConfig>();
         let deserializer_type = if config.boxed_deserializer {
@@ -340,7 +340,7 @@ impl DynamicData<'_> {
             let variant_ident = &x.variant_ident;
 
             let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
-            ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+            ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_runtime::quick_xml::Deserializer"]);
 
             Some(quote! {
                 #boxed_deserializer_ident::#variant_ident(x) => Ok(super::#type_ident(#box_::new(x.finish(helper)?))),
@@ -512,13 +512,16 @@ impl DerivedType<'_> {
 
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
-        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::QName");
+        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::QName");
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let body = quote! {
             let #deserializer_output {
@@ -571,7 +574,7 @@ impl DerivedType<'_> {
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
 
         quote! {
             #boxed_deserializer_ident::#variant_ident(x) => {
@@ -646,14 +649,14 @@ impl ReferenceData<'_> {
 
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_bytes =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeBytes");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeBytes");
         let deserialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let with_deserializer_from_bytes = resolve_ident!(
             ctx,
-            "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
+            "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
         let code = quote! {
@@ -686,18 +689,18 @@ impl ReferenceData<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Deserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Deserializer");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let with_deserializer =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
         let code = quote! {
             impl #with_deserializer for #type_ident {
@@ -708,7 +711,7 @@ impl ReferenceData<'_> {
 
         let fn_is_known_start_tag = skip_unknown_elements(ctx).then(|| {
             let bytes_start =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
 
             quote! {
                 fn is_known_start_tag(
@@ -819,14 +822,14 @@ impl EnumerationData<'_> {
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_bytes =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeBytes");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeBytes");
         let deserialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let with_deserializer_from_bytes = resolve_ident!(
             ctx,
-            "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
+            "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
         let other = Self::render_deserializer_other(ctx, &others);
@@ -894,12 +897,13 @@ impl EnumerationData<'_> {
         ctx: &Context<'_, '_>,
         others: &[(Ident2, TokenStream)],
     ) -> TokenStream {
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
 
         match others {
             [] => {
-                let error_kind = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
-                let raw_byte_str = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::RawByteStr");
+                let error_kind = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
+                let raw_byte_str =
+                    resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::RawByteStr");
 
                 quote! {
                     Err(
@@ -917,7 +921,7 @@ impl EnumerationData<'_> {
             _ => {
                 let vec = resolve_build_in!(ctx, "::alloc::vec::Vec");
                 let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
-                let error_kind = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                let error_kind = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
 
                 let attempts = others.iter().map(|(variant_ident, target_type)| {
                     quote! {
@@ -1005,14 +1009,14 @@ impl SimpleData<'_> {
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_bytes =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeBytes");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeBytes");
         let deserialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let with_deserializer_from_bytes = resolve_ident!(
             ctx,
-            "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
+            "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
         let validation = self.constrains.render_validation(ctx);
@@ -1066,7 +1070,7 @@ impl ConstrainsData<'_> {
         let validate_str = self.render_validate_str();
 
         if whitespace.is_some() || validate_str.is_some() {
-            let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+            let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
             let from_utf8 = resolve_ident!(ctx, "::core::str::from_utf8");
 
             Some(quote! {
@@ -1085,7 +1089,7 @@ impl ConstrainsData<'_> {
             WhiteSpace::Preserve => None,
             WhiteSpace::Replace => {
                 let whitespace_replace =
-                    resolve_ident!(ctx, "::xsd_parser_types::quick_xml::whitespace_replace");
+                    resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::whitespace_replace");
 
                 Some(quote! {
                     let buffer = #whitespace_replace(s);
@@ -1094,7 +1098,7 @@ impl ConstrainsData<'_> {
             }
             WhiteSpace::Collapse => {
                 let whitespace_collapse =
-                    resolve_ident!(ctx, "::xsd_parser_types::quick_xml::whitespace_collapse");
+                    resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::whitespace_collapse");
 
                 Some(quote! {
                     let buffer = #whitespace_collapse(s);
@@ -1149,7 +1153,7 @@ impl ComplexData<'_> {
 impl ComplexBase<'_> {
     fn return_end_event(&self, ctx: &Context<'_, '_>) -> (TokenStream, TokenStream) {
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
 
         if self.represents_element() {
             (quote!(), quote!(#deserializer_event::None))
@@ -1178,7 +1182,7 @@ impl ComplexBase<'_> {
         };
 
         let with_deserializer =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
         let code = quote! {
             impl #with_deserializer for #type_ident {
@@ -1232,11 +1236,11 @@ impl ComplexBase<'_> {
 
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
 
         let (fn_name, name_params) = if with_name {
             (
@@ -1281,14 +1285,14 @@ impl ComplexBase<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Deserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Deserializer");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
 
         let code = quote! {
             impl<'de> #deserializer<'de, super::#type_ident> for #deserializer_type {
@@ -1434,17 +1438,17 @@ impl ComplexDataEnum<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let helper_param = if self.elements.is_empty() {
             quote!(_)
         } else {
             quote!(helper)
         };
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         let text = self
             .elements
@@ -1576,11 +1580,11 @@ impl ComplexDataEnum<'_> {
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let bytes_start =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
 
         let self_type = if config.boxed_deserializer {
             quote!(#box_<Self>)
@@ -1630,9 +1634,9 @@ impl ComplexDataEnum<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let helper_param = if self.elements.is_empty() {
             quote!(_)
         } else {
@@ -1655,7 +1659,7 @@ impl ComplexDataEnum<'_> {
             self.elements[0].deserializer_enum_variant_default(ctx, type_ident)
         } else {
             let error_kind =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
 
             quote!(Err(#error_kind::MissingContent.into()))
         };
@@ -1764,7 +1768,7 @@ impl ComplexDataEnum<'_> {
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         let boxed_deserializer_ident =
             boxed_deserializer_ident(config.boxed_deserializer, deserializer_ident);
@@ -1803,11 +1807,11 @@ impl ComplexDataEnum<'_> {
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
 
         let type_ident = &self.type_ident;
         let self_param = if config.boxed_deserializer {
@@ -1838,18 +1842,21 @@ impl ComplexDataEnum<'_> {
         let deserializer_state_ident = &self.deserializer_state_ident;
         let (event_at, return_end_event) = self.return_end_event(ctx);
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let replace = resolve_quick_xml_ident!(ctx, "::core::mem::replace");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let handlers_continue = self
             .elements
@@ -1990,7 +1997,7 @@ impl ComplexDataStruct<'_> {
 
                 let with_deserializer = resolve_quick_xml_ident!(
                     ctx,
-                    "::xsd_parser_types::quick_xml::WithDeserializer"
+                    "::xsd_parser_runtime::quick_xml::WithDeserializer"
                 );
 
                 let next = content.need_next_state().then(|| {
@@ -2029,7 +2036,7 @@ impl ComplexDataStruct<'_> {
                     let target_type = ctx.resolve_type_for_deserialize_module(&element.target_type);
                     let with_deserializer = resolve_quick_xml_ident!(
                         ctx,
-                        "::xsd_parser_types::quick_xml::WithDeserializer"
+                        "::xsd_parser_runtime::quick_xml::WithDeserializer"
                     );
 
                     quote! {
@@ -2053,7 +2060,7 @@ impl ComplexDataStruct<'_> {
 
                     let with_deserializer = resolve_quick_xml_ident!(
                         ctx,
-                        "::xsd_parser_types::quick_xml::WithDeserializer"
+                        "::xsd_parser_runtime::quick_xml::WithDeserializer"
                     );
 
                     quote! {
@@ -2181,7 +2188,7 @@ impl ComplexDataStruct<'_> {
             .unwrap_or_else(|| {
                 let element_handler_output = resolve_quick_xml_ident!(
                     ctx,
-                    "::xsd_parser_types::quick_xml::ElementHandlerOutput"
+                    "::xsd_parser_runtime::quick_xml::ElementHandlerOutput"
                 );
 
                 quote! {
@@ -2194,12 +2201,12 @@ impl ComplexDataStruct<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         quote! {
             fn find_suitable<'de>(
@@ -2301,11 +2308,11 @@ impl ComplexDataStruct<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let bytes_start =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
 
         quote! {
             fn from_bytes_start(
@@ -2326,9 +2333,9 @@ impl ComplexDataStruct<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
 
         let body = match &self.mode {
             StructMode::All { elements, .. } => {
@@ -2480,13 +2487,13 @@ impl ComplexDataStruct<'_> {
         let boxed_deserializer_ident =
             boxed_deserializer_ident(config.boxed_deserializer, deserializer_ident);
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         quote! {
             let (#event::Start(x) | #event::Empty(x)) = &event else {
@@ -2511,7 +2518,7 @@ impl ComplexDataStruct<'_> {
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         let element_init = self
             .elements()
@@ -2571,15 +2578,18 @@ impl ComplexDataStruct<'_> {
         let _self = self;
         let (_, return_end_event) = self.return_end_event(ctx);
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let mixed_handler = self.base.is_mixed().then(|| {
             quote! {
@@ -2640,9 +2650,12 @@ impl ComplexDataStruct<'_> {
 
         let replace = resolve_quick_xml_ident!(ctx, "::core::mem::replace");
         let content_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ContentDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ContentDeserializer");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let has_default = content.default_value.is_some();
 
@@ -2656,14 +2669,16 @@ impl ComplexDataStruct<'_> {
             // `Event::Start` (not `Event::Empty`). While in that state, a subsequent
             // `Event::End` without any text uses `default_content()` rather than trying to
             // parse an empty byte slice (which would fail for types like `bool`).
-            let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+            let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
             let deserializer_event =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
-            let deserializer_output =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
+            let deserializer_output = resolve_quick_xml_ident!(
+                ctx,
+                "::xsd_parser_runtime::quick_xml::DeserializerOutput"
+            );
             let deserializer_artifact = resolve_quick_xml_ident!(
                 ctx,
-                "::xsd_parser_types::quick_xml::DeserializerArtifact"
+                "::xsd_parser_runtime::quick_xml::DeserializerArtifact"
             );
 
             // Shared fragment: store the default and finish the deserializer.
@@ -2751,20 +2766,23 @@ impl ComplexDataStruct<'_> {
         let (event_at, return_end_event) = self.return_end_event(ctx);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let replace = resolve_quick_xml_ident!(ctx, "::core::mem::replace");
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let has_done_state = content.need_done_state(self.represents_element());
         let unconsumed_event = self.base.render_deserializer_unconsumed_event(ctx);
@@ -2847,14 +2865,14 @@ impl ComplexDataStruct<'_> {
         let (event_at, return_end_event) = self.return_end_event(ctx);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let replace = resolve_quick_xml_ident!(ctx, "::core::mem::replace");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         let unconsumed_event = self.base.render_deserializer_unconsumed_event(ctx);
         let handlers = self
@@ -2912,14 +2930,14 @@ impl ComplexDataStruct<'_> {
         let (event_at, return_end_event) = self.return_end_event(ctx);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let replace = resolve_quick_xml_ident!(ctx, "::core::mem::replace");
         let deserializer_event =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         let text_only = elements.iter().all(|el| el.meta().is_text());
         let first = elements
@@ -3175,7 +3193,7 @@ impl ComplexDataContent<'_> {
             Occurs::None => crate::unreachable!(),
             Occurs::Single | Occurs::Optional => {
                 let error_kind =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
 
                 quote! {
                     if self.#field_ident.is_some() {
@@ -3192,7 +3210,7 @@ impl ComplexDataContent<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
 
         quote! {
             fn store_content(&mut self, value: #target_type) -> #result<(), #error> {
@@ -3242,13 +3260,13 @@ impl ComplexDataContent<'_> {
         let self_type = config.boxed_deserializer.then(|| quote!(: #box_<Self>));
 
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_result =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerResult");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerResult");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
 
         quote! {
             fn handle_content<'de>(
@@ -3305,15 +3323,15 @@ impl ComplexDataContent<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
         let usize_ = resolve_build_in!(ctx, "::core::primitive::usize");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         // Handler for `DeserializerArtifact::None`: Should only be the case if
         // we try to initialize a new deserializer.
@@ -3561,7 +3579,7 @@ impl ComplexDataAttribute<'_> {
             let name = &self.s_name;
 
             let error_kind =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
 
             Some(quote! { .ok_or_else(|| #error_kind::MissingAttribute(#name.into()))? })
         } else {
@@ -3667,9 +3685,12 @@ impl ComplexDataElement<'_> {
         let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
 
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let body = quote! {
             let output = <#target_type as #with_deserializer>::init(helper, event)?;
@@ -3714,7 +3735,7 @@ impl ComplexDataElement<'_> {
         let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
 
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
         if self.target_is_dynamic {
             let b_name = &self.b_name;
@@ -3737,9 +3758,12 @@ impl ComplexDataElement<'_> {
         call_handler: &TokenStream,
     ) -> TokenStream {
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let handle_continue = if handle_any {
             quote! {
@@ -3774,7 +3798,7 @@ impl ComplexDataElement<'_> {
         let variant_ident = &self.variant_ident;
 
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
         match self.occurs {
             Occurs::Single | Occurs::Optional => {
@@ -3813,7 +3837,7 @@ impl ComplexDataElement<'_> {
             .flags
             .contains(ElementMetaFlags::IDENTIFY_BY_TYPE)
         {
-            let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::QName");
+            let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::QName");
 
             let get_qname = quote!(#qname(&type_name));
             let get_type_name = quote!(type_name.as_bytes());
@@ -4020,11 +4044,11 @@ impl ComplexDataElement<'_> {
                 let result = resolve_build_in!(ctx, "::core::result::Result");
                 let option = resolve_build_in!(ctx, "::core::option::Option");
 
-                let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+                let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
                 let error_kind =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
                 let raw_byte_str =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::RawByteStr");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::RawByteStr");
 
                 quote! {
                     fn #store_ident(values: &mut #option<#target_type>, value: #target_type) -> #result<(), #error> {
@@ -4042,7 +4066,7 @@ impl ComplexDataElement<'_> {
                 let vec = resolve_build_in!(ctx, "::alloc::vec::Vec");
                 let result = resolve_build_in!(ctx, "::core::result::Result");
 
-                let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+                let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
 
                 quote! {
                     fn #store_ident(values: &mut #vec<#target_type>, value: #target_type) -> #result<(), #error> {
@@ -4073,17 +4097,17 @@ impl ComplexDataElement<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
         let usize_ = resolve_build_in!(ctx, "::core::primitive::usize");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         #[allow(clippy::match_bool)]
         let break_or_end = match represents_element {
@@ -4306,7 +4330,7 @@ impl ComplexDataElement<'_> {
         let name = &self.b_name;
         let allow_any = self.target_type_allows_any(ctx.types.meta.types);
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
 
         let deserializer_matcher = quote!(None);
         let event_matcher = quote!(event @ (#event::Start(_) | #event::Empty(_)));
@@ -4329,7 +4353,7 @@ impl ComplexDataElement<'_> {
         } else {
             ctx.add_quick_xml_deserialize_usings(
                 true,
-                ["::xsd_parser_types::quick_xml::Deserializer"],
+                ["::xsd_parser_runtime::quick_xml::Deserializer"],
             );
 
             self.deserializer_init_call(ctx)
@@ -4349,7 +4373,7 @@ impl ComplexDataElement<'_> {
         let handler_ident = self.handler_ident();
 
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         quote! {
             (S::#variant_ident(values, fallback, #deserializer_matcher), #event_matcher) => {
@@ -4440,9 +4464,12 @@ impl ComplexDataElement<'_> {
         let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
 
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         Some(quote! {
             let output = <#target_type as #with_deserializer>::init(helper, event)?;
@@ -4531,9 +4558,9 @@ impl ComplexDataElement<'_> {
             Occurs::None => crate::unreachable!(),
             Occurs::Single | Occurs::Optional => {
                 let error_kind =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ErrorKind");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ErrorKind");
                 let raw_byte_str =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::RawByteStr");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::RawByteStr");
 
                 quote! {
                     if self.#field_ident.is_some() {
@@ -4557,7 +4584,7 @@ impl ComplexDataElement<'_> {
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
 
         quote! {
             fn #store_ident(&mut self, value: #target_type) -> #result<(), #error> {
@@ -4582,15 +4609,15 @@ impl ComplexDataElement<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         #[allow(clippy::if_same_then_else)]
         let continue_or_return = if self.treat_as_text() {
@@ -4664,15 +4691,15 @@ impl ComplexDataElement<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let deserializer_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerOutput");
         let deserializer_artifact =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         let next_state = if let Some(next) = next {
             let variant_ident = &next.variant_ident;
@@ -4852,7 +4879,7 @@ impl ComplexDataElement<'_> {
         let handler_ident = self.handler_ident();
 
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         quote! {
             (
@@ -4876,7 +4903,7 @@ impl ComplexDataElement<'_> {
         let handler_ident = self.handler_ident();
 
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
         quote! {
             (
@@ -4907,11 +4934,14 @@ impl ComplexDataElement<'_> {
         let variant_ident = &self.variant_ident;
         let handler_ident = self.handler_ident();
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
         let element_handler_output =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         let next_state = if let Some(next) = next {
             let variant_ident = &next.variant_ident;
@@ -5226,9 +5256,12 @@ impl KnownStartTags {
     fn add_delegate(&mut self, ctx: &Context<'_, '_>, target_type: &PathData) {
         let target_type = ctx.resolve_type_for_deserialize_module(target_type);
         let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
-        ctx.add_quick_xml_deserialize_usings(true, ["::xsd_parser_types::quick_xml::Deserializer"]);
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
 
         self.delegates.push(quote! {
             if <#target_type as #with_deserializer>::Deserializer::is_known_start_tag(helper, x) {
@@ -5239,9 +5272,9 @@ impl KnownStartTags {
 
     fn render(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let deserialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
         let bytes_start =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
 
         let unused = (self.names.is_empty() && self.delegates.is_empty())
             .then(|| quote!(let _ = (helper, x);));

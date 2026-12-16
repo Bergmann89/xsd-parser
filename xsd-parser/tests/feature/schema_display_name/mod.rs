@@ -4,7 +4,7 @@ use xsd_parser::{
     config::{GeneratorFlags, NamespaceIdent, Schema, SerdeXmlRsVersion},
     exec_generator, exec_interpreter, exec_optimizer, exec_parser, exec_render, Config, IdentType,
 };
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::utils::{generate_test_validate, ConfigEx};
 

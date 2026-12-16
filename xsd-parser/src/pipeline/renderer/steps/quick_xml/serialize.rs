@@ -9,7 +9,7 @@ use std::rc::Rc;
 use proc_macro2::{Ident as Ident2, TokenStream};
 use quote::{format_ident, quote};
 
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
@@ -58,7 +58,7 @@ pub enum NamespaceSerialization {
     Global,
 
     /// Namespace definitions are collected at runtime by traversing the value
-    /// tree via the [`CollectNamespaces`](xsd_parser_types::quick_xml::CollectNamespaces)
+    /// tree via the [`CollectNamespaces`](xsd_parser_runtime::quick_xml::CollectNamespaces)
     /// trait, and only the namespaces that are actually needed by the current
     /// value are written to the root element.
     ///
@@ -137,7 +137,7 @@ impl RenderStep for QuickXmlSerializeRenderStep {
 
     fn initialize(&mut self, meta: &mut MetaData<'_>) {
         let ident = IdentPath::from_parts(
-            [meta.xsd_parser_types.clone(), format_ident!("quick_xml")],
+            [meta.xsd_parser_runtime.clone(), format_ident!("quick_xml")],
             format_ident!("WithBoxedSerializer"),
         );
 
@@ -183,12 +183,13 @@ impl UnionData<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
         let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serialize_bytes = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeBytes");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serialize_bytes =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeBytes");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
         let with_serializer_to_bytes =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::WithSerializeToBytes");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::WithSerializeToBytes");
 
         let code = quote! {
             impl #serialize_bytes for #type_ident {
@@ -226,17 +227,18 @@ impl DynamicData<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let with_serializer = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let with_serializer =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithSerializer");
         let boxed_serializer =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::BoxedSerializer");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::BoxedSerializer");
 
         let dynamic_type_serializer = self.render_dynamic_type_serializer(ctx);
         let dynamic_element_serializer = self.render_dynamic_element_serializer(ctx);
 
         let code = if use_namespaces(ctx) {
             let element_namespace =
-                resolve_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+                resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
 
             quote! {
                 impl #with_serializer for #type_ident {
@@ -302,7 +304,7 @@ impl DynamicData<'_> {
         filter_dynamic_types(&self.derived_types, |x| (&x.key, &x.meta)).map(move |x| {
             let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
             let xsi_type_serializer =
-                resolve_ident!(ctx, "::xsd_parser_types::quick_xml::XsiTypeSerializer");
+                resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::XsiTypeSerializer");
             let target_type = ctx.resolve_type_for_module(&x.target_type);
             let derived_tag = x
                 .tag_name
@@ -428,12 +430,13 @@ impl ReferenceData<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
         let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serialize_bytes = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeBytes");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serialize_bytes =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeBytes");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
         let with_serializer_to_bytes =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::WithSerializeToBytes");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::WithSerializeToBytes");
 
         let code = quote! {
             impl #serialize_bytes for #type_ident {
@@ -478,12 +481,13 @@ impl ReferenceData<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let with_serializer = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let with_serializer =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithSerializer");
 
         let code = if use_namespaces(ctx) {
             let element_namespace =
-                resolve_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+                resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
 
             quote! {
                 impl #with_serializer for #type_ident {
@@ -549,12 +553,13 @@ impl EnumerationData<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
         let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serialize_bytes = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeBytes");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serialize_bytes =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeBytes");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
         let with_serializer_to_bytes =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::WithSerializeToBytes");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::WithSerializeToBytes");
 
         let code = quote! {
             impl #serialize_bytes for #type_ident {
@@ -621,12 +626,13 @@ impl SimpleData<'_> {
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
         let cow = resolve_ident!(ctx, "::alloc::borrow::Cow");
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serialize_bytes = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeBytes");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serialize_bytes =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeBytes");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
         let with_serializer_to_bytes =
-            resolve_ident!(ctx, "xsd_parser_types::quick_xml::WithSerializeToBytes");
+            resolve_ident!(ctx, "xsd_parser_runtime::quick_xml::WithSerializeToBytes");
 
         let body = if let Some(digits) = self.meta.constrains.fraction_digits {
             let format = format!("{{inner:.0{digits}}}");
@@ -732,12 +738,13 @@ impl ComplexBase<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let error = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let with_serializer = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+        let error = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let with_serializer =
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithSerializer");
 
         let code = if use_namespaces(ctx) {
             let element_namespace =
-                resolve_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+                resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
 
             quote! {
                 impl #with_serializer for #type_ident {
@@ -888,7 +895,7 @@ impl ComplexBase<'_> {
             (use_namespaces(ctx) && (self.represents_element() || forward_name)).then(|| {
                 let element_namespace = resolve_quick_xml_ident!(
                     ctx,
-                    "::xsd_parser_types::quick_xml::ElementNamespace"
+                    "::xsd_parser_runtime::quick_xml::ElementNamespace"
                 );
 
                 quote! {
@@ -922,8 +929,8 @@ impl ComplexBase<'_> {
     ) -> TokenStream {
         let serializer_state_ident = &self.serializer_state_ident;
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let bytes_end = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesEnd");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let bytes_end = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesEnd");
 
         let end_ns_scope = need_ns_scope.then(|| quote!(helper.end_ns_scope();));
 
@@ -1074,7 +1081,7 @@ impl ComplexBase<'_> {
             NamespaceSerialization::Dynamic => {
                 let collect_namespaces = resolve_quick_xml_ident!(
                     ctx,
-                    "::xsd_parser_types::quick_xml::CollectNamespaces"
+                    "::xsd_parser_runtime::quick_xml::CollectNamespaces"
                 );
 
                 Some(quote! {
@@ -1090,11 +1097,11 @@ impl ComplexBase<'_> {
         let mut_ = mut_.then(|| quote!(mut));
 
         let bytes_start =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
 
         let element_name = need_ns_scope.then(|| {
             let element_namespace =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
             let root_namespace = self
                 .tag_name
                 .as_ref()
@@ -1211,32 +1218,8 @@ impl ComplexDataEnum<'_> {
             quote!(#serializer_state_ident::Done__)
         };
 
-        let variants_init = self.elements.iter().map(|element| {
-            let type_ident = &self.type_ident;
-            let variant_ident = &element.variant_ident;
-            let init = element.render_serializer_enum_state_init(
-                ctx,
-                &self.serializer_state_ident,
-                !self.is_content() || self.is_dynamic(),
-                self.forward_name(),
-                &element_name,
-            );
-
-            quote! {
-                super::#type_ident::#variant_ident(x) => #init,
-            }
-        });
-
-        let (value, helper_param) = match (self.elements.is_empty(), self.represents_element()) {
-            (false, _) => (quote!(self.value), quote!(helper)),
-            (true, true) => (quote!(*self.value), quote!(helper)),
-            (true, false) => (quote!(*self.value), quote!(_)),
-        };
-        let handle_state_init = quote! {
-            match #value {
-                #( #variants_init )*
-            }
-        };
+        let (handle_state_init, helper_param) =
+            self.render_serializer_state_init(ctx, &element_name);
 
         let handle_state_variants = self.elements.iter().map(|element| {
             let variant_ident = &element.variant_ident;
@@ -1254,13 +1237,14 @@ impl ComplexDataEnum<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serializer = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Serializer");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serializer =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Serializer");
         let serialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
-        ctx.add_quick_xml_serialize_usings(true, ["::xsd_parser_types::quick_xml::Serializer"]);
+        ctx.add_quick_xml_serialize_usings(true, ["::xsd_parser_runtime::quick_xml::Serializer"]);
 
         let code = quote! {
             impl<'ser> #serializer_ident<'ser> {
@@ -1298,8 +1282,43 @@ impl ComplexDataEnum<'_> {
         ctx.quick_xml_serialize().append(code);
     }
 
+    fn render_serializer_state_init(
+        &self,
+        ctx: &mut Context<'_, '_>,
+        element_name: &TokenStream,
+    ) -> (TokenStream, TokenStream) {
+        let variants_init = self.elements.iter().map(|element| {
+            let type_ident = &self.type_ident;
+            let variant_ident = &element.variant_ident;
+            let init = element.render_serializer_enum_state_init(
+                ctx,
+                &self.serializer_state_ident,
+                !self.is_content() || self.is_dynamic(),
+                self.forward_name(),
+                element_name,
+            );
+
+            quote! {
+                super::#type_ident::#variant_ident(x) => #init,
+            }
+        });
+
+        let (value, helper_param) = match (self.elements.is_empty(), self.represents_element()) {
+            (false, _) => (quote!(self.value), quote!(helper)),
+            (true, true) => (quote!(*self.value), quote!(helper)),
+            (true, false) => (quote!(*self.value), quote!(_)),
+        };
+        let handle_state_init = quote! {
+            match #value {
+                #( #variants_init )*
+            }
+        };
+
+        (handle_state_init, helper_param)
+    }
+
     fn render_serializer_impl_start_event(&self, ctx: &mut Context<'_, '_>) -> (TokenStream, bool) {
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
 
         let (bytes_ctor, need_ns_scope) = self.render_serializer_bytes_ctor(ctx, &[]);
 
@@ -1434,13 +1453,14 @@ impl ComplexDataStruct<'_> {
         let result = resolve_build_in!(ctx, "::core::result::Result");
         let option = resolve_build_in!(ctx, "::core::option::Option");
 
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
-        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
-        let serializer = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Serializer");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
+        let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
+        let serializer =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Serializer");
         let serialize_helper =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
-        ctx.add_quick_xml_serialize_usings(true, ["::xsd_parser_types::quick_xml::Serializer"]);
+        ctx.add_quick_xml_serialize_usings(true, ["::xsd_parser_runtime::quick_xml::Serializer"]);
 
         let code = quote! {
             impl<'ser> #serializer_ident<'ser> {
@@ -1480,7 +1500,7 @@ impl ComplexDataStruct<'_> {
     }
 
     fn render_serializer_impl_start_event(&self, ctx: &mut Context<'_, '_>) -> (TokenStream, bool) {
-        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
+        let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
 
         let (bytes_ctor, need_ns_scope) = self.render_serializer_bytes_ctor(ctx, &self.attributes);
         let end_ns_scope =
@@ -1539,8 +1559,10 @@ impl ComplexDataContent<'_> {
         match self.occurs {
             Occurs::None => crate::unreachable!(),
             Occurs::Single => {
-                let with_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+                let with_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::WithSerializer"
+                );
 
                 let serializer = if forward_context && use_namespaces(ctx) {
                     quote! {
@@ -1554,8 +1576,10 @@ impl ComplexDataContent<'_> {
                 quote! { *self.state = #state_ident::Content__(#serializer) }
             }
             Occurs::Optional => {
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 quote! {
                     *self.state = #state_ident::Content__(
@@ -1568,8 +1592,10 @@ impl ComplexDataContent<'_> {
                 }
             }
             Occurs::DynamicList | Occurs::StaticList(_) => {
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 quote! {
                     *self.state = #state_ident::Content__(
@@ -1595,7 +1621,7 @@ impl ComplexDataElement<'_> {
 
         if self.meta().use_dynamic_type_serializer() {
             let xsi_type_serializer =
-                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::XsiTypeSerializer");
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::XsiTypeSerializer");
 
             serializer = quote!(#xsi_type_serializer<'ser, #serializer>);
         }
@@ -1676,7 +1702,7 @@ impl ComplexDataElement<'_> {
 
         let namespaces = use_namespaces(ctx);
         let element_namespace =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
         let identify_by_type = dynamic_type.is_some() && self.meta().use_dynamic_type_serializer();
         let namespace = if self.meta().is_any() || identify_by_type {
             quote!(#element_namespace::Unknown)
@@ -1697,8 +1723,10 @@ impl ComplexDataElement<'_> {
         let mut serializer = match self.occurs {
             Occurs::None => crate::unreachable!(),
             Occurs::Single => {
-                let with_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+                let with_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::WithSerializer"
+                );
 
                 if namespaces {
                     quote! {
@@ -1717,9 +1745,11 @@ impl ComplexDataElement<'_> {
             }
             Occurs::StaticList(_) if self.need_indirection => {
                 let deref_iter =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DerefIter");
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DerefIter");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 let with_namespace = namespaces.then(|| quote!(.with_namespace(#namespace)));
 
@@ -1732,8 +1762,10 @@ impl ComplexDataElement<'_> {
                 }
             }
             Occurs::Optional | Occurs::DynamicList | Occurs::StaticList(_) => {
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 let with_namespace = namespaces.then(|| quote!(.with_namespace(#namespace)));
 
@@ -1751,7 +1783,7 @@ impl ComplexDataElement<'_> {
             if self.meta().use_dynamic_type_serializer() {
                 let xsi_type_serializer = resolve_quick_xml_ident!(
                     ctx,
-                    "::xsd_parser_types::quick_xml::XsiTypeSerializer"
+                    "::xsd_parser_runtime::quick_xml::XsiTypeSerializer"
                 );
 
                 let with_namespace = (namespaces && forward_name)
@@ -1796,16 +1828,20 @@ impl Occurs {
         match self {
             Occurs::None => None,
             Occurs::Single => {
-                let with_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::WithSerializer");
+                let with_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::WithSerializer"
+                );
 
                 Some(quote!(<#target_type as #with_serializer>::Serializer<'ser>))
             }
             Occurs::Optional => {
                 let option = resolve_build_in!(ctx, "::core::option::Option");
 
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 Some(quote!(#iter_serializer<'ser, #option<&'ser #target_type>, #target_type>))
             }
@@ -1813,17 +1849,21 @@ impl Occurs {
                 let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
                 let deref_iter =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DerefIter");
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                    resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DerefIter");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 Some(
                     quote!(#iter_serializer<'ser, #deref_iter<&'ser [#box_<#target_type>]>, #target_type>),
                 )
             }
             Occurs::DynamicList | Occurs::StaticList(..) => {
-                let iter_serializer =
-                    resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::IterSerializer");
+                let iter_serializer = resolve_quick_xml_ident!(
+                    ctx,
+                    "::xsd_parser_runtime::quick_xml::IterSerializer"
+                );
 
                 Some(quote!(#iter_serializer<'ser, &'ser [#target_type], #target_type>))
             }
@@ -1832,7 +1872,7 @@ impl Occurs {
 }
 
 impl TagName<'_> {
-    /// Generates the [`ElementNamespace`](xsd_parser_types::quick_xml::ElementNamespace)
+    /// Generates the [`ElementNamespace`](xsd_parser_runtime::quick_xml::ElementNamespace)
     /// that the parent passes to the serializer of an element with this tag.
     fn render_element_namespace(
         &self,
@@ -1840,7 +1880,7 @@ impl TagName<'_> {
         serialize_module: bool,
     ) -> TokenStream {
         let element_namespace =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
 
         let ns = (self.form == FormChoiceType::Qualified)
             .then(|| self.render_type_namespace(ctx, serialize_module))
@@ -1868,7 +1908,7 @@ impl TagName<'_> {
         })
     }
 
-    /// Generates the [`ElementNamespace`](xsd_parser_types::quick_xml::ElementNamespace)
+    /// Generates the [`ElementNamespace`](xsd_parser_runtime::quick_xml::ElementNamespace)
     /// of the root element.
     ///
     /// The root element is always namespace-qualified, but its name is chosen by
@@ -1879,7 +1919,7 @@ impl TagName<'_> {
         let ns = module.make_ns_const()?;
         let ns_const = ctx.resolve_type_for_serialize_module(&ns);
         let element_namespace =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementNamespace");
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementNamespace");
 
         Some(quote!(#element_namespace::Namespace(#ns_const)))
     }

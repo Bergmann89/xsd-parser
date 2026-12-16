@@ -1,5 +1,5 @@
 pub mod cdf {
-    use xsd_parser_types::xml::{AnyAttributes, AnyElement, Mixed, Text};
+    use xsd_parser_runtime::xml::{AnyAttributes, AnyElement, Mixed, Text};
     /// This is the root element of the XCCDF document; it
     ///must appear exactly once. It encloses the entire benchmark, and contains both
     ///descriptive information and structural information. Note that the order of

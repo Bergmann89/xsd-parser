@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::BufReader;
 
 use anyhow::{Context, Error};
-use xsd_parser_types::quick_xml::{DeserializeSync, IoReader, XmlReader};
+use xsd_parser_runtime::quick_xml::{DeserializeSync, IoReader, XmlReader};
 
 use bpmn::bpmn20::Definitions;
 

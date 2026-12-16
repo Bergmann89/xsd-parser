@@ -1,5 +1,5 @@
 use core::fmt::Debug;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     xml::{Base64String, HexString},
     AsAny,
 };

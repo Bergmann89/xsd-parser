@@ -1,6 +1,6 @@
 use xsd_parser::config::{NamespaceIdent, RenderStep};
 use xsd_parser::{Config, IdentType};
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::utils::{generate_test, ConfigEx};
 

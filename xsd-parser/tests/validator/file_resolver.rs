@@ -5,8 +5,8 @@ use std::fs::write;
 
 use tempfile::tempdir;
 
-use xsd_parser_types::document::Document;
-use xsd_parser_types::quick_xml::validator::{FileResolver, FileResolverError};
+use xsd_parser_runtime::document::Document;
+use xsd_parser_runtime::quick_xml::validator::{FileResolver, FileResolverError};
 use xsd_parser_xpath::{EvalError, FunctionSignatures, QName, FN_NAMESPACE};
 
 use crate::utils::validator::eval_on;

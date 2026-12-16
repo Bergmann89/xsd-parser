@@ -14,7 +14,7 @@ use quick_xml::{
 use tracing::instrument;
 use url::Url;
 
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::Namespace,
     quick_xml::{
         DeserializeSync, Error as QuickXmlError, ErrorKind, IoReader, SliceReader, XmlReader,

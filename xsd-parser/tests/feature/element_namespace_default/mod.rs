@@ -3,7 +3,7 @@ use xsd_parser::{
     pipeline::renderer::NamespaceSerialization,
     Config, IdentType,
 };
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::utils::{generate_test, ConfigEx};
 
@@ -21,13 +21,13 @@ fn config(mode: NamespaceSerialization, default_namespace: Option<Namespace>) ->
             "Foo",
         )])
         .with_quick_xml_config(mode, default_namespace, false, false)
-        .with_xs_any_simple_type("xsd_parser_types::xml::AnySimpleType")
+        .with_xs_any_simple_type("xsd_parser_runtime::xml::AnySimpleType")
 }
 
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_obj {
     ($module:ident, $obj:expr) => {{
-        use xsd_parser_types::xml::AnySimpleType;
+        use xsd_parser_runtime::xml::AnySimpleType;
         use $module::CircleType;
 
         let obj = $obj;
@@ -51,7 +51,7 @@ macro_rules! check_obj {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! test_obj {
     ($module:ident) => {{
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::BytesText,
             xml::{AnySimpleType, Element, Nillable, Value},
         };

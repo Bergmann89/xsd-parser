@@ -8,7 +8,7 @@ mod renderer;
 
 use url::Url;
 
-pub use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+pub use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 
 pub use crate::models::{meta::MetaType, schema::NamespaceId, IdentType, Name, TypeIdent};
 
@@ -574,7 +574,7 @@ impl Config {
     ///
     /// # Parameters
     /// - `path`: The path to the type to use for handling `xs:anySimpleType`, for example
-    ///   `"xsd_parser_types::xml::AnySimpleType"`.
+    ///   `"xsd_parser_runtime::xml::AnySimpleType"`.
     pub fn with_xs_any_simple_type<S>(self, path: S) -> Self
     where
         S: AsRef<str>,
@@ -591,9 +591,9 @@ impl Config {
         self.with_type(ident, meta)
     }
 
-    /// Add a type definition for `xs:QName` that uses the `xsd_parser_types::xml::QName` type.
+    /// Add a type definition for `xs:QName` that uses the `xsd_parser_runtime::xml::QName` type.
     pub fn with_qname_type(self) -> Self {
-        self.with_qname_type_from("::xsd_parser_types::xml::QName")
+        self.with_qname_type_from("::xsd_parser_runtime::xml::QName")
     }
 
     /// Add a type definition for `xs:QName` that uses the type defined at the passed `path`.
@@ -609,9 +609,9 @@ impl Config {
         self.with_type(ident, meta)
     }
 
-    /// Add a type definition for `xs:hexBinary` that uses the `xsd_parser_types::xml::HexBinary` type..
+    /// Add a type definition for `xs:hexBinary` that uses the `xsd_parser_runtime::xml::HexBinary` type..
     pub fn with_hexbinary_type(self) -> Self {
-        self.with_hexbinary_type_from("::xsd_parser_types::xml::HexBinary")
+        self.with_hexbinary_type_from("::xsd_parser_runtime::xml::HexBinary")
     }
 
     /// Add a type definition for `xs:hexBinary` that uses the type defined at the passed `path`.
@@ -626,9 +626,9 @@ impl Config {
         self.with_type(ident, meta)
     }
 
-    /// Add a type definition for `xs:base64Binary` that uses the `xsd_parser_types::xml::Base64Binary` type.
+    /// Add a type definition for `xs:base64Binary` that uses the `xsd_parser_runtime::xml::Base64Binary` type.
     pub fn with_base64binary_type(self) -> Self {
-        self.with_base64binary_type_from("::xsd_parser_types::xml::Base64Binary")
+        self.with_base64binary_type_from("::xsd_parser_runtime::xml::Base64Binary")
     }
 
     /// Add a type definition for `xs:Base64Binary` that uses the type defined at the passed `path`.

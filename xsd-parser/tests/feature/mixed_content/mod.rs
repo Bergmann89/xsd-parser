@@ -57,7 +57,7 @@ fn generate_quick_xml() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_all() {
     use quick_xml::MixedAll;
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
 
     let obj = crate::utils::quick_xml_read_test::<MixedAll, _>(
         "tests/feature/mixed_content/example/all.xml",
@@ -83,7 +83,7 @@ fn read_quick_xml_all() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_choice_single() {
     use quick_xml::{MixedChoice, MixedChoiceTypeContent};
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
 
     let obj = crate::utils::quick_xml_read_test::<MixedChoice, _>(
         "tests/feature/mixed_content/example/choice.xml",
@@ -140,7 +140,7 @@ fn read_quick_xml_choice_list() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_sequence() {
     use quick_xml::MixedSequence;
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
 
     let obj = crate::utils::quick_xml_read_test::<MixedSequence, _>(
         "tests/feature/mixed_content/example/sequence.xml",
@@ -166,7 +166,7 @@ fn read_quick_xml_sequence() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_all() {
     use quick_xml::MixedAll;
-    use xsd_parser_types::xml::{Mixed, Text};
+    use xsd_parser_runtime::xml::{Mixed, Text};
 
     let obj = MixedAll {
         text_before: Some(Text::new("Text before &")),
@@ -191,7 +191,7 @@ fn write_quick_xml_all() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_choice_single() {
     use quick_xml::{MixedChoice, MixedChoiceTypeContent};
-    use xsd_parser_types::xml::{Mixed, Text};
+    use xsd_parser_runtime::xml::{Mixed, Text};
 
     let obj = MixedChoice {
         text_before: Some(Text::new("Text before &")),
@@ -234,7 +234,7 @@ fn write_quick_xml_choice_list() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_sequence() {
     use quick_xml::MixedSequence;
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
 
     let obj = MixedSequence {
         text_before: Some(Text::new("Text before &")),

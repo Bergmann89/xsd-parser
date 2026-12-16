@@ -70,7 +70,7 @@ fn read_quick_xml() {
 fn write_quick_xml() {
     use crate::utils::quick_xml_write_test;
     use quick_xml::{Bar, Foo, NillableFoo};
-    use xsd_parser_types::xml::Nillable;
+    use xsd_parser_runtime::xml::Nillable;
 
     let obj = NillableFoo::nil();
     quick_xml_write_test(&obj, "Foo", "tests/feature/nillable/example/nillable.xml");
@@ -112,7 +112,7 @@ fn generate_dynamic_quick_xml() {
 fn write_dynamic_quick_xml_with_nil() {
     use crate::utils::quick_xml_write_test;
     use dynamic_quick_xml::Foo;
-    use xsd_parser_types::xml::Nillable;
+    use xsd_parser_runtime::xml::Nillable;
 
     // Verify that serializing Foo with nil 'b' DOES emit xmlns:xsi at root
     let obj = Foo {
@@ -134,7 +134,7 @@ fn write_dynamic_quick_xml_with_nil() {
 fn write_dynamic_quick_xml_no_nil() {
     use crate::utils::quick_xml_write_test;
     use dynamic_quick_xml::Foo;
-    use xsd_parser_types::xml::Nillable;
+    use xsd_parser_runtime::xml::Nillable;
 
     // Verify that serializing Foo WITHOUT any nil values does NOT emit xmlns:xsi at root
     let obj = Foo {

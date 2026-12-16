@@ -1,5 +1,5 @@
 use std::error::Error;
-use xsd_parser_types::quick_xml::{DeserializeSync, SerializeSync, SliceReader, Writer};
+use xsd_parser_runtime::quick_xml::{DeserializeSync, SerializeSync, SliceReader, Writer};
 
 pub mod native {
     pub type Text = String;

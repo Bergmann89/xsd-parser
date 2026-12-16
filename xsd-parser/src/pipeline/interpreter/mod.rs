@@ -31,7 +31,7 @@ use std::fmt::Debug;
 use quote::quote;
 use tracing::instrument;
 
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::meta::{
     AnyAttributeMeta, AnyMeta, AttributeMeta, BuildInMeta, ComplexMeta, CustomMeta, ElementMeta,
@@ -224,7 +224,7 @@ impl<'a> Interpreter<'a> {
                 let src = TypeIdent::type_($src).with_ns(xs);
                 let dst = TypeIdent::type_($dst).with_ns(NamespaceId::ANONYMOUS);
                 let ty = CustomMeta::new($dst)
-                    .include_from(concat!("::xsd_parser_types::xml::", $dst))
+                    .include_from(concat!("::xsd_parser_runtime::xml::", $dst))
                     .with_default($default);
 
                 self.state.add_type(dst.clone(), ty)?;
@@ -257,12 +257,12 @@ impl<'a> Interpreter<'a> {
         add_custom!(
             "hexBinary",
             "HexString",
-            make_from_str_value_generator("::xsd_parser_types::xml::HexString")
+            make_from_str_value_generator("::xsd_parser_runtime::xml::HexString")
         );
         add_custom!(
             "base64Binary",
             "Base64String",
-            make_from_str_value_generator("::xsd_parser_types::xml::Base64String")
+            make_from_str_value_generator("::xsd_parser_runtime::xml::Base64String")
         );
 
         /* URL related types */
@@ -439,9 +439,9 @@ impl<'a> Interpreter<'a> {
     }
 
     /// Add a type definition for `xs:QName` that uses the
-    /// `xsd_parser_types::xml::QName` type.
+    /// `xsd_parser_runtime::xml::QName` type.
     pub fn with_qname_type(self) -> Result<Self, Error> {
-        self.with_qname_type_from("::xsd_parser_types::xml::QName")
+        self.with_qname_type_from("::xsd_parser_runtime::xml::QName")
     }
 
     /// Add a type definition for `xs:QName` that uses the type defined at the passed `path`.

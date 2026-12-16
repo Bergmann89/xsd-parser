@@ -3,7 +3,7 @@
 use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 
-use xsd_parser_types::xml::NamespacesShared;
+use xsd_parser_runtime::xml::NamespacesShared;
 
 use crate::models::{schema::xs::Use, EnumerationIdent, TypeIdent};
 

@@ -22,7 +22,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use serde::{Deserialize, Serialize};
 use sysinfo::{CpuRefreshKind, RefreshKind, System};
-use xsd_parser_types::quick_xml::{
+use xsd_parser_runtime::quick_xml::{
     validator::{FileResolver, RuleSet, RuleStream},
     DeserializeSync, ErrorReader, SerializeSync, SliceReader, Writer, XmlReader,
 };

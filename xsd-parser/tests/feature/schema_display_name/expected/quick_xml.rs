@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -8,7 +8,9 @@ pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_EXAMPLE: NamespacePrefix = NamespacePrefix::new_const(b"example");
 pub mod example {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_runtime::quick_xml::{
+        ElementNamespace, Error, WithDeserializer, WithSerializer,
+    };
     pub type Foo = FooType;
     #[derive(Debug)]
     pub struct FooType {
@@ -51,7 +53,7 @@ pub mod example {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
@@ -477,7 +479,7 @@ pub mod example {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
             Serializer, WithSerializer,
         };

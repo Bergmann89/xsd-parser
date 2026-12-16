@@ -4,7 +4,7 @@ pub use self::type_foo_type::FooType;
 pub mod type_enum_type {
     use regex::Regex;
     use std::sync::LazyLock;
-    use xsd_parser_types::quick_xml::ValidateError;
+    use xsd_parser_runtime::quick_xml::ValidateError;
     #[derive(Debug)]
     pub enum EnumType {
         Off,

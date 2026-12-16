@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use roxmltree::{Document as RoxDocument, Node as RoxmlNode};
 
 use xsd_parser::models::meta::{LetMeta, MessagePart, SchematronError, SchematronMeta};
-use xsd_parser_types::document::Node;
-use xsd_parser_types::quick_xml::validator::{Finding, FindingKind};
+use xsd_parser_runtime::document::Node;
+use xsd_parser_runtime::quick_xml::validator::{Finding, FindingKind};
 use xsd_parser_xpath::{
     CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, RoxNode,
     Sequence, XNode, XS_NAMESPACE,

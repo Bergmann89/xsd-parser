@@ -6,7 +6,7 @@ pub mod type_enum_type {
     use regex::Regex;
     use serde::{Deserialize, Serialize};
     use std::sync::LazyLock;
-    use xsd_parser_types::quick_xml::ValidateError;
+    use xsd_parser_runtime::quick_xml::ValidateError;
     #[derive(Debug, Deserialize, Serialize)]
     pub struct EnumType {
         #[serde(rename = "#text")]

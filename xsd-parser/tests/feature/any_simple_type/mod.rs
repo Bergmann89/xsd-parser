@@ -93,7 +93,7 @@ fn generate_quick_xml_custom_type() {
         "tests/feature/any_simple_type/expected/quick_xml_custom_type.rs",
         config()
             .with_quick_xml()
-            .with_xs_any_simple_type("xsd_parser_types::xml::AnySimpleType"),
+            .with_xs_any_simple_type("xsd_parser_runtime::xml::AnySimpleType"),
     );
 }
 
@@ -101,7 +101,7 @@ fn generate_quick_xml_custom_type() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_custom_type() {
     use quick_xml_custom_type::Foo;
-    use xsd_parser_types::xml::{AnySimpleType, Integer};
+    use xsd_parser_runtime::xml::{AnySimpleType, Integer};
 
     let obj = crate::utils::quick_xml_read_test::<Foo, _>(
         "tests/feature/any_simple_type/example/custom.xml",
@@ -116,7 +116,7 @@ fn read_quick_xml_custom_type() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_custom_type() {
     use quick_xml_custom_type::Foo;
-    use xsd_parser_types::xml::AnySimpleType;
+    use xsd_parser_runtime::xml::AnySimpleType;
 
     let obj = Foo {
         value: vec![

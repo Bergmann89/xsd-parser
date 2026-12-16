@@ -29,7 +29,7 @@ pub struct TestType(pub ::std::string::String);
 impl TestType {
     pub fn new(
         inner: ::std::string::String,
-    ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::quick_xml::ValidateError> {
         Self::validate_value(&inner)?;
         Ok(Self(inner))
     }
@@ -39,9 +39,9 @@ impl TestType {
     }
     pub fn validate_value(
         value: &::std::string::String,
-    ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<(), ::xsd_parser_runtime::quick_xml::ValidateError> {
         if !value.is_empty() {
-            return Err(::xsd_parser_types::quick_xml::ValidateError::MaxLength(
+            return Err(::xsd_parser_runtime::quick_xml::ValidateError::MaxLength(
                 0usize,
             ));
         }
@@ -54,10 +54,10 @@ impl ::core::convert::From<TestType> for ::std::string::String {
     }
 }
 impl ::core::convert::TryFrom<::std::string::String> for TestType {
-    type Error = ::xsd_parser_types::quick_xml::ValidateError;
+    type Error = ::xsd_parser_runtime::quick_xml::ValidateError;
     fn try_from(
         value: ::std::string::String,
-    ) -> ::core::result::Result<Self, ::xsd_parser_types::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::quick_xml::ValidateError> {
         Self::new(value)
     }
 }
@@ -90,7 +90,7 @@ pub type AnySimpleType = ::std::string::String;
 #[derive(Debug)]
 pub struct AnyType;
 pub type AnyUriType = ::std::string::String;
-pub type Base64BinaryType = ::xsd_parser_types::xml::Base64String;
+pub type Base64BinaryType = ::xsd_parser_runtime::xml::Base64String;
 pub type BooleanType = ::core::primitive::bool;
 pub type ByteType = ::core::primitive::i8;
 pub type DateType = ::std::string::String;
@@ -104,7 +104,7 @@ pub type GMonthType = ::std::string::String;
 pub type GMonthDayType = ::std::string::String;
 pub type GYearType = ::std::string::String;
 pub type GYearMonthType = ::std::string::String;
-pub type HexBinaryType = ::xsd_parser_types::xml::HexString;
+pub type HexBinaryType = ::xsd_parser_runtime::xml::HexString;
 pub type IntType = ::core::primitive::i32;
 pub type IntegerType = ::core::primitive::i32;
 pub type LanguageType = ::std::string::String;

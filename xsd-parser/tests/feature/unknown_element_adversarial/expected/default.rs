@@ -1,5 +1,5 @@
 use core::fmt::Debug;
-use xsd_parser_types::AsAny;
+use xsd_parser_runtime::AsAny;
 pub type Root = RootType;
 #[derive(Debug)]
 pub struct RootType {

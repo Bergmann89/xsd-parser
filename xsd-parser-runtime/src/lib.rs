@@ -1,4 +1,4 @@
-//! `xsd-parser-types` defines types that are used by the code that is generated
+//! `xsd-parser-runtime` defines types that are used by the code that is generated
 //! by [`xsd-parser`](https://docs.rs/xsd-parser).
 
 pub mod misc;

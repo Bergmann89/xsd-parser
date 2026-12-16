@@ -29,9 +29,9 @@
 //! ```
 //! use quick_xml::events::Event;
 //! use quick_xml::Reader;
-//! use xsd_parser_types::quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream};
-//! use xsd_parser_types::xpath::stream::Pattern;
-//! use xsd_parser_types::xpath::{Expr, Program, StaticContext};
+//! use xsd_parser_runtime::quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream};
+//! use xsd_parser_runtime::xpath::stream::Pattern;
+//! use xsd_parser_runtime::xpath::{Expr, Program, StaticContext};
 //!
 //! let ctx = StaticContext::new();
 //! let context = Pattern::compile(&Expr::parse("//line")?, &ctx)?;

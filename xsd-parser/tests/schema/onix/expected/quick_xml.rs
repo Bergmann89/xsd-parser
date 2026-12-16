@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -10,7 +10,7 @@ pub const PREFIX_ONIX: NamespacePrefix = NamespacePrefix::new_const(b"onix");
 pub mod onix {
     use core::ops::Deref;
     use std::borrow::Cow;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
             SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
@@ -85548,7 +85548,7 @@ pub mod onix {
     impl WithDeserializerFromBytes for TaxAmountShortname {}
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::{
                 BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
@@ -289290,7 +289290,7 @@ pub mod onix {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::{
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer, WithSerializer,
@@ -364678,7 +364678,7 @@ pub mod onix {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
         WithDeserializerFromBytes, WithSerializeToBytes,
     };

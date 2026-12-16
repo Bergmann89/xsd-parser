@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::{AnyAttributes, AnyElement, Mixed, Text};
+use xsd_parser_runtime::xml::{AnyAttributes, AnyElement, Mixed, Text};
 pub type Foo = FooType;
 pub struct FooType {
     pub anything: AnyType,

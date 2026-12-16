@@ -7,8 +7,8 @@ use std::sync::LazyLock;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use roxmltree::Document as RoxDocument;
-use xsd_parser_types::document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{
+use xsd_parser_runtime::document::{Document, Node};
+use xsd_parser_runtime::quick_xml::validator::{
     Resolver, Rule, RuleResult, RuleSet, RuleSink, RuleStream,
 };
 use xsd_parser_xpath::stream::Pattern;

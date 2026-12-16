@@ -57,7 +57,7 @@ impl Display for RawByteStr {
 /// # Examples
 ///
 /// ```rust
-/// # use xsd_parser_types::misc::RawByteStr;
+/// # use xsd_parser_runtime::misc::RawByteStr;
 ///
 /// // RawByteStr::to_string uses format_utf8_slice under the hood.
 /// // The surrounding quotes `"` are rendered by `RawByteStr` not by `format_utf8_slice`.

@@ -1,6 +1,6 @@
 use core::ops::Deref;
 use std::borrow::Cow;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
@@ -145,7 +145,7 @@ impl WithDeserializerFromBytes for ListOfMyStringsType {}
 pub type MyStringType = String;
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, Error, Event,
     };
@@ -225,7 +225,7 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
     };
     #[derive(Debug)]

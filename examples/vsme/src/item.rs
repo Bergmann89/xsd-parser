@@ -15,7 +15,7 @@ use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::marker::PhantomData;
 use std::ops::{Deref, DerefMut};
 
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::Namespace,
     quick_xml::{
         DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,

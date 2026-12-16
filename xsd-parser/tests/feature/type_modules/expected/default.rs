@@ -13,7 +13,7 @@ pub mod type_animal_dyn {
 }
 pub mod type_animal_type {
     use core::fmt::Debug;
-    use xsd_parser_types::AsAny;
+    use xsd_parser_runtime::AsAny;
     #[derive(Debug)]
     pub struct AnimalType(pub Box<dyn AnimalTypeTrait>);
     pub trait AnimalTypeTrait: Debug + AsAny {}

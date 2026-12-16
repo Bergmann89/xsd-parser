@@ -15,7 +15,7 @@ use xsd_parser::{
         renderer::ValueRendererBox,
     },
 };
-use xsd_parser_types::quick_xml::{DeserializeBytesFromStr, SerializeBytesToString};
+use xsd_parser_runtime::quick_xml::{DeserializeBytesFromStr, SerializeBytesToString};
 
 use crate::utils::{generate_test, ConfigEx};
 

@@ -7,7 +7,7 @@ use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 
 use xsd_parser::models::meta::SchematronMeta;
-use xsd_parser_types::quick_xml::validator::{Finding, FindingKind, Resolver, RuleId, RuleSet};
+use xsd_parser_runtime::quick_xml::validator::{Finding, FindingKind, Resolver, RuleId, RuleSet};
 
 use super::{feed, peak_nodes, run_with, sort, OracleResolver, RESOLVER};
 

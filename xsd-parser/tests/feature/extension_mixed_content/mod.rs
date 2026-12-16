@@ -12,7 +12,7 @@ fn config() -> Config {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_obj {
     ($module:ident, $obj:expr) => {{
-        use xsd_parser_types::xml::Text;
+        use xsd_parser_runtime::xml::Text;
 
         let obj = $obj;
 
@@ -46,7 +46,7 @@ macro_rules! check_obj {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! test_obj {
     ($module:ident) => {{
-        use xsd_parser_types::xml::{AnyAttributes, AnyElement, Mixed};
+        use xsd_parser_runtime::xml::{AnyAttributes, AnyElement, Mixed};
         use $module::AttributeValue;
 
         let mut any_attribute = AnyAttributes::default();

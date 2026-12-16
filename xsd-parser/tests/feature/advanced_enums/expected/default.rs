@@ -1,4 +1,4 @@
-use xsd_parser_types::{misc::Namespace, xml::QName};
+use xsd_parser_runtime::{misc::Namespace, xml::QName};
 pub type Foo = FooType;
 #[derive(Debug)]
 pub struct FooType {

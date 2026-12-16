@@ -7,11 +7,11 @@ use std::error::Error;
 use std::fmt::Write;
 
 use xsd_parser::models::meta::{SchematronError, SchematronItem, SchematronMeta};
-use xsd_parser_types::document::Node;
-use xsd_parser_types::quick_xml::validator::{
+use xsd_parser_runtime::document::Node;
+use xsd_parser_runtime::quick_xml::validator::{
     Finding, FindingKind, RuleResult, RuleSet, RuleSink, TestKind,
 };
-use xsd_parser_types::xpath::{
+use xsd_parser_runtime::xpath::{
     CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, Sequence,
 };
 

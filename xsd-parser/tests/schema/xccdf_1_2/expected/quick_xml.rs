@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -13,7 +13,7 @@ pub const PREFIX_CPE: NamespacePrefix = NamespacePrefix::new_const(b"cpe");
 pub const PREFIX_CPE_NAME: NamespacePrefix = NamespacePrefix::new_const(b"cpe-name");
 pub mod cdf {
     use std::borrow::Cow;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
             SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
@@ -5077,7 +5077,7 @@ pub mod cdf {
     impl WithDeserializerFromBytes for MsgSevEnumType {}
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::{
                 BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
@@ -29071,7 +29071,7 @@ pub mod cdf {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::{
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer, WithSerializer,
@@ -36818,7 +36818,7 @@ pub mod cdf {
 }
 pub mod cpe {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
         SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
@@ -37128,7 +37128,7 @@ pub mod cpe {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
             DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
             ErrorKind, Event, RawByteStr, WithDeserializer,
@@ -38335,7 +38335,7 @@ pub mod cpe {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
             Serializer, WithSerializer,
         };
@@ -38885,7 +38885,7 @@ pub mod cpe {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
         WithDeserializerFromBytes, WithSerializeToBytes,
     };

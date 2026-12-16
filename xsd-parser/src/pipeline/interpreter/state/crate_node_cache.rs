@@ -2,7 +2,7 @@ use std::collections::{btree_map::BTreeMap, HashSet};
 use std::ops::{Deref, DerefMut};
 use std::str::from_utf8;
 
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::{Namespace, RawByteStr},
     xml::QName,
 };

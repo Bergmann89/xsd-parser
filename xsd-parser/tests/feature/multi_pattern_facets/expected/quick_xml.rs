@@ -1,7 +1,7 @@
 use core::{ops::Deref, str::from_utf8};
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper, ValidateError,

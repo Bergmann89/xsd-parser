@@ -9,8 +9,8 @@ use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser::{Interpreter, Parser};
 
 use super::program;
-use xsd_parser_types::xpath::stream::{Pattern, Query, QueryId, QueryPlan};
-use xsd_parser_types::xpath::{Expr, FunctionSignatures, QName, StaticContext};
+use xsd_parser_runtime::xpath::stream::{Pattern, Query, QueryId, QueryPlan};
+use xsd_parser_runtime::xpath::{Expr, FunctionSignatures, QName, StaticContext};
 
 /// The `rsm` namespace of the Factur-X files.
 pub(crate) const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";

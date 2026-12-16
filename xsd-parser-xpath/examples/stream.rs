@@ -14,7 +14,7 @@
 //!
 //! Alternatives: for a single expression on a tree in memory, `Program::evaluate` with a
 //! `DynamicContext` needs no plan. To feed quick-xml events and keep only the needed nodes, use
-//! `QueryStream` of `xsd-parser-document`; `RuleStream` of `xsd-parser-types` builds Schematron
+//! `QueryStream` of `xsd-parser-document`; `RuleStream` of `xsd-parser-runtime` builds Schematron
 //! rules on top of that.
 
 use std::error::Error;

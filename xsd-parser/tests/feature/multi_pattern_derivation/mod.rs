@@ -89,7 +89,7 @@ fn read_quick_xml_valid() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_invalid() {
     use quick_xml::Value;
-    use xsd_parser_types::quick_xml::{ErrorKind, ValidateError};
+    use xsd_parser_runtime::quick_xml::{ErrorKind, ValidateError};
 
     let err = crate::utils::quick_xml_read_test_result::<Value, _>(
         "tests/feature/multi_pattern_derivation/example/invalid.xml",

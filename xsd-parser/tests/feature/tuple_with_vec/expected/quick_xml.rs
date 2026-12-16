@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,

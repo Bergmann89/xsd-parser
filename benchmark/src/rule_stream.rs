@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{anyhow, Context, Error};
 use xsd_parser::{Interpreter, Parser};
-use xsd_parser_types::quick_xml::validator::{FileResolver, RuleSet, RuleSink, TestResult};
+use xsd_parser_runtime::quick_xml::validator::{FileResolver, RuleSet, RuleSink, TestResult};
 
 /// The code lists of the profile whose Schematron file is `schematron`: the file
 /// `<name>_codedb.xml` next to it, loaded once.

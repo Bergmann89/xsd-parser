@@ -62,7 +62,7 @@ fn read_quick_xml_normal() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_mixed() {
     use quick_xml::MixedElement;
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
 
     let obj = crate::utils::quick_xml_read_test::<MixedElement, _>(
         "tests/feature/mixed_content_groups/example/mixed.xml",
@@ -113,7 +113,7 @@ fn write_quick_xml_normal() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_mixed() {
     use quick_xml::{MixedElement, MixedGroupType};
-    use xsd_parser_types::xml::{Mixed, Text};
+    use xsd_parser_runtime::xml::{Mixed, Text};
 
     let obj = MixedElement {
         text_before: Some(Text::new("Text before")),

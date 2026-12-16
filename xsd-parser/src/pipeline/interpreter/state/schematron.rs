@@ -12,7 +12,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::ptr::from_ref;
 
-use xsd_parser_types::xml::{AnyElement, Text};
+use xsd_parser_runtime::xml::{AnyElement, Text};
 
 use crate::models::{
     meta::{

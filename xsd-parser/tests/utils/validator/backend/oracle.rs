@@ -11,7 +11,7 @@ use std::error::Error;
 
 use roxmltree::Document;
 use xsd_parser::models::meta::{FunctionMeta, PatternMeta, PhaseMeta, SchematronMeta};
-use xsd_parser_types::quick_xml::validator::{RuleId, RuleResult};
+use xsd_parser_runtime::quick_xml::validator::{RuleId, RuleResult};
 use xsd_parser_xpath::{
     DynamicContext, EvalError, FunctionLibrary, NodeKind, Program, QName, RoxNode, Sequence,
     StaticContext, XNode,

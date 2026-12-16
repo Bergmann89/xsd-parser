@@ -2,8 +2,8 @@ use std::error::Error;
 
 use quick_xml::errors::{Error as QuickXmlError, IllFormedError};
 use xsd_parser::models::meta::SchematronMeta;
-use xsd_parser_types::document::BuildError;
-use xsd_parser_types::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
+use xsd_parser_runtime::document::BuildError;
+use xsd_parser_runtime::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
 use xsd_parser_xpath::stream::ProjectionClass;
 
 use crate::utils::validator::{

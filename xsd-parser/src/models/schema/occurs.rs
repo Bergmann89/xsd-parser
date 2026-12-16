@@ -7,7 +7,7 @@ use std::str::FromStr;
 #[cfg(feature = "serde")]
 use serde::{de::Error as DeError, Deserialize, Serialize};
 
-use xsd_parser_types::quick_xml::DeserializeBytesFromStr;
+use xsd_parser_runtime::quick_xml::DeserializeBytesFromStr;
 
 /// Represents the minimum occurrence of types or elements
 pub type MinOccurs = usize;

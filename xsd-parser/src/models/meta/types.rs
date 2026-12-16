@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use inflector::Inflector;
 use quote::format_ident;
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::{
     code::IdentPath,

@@ -19,13 +19,13 @@ all-features = true
 web-resolver = [ "reqwest" ]
 
 # Enable support for base64 encoding/decoding
-base64 = ["xsd-parser-types/base64"]
+base64 = ["xsd-parser-runtime/base64"]
 
 # Enable optional Rust source formatting with prettyplease.
 pretty = ["dep:prettyplease", "dep:syn"]
 
 # Enable the conversion of Schematron schemas into validator rule sets
-validator = ["xsd-parser-types/validator"]
+validator = ["xsd-parser-runtime/validator"]
 
 # Helper feature to automatically update all code expectations of the tests
 update-expectations = [ ]
@@ -60,7 +60,7 @@ num = { workspace = true, optional = true }
 reqwest = { workspace = true, features = [ "blocking" ], optional = true }
 serde = { workspace = true, optional = true, features = [ "derive" ] }
 
-xsd-parser-types = { workspace = true, features = [ "quick-xml" ] }
+xsd-parser-runtime = { workspace = true, features = [ "quick-xml" ] }
 
 [dev-dependencies]
 clap = { workspace = true, features = [ "derive" ] }
@@ -80,7 +80,7 @@ text-diff = { workspace = true }
 tokio = { workspace = true, features = [ "fs", "io-util", "macros", "rt-multi-thread" ] }
 tracing-subscriber = { workspace = true, features = [ "std", "env-filter", "json", "tracing-log" ] }
 
-xsd-parser-types = { workspace = true, features = [ "async", "num", "quick-xml", "serde", "validator", "xml" ] }
+xsd-parser-runtime = { workspace = true, features = [ "async", "num", "quick-xml", "serde", "validator", "xml" ] }
 xsd-parser-xpath = { workspace = true, features = [ "roxmltree" ] }
 
 [build-dependencies]

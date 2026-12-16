@@ -81,7 +81,7 @@ pub enum IdentType {
     /// Used for `xs:enumeration`.
     Enumeration = 7,
 
-    /// Used to define the content for [`Nillable`](xsd_parser_types::xml::Nillable) types.
+    /// Used to define the content for [`Nillable`](xsd_parser_runtime::xml::Nillable) types.
     NillableContent = 8,
 
     /// One concrete element in a substitution group.

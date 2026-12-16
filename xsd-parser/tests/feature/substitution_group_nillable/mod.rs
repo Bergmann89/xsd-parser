@@ -110,7 +110,7 @@ fn read_quick_xml() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml() {
     use quick_xml::{Animal, AnimalType, DogType, LabradorType, List};
-    use xsd_parser_types::xml::Nillable;
+    use xsd_parser_runtime::xml::Nillable;
 
     let obj = List {
         animal: vec![
@@ -217,7 +217,7 @@ fn read_quick_xml_optimized() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_optimized() {
     use quick_xml_optimized::{Animal, AnimalType, DogType, LabradorType, List};
-    use xsd_parser_types::xml::Nillable;
+    use xsd_parser_runtime::xml::Nillable;
 
     let obj = List {
         animal: vec![

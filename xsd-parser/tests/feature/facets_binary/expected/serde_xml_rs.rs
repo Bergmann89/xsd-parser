@@ -2,7 +2,7 @@ use core::ops::Deref;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     quick_xml::{fraction_digits, ValidateError},
     xml::{Base64Binary, HexBinary},
 };

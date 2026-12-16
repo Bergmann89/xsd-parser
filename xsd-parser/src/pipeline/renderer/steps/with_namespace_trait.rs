@@ -9,7 +9,7 @@ use crate::models::data::{
 
 use super::super::{Context, DataTypeVariant, RenderStep, RenderStepType};
 
-/// Implements a [`RenderStep`] that renders the [`WithNamespace`](xsd_parser_types::WithNamespace)
+/// Implements a [`RenderStep`] that renders the [`WithNamespace`](xsd_parser_runtime::WithNamespace)
 /// trait for each type defined in the schema.
 #[derive(Debug, Clone, Copy)]
 pub struct WithNamespaceTraitRenderStep;
@@ -136,7 +136,7 @@ impl ComplexDataStruct<'_> {
 fn render_trait_with_namespace(ctx: &Context<'_, '_>, type_ident: &Ident2) -> Option<TokenStream> {
     let ns = ctx.ident.ns;
     let module = ctx.types.meta.types.modules.get(&ns)?;
-    let xsd_parser_types = &ctx.xsd_parser_types;
+    let xsd_parser_runtime = &ctx.xsd_parser_runtime;
 
     let (prefix, namespace) = match (&module.prefix, &module.namespace) {
         (Some(prefix), Some(namespace)) => {
@@ -157,7 +157,7 @@ fn render_trait_with_namespace(ctx: &Context<'_, '_>, type_ident: &Ident2) -> Op
     let option = ctx.resolve_build_in("::core::option::Option");
 
     Some(quote! {
-        impl #xsd_parser_types::WithNamespace for #type_ident {
+        impl #xsd_parser_runtime::WithNamespace for #type_ident {
             fn prefix() -> #option<&'static #str_> {
                 #prefix
             }

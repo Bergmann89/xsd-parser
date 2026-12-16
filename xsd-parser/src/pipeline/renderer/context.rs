@@ -222,10 +222,11 @@ impl<'a, 'types> Context<'a, 'types> {
         I::Item: ToString,
     {
         let alloc = &self.alloc_crate;
-        let xsd_parser_types = &self.xsd_parser_types;
+        let xsd_parser_runtime = &self.xsd_parser_runtime;
 
         usings.into_iter().map(move |s| {
-            Self::patch_using_impl(alloc, xsd_parser_types, Cow::Owned(s.to_string())).into_owned()
+            Self::patch_using_impl(alloc, xsd_parser_runtime, Cow::Owned(s.to_string()))
+                .into_owned()
         })
     }
 
@@ -233,7 +234,7 @@ impl<'a, 'types> Context<'a, 'types> {
     /// name for the `alloc` and `xsd-parser` crate.
     ///
     /// See [`Renderer::alloc_crate`](crate::pipeline::Renderer::alloc_crate) and
-    /// [`Renderer::xsd_parser_types`](crate::pipeline::Renderer::xsd_parser_types)
+    /// [`Renderer::xsd_parser_runtime`](crate::pipeline::Renderer::xsd_parser_runtime)
     /// for details.
     ///
     /// This should be used before you add using directives to a module manually.
@@ -241,7 +242,7 @@ impl<'a, 'types> Context<'a, 'types> {
     /// patching automatically, but if you want to add code somewhere in the module
     /// tree, this might be useful.
     pub fn patch_using<'x>(&self, using: Cow<'x, str>) -> Cow<'x, str> {
-        Self::patch_using_impl(&self.alloc_crate, &self.xsd_parser_types, using)
+        Self::patch_using_impl(&self.alloc_crate, &self.xsd_parser_runtime, using)
     }
 
     pub(crate) fn resolve_root_ident_path(&self, path: &str) -> IdentPath {
@@ -371,13 +372,13 @@ impl<'a, 'types> Context<'a, 'types> {
 
     fn patch_using_impl<'x>(
         alloc: &Ident2,
-        xsd_parser_types: &Ident2,
+        xsd_parser_runtime: &Ident2,
         using: Cow<'x, str>,
     ) -> Cow<'x, str> {
-        if let Some(s) = using.strip_prefix("xsd_parser_types::") {
-            Cow::Owned(format!("{xsd_parser_types}::{s}"))
-        } else if let Some(s) = using.strip_prefix("::xsd_parser_types::") {
-            Cow::Owned(format!("::{xsd_parser_types}::{s}"))
+        if let Some(s) = using.strip_prefix("xsd_parser_runtime::") {
+            Cow::Owned(format!("{xsd_parser_runtime}::{s}"))
+        } else if let Some(s) = using.strip_prefix("::xsd_parser_runtime::") {
+            Cow::Owned(format!("::{xsd_parser_runtime}::{s}"))
         } else if let Some(s) = using.strip_prefix("alloc::") {
             Cow::Owned(format!("{alloc}::{s}"))
         } else if let Some(s) = using.strip_prefix("::alloc::") {

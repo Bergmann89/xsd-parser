@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::{
     meta::{MetaTypes, ModuleMeta},

@@ -1,6 +1,6 @@
 use proc_macro2::{Ident as Ident2, TokenStream};
 use quote::{format_ident, quote};
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::config::TypedefMode;
 use crate::models::data::TagName;
@@ -26,7 +26,7 @@ macro_rules! resolve_ident {
     };
 }
 
-/// Implements a [`RenderStep`] that renders the [`CollectNamespaces`](xsd_parser_types::quick_xml::CollectNamespaces)
+/// Implements a [`RenderStep`] that renders the [`CollectNamespaces`](xsd_parser_runtime::quick_xml::CollectNamespaces)
 /// trait for every generated type.
 ///
 /// This is required when using [`NamespaceSerialization::Dynamic`](super::NamespaceSerialization::Dynamic)
@@ -42,7 +42,7 @@ impl RenderStep for QuickXmlCollectNamespacesRenderStep {
 
     fn initialize(&mut self, meta: &mut MetaData<'_>) {
         let ident = IdentPath::from_parts(
-            [meta.xsd_parser_types.clone(), format_ident!("quick_xml")],
+            [meta.xsd_parser_runtime.clone(), format_ident!("quick_xml")],
             format_ident!("CollectNamespaces"),
         );
 
@@ -78,11 +78,11 @@ impl DynamicData<'_> {
     pub(crate) fn render_collect_namespaces(&self, ctx: &mut Context<'_, '_>) {
         let Self { type_ident, .. } = self;
 
-        let bytes_start = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+        let bytes_start = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let collect_namespaces =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::CollectNamespaces");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::CollectNamespaces");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
         let code = quote! {
             impl #collect_namespaces for #type_ident {
@@ -108,11 +108,11 @@ impl ReferenceData<'_> {
             return;
         }
 
-        let bytes_start = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+        let bytes_start = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let collect_namespaces =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::CollectNamespaces");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::CollectNamespaces");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
         let code = quote! {
             impl #collect_namespaces for #type_ident {
@@ -184,11 +184,11 @@ impl ComplexDataEnum<'_> {
             .iter()
             .map(|el| el.render_collect_namespaces_match_arm(ctx, own_tag, skip_default));
 
-        let bytes_start = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+        let bytes_start = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let collect_namespaces =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::CollectNamespaces");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::CollectNamespaces");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
         let code = quote! {
             impl #collect_namespaces for #type_ident {
@@ -229,11 +229,11 @@ impl ComplexDataStruct<'_> {
                 .collect(),
         };
 
-        let bytes_start = resolve_ident!(ctx, "::xsd_parser_types::quick_xml::BytesStart");
+        let bytes_start = resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::BytesStart");
         let collect_namespaces =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::CollectNamespaces");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::CollectNamespaces");
         let serialize_helper =
-            resolve_ident!(ctx, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
         let code = quote! {
             impl #collect_namespaces for #type_ident {
@@ -391,11 +391,11 @@ impl ComplexDataElement<'_> {
 
 impl Context<'_, '_> {
     fn render_collect_namespaces_noop(&mut self, type_ident: &Ident2) {
-        let bytes_start = resolve_ident!(self, "::xsd_parser_types::quick_xml::BytesStart");
+        let bytes_start = resolve_ident!(self, "::xsd_parser_runtime::quick_xml::BytesStart");
         let collect_namespaces =
-            resolve_ident!(self, "::xsd_parser_types::quick_xml::CollectNamespaces");
+            resolve_ident!(self, "::xsd_parser_runtime::quick_xml::CollectNamespaces");
         let serialize_helper =
-            resolve_ident!(self, "::xsd_parser_types::quick_xml::SerializeHelper");
+            resolve_ident!(self, "::xsd_parser_runtime::quick_xml::SerializeHelper");
 
         let code = quote! {
             impl #collect_namespaces for #type_ident {

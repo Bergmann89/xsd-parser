@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::{Base64String, HexString};
+use xsd_parser_runtime::xml::{Base64String, HexString};
 #[derive(Debug, Default)]
 pub struct EntitiesType(pub Vec<String>);
 pub type EntityType = String;

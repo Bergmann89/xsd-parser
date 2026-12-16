@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::Nillable;
+use xsd_parser_runtime::xml::Nillable;
 pub type List = ListType;
 #[derive(Debug)]
 pub struct ListType {

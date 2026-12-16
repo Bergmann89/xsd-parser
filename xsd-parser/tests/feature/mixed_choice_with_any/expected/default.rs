@@ -1,5 +1,5 @@
 pub mod tns {
-    use xsd_parser_types::xml::Text;
+    use xsd_parser_runtime::xml::Text;
     pub type Sdl = RootType;
     #[derive(Debug)]
     pub struct RootType {

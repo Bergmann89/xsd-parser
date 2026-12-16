@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::Base64String;
+use xsd_parser_runtime::xml::Base64String;
 pub type CrossIndustryInvoice = CrossIndustryInvoiceType;
 #[derive(Debug)]
 pub struct CrossIndustryInvoiceType {

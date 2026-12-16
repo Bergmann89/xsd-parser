@@ -58,7 +58,7 @@ macro_rules! test_obj {
     ($module:ident) => {{
         use $module::{ChoiceType, ChoiceTypeContent, FooType};
 
-        use xsd_parser_types::xml::{AnyAttributes, AttributeKey, AttributeValue, Element};
+        use xsd_parser_runtime::xml::{AnyAttributes, AttributeKey, AttributeValue, Element};
 
         FooType {
             any_attribute: AnyAttributes::from_iter([(

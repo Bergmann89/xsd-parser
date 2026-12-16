@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::BufReader;
 
 use anyhow::{Context, Error};
-use xsd_parser_types::quick_xml::{DeserializeSync, IoReader, SerializeSync, Writer, XmlReader};
+use xsd_parser_runtime::quick_xml::{DeserializeSync, IoReader, SerializeSync, Writer, XmlReader};
 
 use self::schema::xbrli::Xbrl;
 

@@ -452,7 +452,7 @@ pub fn exec_render(config: RendererConfig, types: &DataTypes<'_>) -> Result<Modu
     let mut renderer = Renderer::new(types)
         .flags(config.flags)
         .alloc_crate(config.alloc)
-        .xsd_parser_types(config.xsd_parser_types);
+        .xsd_parser_runtime(config.xsd_parser_runtime);
 
     if let Some(derive) = config.derive {
         // `Renderer::derive` panics on invalid paths, so validate them up front.

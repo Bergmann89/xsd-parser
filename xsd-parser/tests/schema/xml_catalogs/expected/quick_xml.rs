@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -9,7 +9,7 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_ER: NamespacePrefix = NamespacePrefix::new_const(b"er");
 pub mod er {
     use std::borrow::Cow;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
         SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
@@ -647,7 +647,7 @@ pub mod er {
     pub type UriSuffix = UriSuffixType;
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
@@ -4449,7 +4449,7 @@ pub mod er {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
             Serializer, WithSerializer,
         };
@@ -5845,7 +5845,7 @@ pub mod er {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
             WithDeserializerFromBytes, WithSerializeToBytes,

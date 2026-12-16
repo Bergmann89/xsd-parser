@@ -84,7 +84,7 @@ mod quick_xml_flatten {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_xml {
     ($module:ident) => {{
-        use xsd_parser_types::quick_xml::{DeserializeSync, SliceReader};
+        use xsd_parser_runtime::quick_xml::{DeserializeSync, SliceReader};
 
         let obj = crate::utils::quick_xml_read_test::<$module::Message, _>(
             "tests/feature/abstract_dynamic_choice/example/default.xml",

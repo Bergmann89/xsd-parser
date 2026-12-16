@@ -1,4 +1,4 @@
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
 };
@@ -288,7 +288,7 @@ impl WithDeserializer for MessageType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
         QName, RawByteStr, WithDeserializer,
@@ -1756,7 +1756,7 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         BytesEnd, BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
         WithSerializer, XsiTypeSerializer,
     };

@@ -1,5 +1,5 @@
 use core::fmt::Debug;
-use xsd_parser_types::AsAny;
+use xsd_parser_runtime::AsAny;
 #[derive(Debug)]
 pub struct Head(pub Box<dyn HeadTrait>);
 pub trait HeadTrait: Debug + AsAny {}

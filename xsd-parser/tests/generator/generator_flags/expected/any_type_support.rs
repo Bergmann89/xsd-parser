@@ -1,4 +1,4 @@
-use xsd_parser_types::xml::AnyElement;
+use xsd_parser_runtime::xml::AnyElement;
 #[derive(Debug)]
 pub struct MyChoiceType {
     pub content: MyChoiceTypeContent,

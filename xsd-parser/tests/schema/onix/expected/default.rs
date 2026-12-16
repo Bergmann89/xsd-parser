@@ -1,6 +1,6 @@
 pub mod onix {
     use core::ops::Deref;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::ValidateError,
         xml::{Mixed, Text},
     };

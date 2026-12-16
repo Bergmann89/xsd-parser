@@ -1,4 +1,4 @@
-use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_runtime::{misc::Namespace, quick_xml::WithDeserializer};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -27,7 +27,7 @@ impl WithDeserializer for InfoTypeContent {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_types::quick_xml::{
+    use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
         RawByteStr, WithDeserializer,

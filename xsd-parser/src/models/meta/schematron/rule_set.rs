@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use thiserror::Error;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     quick_xml::validator::{
         Detail, PropertyDetail, Rule, RuleGroup, RuleSet, Template, TemplatePart, TestInfo,
     },

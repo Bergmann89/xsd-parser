@@ -1,5 +1,5 @@
 use core::ops::Deref;
-use xsd_parser_types::quick_xml::ValidateError;
+use xsd_parser_runtime::quick_xml::ValidateError;
 pub type Foo = FooType;
 #[derive(Debug)]
 pub struct FooType {

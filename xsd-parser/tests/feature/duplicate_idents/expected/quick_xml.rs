@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -7,7 +7,9 @@ pub const PREFIX_XS: NamespacePrefix = NamespacePrefix::new_const(b"xs");
 pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub mod bar {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_runtime::quick_xml::{
+        ElementNamespace, Error, WithDeserializer, WithSerializer,
+    };
     pub type Inner = InnerType;
     #[derive(Debug)]
     pub struct InnerType {
@@ -84,7 +86,7 @@ pub mod bar {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
@@ -445,7 +447,7 @@ pub mod bar {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesEnd, BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             WithSerializer,
         };
@@ -598,7 +600,9 @@ pub mod bar {
     }
 }
 pub mod foo {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_runtime::quick_xml::{
+        ElementNamespace, Error, WithDeserializer, WithSerializer,
+    };
     pub type Inner = InnerType;
     #[derive(Debug)]
     pub struct InnerType {
@@ -675,7 +679,7 @@ pub mod foo {
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
@@ -1036,7 +1040,7 @@ pub mod foo {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesEnd, BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             WithSerializer,
         };
@@ -1190,7 +1194,7 @@ pub mod foo {
 }
 pub mod xs {
     use std::borrow::Cow;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
             SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
@@ -1363,7 +1367,7 @@ pub mod xs {
     pub type UnsignedShortType = u16;
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, Error, Event,
         };
@@ -1433,7 +1437,7 @@ pub mod xs {
         }
     }
     pub mod quick_xml_serialize {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
         };
         #[derive(Debug)]

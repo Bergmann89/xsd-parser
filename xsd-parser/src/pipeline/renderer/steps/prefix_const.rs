@@ -34,7 +34,7 @@ impl RenderStep for PrefixConstantsRenderStep {
     fn render_type(&mut self, ctx: &mut Context<'_, '_>) {
         if matches!(&self.0, State::ResolveNamespace) {
             self.0 = State::NamespaceResolved(
-                ctx.resolve_root_ident_path("xsd_parser_types::misc::NamespacePrefix"),
+                ctx.resolve_root_ident_path("xsd_parser_runtime::misc::NamespacePrefix"),
             );
         }
     }

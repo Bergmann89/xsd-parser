@@ -16,7 +16,7 @@ use super::{Error as XmlError, SerializeHelper, SerializeSync, Writer};
 /// writes a complete document including the matching XML declaration:
 ///
 /// ```rust
-/// use xsd_parser_types::quick_xml::{Encoding, EncodingWriter};
+/// use xsd_parser_runtime::quick_xml::{Encoding, EncodingWriter};
 ///
 /// let encoding = Encoding::for_label(b"windows-1251").unwrap();
 /// let value = String::from("Привет");

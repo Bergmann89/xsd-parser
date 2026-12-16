@@ -13,8 +13,8 @@ use xsd_parser::models::schema::sch::{
 use xsd_parser::models::schema::{SchematronId, SchematronInfo, SchematronRoot};
 use xsd_parser::pipeline::parser::Error;
 use xsd_parser::{Parser, Schemas};
-use xsd_parser_types::quick_xml::ErrorKind as XmlErrorKind;
-use xsd_parser_types::xml::Text;
+use xsd_parser_runtime::quick_xml::ErrorKind as XmlErrorKind;
+use xsd_parser_runtime::xml::Text;
 
 mod resolve;
 

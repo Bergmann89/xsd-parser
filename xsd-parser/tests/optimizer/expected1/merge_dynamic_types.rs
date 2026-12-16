@@ -1,4 +1,4 @@
-use xsd_parser_types::AsAny;
+use xsd_parser_runtime::AsAny;
 pub struct Animal(pub Box<dyn AnimalTrait>);
 pub trait AnimalTrait: AsAny {}
 impl Animal {

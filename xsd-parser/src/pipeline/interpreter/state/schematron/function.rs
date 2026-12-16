@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::str::from_utf8;
 
-use xsd_parser_types::xml::AnyElement;
+use xsd_parser_runtime::xml::AnyElement;
 
 use crate::models::{
     meta::{

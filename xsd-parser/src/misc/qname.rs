@@ -1,6 +1,6 @@
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
-use xsd_parser_types::{misc::Namespace, xml::QName};
+use xsd_parser_runtime::{misc::Namespace, xml::QName};
 
 use crate::pipeline::{
     generator::{Context as GeneratorContext, Error, ValueGeneratorMode},
@@ -30,8 +30,8 @@ pub fn default(
 
     Ok(Box::new(
         move |ctx: &RendererContext<'_, '_>| -> TokenStream {
-            let qname = ctx.resolve_ident_path("::xsd_parser_types::xml::QName");
-            let namespace = ctx.resolve_ident_path("::xsd_parser_types::misc::Namespace");
+            let qname = ctx.resolve_ident_path("::xsd_parser_runtime::xml::QName");
+            let namespace = ctx.resolve_ident_path("::xsd_parser_runtime::misc::Namespace");
 
             let ns = match &ns {
                 None => quote::quote!(None),

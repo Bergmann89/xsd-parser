@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use thiserror::Error;
 use url::{ParseError as UrlParseError, Url};
 
-use xsd_parser_types::misc::Namespace;
-use xsd_parser_types::quick_xml::Error as XmlError;
+use xsd_parser_runtime::misc::Namespace;
+use xsd_parser_runtime::quick_xml::Error as XmlError;
 
 use super::resolver::ResolveRequest;
 

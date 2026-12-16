@@ -88,7 +88,7 @@ pub mod custom_tags {
     }
 }
 pub mod definition {
-    use xsd_parser_types::xml::AnyElement;
+    use xsd_parser_runtime::xml::AnyElement;
     #[derive(Debug)]
     pub struct CtActionXType {
         pub event: CtActionEventXType,
@@ -358,7 +358,7 @@ pub mod document {
     }
 }
 pub mod extensions {
-    use xsd_parser_types::xml::AnyElement;
+    use xsd_parser_runtime::xml::AnyElement;
     #[derive(Debug)]
     pub struct CtExtensionXType {
         pub app_name: String,
@@ -1068,7 +1068,7 @@ pub mod res {
     }
 }
 pub mod signature {
-    use xsd_parser_types::xml::Base64String;
+    use xsd_parser_runtime::xml::Base64String;
     pub type Sianature = SianatureXElementType;
     #[derive(Debug)]
     pub struct SianatureXElementType {
@@ -1160,7 +1160,7 @@ pub mod version {
 pub mod xs {
     use core::num::{NonZeroIsize, NonZeroUsize};
     use num::{BigInt, BigUint};
-    use xsd_parser_types::xml::{Base64String, HexString};
+    use xsd_parser_runtime::xml::{Base64String, HexString};
     #[derive(Debug, Default)]
     pub struct EntitiesXType(pub Vec<String>);
     pub type EntityXType = String;

@@ -148,7 +148,7 @@ dependencies = [
  "serde-xml-rs 0.8.2",
  "sysinfo",
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
  "xsd-parser-xpath",
 ]
 
@@ -213,7 +213,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
 ]
 
 [[package]]
@@ -1282,7 +1282,7 @@ name = "native_aliases"
 version = "0.1.0"
 dependencies = [
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
 ]
 
 [[package]]
@@ -1804,7 +1804,7 @@ version = "0.1.0"
 dependencies = [
  "num",
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
 ]
 
 [[package]]
@@ -2724,7 +2724,7 @@ name = "type_modules"
 version = "0.1.0"
 dependencies = [
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
 ]
 
 [[package]]
@@ -2811,7 +2811,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "xsd-parser",
- "xsd-parser-types",
+ "xsd-parser-runtime",
 ]
 
 [[package]]
@@ -3249,7 +3249,7 @@ dependencies = [
  "tracing-subscriber",
  "unindent",
  "url",
- "xsd-parser-types",
+ "xsd-parser-runtime",
  "xsd-parser-xpath",
 ]
 
@@ -3264,8 +3264,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "xsd-parser-types"
-version = "0.4.0"
+name = "xsd-parser-runtime"
+version = "0.1.0"
 dependencies = [
  "base64",
  "const-hex",

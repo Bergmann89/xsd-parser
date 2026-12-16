@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::{borrow::Cow, collections::btree_map::Entry};
 
 use tracing::instrument;
-use xsd_parser_types::{misc::Namespace, xml::QName};
+use xsd_parser_runtime::{misc::Namespace, xml::QName};
 
 use crate::models::meta::{BuildInMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta};
 use crate::models::schema::{

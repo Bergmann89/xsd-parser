@@ -167,7 +167,7 @@ fn generate_quick_xml_skip_unknown_elements() {
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_skip_unknown_elements() {
-    use xsd_parser_types::quick_xml::{DeserializeSync, SliceReader};
+    use xsd_parser_runtime::quick_xml::{DeserializeSync, SliceReader};
 
     use quick_xml_skip_unknown_elements::Foo;
 

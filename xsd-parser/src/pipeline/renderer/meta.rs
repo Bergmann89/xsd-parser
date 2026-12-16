@@ -26,8 +26,8 @@ pub struct MetaData<'types> {
     /// Name of the `alloc` crate.
     pub alloc_crate: Ident2,
 
-    /// Name of the `xsd-parser-types` crate.
-    pub xsd_parser_types: Ident2,
+    /// Name of the `xsd-parser-runtime` crate.
+    pub xsd_parser_runtime: Ident2,
 }
 
 impl MetaData<'_> {

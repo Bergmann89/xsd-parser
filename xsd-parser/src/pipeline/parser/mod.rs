@@ -40,8 +40,8 @@ use resolver::{FileResolver, NoOpResolver, ResolveRequest};
 use tracing::instrument;
 use url::Url;
 
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
-use xsd_parser_types::quick_xml::{
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::quick_xml::{
     DeserializeSync, Error as QuickXmlError, IoReader, SliceReader, XmlReader, XmlReaderSync,
 };
 

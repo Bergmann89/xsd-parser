@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use roxmltree::Document as RoxDocument;
 use xsd_parser::models::meta::{SchematronMeta, TestKind};
-use xsd_parser_types::document::{Document, Node};
-use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId};
+use xsd_parser_runtime::document::{Document, Node};
+use xsd_parser_runtime::quick_xml::validator::{FileResolver, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
 use xsd_parser_xpath::{EvalError, NodeKind, RoxNode, XNode};
 

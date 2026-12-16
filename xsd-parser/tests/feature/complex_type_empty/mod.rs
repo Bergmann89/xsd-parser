@@ -2,7 +2,7 @@ use xsd_parser::{
     config::{NamespaceIdent, SerdeXmlRsVersion},
     Config, IdentType,
 };
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::utils::{generate_test, ConfigEx};
 

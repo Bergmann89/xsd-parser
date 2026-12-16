@@ -24,7 +24,7 @@ use std::{
 use quick_xml::{events::Event, Writer};
 use unindent::unindent;
 
-use xsd_parser_types::quick_xml::{Serializer, WithSerializer};
+use xsd_parser_runtime::quick_xml::{Serializer, WithSerializer};
 
 pub type Use = AttributeUseType;
 

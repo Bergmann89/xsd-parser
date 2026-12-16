@@ -117,11 +117,11 @@ impl<'types> Generator<'types> {
             ],
             box_flags: BoxFlags::AUTO,
             typedef_mode: TypedefMode::Auto,
-            text_type: IdentPath::from_str("::xsd_parser_types::xml::Text").unwrap(),
-            mixed_type: IdentPath::from_str("::xsd_parser_types::xml::Mixed").unwrap(),
-            nillable_type: IdentPath::from_str("::xsd_parser_types::xml::Nillable").unwrap(),
-            any_type: IdentPath::from_str("::xsd_parser_types::xml::AnyElement").unwrap(),
-            any_attributes_type: IdentPath::from_str("::xsd_parser_types::xml::AnyAttributes")
+            text_type: IdentPath::from_str("::xsd_parser_runtime::xml::Text").unwrap(),
+            mixed_type: IdentPath::from_str("::xsd_parser_runtime::xml::Mixed").unwrap(),
+            nillable_type: IdentPath::from_str("::xsd_parser_runtime::xml::Nillable").unwrap(),
+            any_type: IdentPath::from_str("::xsd_parser_runtime::xml::AnyElement").unwrap(),
+            any_attributes_type: IdentPath::from_str("::xsd_parser_runtime::xml::AnyAttributes")
                 .unwrap(),
             content_display_name: String::from("content"),
         };

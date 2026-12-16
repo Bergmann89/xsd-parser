@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::str::from_utf8;
 
 use indexmap::IndexMap;
-use xsd_parser_types::{misc::RawByteStr, xml::QName};
+use xsd_parser_runtime::{misc::RawByteStr, xml::QName};
 
 use crate::models::meta::{ElementMetaVariant, MetaType, MetaTypeVariant, MetaTypes};
 use crate::models::schema::xs::{

@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -17,7 +17,7 @@ pub mod tns {
     pub use self::type_words_type::WordsType;
     pub mod type_choice_type {
         use std::borrow::Cow;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, ErrorKind, SerializeBytes, SerializeHelper,
             WithDeserializerFromBytes, WithSerializeToBytes,
         };
@@ -60,7 +60,7 @@ pub mod tns {
     pub mod type_label_type {
         use core::ops::Deref;
         use std::borrow::Cow;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
             ValidateError, WithDeserializerFromBytes, WithSerializeToBytes,
         };
@@ -121,7 +121,7 @@ pub mod tns {
     }
     pub mod type_limit_type {
         use std::borrow::Cow;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
             WithDeserializerFromBytes, WithSerializeToBytes,
         };
@@ -157,7 +157,7 @@ pub mod tns {
     }
     pub mod type_mode_type {
         use std::borrow::Cow;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, SerializeBytes,
             SerializeHelper, WithDeserializerFromBytes, WithSerializeToBytes,
         };
@@ -198,7 +198,7 @@ pub mod tns {
         pub type Root = super::type_root_type::RootType;
     }
     pub mod type_root_type {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             ElementNamespace, Error, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
@@ -242,7 +242,7 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             };
             #[derive(Debug)]
@@ -320,7 +320,7 @@ pub mod tns {
         }
         mod quick_xml_deserialize {
             use core::mem::replace;
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, Error, ErrorKind, Event,
             };
@@ -457,7 +457,7 @@ pub mod tns {
     }
     pub mod type_words_type {
         use std::borrow::Cow;
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
             WithDeserializerFromBytes, WithSerializeToBytes,
         };

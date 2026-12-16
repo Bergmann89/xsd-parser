@@ -99,7 +99,7 @@ fn read_quick_xml_both() {
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_foreign_tag() {
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use quick_xml::List;
 
@@ -203,7 +203,7 @@ fn read_quick_xml_nillable_nil() {
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_nillable_foreign_nil() {
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use quick_xml_nillable::Bag;
 
@@ -329,7 +329,7 @@ fn read_quick_xml_optimized_both() {
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_optimized_foreign_tag() {
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use quick_xml_optimized::List;
 
@@ -436,7 +436,7 @@ fn read_quick_xml_optimized_nillable_nil() {
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_optimized_nillable_foreign_nil() {
-    use xsd_parser_types::quick_xml::ErrorKind;
+    use xsd_parser_runtime::quick_xml::ErrorKind;
 
     use quick_xml_nillable_optimized::Bag;
 

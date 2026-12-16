@@ -3,7 +3,7 @@ use std::fmt::Debug;
 
 use bitflags::bitflags;
 
-use xsd_parser_types::misc::Namespace;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::code::IdentPath;
 use crate::pipeline::renderer::{
@@ -32,8 +32,8 @@ pub struct RendererConfig {
     /// See [`dyn_type_traits`](crate::Renderer::dyn_type_traits) for more details.
     pub dyn_type_traits: Option<Vec<String>>,
 
-    /// Name of the `xsd-parser-types` crate that is used for the generated code.
-    pub xsd_parser_types: String,
+    /// Name of the `xsd-parser-runtime` crate that is used for the generated code.
+    pub xsd_parser_runtime: String,
 }
 
 impl Default for RendererConfig {
@@ -44,7 +44,7 @@ impl Default for RendererConfig {
             derive: None,
             alloc: "std".into(),
             dyn_type_traits: None,
-            xsd_parser_types: "xsd_parser_types".into(),
+            xsd_parser_runtime: "xsd_parser_runtime".into(),
         }
     }
 }
@@ -57,7 +57,7 @@ impl Clone for RendererConfig {
             derive: self.derive.clone(),
             alloc: self.alloc.clone(),
             dyn_type_traits: self.dyn_type_traits.clone(),
-            xsd_parser_types: self.xsd_parser_types.clone(),
+            xsd_parser_runtime: self.xsd_parser_runtime.clone(),
         }
     }
 }
@@ -217,7 +217,7 @@ pub enum RenderStep {
     /// Renderer to add constants for the namespace prefixes to the generated code.
     PrefixConstants,
 
-    /// Renderer that adds the [`WithNamespace`](xsd_parser_types::WithNamespace) trait to
+    /// Renderer that adds the [`WithNamespace`](xsd_parser_runtime::WithNamespace) trait to
     /// the generated types.
     WithNamespaceTrait,
 
@@ -245,7 +245,7 @@ pub enum RenderStep {
         skip_unknown_elements: bool,
     },
 
-    /// Renderer that renders the [`CollectNamespaces`](xsd_parser_types::quick_xml::CollectNamespaces)
+    /// Renderer that renders the [`CollectNamespaces`](xsd_parser_runtime::quick_xml::CollectNamespaces)
     /// trait for each generated type.
     ///
     /// This step is required when using [`NamespaceSerialization::Dynamic`] so

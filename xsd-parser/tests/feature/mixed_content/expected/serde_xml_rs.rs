@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xsd_parser_types::xml::Text;
+use xsd_parser_runtime::xml::Text;
 pub type MixedChoiceList = MixedChoiceListType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct MixedChoiceListType {

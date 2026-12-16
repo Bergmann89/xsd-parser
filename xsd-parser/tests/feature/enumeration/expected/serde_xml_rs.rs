@@ -2,7 +2,7 @@ use core::ops::{Deref, DerefMut};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
-use xsd_parser_types::quick_xml::ValidateError;
+use xsd_parser_runtime::quick_xml::ValidateError;
 pub type Foo = FooType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct FooType {

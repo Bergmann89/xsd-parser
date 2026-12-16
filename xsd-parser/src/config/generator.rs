@@ -70,11 +70,11 @@ impl Default for GeneratorConfig {
             typedef_mode: TypedefMode::Auto,
             generate: Generate::Named,
             flags: GeneratorFlags::empty(),
-            text_type: "::xsd_parser_types::xml::Text".into(),
-            mixed_type: "::xsd_parser_types::xml::Mixed".into(),
-            nillable_type: "::xsd_parser_types::xml::Nillable".into(),
-            any_type: "::xsd_parser_types::xml::AnyElement".into(),
-            any_attributes_type: "::xsd_parser_types::xml::AnyAttributes".into(),
+            text_type: "::xsd_parser_runtime::xml::Text".into(),
+            mixed_type: "::xsd_parser_runtime::xml::Mixed".into(),
+            nillable_type: "::xsd_parser_runtime::xml::Nillable".into(),
+            any_type: "::xsd_parser_runtime::xml::AnyElement".into(),
+            any_attributes_type: "::xsd_parser_runtime::xml::AnyAttributes".into(),
             content_display_name: "content".into(),
         }
     }
@@ -352,7 +352,7 @@ pub struct TypePostfix {
     /// Postfixes added to inline types of elements (like `xs:element`).
     pub element_type: String,
 
-    /// Postfix for the type that is used as content for [`Nillable`](xsd_parser_types::xml::Nillable) elements.
+    /// Postfix for the type that is used as content for [`Nillable`](xsd_parser_runtime::xml::Nillable) elements.
     pub nillable_content: String,
 
     /// Postfix for concrete elements in a substitution group or concrete types of a dynamic type.

@@ -57,7 +57,7 @@ fn read_quick_xml() {
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml() {
     use quick_xml::{Foo, QNameEnumType, StringEnumType};
-    use xsd_parser_types::xml::QName;
+    use xsd_parser_runtime::xml::QName;
 
     let obj = Foo {
         string_enum: StringEnumType::On,

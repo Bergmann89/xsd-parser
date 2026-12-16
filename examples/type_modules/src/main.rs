@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use xsd_parser_types::quick_xml::{DeserializeSync, SliceReader};
+use xsd_parser_runtime::quick_xml::{DeserializeSync, SliceReader};
 
 #[allow(dead_code, unused_imports, unused_variables, unused_mut)]
 mod model {

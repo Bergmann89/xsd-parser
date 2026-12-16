@@ -1,6 +1,6 @@
 //! Streams a small invoice through a rule set and prints the outcome of every test.
 //!
-//! The example shows `RuleStream` of `xsd-parser-types`, the rule validator on top of the query
+//! The example shows `RuleStream` of `xsd-parser-runtime`, the rule validator on top of the query
 //! stream. A `Rule` is a `Query` of `xsd-parser-xpath` with a mandatory context pattern and
 //! boolean tests, a `RuleGroup` runs only the first of its rules whose context matches an element
 //! (each rule excludes the contexts of the earlier ones), and a `RuleSet` plans all rules into one
@@ -21,7 +21,7 @@
 use std::error::Error;
 
 use quick_xml::{events::Event, Reader};
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     quick_xml::validator::{Rule, RuleGroup, RuleResult, RuleSet, RuleStream},
     xpath::{stream::Pattern, Expr, Program, StaticContext},
 };

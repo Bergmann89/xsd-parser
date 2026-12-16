@@ -64,7 +64,7 @@ mod read {
 
     use std::fmt::Debug;
 
-    use xsd_parser_types::quick_xml::{DeserializeSync, Error, ErrorKind, Event, SliceReader};
+    use xsd_parser_runtime::quick_xml::{DeserializeSync, Error, ErrorKind, Event, SliceReader};
 
     use super::quick_xml::{
         GRoot, Max, Node, Nothing, Outer, Pick, PickType, Root, Scene, ShapeType, Unordered,

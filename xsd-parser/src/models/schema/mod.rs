@@ -21,11 +21,11 @@ use std::ops::Deref;
 
 use url::Url;
 
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 
 use self::xs::Schema;
 
-pub use xsd_parser_types::xml::QName;
+pub use xsd_parser_runtime::xml::QName;
 
 pub use self::occurs::{MaxOccurs, MinOccurs};
 

@@ -46,7 +46,7 @@ macro_rules! check_obj {
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_err {
     ($err:expr) => {{
-        use xsd_parser_types::quick_xml::ErrorKind;
+        use xsd_parser_runtime::quick_xml::ErrorKind;
 
         let ret = $err;
         let error = ret.unwrap_err();

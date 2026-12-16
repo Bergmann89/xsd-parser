@@ -1,6 +1,6 @@
 use crate::models::schema::{MaxOccurs, QName};
 use core::ops::Deref;
-use xsd_parser_types::{
+use xsd_parser_runtime::{
     misc::Namespace,
     quick_xml::{
         DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, ValidateError,
@@ -1027,7 +1027,7 @@ impl WithDeserializerFromBytes for QnameListItemType {}
 pub mod quick_xml_deserialize {
     use crate::models::schema::{MaxOccurs, QName};
     use core::mem::replace;
-    use xsd_parser_types::{
+    use xsd_parser_runtime::{
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,

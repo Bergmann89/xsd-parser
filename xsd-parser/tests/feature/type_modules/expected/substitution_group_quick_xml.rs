@@ -1,4 +1,4 @@
-use xsd_parser_types::misc::{Namespace, NamespacePrefix};
+use xsd_parser_runtime::misc::{Namespace, NamespacePrefix};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -16,7 +16,7 @@ pub mod tns {
     pub use self::type_list_type::ListType;
     pub mod type_animal {
         use core::fmt::Debug;
-        use xsd_parser_types::{
+        use xsd_parser_runtime::{
             quick_xml::{
                 BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
                 WithSerializer,
@@ -85,10 +85,10 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::AnimalDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::ElementNamespace;
+            use xsd_parser_runtime::quick_xml::ElementNamespace;
         }
         mod quick_xml_deserialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
                 DeserializerOutput, DeserializerResult, Error, Event, QName, WithDeserializer,
             };
@@ -229,7 +229,7 @@ pub mod tns {
         }
     }
     pub mod type_animal_type {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             ElementNamespace, Error, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
@@ -270,7 +270,7 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::AnimalTypeDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             };
             #[derive(Debug)]
@@ -337,7 +337,7 @@ pub mod tns {
         }
         mod quick_xml_deserialize {
             use core::mem::replace;
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, Error, ErrorKind, Event,
             };
@@ -422,7 +422,7 @@ pub mod tns {
         }
     }
     pub mod type_dog_type {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             ElementNamespace, Error, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
@@ -464,7 +464,7 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::DogTypeDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             };
             #[derive(Debug)]
@@ -532,7 +532,7 @@ pub mod tns {
         }
         mod quick_xml_deserialize {
             use core::mem::replace;
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, Error, ErrorKind, Event,
             };
@@ -631,7 +631,7 @@ pub mod tns {
         }
     }
     pub mod type_labrador_type {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             ElementNamespace, Error, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
@@ -674,7 +674,7 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::LabradorTypeDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, ElementNamespace, Error, Event, SerializeHelper, Serializer,
             };
             #[derive(Debug)]
@@ -743,7 +743,7 @@ pub mod tns {
         }
         mod quick_xml_deserialize {
             use core::mem::replace;
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, Error, ErrorKind, Event,
             };
@@ -858,7 +858,7 @@ pub mod tns {
         pub type List = super::type_list_type::ListType;
     }
     pub mod type_list_type {
-        use xsd_parser_types::quick_xml::{
+        use xsd_parser_runtime::quick_xml::{
             ElementNamespace, Error, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
@@ -898,7 +898,7 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
         }
         mod quick_xml_serialize {
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer,
                 SerializeHelper, Serializer,
             };
@@ -999,7 +999,7 @@ pub mod tns {
         }
         mod quick_xml_deserialize {
             use core::mem::replace;
-            use xsd_parser_types::quick_xml::{
+            use xsd_parser_runtime::quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
                 Error, Event, WithDeserializer,
