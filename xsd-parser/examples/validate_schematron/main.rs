@@ -51,9 +51,8 @@ fn main() -> Result<(), Error> {
         .next()
         .context("the file contains no Schematron schema")?;
 
-    // Compile the rules. Rules that call `document()` get their files from the resolver, add them
-    // with `with_document`. `true` computes sums and counts while the document is read, so even
-    // very large documents need little memory. `None` selects the default phase of the schema.
+    // `true` computes sums and counts while the document is read, so large documents need little
+    // memory; `None` selects the default phase. Files for `document()` come from the resolver.
     let resolver = FileResolver::new(args.schema.parent().context("not a file")?);
     let rules = schema.rule_set(&resolver, true, None)?;
 

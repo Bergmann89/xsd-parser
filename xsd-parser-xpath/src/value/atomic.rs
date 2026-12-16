@@ -263,8 +263,8 @@ impl Display for AtomicValue {
     }
 }
 
-/// Writes a double in the lexical form of `xs:double`: `NaN`, `INF` and `-INF` by name, any other
-/// value in scientific notation.
+/// Writes a double in the lexical form of `xs:double`: `NaN`, `INF` and `-INF` by name, an absolute
+/// value from 1e-6 up to 1e6 plain and any other value in scientific notation.
 fn fmt_double(value: f64, f: &mut Formatter<'_>) -> FmtResult {
     if value.is_nan() {
         return f.write_str("NaN");

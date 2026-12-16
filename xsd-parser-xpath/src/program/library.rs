@@ -345,9 +345,7 @@ impl Function {
         })
     }
 
-    /// Whether the function atomizes every argument: no parameter is used other than atomized and
-    /// every parameter type is atomic or absent. `atomic` holds the classes assumed for the
-    /// functions it calls, itself included.
+    /// Whether the function atomizes every argument, given the classes `atomic` of its callees.
     fn atomizes_params(&self, atomic: &[bool]) -> bool {
         self.params.iter().all(|param| {
             param.type_.as_ref().is_none_or(SequenceType::is_atomic)

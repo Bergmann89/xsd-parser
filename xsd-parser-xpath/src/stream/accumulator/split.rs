@@ -542,8 +542,7 @@ impl Splitter {
         }
     }
 
-    /// Whether `name` is the variable of a `for` or quantified expression around the expression
-    /// being split.
+    /// Whether `name` is the variable of a `for` or quantified expression around the split one.
     fn is_bound(&self, name: &QName) -> bool {
         matches!(self.binding(name), Some(Binding::Item))
     }

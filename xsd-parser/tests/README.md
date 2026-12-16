@@ -21,5 +21,5 @@ The easiest way is:
 - modify `new_test/schema.xsd` according to your case
 - modify `new_test/examples/default.xml` according to your case
 - modify `new_test/expected/default.rs` manually or cheat:
-    - run test `cargo test --features update-expectations schema::new_test::`
+    - run test `cargo test --features update-expectations schema::new_test::` (add `validator` for the Schematron tests)
 - modify `new_test/mod.rs` to implement your needed tests
