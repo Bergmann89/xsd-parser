@@ -7,3 +7,4 @@ This directory contains different examples that show some features of `xsd-parse
 - `custom_naming` - Self-contained example that shows how to plug a custom `Naming` implementation into `Config::with_naming` to avoid name collisions.
 - `custom_variants` - Similar to `custom_names`, this example shows how to assign custom names for enumeration variants.
 - `custom_render_step` - Example that explains how to implement user defined render steps. This is useful if you want to generate additional structures from the already parsed and interpreted schema.
+- `validate_schematron` - Validates an XML document against the rules of a Schematron file (`.sch`) and prints every finding. Needs the feature `validator`: `cargo run --example validate_schematron --features validator`.

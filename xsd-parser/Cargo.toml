@@ -34,6 +34,10 @@ update-expectations = [ ]
 name = "update_schematron"
 required-features = ["validator"]
 
+[[example]]
+name = "validate_schematron"
+required-features = ["validator"]
+
 [dependencies]
 anyhow = { workspace = true }
 bit-set = { workspace = true }

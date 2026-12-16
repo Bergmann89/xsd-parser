@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice total="35">
+    <line id="1" amount="10"/>
+    <line id="2" amount="20"/>
+    <line id="3" amount="0"/>
+</invoice>
