@@ -125,20 +125,13 @@ impl_nom_parser! {
 /// [59] VarRef ::= "$" VarName
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct VarRef<'a>(pub(crate) VarName<'a>);
+pub(crate) struct VarRef<'a>(pub(crate) EQName<'a>);
 
 impl_nom_parser! {
     fn VarRef<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        preceded(tag("$"), VarName::nom).map(Self).parse(input)
+        preceded(tag("$"), EQName::nom).map(Self).parse(input)
     }
 }
-
-/// Implementation of [`VarName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-VarName).
-///
-/// ```text
-/// [60] VarName ::= EQName
-/// ```
-pub(crate) type VarName<'a> = EQName<'a>;
 
 /// Implementation of [`ParenthesizedExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ParenthesizedExpr).
 ///

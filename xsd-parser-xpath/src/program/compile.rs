@@ -5,13 +5,12 @@
 //! [`CompileError::Unsupported`], so the evaluator never meets a construct it cannot run.
 
 use crate::ast::{
-    AdditiveExpr, AndExpr, AttribNameOrWildcard, AxisStep, CastExpr, CastableExpr, Comparison,
-    ComparisonExpr, EQName, ElementNameOrWildcard, Expr, ExprSingle, FunctionCall, InstanceOfExpr,
-    IntersectExceptExpr, ItemType, KindTest, Literal, MultiplicativeExpr, NameTest as AstNameTest,
-    NodeTest as AstNodeTest, NumericLiteral, OccurrenceIndicator, OrExpr, PathExpr, PostfixExpr,
-    PrimaryExpr, Quantifier, RangeExpr, RelativePathExpr, RelativePathExprOp,
-    SequenceType as AstSequenceType, SimpleMapExpr, SingleType, StepExpr, TreatExpr, UnaryExpr,
-    UnaryExprOp, UnionExpr, Wildcard,
+    AdditiveExpr, AndExpr, AxisStep, CastExpr, CastableExpr, Comparison, ComparisonExpr, EQName,
+    Expr, ExprSingle, FunctionCall, InstanceOfExpr, IntersectExceptExpr, ItemType, KindTest,
+    Literal, MultiplicativeExpr, NameTest as AstNameTest, NodeTest as AstNodeTest, NumericLiteral,
+    OccurrenceIndicator, OrExpr, PathExpr, PostfixExpr, PrimaryExpr, Quantifier, RangeExpr,
+    RelativePathExpr, RelativePathExprOp, SequenceType as AstSequenceType, SimpleMapExpr,
+    SingleType, StepExpr, TreatExpr, UnaryExpr, UnaryExprOp, UnionExpr, Wildcard,
 };
 use crate::node::{QName, FN_NAMESPACE, XS_NAMESPACE};
 use crate::value::{AtomicType, AtomicValue};
@@ -607,37 +606,39 @@ impl<'c> Compiler<'c> {
         match test {
             KindTest::AnyKind => Ok(NodeTest::AnyKind),
             KindTest::Text => Ok(NodeTest::Text),
-            KindTest::Document(document) => match document.0 {
-                None => Ok(NodeTest::Document),
-                Some(_) => Err(CompileError::unsupported("document-node with element test")),
-            },
+            KindTest::Document(false) => Ok(NodeTest::Document),
+            KindTest::Document(true) => {
+                Err(CompileError::unsupported("document-node with element test"))
+            }
             KindTest::Element(element) => {
-                if element.type_name.is_some() {
+                if element.typed {
                     return Err(CompileError::unsupported("typed element or attribute test"));
                 }
 
-                let name = match &element.name {
-                    Some(ElementNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
-                    Some(ElementNameOrWildcard::Wildcard) | None => None,
-                };
+                let name = element
+                    .name
+                    .as_ref()
+                    .map(|x| self.exact_name(x))
+                    .transpose()?;
 
                 Ok(NodeTest::Element(name))
             }
             KindTest::Attribute(attribute) => {
-                if attribute.type_name.is_some() {
+                if attribute.typed {
                     return Err(CompileError::unsupported("typed element or attribute test"));
                 }
 
-                let name = match &attribute.name {
-                    Some(AttribNameOrWildcard::Name(name)) => Some(self.exact_name(name)?),
-                    Some(AttribNameOrWildcard::Wildcard) | None => None,
-                };
+                let name = attribute
+                    .name
+                    .as_ref()
+                    .map(|x| self.exact_name(x))
+                    .transpose()?;
 
                 Ok(NodeTest::Attribute(name))
             }
-            KindTest::SchemaElement(_) => Err(CompileError::unsupported("schema-element test")),
-            KindTest::SchemaAttribute(_) => Err(CompileError::unsupported("schema-attribute test")),
-            KindTest::PI(_) => Err(CompileError::unsupported("processing-instruction test")),
+            KindTest::SchemaElement => Err(CompileError::unsupported("schema-element test")),
+            KindTest::SchemaAttribute => Err(CompileError::unsupported("schema-attribute test")),
+            KindTest::PI => Err(CompileError::unsupported("processing-instruction test")),
             KindTest::NamespaceNode => Err(CompileError::unsupported("namespace-node test")),
             KindTest::Comment => Err(CompileError::unsupported("comment test")),
         }

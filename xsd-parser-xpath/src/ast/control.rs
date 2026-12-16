@@ -4,7 +4,7 @@ use nom::{
     branch::alt, bytes::complete::tag, multi::separated_list1, sequence::preceded, IResult, Parser,
 };
 
-use super::{trim0, Expr, ExprSingle, VarName};
+use super::{trim0, EQName, Expr, ExprSingle};
 
 /// Implementation of [`ForExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ForExpr).
 ///
@@ -65,7 +65,7 @@ impl_nom_parser! {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct SimpleForBinding<'a> {
     /// Var.
-    pub(crate) var: VarName<'a>,
+    pub(crate) var: EQName<'a>,
     /// In expression.
     pub(crate) in_expr: ExprSingle<'a>,
 }
@@ -74,7 +74,7 @@ impl_nom_parser! {
     fn SimpleForBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, (_, var, _, in_expr)) = (
             tag("$"),
-            VarName::nom,
+            EQName::nom,
             trim0(tag("in")),
             ExprSingle::nom,
         )
@@ -143,7 +143,7 @@ impl_nom_parser! {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct SimpleLetBinding<'a> {
     /// Var.
-    pub(crate) var: VarName<'a>,
+    pub(crate) var: EQName<'a>,
     /// Value.
     pub(crate) value: ExprSingle<'a>,
 }
@@ -151,7 +151,7 @@ pub(crate) struct SimpleLetBinding<'a> {
 impl_nom_parser! {
     fn SimpleLetBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, (_, var, _, value)) =
-            (tag("$"), VarName::nom, trim0(tag(":=")), ExprSingle::nom).parse(input)?;
+            (tag("$"), EQName::nom, trim0(tag(":=")), ExprSingle::nom).parse(input)?;
 
         Ok((input, Self { var, value }))
     }
@@ -185,7 +185,7 @@ pub(crate) enum Quantifier {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct QuantifiedBinding<'a> {
     /// Var.
-    pub(crate) var: VarName<'a>,
+    pub(crate) var: EQName<'a>,
     /// In expression.
     pub(crate) in_expr: ExprSingle<'a>,
 }
@@ -218,7 +218,7 @@ impl_nom_parser! {
     fn QuantifiedBinding<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, (_, var, _, in_expr)) = (
             tag("$"),
-            VarName::nom,
+            EQName::nom,
             trim0(tag("in")),
             ExprSingle::nom,
         )

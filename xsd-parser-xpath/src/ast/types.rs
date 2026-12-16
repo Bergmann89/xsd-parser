@@ -3,9 +3,9 @@
 use nom::{
     branch::alt,
     bytes::complete::tag,
-    combinator::opt,
+    combinator::{cond, opt},
     error::Error,
-    sequence::{delimited, preceded},
+    sequence::{delimited, preceded, terminated},
     IResult, Parser,
 };
 
@@ -19,14 +19,14 @@ use super::{blanks, trim0, DepthGuard, EQName, NCName, StringLiteral};
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct SingleType<'a> {
     /// Name.
-    pub(crate) name: SimpleTypeName<'a>,
+    pub(crate) name: EQName<'a>,
     /// Optional.
     pub(crate) optional: bool,
 }
 
 impl_nom_parser! {
     fn SingleType<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (SimpleTypeName::nom, opt(trim0(tag("?"))))
+        (EQName::nom, opt(trim0(tag("?"))))
             .map(|(name, opt)| Self {
                 name,
                 optional: opt.is_some(),
@@ -114,7 +114,7 @@ pub(crate) enum ItemType<'a> {
     /// Kind test.
     KindTest(Box<KindTest<'a>>),
     /// Atomic or union.
-    AtomicOrUnion(Box<AtomicOrUnionType<'a>>),
+    AtomicOrUnion(Box<EQName<'a>>),
     /// Parens.
     Parens(Box<ParenthesizedItemType<'a>>),
 }
@@ -126,23 +126,16 @@ impl_nom_parser! {
         alt((
             (trim0(tag("item")), trim0(tag("(")), trim0(tag(")"))).map(|_| Self::AnyItem),
             KindTest::nom.map(Box::new).map(Self::KindTest),
-            AtomicOrUnionType::nom
-                .map(Box::new)
-                .map(Self::AtomicOrUnion),
+            EQName::nom.map(Box::new).map(Self::AtomicOrUnion),
             ParenthesizedItemType::nom.map(Box::new).map(Self::Parens),
         ))
         .parse(input)
     }
 }
 
-/// Implementation of [`AtomicOrUnionType`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AtomicOrUnionType).
-///
-/// ```text
-/// [82] AtomicOrUnionType ::= EQName
-/// ```
-pub(crate) type AtomicOrUnionType<'a> = EQName<'a>;
-
 /// Implementation of [`KindTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-KindTest).
+///
+/// The names and types inside the tests are parsed, but only what the compiler asks is kept.
 ///
 /// ```text
 /// [83] KindTest          ::= DocumentTest
@@ -156,24 +149,28 @@ pub(crate) type AtomicOrUnionType<'a> = EQName<'a>;
 ///                              | NamespaceNodeTest
 ///                              | AnyKindTest
 /// [84] AnyKindTest       ::= "node" "(" ")"
+/// [85] DocumentTest      ::= "document-node" "(" (ElementTest | SchemaElementTest)? ")"
 /// [86] TextTest          ::= "text" "(" ")"
 /// [87] CommentTest       ::= "comment" "(" ")"
 /// [88] NamespaceNodeTest ::= "namespace-node" "(" ")"
+/// [89] PITest            ::= "processing-instruction" "(" (NCName | StringLiteral)? ")"
+/// [92] SchemaAttributeTest ::= "schema-attribute" "(" AttributeName ")"
+/// [96] SchemaElementTest ::= "schema-element" "(" ElementName ")"
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) enum KindTest<'a> {
-    /// Document.
-    Document(DocumentTest<'a>),
+    /// Document, `true` if it holds an element or schema element test.
+    Document(bool),
     /// Element.
-    Element(ElementTest<'a>),
+    Element(NamedTest<'a>),
     /// Attribute.
-    Attribute(AttributeTest<'a>),
+    Attribute(NamedTest<'a>),
     /// Schema element.
-    SchemaElement(SchemaElementTest<'a>),
+    SchemaElement,
     /// Schema attribute.
-    SchemaAttribute(SchemaAttributeTest<'a>),
+    SchemaAttribute,
     /// Pi.
-    PI(PITest<'a>),
+    PI,
     /// Any kind.
     AnyKind,
     /// Namespace node.
@@ -199,13 +196,38 @@ impl_nom_parser! {
                 .map(|_| ())
         }
 
+        fn schema_test(s: &str) -> impl Parser<&[u8], Output = (), Error = Error<&[u8]>> {
+            (
+                trim0(tag(s)),
+                trim0(tag("(")),
+                EQName::nom,
+                trim0(tag(")")),
+            )
+                .map(|_| ())
+        }
+
         alt((
-            DocumentTest::nom.map(Self::Document),
-            ElementTest::nom.map(Self::Element),
-            AttributeTest::nom.map(Self::Attribute),
-            SchemaElementTest::nom.map(Self::SchemaElement),
-            SchemaAttributeTest::nom.map(Self::SchemaAttribute),
-            PITest::nom.map(Self::PI),
+            (
+                trim0(tag("document-node")),
+                trim0(tag("(")),
+                opt(alt((
+                    named_test("element", true).map(|_| ()),
+                    schema_test("schema-element"),
+                ))),
+                trim0(tag(")")),
+            )
+                .map(|(_, _, inner, _)| Self::Document(inner.is_some())),
+            named_test("element", true).map(Self::Element),
+            named_test("attribute", false).map(Self::Attribute),
+            schema_test("schema-element").map(|()| Self::SchemaElement),
+            schema_test("schema-attribute").map(|()| Self::SchemaAttribute),
+            (
+                trim0(tag("processing-instruction")),
+                trim0(tag("(")),
+                opt(alt((NCName::nom.map(|_| ()), StringLiteral::nom.map(|_| ())))),
+                trim0(tag(")")),
+            )
+                .map(|_| Self::PI),
             test("namespace-node").map(|()| Self::NamespaceNode),
             test("comment").map(|()| Self::Comment),
             test("text").map(|()| Self::Text),
@@ -215,282 +237,48 @@ impl_nom_parser! {
     }
 }
 
-/// ```text
-/// [85] DocumentTest ::= "document-node" "(" (ElementTest | SchemaElementTest)? ")"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct DocumentTest<'a>(pub(crate) Option<DocumentTestEntry<'a>>);
-
-/// Document test entry.
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum DocumentTestEntry<'a> {
-    /// Element.
-    Element(ElementTest<'a>),
-    /// Schema element.
-    SchemaElement(SchemaElementTest<'a>),
-}
-
-impl_nom_parser! {
-    fn DocumentTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (
-            trim0(tag("document-node")),
-            trim0(tag("(")),
-            opt(alt((
-                ElementTest::nom.map(DocumentTestEntry::Element),
-                SchemaElementTest::nom.map(DocumentTestEntry::SchemaElement),
-            ))),
-            trim0(tag(")")),
-        )
-            .map(|(_, _, entry, _)| Self(entry))
-            .parse(input)
-    }
-}
-
-/// Implementation of [`PITest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PITest).
-///
-/// ```text
-/// [89] PITest ::= "processing-instruction" "(" (NCName | StringLiteral)? ")"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum PITest<'a> {
-    /// Simple.
-    Simple,
-    /// Nc name.
-    NCName(NCName<'a>),
-    /// String.
-    String(StringLiteral<'a>),
-}
-
-impl_nom_parser! {
-    fn PITest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        delimited(
-            (
-                trim0(tag("processing-instruction")),
-                trim0(tag("(")),
-            ),
-            opt(alt((
-                NCName::nom.map(Self::NCName),
-                StringLiteral::nom.map(Self::String),
-            )))
-            .map(|o| o.unwrap_or(Self::Simple)),
-            trim0(tag(")")),
-        )
-        .parse(input)
-    }
-}
-
-/// Implementation of [`AttributeTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AttributeTest).
+/// The name of an element or attribute test and whether it names a type.
 ///
 /// ```text
 /// [90] AttributeTest ::= "attribute" "(" (AttribNameOrWildcard ("," TypeName)?)? ")"
+/// [94] ElementTest   ::= "element" "(" (ElementNameOrWildcard ("," TypeName "?"?)?)? ")"
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct AttributeTest<'a> {
-    /// Name.
-    pub(crate) name: Option<AttribNameOrWildcard<'a>>,
-    /// Type name.
-    pub(crate) type_name: Option<TypeName<'a>>,
+pub(crate) struct NamedTest<'a> {
+    /// The name, `None` for a wildcard and for no name.
+    pub(crate) name: Option<EQName<'a>>,
+    /// Whether the test names a type.
+    pub(crate) typed: bool,
 }
 
-impl_nom_parser! {
-    fn AttributeTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (
-            trim0(tag("attribute")),
-            trim0(tag("(")),
-            opt((
-                AttribNameOrWildcard::nom,
-                opt(preceded(trim0(tag(",")), TypeName::nom)),
-            )),
-            trim0(tag(")")),
-        )
-            .map(|(_, _, inner, _)| {
-                if let Some((name, type_name)) = inner {
-                    Self {
-                        name: Some(name),
-                        type_name,
-                    }
-                } else {
-                    Self {
-                        name: None,
-                        type_name: None,
-                    }
-                }
-            })
-            .parse(input)
-    }
+/// `keyword(` with an optional name or `*`, which an optional type name follows. The type name of
+/// an element test may end in a `?`, `nillable` allows it.
+fn named_test<'a>(
+    keyword: &'static str,
+    nillable: bool,
+) -> impl Parser<&'a [u8], Output = NamedTest<'a>, Error = Error<&'a [u8]>> {
+    let type_name = preceded(
+        trim0(tag(",")),
+        terminated(EQName::nom, cond(nillable, opt(trim0(tag("?"))))),
+    );
+    let name = alt((trim0(tag("*")).map(|_| None), EQName::nom.map(Some)));
+
+    delimited(
+        (trim0(tag(keyword)), trim0(tag("("))),
+        opt((name, opt(type_name))),
+        trim0(tag(")")),
+    )
+    .map(|inner| match inner {
+        Some((name, typed)) => NamedTest {
+            name,
+            typed: typed.is_some(),
+        },
+        None => NamedTest {
+            name: None,
+            typed: false,
+        },
+    })
 }
-
-/// Implementation of [`AttribNameOrWildcard`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AttribNameOrWildcard).
-///
-/// ```text
-/// [91] AttribNameOrWildcard ::= AttributeName | "*"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum AttribNameOrWildcard<'a> {
-    /// Name.
-    Name(AttributeName<'a>),
-    /// Wildcard.
-    Wildcard,
-}
-
-impl_nom_parser! {
-    fn AttribNameOrWildcard<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        alt((
-            tag("*").map(|_| Self::Wildcard),
-            AttributeName::nom.map(Self::Name),
-        ))
-        .parse(input)
-    }
-}
-
-/// Implementation of [`SchemaAttributeTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SchemaAttributeTest).
-///
-/// ```text
-/// [92] SchemaAttributeTest ::= "schema-attribute" "(" AttributeDeclaration ")"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct SchemaAttributeTest<'a>(pub(crate) AttributeDeclaration<'a>);
-
-impl_nom_parser! {
-    fn SchemaAttributeTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (
-            trim0(tag("schema-attribute")),
-            trim0(tag("(")),
-            AttributeDeclaration::nom,
-            trim0(tag(")")),
-        )
-            .map(|(_, _, decl, _)| Self(decl))
-            .parse(input)
-    }
-}
-
-/// Implementation of [`AttributeDeclaration`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AttributeDeclaration).
-///
-/// ```text
-/// [93] AttributeDeclaration ::= AttributeName
-/// ```
-pub(crate) type AttributeDeclaration<'a> = AttributeName<'a>;
-
-/// Implementation of [`ElementTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ElementTest).
-///
-/// ```text
-/// [94] ElementTest ::= "element" "(" (ElementNameOrWildcard ("," TypeName "?"?)?)? ")"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct ElementTest<'a> {
-    /// Name.
-    pub(crate) name: Option<ElementNameOrWildcard<'a>>,
-    /// Type name.
-    pub(crate) type_name: Option<(TypeName<'a>, bool)>, // bool = is_optional
-}
-
-impl_nom_parser! {
-    fn ElementTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (
-            trim0(tag("element")),
-            trim0(tag("(")),
-            opt((
-                ElementNameOrWildcard::nom,
-                opt((trim0(tag(",")), TypeName::nom, opt(trim0(tag("?"))))
-                    .map(|(_, t, opt_q)| (t, opt_q.is_some()))),
-            )),
-            trim0(tag(")")),
-        )
-            .map(|(_, _, inner, _)| {
-                if let Some((name, type_info)) = inner {
-                    Self {
-                        name: Some(name),
-                        type_name: type_info,
-                    }
-                } else {
-                    Self {
-                        name: None,
-                        type_name: None,
-                    }
-                }
-            })
-            .parse(input)
-    }
-}
-
-/// Implementation of [`ElementNameOrWildcard`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ElementNameOrWildcard).
-///
-/// ```text
-/// [95] ElementNameOrWildcard ::= ElementName | "*"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) enum ElementNameOrWildcard<'a> {
-    /// Name.
-    Name(ElementName<'a>),
-    /// Wildcard.
-    Wildcard,
-}
-
-impl_nom_parser! {
-    fn ElementNameOrWildcard<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        alt((
-            tag("*").map(|_| Self::Wildcard),
-            ElementName::nom.map(Self::Name),
-        ))
-        .parse(input)
-    }
-}
-
-/// Implementation of [`SchemaElementTest`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SchemaElementTest).
-///
-/// ```text
-/// [96] SchemaElementTest ::= "schema-element" "(" ElementDeclaration ")"
-/// ```
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct SchemaElementTest<'a>(pub(crate) ElementDeclaration<'a>);
-
-impl_nom_parser! {
-    fn SchemaElementTest<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
-        (
-            trim0(tag("schema-element")),
-            trim0(tag("(")),
-            ElementDeclaration::nom,
-            trim0(tag(")")),
-        )
-            .map(|(_, _, decl, _)| Self(decl))
-            .parse(input)
-    }
-}
-
-/// Implementation of [`ElementDeclaration`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ElementDeclaration).
-///
-/// ```text
-/// [97] ElementDeclaration ::= ElementName
-/// ```
-pub(crate) type ElementDeclaration<'a> = ElementName<'a>;
-
-/// Implementation of [`AttributeName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-AttributeName).
-///
-/// ```text
-/// [98] AttributeName ::= EQName
-/// ```
-pub(crate) type AttributeName<'a> = EQName<'a>;
-
-/// Implementation of [`ElementName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ElementName).
-///
-/// ```text
-/// [99] ElementName ::= EQName
-/// ```
-pub(crate) type ElementName<'a> = EQName<'a>;
-
-/// Implementation of [`SimpleTypeName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleTypeName).
-///
-/// ```text
-/// [100] SimpleTypeName ::= TypeName
-/// ```
-pub(crate) type SimpleTypeName<'a> = TypeName<'a>;
-
-/// Implementation of [`TypeName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-TypeName).
-///
-/// ```text
-/// [101] TypeName ::= EQName
-/// ```
-pub(crate) type TypeName<'a> = EQName<'a>;
 
 /// Implementation of [`ParenthesizedItemType`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ParenthesizedItemType).
 ///

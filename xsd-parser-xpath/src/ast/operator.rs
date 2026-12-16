@@ -411,7 +411,7 @@ pub(crate) struct UnaryExpr<'a> {
     /// Operators.
     pub(crate) operators: Vec<UnaryExprOp>,
     /// Expression.
-    pub(crate) expr: ValueExpr<'a>,
+    pub(crate) expr: SimpleMapExpr<'a>,
 }
 
 /// Unary expression operator.
@@ -433,18 +433,11 @@ impl_nom_parser! {
             )),
         ))
         .parse(input)?;
-        let (input, expr) = ValueExpr::nom(input)?;
+        let (input, expr) = SimpleMapExpr::nom(input)?;
 
         Ok((input, Self { operators, expr }))
     }
 }
-
-/// Implementation of [`ValueExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-ValueExpr).
-///
-/// ```text
-/// [31] ValueExpr ::= SimpleMapExpr
-/// ```
-pub(crate) type ValueExpr<'a> = SimpleMapExpr<'a>;
 
 /// Implementation of [`SimpleMapExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-SimpleMapExpr).
 ///
