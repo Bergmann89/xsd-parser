@@ -564,12 +564,10 @@ impl Splitter {
             (tail, false) => tail,
         };
 
-        let key = form.key.as_ref().map(|key| Key {
-            path: Program::from_ir(key.path.data()),
-            key_type: key.key_type,
-            value_comparison: key.value_comparison,
-            key_first: key.key_first,
-        });
+        let (key, lookup) = match form.key {
+            Some(KeyForm { key, lookup }) => (Some(key), Some(lookup)),
+            None => (None, None),
+        };
 
         let accumulator = Accumulator {
             scope: form.scope,
@@ -593,10 +591,10 @@ impl Splitter {
         self.accumulators.push(accumulator);
         let index = self.accumulators.len().saturating_sub(1);
 
-        Some(match form.key {
+        Some(match lookup {
             Some(key) => Ir::SlotLookup {
                 index,
-                key: Box::new(key.lookup),
+                key: Box::new(key),
             },
             None => Ir::Slot { index },
         })
@@ -786,7 +784,7 @@ impl Splitter {
 
         if key
             .as_ref()
-            .is_some_and(|(_, key)| key.value_comparison && !after.is_empty())
+            .is_some_and(|(_, form)| form.key.value_comparison && !after.is_empty())
         {
             return None;
         }
@@ -853,11 +851,13 @@ impl Splitter {
                     .filter(|&key_type| !value_comparison || key_type == KeyType::Untyped)?;
 
                 self.is_lookup(lookup).then(|| KeyForm {
-                    path: (**key).clone(),
-                    key_type,
+                    key: Key {
+                        path: Program::from_ir(key.data()),
+                        key_type,
+                        value_comparison,
+                        key_first,
+                    },
                     lookup: (**lookup).clone(),
-                    value_comparison,
-                    key_first,
                 })
             })
     }
@@ -938,16 +938,10 @@ struct Form {
 
 /// The predicate `K = E` of a candidate that is looked up by `E`.
 struct KeyForm {
-    /// `K`, atomized.
-    path: Ir,
-    /// The type of the values of `K`.
-    key_type: KeyType,
+    /// `K`, atomized, with its type and the kind of comparison.
+    key: Key,
     /// `E`, evaluated by the rest.
     lookup: Ir,
-    /// Whether the comparison is a value comparison.
-    value_comparison: bool,
-    /// Whether `K` is the left operand.
-    key_first: bool,
 }
 
 #[cfg(test)]
