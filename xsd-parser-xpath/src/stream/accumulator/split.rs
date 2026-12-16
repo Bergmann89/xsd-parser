@@ -186,15 +186,9 @@ impl Splitter {
             }
             Ir::Let { var, value, body } if value.atomic_valued() => {
                 let value = self.rest(value, false);
-                let shadows = !self.is_bound(var);
-                if shadows {
-                    self.scope.push((var.clone(), Binding::Value));
-                }
-
+                self.scope.push((var.clone(), Binding::Value));
                 let body = self.rest(body, false);
-                if shadows {
-                    self.scope.pop();
-                }
+                self.scope.pop();
 
                 Ir::Let {
                     var: var.clone(),
@@ -1066,7 +1060,7 @@ mod tests {
             ("for $x in (1, 2) return count(l[@t = $x]) = 1", true),
             (
                 "for $x in (1, 2) return (let $x := 3 return count(l[@t = $x]) = 1)",
-                true,
+                false,
             ),
             (
                 "for $y in (1, 2) return (let $x := 3 return count(l[@t = $x]) = 1)",

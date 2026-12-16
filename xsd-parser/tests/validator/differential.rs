@@ -863,6 +863,31 @@ const COMPARISONS: &[Row] = &[
         &[("/r[1]", Ok(true))],
         false,
     ),
+    // a let of the name of an enclosing variable is a value, not one item
+    Row::new(
+        GENERAL,
+        "/r",
+        &[],
+        "(every $x in (1, 2) satisfies (let $x := distinct-values(l/@t) return count(l[@t = $x])) = 3)",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    Row::new(
+        GENERAL,
+        "/r",
+        &[],
+        "(some $x in (1, 2) satisfies (let $x := distinct-values(l/@t) return count(l[@t = $x])) = 3)",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
+    Row::new(
+        GENERAL,
+        "/r",
+        &[],
+        "count(for $x in (1, 2) return (let $x := distinct-values(l/@t) return count(l[@t = $x]))) = 2",
+        &[("/r[1]", Ok(true))],
+        false,
+    ),
     // fallbacks
     Row::new(
         GENERAL,
