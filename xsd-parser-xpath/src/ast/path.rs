@@ -1,4 +1,4 @@
-//! Path expressions, steps, node tests, predicates and lookups.
+//! Path expressions, steps, node tests and predicates.
 
 use nom::{
     branch::alt,

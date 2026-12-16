@@ -1,6 +1,5 @@
 //! Names, literals, comments and the low-level token helpers.
 
-use std::borrow::Cow;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::str::from_utf8;
 
@@ -139,7 +138,7 @@ impl Eq for DoubleLiteral {}
 /// [120] EscapeApos ::= "''"
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub(crate) struct StringLiteral<'a>(Cow<'a, [u8]>, char);
+pub(crate) struct StringLiteral<'a>(&'a [u8], char);
 
 impl_nom_parser! {
     fn StringLiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -165,8 +164,8 @@ impl_nom_parser! {
         }
 
         alt((
-            (|i| quoted(i, b'"')).map(|b: &[u8]| Self(Cow::Borrowed(b), '"')),
-            (|i| quoted(i, b'\'')).map(|b: &[u8]| Self(Cow::Borrowed(b), '\'')),
+            (|i| quoted(i, b'"')).map(|b: &[u8]| Self(b, '"')),
+            (|i| quoted(i, b'\'')).map(|b: &[u8]| Self(b, '\'')),
         ))
         .parse(input)
     }
@@ -177,14 +176,14 @@ impl StringLiteral<'_> {
     pub(crate) fn value(&self) -> String {
         let quote = self.1;
 
-        String::from_utf8_lossy(&self.0).replace(&format!("{quote}{quote}"), &quote.to_string())
+        String::from_utf8_lossy(self.0).replace(&format!("{quote}{quote}"), &quote.to_string())
     }
 }
 
 impl Debug for StringLiteral<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "StringLiteral(\"")?;
-        format_utf8_slice(&self.0, f)?;
+        format_utf8_slice(self.0, f)?;
         write!(f, "\")")?;
 
         Ok(())
@@ -221,12 +220,12 @@ impl_nom_parser! {
 /// [118] BracedURILiteral ::= "Q" "{" [^{}]* "}"
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub(crate) struct BracedURILiteral<'a>(pub(crate) Cow<'a, [u8]>);
+pub(crate) struct BracedURILiteral<'a>(pub(crate) &'a [u8]);
 
 impl_nom_parser! {
     fn BracedURILiteral<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         delimited(tag("Q{"), take_until("}"), tag("}"))
-            .map(|b: &[u8]| Self(Cow::Borrowed(b.trim_ascii())))
+            .map(|b: &[u8]| Self(b.trim_ascii()))
             .parse(input)
     }
 }
@@ -234,7 +233,7 @@ impl_nom_parser! {
 impl Debug for BracedURILiteral<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "BracedURILiteral(\"")?;
-        format_utf8_slice(&self.0, f)?;
+        format_utf8_slice(self.0, f)?;
         write!(f, "\")")?;
 
         Ok(())
@@ -279,7 +278,7 @@ impl QName<'_> {
     /// Whether the name is a keyword that starts a kind test or a construct, so no function of
     /// this name can be called.
     pub(super) fn is_reserved_function_name(&self) -> bool {
-        self.prefix.is_none() && RESERVED_FUNCTION_NAMES.contains(&&*self.local.0)
+        self.prefix.is_none() && RESERVED_FUNCTION_NAMES.contains(&self.local.0)
     }
 }
 
@@ -289,7 +288,7 @@ impl QName<'_> {
 /// [123] NCName ::= Names  (per [XML Namespaces spec](http://www.w3.org/TR/REC-xml-names/#NT-NCName))
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub(crate) struct NCName<'a>(pub(crate) Cow<'a, [u8]>);
+pub(crate) struct NCName<'a>(pub(crate) &'a [u8]);
 
 impl_nom_parser! {
     fn NCName<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
@@ -310,7 +309,7 @@ impl<'a> NCName<'a> {
         }
 
         recognize((take_while1(is_ncname_start), take_while(is_ncname_char)))
-            .map(|b| Self(Cow::Borrowed(b)))
+            .map(Self)
             .parse(input)
     }
 }
@@ -318,7 +317,7 @@ impl<'a> NCName<'a> {
 impl Debug for NCName<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "NCName(\"")?;
-        format_utf8_slice(&self.0, f)?;
+        format_utf8_slice(self.0, f)?;
         write!(f, "\")")?;
 
         Ok(())

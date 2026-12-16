@@ -111,8 +111,6 @@ where
         }
     }
 
-    /// The nodes after `self` in document order that are not its descendants, in document order. An
-    /// attribute follows the descendants of its element.
     fn following(self) -> Vec<Self> {
         let mut nodes = Vec::new();
         let mut current = self;
@@ -139,8 +137,6 @@ where
         nodes
     }
 
-    /// The nodes before `self` in document order that are not its ancestors, in reverse document
-    /// order.
     fn preceding(self) -> Vec<Self> {
         let mut nodes = Vec::new();
         let mut current = if self.kind() == NodeKind::Attribute {

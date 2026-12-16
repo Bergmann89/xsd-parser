@@ -653,7 +653,7 @@ impl<'c> Compiler<'c> {
                 local: None,
             }),
             AstNameTest::Wildcard(Wildcard::Suffix(prefix)) => {
-                let prefix = text(&prefix.0);
+                let prefix = text(prefix.0);
                 let uri = self
                     .ctx
                     .resolve_prefix(&prefix)
@@ -666,10 +666,10 @@ impl<'c> Compiler<'c> {
             }
             AstNameTest::Wildcard(Wildcard::Prefix(local)) => Ok(NameTest {
                 namespace: NamespaceTest::Any,
-                local: Some(text(&local.0)),
+                local: Some(text(local.0)),
             }),
             AstNameTest::Wildcard(Wildcard::UriQualified(uri)) => Ok(NameTest {
-                namespace: NamespaceTest::from(Some(text(&uri.0))),
+                namespace: NamespaceTest::from(Some(text(uri.0))),
                 local: None,
             }),
         }
@@ -722,7 +722,7 @@ impl<'c> Compiler<'c> {
             EQName::QName(name) => {
                 let namespace = match &name.prefix {
                     Some(prefix) => {
-                        let prefix = text(&prefix.0);
+                        let prefix = text(prefix.0);
                         let uri = self
                             .ctx
                             .resolve_prefix(&prefix)
@@ -735,12 +735,12 @@ impl<'c> Compiler<'c> {
 
                 Ok(QName {
                     namespace,
-                    local: text(&name.local.0),
+                    local: text(name.local.0),
                 })
             }
             EQName::URIQualifiedName(name) => Ok(QName {
-                namespace: Some(text(&name.namespace_uri.0)).filter(|uri| !uri.is_empty()),
-                local: text(&name.local_name.0),
+                namespace: Some(text(name.namespace_uri.0)).filter(|uri| !uri.is_empty()),
+                local: text(name.local_name.0),
             }),
         }
     }

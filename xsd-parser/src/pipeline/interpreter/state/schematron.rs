@@ -195,7 +195,7 @@ impl<'a> Resolver<'a> {
             index
                 .abstract_rules
                 .iter()
-                .map(|x| (x.rule.id.as_deref(), (x.file, x.rule))),
+                .map(|x| (x.rule.id.as_deref(), (self.top(&x.frames), x.rule))),
         )?;
 
         let abstract_patterns = unique(
@@ -398,7 +398,6 @@ impl<'a> Resolver<'a> {
                 Target::Rule(rule) => {
                     let rule = RuleItem {
                         rule,
-                        file: self.top(frames),
                         frames: frames.clone(),
                     };
 
@@ -765,8 +764,6 @@ struct PatternItem<'a> {
 struct RuleItem<'a> {
     /// The rule.
     rule: &'a Rule,
-    /// The file the rule is written in.
-    file: SchematronId,
     /// The frames the rule was found under.
     frames: Vec<Frame>,
 }
