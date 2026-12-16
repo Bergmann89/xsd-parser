@@ -159,9 +159,9 @@ fn nodes_atomize_to_untyped_and_are_true() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn code<X>(result: Result<X, EvalError>) -> &'static str
+fn code<TValue>(result: Result<TValue, EvalError>) -> &'static str
 where
-    X: Debug,
+    TValue: Debug,
 {
     result.unwrap_err().code
 }

@@ -6,7 +6,7 @@ use crate::program::SlotValue;
 
 use super::DynamicContext;
 
-impl<N> DynamicContext<'_, N> {
+impl<TNode> DynamicContext<'_, TNode> {
     /// Sets the accumulator results the rest program of a streamed test reads: slot `n` is
     /// `slots[n]`.
     #[must_use]
@@ -21,7 +21,7 @@ impl<N> DynamicContext<'_, N> {
     }
 
     /// The same context with `node` as the context item.
-    pub(crate) fn with_node(&self, node: N) -> Self {
+    pub(crate) fn with_node(&self, node: TNode) -> Self {
         Self {
             node,
             variables: Arc::clone(&self.variables),

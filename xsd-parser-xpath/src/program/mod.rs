@@ -64,9 +64,12 @@ impl Program {
     ///
     /// Returns the dynamic error with its W3C code, e.g. `FORG0001` for an invalid cast or
     /// `XPDY0002` for a declared variable the context does not bind.
-    pub fn evaluate<'a, N>(&self, ctx: &DynamicContext<'a, N>) -> Result<Sequence<N>, EvalError>
+    pub fn evaluate<'a, TNode>(
+        &self,
+        ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let focus = Focus {
             item: Item::Node(ctx.context_node()),

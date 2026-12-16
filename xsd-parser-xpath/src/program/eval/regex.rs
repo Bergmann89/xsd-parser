@@ -12,13 +12,16 @@ use super::functions::Functions;
 
 impl RegexCall {
     /// Calls the regex function with the evaluated `args`.
-    pub(super) fn call<'a, N>(&self, args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError>
+    pub(super) fn call<'a, TNode>(
+        &self,
+        args: &[Sequence<TNode>],
+    ) -> Result<Sequence<TNode>, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let input = args
             .first()
-            .map(Functions::<N>::text)
+            .map(Functions::<TNode>::text)
             .transpose()?
             .unwrap_or_default();
         let owned;
@@ -129,9 +132,9 @@ impl Piece {
 
 /// The text of argument `index`, `None` if the call has no such argument. These arguments are
 /// required strings, so the empty sequence is a type error.
-fn required<'a, N>(args: &[Sequence<N>], index: usize) -> Result<Option<String>, EvalError>
+fn required<'a, TNode>(args: &[Sequence<TNode>], index: usize) -> Result<Option<String>, EvalError>
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     args.get(index)
         .map(|value| {
@@ -142,7 +145,7 @@ where
                 ));
             }
 
-            Functions::<N>::text(value)
+            Functions::<TNode>::text(value)
         })
         .transpose()
 }

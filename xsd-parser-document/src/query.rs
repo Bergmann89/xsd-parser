@@ -51,30 +51,30 @@ use crate::common::EventTarget;
 /// # Ok(())
 /// # }
 /// ```
-pub struct QueryStream<'p, 'r, K>
+pub struct QueryStream<'p, 'r, TSink>
 where
-    K: QuerySink<ProjectedBuilder>,
+    TSink: QuerySink<ProjectedBuilder>,
 {
     /// Builds the tree of the nodes the queries need.
     builder: ProjectedBuilder,
     /// Decides what the builder keeps and evaluates the queries.
-    evaluator: Evaluator<'p, NodeId, K::Tag>,
+    evaluator: Evaluator<'p, NodeId, TSink::Tag>,
     /// Provides the functions the evaluator does not know.
     resolver: Option<&'r Resolver<'r, ProjectedBuilder>>,
     /// Receives the candidates and the results.
-    sink: K,
+    sink: TSink,
 }
 
-impl<'p, 'r, K> QueryStream<'p, 'r, K>
+impl<'p, 'r, TSink> QueryStream<'p, 'r, TSink>
 where
-    K: QuerySink<ProjectedBuilder>,
+    TSink: QuerySink<ProjectedBuilder>,
 {
     /// Creates a stream that reports to `sink`. Functions the compiled programs call that the
     /// evaluator does not know are resolved by `resolver`.
     pub fn new(
         plan: &'p QueryPlan,
         resolver: Option<&'r Resolver<'r, ProjectedBuilder>>,
-        sink: K,
+        sink: TSink,
     ) -> Self {
         Self {
             builder: ProjectedBuilder::new(),
@@ -101,7 +101,7 @@ where
             .builder
             .start_element(name, attributes, |qname| evaluator.open(qname))?;
         if let Some(element) = element {
-            self.evaluator.start::<ProjectedBuilder, K>(
+            self.evaluator.start::<ProjectedBuilder, TSink>(
                 element,
                 &mut self.builder,
                 &mut self.sink,
@@ -129,7 +129,7 @@ where
     /// Fails if no element is open.
     pub fn end_element(&mut self) -> Result<(), BuildError> {
         if let Some(element) = self.builder.end_element()? {
-            self.evaluator.end::<ProjectedBuilder, K>(
+            self.evaluator.end::<ProjectedBuilder, TSink>(
                 element,
                 &mut self.builder,
                 &mut self.sink,
@@ -151,7 +151,7 @@ where
     /// # Errors
     ///
     /// Fails if elements are still open or the document has no root element.
-    pub fn finish(self) -> Result<K, BuildError> {
+    pub fn finish(self) -> Result<TSink, BuildError> {
         let Self {
             mut builder,
             evaluator,
@@ -160,7 +160,7 @@ where
         } = self;
 
         let document = builder.end_document()?;
-        evaluator.finish::<ProjectedBuilder, K>(document, &mut builder, &mut sink, resolver);
+        evaluator.finish::<ProjectedBuilder, TSink>(document, &mut builder, &mut sink, resolver);
         builder.finish()?;
 
         Ok(sink)
@@ -168,9 +168,9 @@ where
 }
 
 #[cfg(feature = "quick-xml")]
-impl<K> EventTarget for QueryStream<'_, '_, K>
+impl<TSink> EventTarget for QueryStream<'_, '_, TSink>
 where
-    K: QuerySink<ProjectedBuilder>,
+    TSink: QuerySink<ProjectedBuilder>,
 {
     fn start_element(&mut self, name: &str, attributes: &[(&str, &str)]) -> Result<(), BuildError> {
         Self::start_element(self, name, attributes)
@@ -185,9 +185,9 @@ where
     }
 }
 
-impl<K> Debug for QueryStream<'_, '_, K>
+impl<TSink> Debug for QueryStream<'_, '_, TSink>
 where
-    K: QuerySink<ProjectedBuilder>,
+    TSink: QuerySink<ProjectedBuilder>,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("QueryStream")
@@ -213,14 +213,14 @@ impl QuerySink<ProjectedBuilder> for Vec<QueryResult> {
         handle
     }
 
-    fn result<'n, N>(
+    fn result<'n, TNode>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &NodeId,
-        outcome: Outcome<'_, 'n, N>,
+        outcome: Outcome<'_, 'n, TNode>,
     ) where
-        N: XNode<'n>,
+        TNode: XNode<'n>,
     {
         self.push((
             query,

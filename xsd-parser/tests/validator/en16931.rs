@@ -394,9 +394,9 @@ impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CenResolver {
 
 /// The first argument as `xs:string` without XML whitespace around it, like `cast_lexical`, `()`
 /// for `()`.
-fn trimmed<'a, N>(args: &[Sequence<N>]) -> Sequence<N>
+fn trimmed<'a, TNode>(args: &[Sequence<TNode>]) -> Sequence<TNode>
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     args.iter()
         .flat_map(Sequence::atomize)

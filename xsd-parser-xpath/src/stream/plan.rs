@@ -83,9 +83,9 @@ impl QueryPlan {
 
     /// A fresh evaluator for one pass, see [`Evaluator`].
     #[must_use]
-    pub fn evaluator<H, T>(&self) -> Evaluator<'_, H, T>
+    pub fn evaluator<THandle, TTag>(&self) -> Evaluator<'_, THandle, TTag>
     where
-        H: Copy + Ord,
+        THandle: Copy + Ord,
     {
         Evaluator::new(self)
     }
@@ -623,9 +623,13 @@ impl QueryIndex {
 /// The positions in the plan of the document variables the `lets` and the rests of `tests` of a
 /// query read: a let shadows a variable of its name for the tests and the lets behind it, but not
 /// for a function the program calls, which reads the global.
-fn read_variables<'a, I>(lets: &[(QName, Program)], tests: I, globals: &Globals) -> Vec<usize>
+fn read_variables<'a, TItems>(
+    lets: &[(QName, Program)],
+    tests: TItems,
+    globals: &Globals,
+) -> Vec<usize>
 where
-    I: Iterator<Item = &'a Split>,
+    TItems: Iterator<Item = &'a Split>,
 {
     let mut names: BTreeSet<QName> = BTreeSet::new();
     for (position, (_, value)) in lets.iter().enumerate() {

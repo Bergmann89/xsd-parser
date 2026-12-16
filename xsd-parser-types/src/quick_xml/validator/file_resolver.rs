@@ -23,9 +23,9 @@ pub struct FileResolver {
 
 impl FileResolver {
     /// Creates a resolver without documents that reads relative names from `base_dir`.
-    pub fn new<P>(base_dir: P) -> Self
+    pub fn new<TPath>(base_dir: TPath) -> Self
     where
-        P: Into<PathBuf>,
+        TPath: Into<PathBuf>,
     {
         Self {
             base: base_dir.into(),
@@ -48,9 +48,13 @@ impl FileResolver {
     /// # Errors
     ///
     /// Returns [`FileResolverError`] if the file cannot be read or is not well-formed XML.
-    pub fn with_document_at<P>(mut self, uri: &str, path: P) -> Result<Self, FileResolverError>
+    pub fn with_document_at<TPath>(
+        mut self,
+        uri: &str,
+        path: TPath,
+    ) -> Result<Self, FileResolverError>
     where
-        P: AsRef<Path>,
+        TPath: AsRef<Path>,
     {
         let path = self.base.join(path);
         let file = File::open(&path).map_err(|source| FileResolverError::Io {

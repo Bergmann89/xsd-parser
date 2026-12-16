@@ -1254,18 +1254,18 @@ impl<'a> FunctionResolver<'a, Node<'a>> for Ticks {
     }
 }
 
-/// Runs the Schematron `body` on `xml` and returns what `S` collected and how often `t:tick()`
+/// Runs the Schematron `body` on `xml` and returns what `TSink` collected and how often `t:tick()`
 /// was called.
-fn collect<S>(body: &str, xml: &str) -> Result<(S, usize), Box<dyn Error>>
+fn collect<TSink>(body: &str, xml: &str) -> Result<(TSink, usize), Box<dyn Error>>
 where
-    S: RuleSink + Default,
+    TSink: RuleSink + Default,
 {
     let schema = parse(&format!(
         r#"<schema {SCHEMA}><ns prefix="t" uri="urn:t"/>{body}</schema>"#
     ))?;
     let ticks = Ticks::default();
     let set = schema.rule_set(&ticks, false, None)?;
-    let sink = feed(&set, Some(&ticks), S::default(), xml)?.finish()?;
+    let sink = feed(&set, Some(&ticks), TSink::default(), xml)?.finish()?;
 
     Ok((sink, ticks.0.get()))
 }

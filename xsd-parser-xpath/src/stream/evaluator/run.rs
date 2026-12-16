@@ -22,9 +22,9 @@ pub(super) type Constants = Vec<Option<Result<Vec<AtomicValue>, EvalError>>>;
 
 /// The element a batch of work is run for.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Event<H> {
+pub(super) struct Event<THandle> {
     /// The element that is being started or ended, the document in `finish`.
-    pub(super) element: H,
+    pub(super) element: THandle,
     /// The depth of the element that just closed, `0` at the end of the document, `None` when an
     /// element opens.
     pub(super) closing: Option<usize>,
@@ -32,47 +32,47 @@ pub(super) struct Event<H> {
 
 /// One batch of work on a store: decides candidates, evaluates what is complete and collects
 /// the pins to take and to release.
-pub(super) struct Run<'a, S, K>
+pub(super) struct Run<'a, TStore, TSink>
 where
-    S: NodeStore,
-    K: QuerySink<S>,
+    TStore: NodeStore,
+    TSink: QuerySink<TStore>,
 {
     /// The queries to evaluate.
     plan: &'a QueryPlan,
     /// Provides the functions the evaluator does not know.
-    resolver: Option<&'a Resolver<'a, S>>,
+    resolver: Option<&'a Resolver<'a, TStore>>,
     /// The constant document variables the evaluator keeps between batches.
     constants: &'a mut Constants,
     /// The values of the document variables this batch needed, by position in the plan.
-    values: Vec<Option<Result<Sequence<NodeType<'a, S>>, EvalError>>>,
+    values: Vec<Option<Result<Sequence<NodeType<'a, TStore>>, EvalError>>>,
     /// The nodes the batch works on.
-    store: &'a S,
+    store: &'a TStore,
     /// The element the batch is run for.
-    event: Event<S::Handle>,
+    event: Event<TStore::Handle>,
     /// The work and the accumulator results that have to wait.
-    schedule: &'a mut Schedule<S::Handle, K::Tag>,
+    schedule: &'a mut Schedule<TStore::Handle, TSink::Tag>,
     /// Receives the outcomes.
-    sink: &'a mut K,
+    sink: &'a mut TSink,
     /// The evaluations that can run now.
-    ready: Vec<Evaluation<S::Handle, K::Tag>>,
+    ready: Vec<Evaluation<TStore::Handle, TSink::Tag>>,
     /// The nodes this batch pins for evaluations that have to wait.
-    pub(super) pinned: Vec<(S::Handle, PinScope)>,
+    pub(super) pinned: Vec<(TStore::Handle, PinScope)>,
     /// The nodes whose pin this batch is done with.
-    pub(super) released: Vec<(S::Handle, PinScope)>,
+    pub(super) released: Vec<(TStore::Handle, PinScope)>,
 }
 
-impl<'a, S, K> Run<'a, S, K>
+impl<'a, TStore, TSink> Run<'a, TStore, TSink>
 where
-    S: NodeStore,
-    K: QuerySink<S>,
+    TStore: NodeStore,
+    TSink: QuerySink<TStore>,
 {
     pub(super) fn new(
         plan: &'a QueryPlan,
-        resolver: Option<&'a Resolver<'a, S>>,
-        store: &'a S,
-        event: Event<S::Handle>,
-        schedule: &'a mut Schedule<S::Handle, K::Tag>,
-        sink: &'a mut K,
+        resolver: Option<&'a Resolver<'a, TStore>>,
+        store: &'a TStore,
+        event: Event<TStore::Handle>,
+        schedule: &'a mut Schedule<TStore::Handle, TSink::Tag>,
+        sink: &'a mut TSink,
         constants: &'a mut Constants,
     ) -> Self {
         Self {
@@ -91,7 +91,7 @@ where
     }
 
     /// Decides first, then evaluates in document order of the contexts.
-    pub(super) fn process(&mut self, work: Vec<Work<S::Handle, K::Tag>>) {
+    pub(super) fn process(&mut self, work: Vec<Work<TStore::Handle, TSink::Tag>>) {
         for item in work {
             match item {
                 Work::Decide(decision) => self.advance(decision),
@@ -134,7 +134,7 @@ where
 
     /// Decides the candidates of an element. A candidate whose patterns reach nodes that are not
     /// complete yet waits until they are, the others do not wait for it.
-    fn advance(&mut self, mut decision: Decision<S::Handle, K::Tag>) {
+    fn advance(&mut self, mut decision: Decision<TStore::Handle, TSink::Tag>) {
         let mut waiting = Vec::new();
         let mut next = None;
         for candidate in take(&mut decision.pending) {
@@ -172,7 +172,7 @@ where
     fn decide(
         &mut self,
         query: &PlannedQuery,
-        decision: &mut Decision<S::Handle, K::Tag>,
+        decision: &mut Decision<TStore::Handle, TSink::Tag>,
     ) -> Result<bool, usize> {
         let mut waiting = None;
         let own = query.context.map(|pattern| (pattern, false));
@@ -215,9 +215,9 @@ where
     /// out only notes the tag.
     fn launch(
         &mut self,
-        candidate: &Candidate<K::Tag>,
+        candidate: &Candidate<TSink::Tag>,
         query: &PlannedQuery,
-        decision: &Decision<S::Handle, K::Tag>,
+        decision: &Decision<TStore::Handle, TSink::Tag>,
     ) {
         let mut batches: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for (index, expression) in query.expressions.iter().enumerate() {
@@ -264,7 +264,7 @@ where
     }
 
     /// Whether the pattern matches `node`. A failing predicate does not match.
-    fn pattern_matches(&mut self, pattern: PatternId, node: S::Handle) -> bool {
+    fn pattern_matches(&mut self, pattern: PatternId, node: TStore::Handle) -> bool {
         let Some(planned) = self.plan.pattern(pattern) else {
             return false;
         };
@@ -321,7 +321,7 @@ where
     fn compute(
         &mut self,
         variable: &PlannedVariable,
-    ) -> Result<Sequence<NodeType<'a, S>>, EvalError> {
+    ) -> Result<Sequence<NodeType<'a, TStore>>, EvalError> {
         let Some(expression) = variable.query.expressions.first() else {
             return Err(EvalError::new(
                 "XPDY0002",
@@ -349,9 +349,12 @@ where
     /// value is bound for a failed one, its position and error are returned.
     fn bind(
         &self,
-        mut ctx: DynamicContext<'a, NodeType<'a, S>>,
+        mut ctx: DynamicContext<'a, NodeType<'a, TStore>>,
         variables: &[usize],
-    ) -> (DynamicContext<'a, NodeType<'a, S>>, Vec<(usize, EvalError)>) {
+    ) -> (
+        DynamicContext<'a, NodeType<'a, TStore>>,
+        Vec<(usize, EvalError)>,
+    ) {
         let mut failed = Vec::new();
         for &index in variables {
             let (Some(variable), Some(Some(value))) =
@@ -370,18 +373,18 @@ where
     }
 
     /// The evaluation context for `node`, `None` if the store no longer has it.
-    fn context(&self, node: S::Handle) -> Option<DynamicContext<'a, NodeType<'a, S>>> {
+    fn context(&self, node: TStore::Handle) -> Option<DynamicContext<'a, NodeType<'a, TStore>>> {
         self.store.node(node).map(|node| self.context_of(node))
     }
 
     /// The evaluation context for the document node of the current element.
-    fn document_context(&self) -> Option<DynamicContext<'a, NodeType<'a, S>>> {
+    fn document_context(&self) -> Option<DynamicContext<'a, NodeType<'a, TStore>>> {
         let document = successors(self.store.node(self.event.element), |node| node.parent()).last();
 
         document.map(|node| self.context_of(node))
     }
 
-    fn context_of(&self, node: NodeType<'a, S>) -> DynamicContext<'a, NodeType<'a, S>> {
+    fn context_of(&self, node: NodeType<'a, TStore>) -> DynamicContext<'a, NodeType<'a, TStore>> {
         let ctx = DynamicContext::new(node);
 
         match self.resolver {
@@ -392,7 +395,7 @@ where
 
     /// Evaluates the expressions of a complete query for one context node and reports every result
     /// to the sink. A failed variable fails the expressions that read it.
-    fn evaluate(&mut self, evaluation: &Evaluation<S::Handle, K::Tag>) {
+    fn evaluate(&mut self, evaluation: &Evaluation<TStore::Handle, TSink::Tag>) {
         let Some(query) = self.plan.query(evaluation.query) else {
             return;
         };
@@ -501,9 +504,9 @@ where
 
     fn report(
         &mut self,
-        evaluation: &Evaluation<S::Handle, K::Tag>,
+        evaluation: &Evaluation<TStore::Handle, TSink::Tag>,
         expression: usize,
-        outcome: &Outcome<'_, 'a, NodeType<'a, S>>,
+        outcome: &Outcome<'_, 'a, NodeType<'a, TStore>>,
     ) {
         for tag in &evaluation.tags {
             self.sink
@@ -515,27 +518,27 @@ where
 /// The result of one expression at one candidate, and what is needed to evaluate its details
 /// on demand.
 #[derive(Debug)]
-pub struct Outcome<'o, 'n, N> {
+pub struct Outcome<'o, 'n, TNode> {
     /// The result of the expression.
-    value: Result<Sequence<N>, EvalError>,
+    value: Result<Sequence<TNode>, EvalError>,
     /// The context of the evaluation with the lets bound and no slots, or the error that
     /// failed the lets or the context.
-    context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
+    context: Result<&'o DynamicContext<'n, TNode>, &'o EvalError>,
     /// The details of the expression with what they read.
     details: &'o [ReadDetail<'o>],
 }
 
-impl<'o, 'n, N> Outcome<'o, 'n, N>
+impl<'o, 'n, TNode> Outcome<'o, 'n, TNode>
 where
-    N: XNode<'n>,
+    TNode: XNode<'n>,
 {
     /// The result of the expression.
-    pub fn value(&self) -> &Result<Sequence<N>, EvalError> {
+    pub fn value(&self) -> &Result<Sequence<TNode>, EvalError> {
         &self.value
     }
 
     /// The result of the expression, consuming the outcome.
-    pub fn into_value(self) -> Result<Sequence<N>, EvalError> {
+    pub fn into_value(self) -> Result<Sequence<TNode>, EvalError> {
         self.value
     }
 
@@ -543,7 +546,7 @@ where
     /// an unknown index. A failed let fails every detail with its error. The context and the
     /// slot values are cloned for a detail that is asked for only.
     #[must_use]
-    pub fn detail(&self, index: usize) -> Option<Result<Sequence<N>, EvalError>> {
+    pub fn detail(&self, index: usize) -> Option<Result<Sequence<TNode>, EvalError>> {
         let read = self.details.get(index)?;
         let ctx = match self.context {
             Ok(ctx) => ctx,
@@ -560,8 +563,8 @@ where
     }
 
     fn new(
-        value: Result<Sequence<N>, EvalError>,
-        context: Result<&'o DynamicContext<'n, N>, &'o EvalError>,
+        value: Result<Sequence<TNode>, EvalError>,
+        context: Result<&'o DynamicContext<'n, TNode>, &'o EvalError>,
         details: &'o [ReadDetail<'o>],
     ) -> Self {
         Self {
@@ -603,8 +606,8 @@ struct ReadDetail<'p> {
 
 /// The value of a constant document variable without the nodes it may hold, `None` if it holds
 /// some: they cannot outlive the batch.
-fn detach<N>(
-    value: &Result<Sequence<N>, EvalError>,
+fn detach<TNode>(
+    value: &Result<Sequence<TNode>, EvalError>,
 ) -> Option<Result<Vec<AtomicValue>, EvalError>> {
     match value {
         Ok(sequence) => sequence

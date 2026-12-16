@@ -102,9 +102,9 @@ fn on_roxmltree(program: &Program, xml: &str) -> Result<Outcome, Box<dyn Error>>
 }
 
 /// Runs `program` with the document node `root` and every element below it as context node.
-fn outcome<'a, N>(program: &Program, root: N) -> Outcome
+fn outcome<'a, TNode>(program: &Program, root: TNode) -> Outcome
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     let elements = root
         .descendants()

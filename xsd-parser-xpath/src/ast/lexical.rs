@@ -376,11 +376,11 @@ pub(super) fn blanks(input: &[u8]) -> IResult<&[u8], ()> {
 }
 
 /// `parser` with the whitespace and comments around it skipped.
-pub(super) fn trim0<'a, O, F>(
-    parser: F,
-) -> impl Parser<&'a [u8], Output = O, Error = Error<&'a [u8]>>
+pub(super) fn trim0<'a, TOutput, TParser>(
+    parser: TParser,
+) -> impl Parser<&'a [u8], Output = TOutput, Error = Error<&'a [u8]>>
 where
-    F: Parser<&'a [u8], Output = O, Error = Error<&'a [u8]>>,
+    TParser: Parser<&'a [u8], Output = TOutput, Error = Error<&'a [u8]>>,
 {
     delimited(blanks, parser, blanks)
 }

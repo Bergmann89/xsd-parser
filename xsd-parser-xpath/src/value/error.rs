@@ -19,9 +19,9 @@ pub struct EvalError {
 
 impl EvalError {
     /// Creates an error with the given W3C `code`.
-    pub fn new<M>(code: &'static str, message: M) -> Self
+    pub fn new<TMessage>(code: &'static str, message: TMessage) -> Self
     where
-        M: Into<String>,
+        TMessage: Into<String>,
     {
         Self {
             code,

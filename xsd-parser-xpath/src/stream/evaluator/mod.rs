@@ -44,7 +44,7 @@ use self::schedule::{Candidate, Decision, Schedule, SlotKey, Work};
 ///
 /// The evaluator stores handles and tags only, never nodes. A source that breaks the contract
 /// gets wrong results without an error; only a missing context node is reported (`XPDY0002`).
-pub struct Evaluator<'p, H, T> {
+pub struct Evaluator<'p, THandle, TTag> {
     /// The plan the pass follows.
     plan: &'p QueryPlan,
     /// The only path automaton of the pass.
@@ -54,7 +54,7 @@ pub struct Evaluator<'p, H, T> {
     /// The opened elements that were not dropped, outermost first.
     open: Vec<Open>,
     /// What waits for a close, for accumulator results and for the end of the document.
-    schedule: Schedule<H, T>,
+    schedule: Schedule<THandle, TTag>,
     /// The serial number the next opened element gets.
     serial: usize,
     /// The values of the constant document variables of this document that hold no nodes, by
@@ -62,9 +62,9 @@ pub struct Evaluator<'p, H, T> {
     constants: Constants,
 }
 
-impl<'p, H, T> Evaluator<'p, H, T>
+impl<'p, THandle, TTag> Evaluator<'p, THandle, TTag>
 where
-    H: Copy + Ord,
+    THandle: Copy + Ord,
 {
     /// Answers what the source keeps of the element called `name`, whose parent was kept.
     pub fn open(&mut self, name: &QName) -> Need {
@@ -131,15 +131,15 @@ where
 
     /// A kept element was built: starts its accumulators and registers the queries whose context
     /// pattern matches it.
-    pub fn start<'r, S, K>(
+    pub fn start<'r, TStore, TSink>(
         &mut self,
-        element: H,
-        store: &mut S,
-        sink: &mut K,
-        resolver: Option<&'r Resolver<'r, S>>,
+        element: THandle,
+        store: &mut TStore,
+        sink: &mut TSink,
+        resolver: Option<&'r Resolver<'r, TStore>>,
     ) where
-        S: NodeStore<Handle = H> + 'r,
-        K: QuerySink<S, Tag = T>,
+        TStore: NodeStore<Handle = THandle> + 'r,
+        TSink: QuerySink<TStore, Tag = TTag>,
     {
         let Some(top) = self.open.last() else {
             return;
@@ -189,15 +189,15 @@ where
 
     /// A kept element ended: delivers the accumulator results of its scopes and runs what waited
     /// for it.
-    pub fn end<'r, S, K>(
+    pub fn end<'r, TStore, TSink>(
         &mut self,
-        element: H,
-        store: &mut S,
-        sink: &mut K,
-        resolver: Option<&'r Resolver<'r, S>>,
+        element: THandle,
+        store: &mut TStore,
+        sink: &mut TSink,
+        resolver: Option<&'r Resolver<'r, TStore>>,
     ) where
-        S: NodeStore<Handle = H> + 'r,
-        K: QuerySink<S, Tag = T>,
+        TStore: NodeStore<Handle = THandle> + 'r,
+        TSink: QuerySink<TStore, Tag = TTag>,
     {
         let depth = self.open.len();
         let Some(top) = self.open.last() else {
@@ -230,15 +230,15 @@ where
     /// The document ended: delivers the results of the document-wide accumulators and runs what
     /// waited for the end, the queries without context pattern and the expressions that fan out
     /// included.
-    pub fn finish<'r, S, K>(
+    pub fn finish<'r, TStore, TSink>(
         mut self,
-        document: H,
-        store: &mut S,
-        sink: &mut K,
-        resolver: Option<&'r Resolver<'r, S>>,
+        document: THandle,
+        store: &mut TStore,
+        sink: &mut TSink,
+        resolver: Option<&'r Resolver<'r, TStore>>,
     ) where
-        S: NodeStore<Handle = H> + 'r,
-        K: QuerySink<S, Tag = T>,
+        TStore: NodeStore<Handle = THandle> + 'r,
+        TSink: QuerySink<TStore, Tag = TTag>,
     {
         let mut pending = Vec::new();
         if let Some(node) = store.node(document) {
@@ -363,17 +363,17 @@ where
     }
 
     /// Runs `work` on the state of `store` and applies the pins it took and released.
-    fn run<'r, S, K>(
+    fn run<'r, TStore, TSink>(
         &mut self,
         closing: Option<usize>,
-        current: H,
-        work: Vec<Work<H, T>>,
-        store: &mut S,
-        sink: &mut K,
-        resolver: Option<&'r Resolver<'r, S>>,
+        current: THandle,
+        work: Vec<Work<THandle, TTag>>,
+        store: &mut TStore,
+        sink: &mut TSink,
+        resolver: Option<&'r Resolver<'r, TStore>>,
     ) where
-        S: NodeStore<Handle = H> + 'r,
-        K: QuerySink<S, Tag = T>,
+        TStore: NodeStore<Handle = THandle> + 'r,
+        TSink: QuerySink<TStore, Tag = TTag>,
     {
         let (pinned, released) = {
             let mut run = Run::new(
@@ -404,7 +404,7 @@ where
     }
 }
 
-impl<H, T> Debug for Evaluator<'_, H, T> {
+impl<THandle, TTag> Debug for Evaluator<'_, THandle, TTag> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("Evaluator")
             .field("open", &self.open.len())

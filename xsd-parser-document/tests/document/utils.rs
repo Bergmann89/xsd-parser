@@ -22,9 +22,9 @@ pub(crate) fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, 
 
 /// The path of `node`: `/`, `/a[1]/b[2]`, `/a[1]/@id`, `/a[1]/text()[2]`. The position counts the
 /// preceding siblings of the same kind and name.
-pub(crate) fn path<'a, N>(node: N) -> String
+pub(crate) fn path<'a, TNode>(node: TNode) -> String
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     path_with(node, &|node| {
         let before = node.parent().map_or(0, |parent| {
@@ -40,9 +40,9 @@ where
 }
 
 /// Like [`path`] with the position of an element or text step given by `position`.
-pub(crate) fn path_with<'a, N>(node: N, position: &dyn Fn(N) -> usize) -> String
+pub(crate) fn path_with<'a, TNode>(node: TNode, position: &dyn Fn(TNode) -> usize) -> String
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     let Some(parent) = node.parent() else {
         return "/".to_owned();

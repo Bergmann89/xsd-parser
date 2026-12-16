@@ -20,21 +20,21 @@ use super::Resolver;
 /// winning rule of a group run when everything they reach is complete, usually when the
 /// context element closes, on a tree that holds only the nodes the rules need. The outcome of
 /// every test goes to the [`RuleSink`] together with the location of the context element.
-pub struct RuleStream<'r, S>
+pub struct RuleStream<'r, TSink>
 where
-    S: RuleSink,
+    TSink: RuleSink,
 {
     /// Runs the queries of the rules and reports to the adapter.
-    stream: QueryStream<'r, 'r, RuleAdapter<'r, S>>,
+    stream: QueryStream<'r, 'r, RuleAdapter<'r, TSink>>,
 }
 
-impl<'r, S> RuleStream<'r, S>
+impl<'r, TSink> RuleStream<'r, TSink>
 where
-    S: RuleSink,
+    TSink: RuleSink,
 {
     /// Creates a stream that reports to `sink`. Functions the compiled programs call that the
     /// evaluator does not know are resolved by `resolver`.
-    pub fn new(rules: &'r RuleSet, resolver: Option<&'r Resolver>, sink: S) -> Self {
+    pub fn new(rules: &'r RuleSet, resolver: Option<&'r Resolver>, sink: TSink) -> Self {
         let adapter = RuleAdapter { rules, sink };
 
         Self {
@@ -56,7 +56,7 @@ where
     /// # Errors
     ///
     /// Fails if elements are still open or the document has no root element.
-    pub fn finish(self) -> Result<S, BuildError> {
+    pub fn finish(self) -> Result<TSink, BuildError> {
         Ok(self.stream.finish()?.sink)
     }
 
@@ -67,9 +67,9 @@ where
     }
 }
 
-impl<S> Debug for RuleStream<'_, S>
+impl<TSink> Debug for RuleStream<'_, TSink>
 where
-    S: RuleSink,
+    TSink: RuleSink,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("RuleStream")
@@ -79,16 +79,16 @@ where
 }
 
 /// Turns query results into rule results.
-struct RuleAdapter<'r, S> {
+struct RuleAdapter<'r, TSink> {
     /// Maps queries back to rules.
     rules: &'r RuleSet,
     /// Receives the rule results.
-    sink: S,
+    sink: TSink,
 }
 
-impl<S> QuerySink<ProjectedBuilder> for RuleAdapter<'_, S>
+impl<TSink> QuerySink<ProjectedBuilder> for RuleAdapter<'_, TSink>
 where
-    S: RuleSink,
+    TSink: RuleSink,
 {
     /// The location of the context element. The evaluator shares every tag in an `Rc` already,
     /// a second one would cost an allocation per pending candidate.
@@ -98,14 +98,14 @@ where
         location(node).into_boxed_str()
     }
 
-    fn result<'n, N>(
+    fn result<'n, TNode>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Box<str>,
-        outcome: Outcome<'_, 'n, N>,
+        outcome: Outcome<'_, 'n, TNode>,
     ) where
-        N: XNode<'n>,
+        TNode: XNode<'n>,
     {
         let Some(planned) = self.rules.planned(query) else {
             return;

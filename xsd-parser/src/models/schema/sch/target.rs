@@ -76,9 +76,9 @@ impl<'a> Target<'a> {
 
     /// Passes the `href` of every `include` and `extends` in the tree below `root`, `root`
     /// included, to `f`.
-    pub(crate) fn hrefs<F>(root: &'a SchematronRoot, mut f: F)
+    pub(crate) fn hrefs<TCallback>(root: &'a SchematronRoot, mut f: TCallback)
     where
-        F: FnMut(&'a str),
+        TCallback: FnMut(&'a str),
     {
         Self::from_root(root).visit(&mut |item| match item {
             Item::Include(x) => f(x.href.as_str()),
@@ -114,9 +114,9 @@ impl<'a> Target<'a> {
     }
 
     /// Reports `self`, then everything below it in document order.
-    fn visit<F>(self, f: &mut F)
+    fn visit<TCallback>(self, f: &mut TCallback)
     where
-        F: FnMut(Item<'a>),
+        TCallback: FnMut(Item<'a>),
     {
         f(Item::Element(self));
 

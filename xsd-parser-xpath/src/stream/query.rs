@@ -57,9 +57,9 @@ impl Query {
     /// Adds an expression, its index is the number of expressions added before. A [`Program`]
     /// is an expression without details.
     #[must_use]
-    pub fn with_expression<E>(mut self, expression: E) -> Self
+    pub fn with_expression<TExpression>(mut self, expression: TExpression) -> Self
     where
-        E: Into<QueryExpression>,
+        TExpression: Into<QueryExpression>,
     {
         self.expressions.push(expression.into());
 

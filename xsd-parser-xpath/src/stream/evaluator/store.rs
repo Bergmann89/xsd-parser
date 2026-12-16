@@ -39,23 +39,23 @@ pub enum PinScope {
 
 /// The node type of a store for one borrow of it.
 ///
-/// `Guard` makes `Self: 'n` an implied bound, which a generic associated type cannot do under
+/// `TGuard` makes `Self: 'n` an implied bound, which a generic associated type cannot do under
 /// `for<'n>`; implement it as `impl<'n> NodeOf<'n> for MyStore { type Node = MyNode<'n>; }`.
-pub trait NodeOf<'n, Guard = &'n Self> {
+pub trait NodeOf<'n, TGuard = &'n Self> {
     /// The node type.
     type Node: XNode<'n>;
 }
 
-/// The node type of the store `S` for the borrow `'n`.
-pub type NodeType<'n, S> = <S as NodeOf<'n>>::Node;
+/// The node type of the store `TStore` for the borrow `'n`.
+pub type NodeType<'n, TStore> = <TStore as NodeOf<'n>>::Node;
 
-/// A host function resolver that works for every borrow of the store `S`.
-pub type Resolver<'r, S> = dyn for<'n> FunctionResolver<'n, NodeType<'n, S>> + 'r;
+/// A host function resolver that works for every borrow of the store `TStore`.
+pub type Resolver<'r, TStore> = dyn for<'n> FunctionResolver<'n, NodeType<'n, TStore>> + 'r;
 
 /// Receives the candidates and the results of an [`Evaluator`](super::Evaluator).
-pub trait QuerySink<S>
+pub trait QuerySink<TStore>
 where
-    S: NodeStore,
+    TStore: NodeStore,
 {
     /// What the sink remembers about a candidate, handed back with each of its results.
     type Tag;
@@ -63,17 +63,22 @@ where
     /// An element whose context pattern matches structurally started (or, for a query without
     /// context pattern, the document ended); its predicates are not decided yet. A losing
     /// candidate's tag is dropped without a result.
-    fn candidate(&mut self, query: QueryId, handle: S::Handle, node: NodeType<'_, S>) -> Self::Tag;
+    fn candidate(
+        &mut self,
+        query: QueryId,
+        handle: TStore::Handle,
+        node: NodeType<'_, TStore>,
+    ) -> Self::Tag;
 
     /// The outcome of `expression` of `query` at the candidate of `tag`, with its details on
     /// demand. The nodes in it are valid only during the call. The order of results is
     /// unspecified.
-    fn result<'n, N>(
+    fn result<'n, TNode>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
-        outcome: Outcome<'_, 'n, N>,
+        outcome: Outcome<'_, 'n, TNode>,
     ) where
-        N: XNode<'n>;
+        TNode: XNode<'n>;
 }

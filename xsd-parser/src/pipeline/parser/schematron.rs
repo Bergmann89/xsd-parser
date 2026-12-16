@@ -113,9 +113,9 @@ where
     ///
     /// Will return an suitable error if the reader could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
-    pub fn add_schematron_from_reader<R: BufRead>(
+    pub fn add_schematron_from_reader<TReader: BufRead>(
         self,
-        reader: R,
+        reader: TReader,
     ) -> Result<Self, Error<TResolver::Error>> {
         self.add_named_schematron_from_reader_impl(None, reader)
     }
@@ -129,19 +129,19 @@ where
     ///
     /// Will return an suitable error if the reader could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
-    pub fn add_named_schematron_from_reader<R: BufRead>(
+    pub fn add_named_schematron_from_reader<TReader: BufRead>(
         self,
         name: String,
-        reader: R,
+        reader: TReader,
     ) -> Result<Self, Error<TResolver::Error>> {
         self.add_named_schematron_from_reader_impl(Some(name), reader)
     }
 
     #[instrument(err, level = "trace", skip(self, reader))]
-    fn add_named_schematron_from_reader_impl<R: BufRead>(
+    fn add_named_schematron_from_reader_impl<TReader: BufRead>(
         mut self,
         name: Option<String>,
-        reader: R,
+        reader: TReader,
     ) -> Result<Self, Error<TResolver::Error>> {
         let root = RootReader::read(IoReader::new(reader)).map_err(XmlErrorWithLocation::from)?;
         let id = self.temp_schema_id();
@@ -159,9 +159,9 @@ where
     /// Will return an suitable error if the file could not be read, the data
     /// could not be parsed or the schema uses a construct that is not supported.
     #[instrument(err, level = "trace", skip(self))]
-    pub fn add_schematron_from_file<P: AsRef<Path> + Debug>(
+    pub fn add_schematron_from_file<TPath: AsRef<Path> + Debug>(
         self,
-        path: P,
+        path: TPath,
     ) -> Result<Self, Error<TResolver::Error>> {
         let url = Self::file_url(path.as_ref())?;
 
@@ -175,10 +175,13 @@ where
     /// Will return an suitable error if any file could not be read, parsed or
     /// uses a construct that is not supported.
     #[instrument(err, level = "trace", skip(self))]
-    pub fn add_schematron_from_files<I>(mut self, paths: I) -> Result<Self, Error<TResolver::Error>>
+    pub fn add_schematron_from_files<TItems>(
+        mut self,
+        paths: TItems,
+    ) -> Result<Self, Error<TResolver::Error>>
     where
-        I: IntoIterator + Debug,
-        I::Item: AsRef<Path> + Debug,
+        TItems: IntoIterator + Debug,
+        TItems::Item: AsRef<Path> + Debug,
     {
         for path in paths {
             self = self.add_schematron_from_file(path)?;
@@ -311,20 +314,20 @@ impl SchemasBuilder {
 
 /// Reader that has read up to the root element of a Schematron file and hands the root start
 /// tag out again.
-struct RootReader<R> {
+struct RootReader<TReader> {
     /// The reader behind.
-    inner: R,
+    inner: TReader,
     /// The root start tag, until it is handed out again.
     root: Option<Event<'static>>,
 }
 
-impl<R> RootReader<R> {
+impl<TReader> RootReader<TReader> {
     /// Reads a Schematron file; the root element is any element an `include` can target. The
     /// root has to be in the Schematron namespace, the first start tag decides which type the
     /// rest of the file is read as.
-    fn read<'a>(reader: R) -> Result<SchematronRoot, QuickXmlError>
+    fn read<'a>(reader: TReader) -> Result<SchematronRoot, QuickXmlError>
     where
-        R: XmlReaderSync<'a>,
+        TReader: XmlReaderSync<'a>,
     {
         let mut reader = Self {
             inner: reader,
@@ -372,7 +375,7 @@ impl<R> RootReader<R> {
     /// Reads up to the first start tag, which `read_event` then returns first.
     fn peek_root<'a>(&mut self) -> Result<BytesStart<'static>, QuickXmlError>
     where
-        R: XmlReaderSync<'a>,
+        TReader: XmlReaderSync<'a>,
     {
         loop {
             let event = self.inner.read_event()?.into_owned();
@@ -405,18 +408,18 @@ impl<R> RootReader<R> {
     }
 }
 
-impl<R> XmlReader for RootReader<R>
+impl<TReader> XmlReader for RootReader<TReader>
 where
-    R: XmlReader,
+    TReader: XmlReader,
 {
     fn extend_error(&self, error: QuickXmlError) -> QuickXmlError {
         self.inner.extend_error(error)
     }
 }
 
-impl<'a, R> XmlReaderSync<'a> for RootReader<R>
+impl<'a, TReader> XmlReaderSync<'a> for RootReader<TReader>
 where
-    R: XmlReaderSync<'a>,
+    TReader: XmlReaderSync<'a>,
 {
     fn read_event(&mut self) -> Result<Event<'a>, QuickXmlError> {
         if let Some(event) = self.root.take() {

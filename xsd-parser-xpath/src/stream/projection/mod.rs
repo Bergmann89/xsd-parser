@@ -250,9 +250,9 @@ pub(super) enum NeedStep {
 
 impl NeedStep {
     /// Whether `steps` lead exactly through `names`.
-    pub(super) fn lead_through<Q>(steps: &[Self], names: &[Q]) -> bool
+    pub(super) fn lead_through<TName>(steps: &[Self], names: &[TName]) -> bool
     where
-        Q: Borrow<QName>,
+        TName: Borrow<QName>,
     {
         match steps.split_first() {
             None => names.is_empty(),

@@ -487,13 +487,13 @@ impl FunctionSignatures for HostTokenize {
     }
 }
 
-impl<'a, N> FunctionResolver<'a, N> for HostTokenize {
+impl<'a, TNode> FunctionResolver<'a, TNode> for HostTokenize {
     fn call(
         &'a self,
         _name: &QName,
-        _args: &[Sequence<N>],
-        _ctx: &DynamicContext<'a, N>,
-    ) -> Result<Sequence<N>, EvalError> {
+        _args: &[Sequence<TNode>],
+        _ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
         Err(EvalError::new("HOST", "the host function was called"))
     }
 }

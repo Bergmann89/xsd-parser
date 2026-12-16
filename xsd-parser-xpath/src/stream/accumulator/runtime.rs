@@ -42,9 +42,13 @@ impl Accumulators {
 
     /// An element opened. `reports` are the reports of the automaton state of the element and
     /// `open` the names of the open elements, outermost first, the element itself last.
-    pub(crate) fn start<Q>(&mut self, plan: &AccumulatorPlan, reports: &[ReportId], open: &[Q])
-    where
-        Q: Borrow<QName>,
+    pub(crate) fn start<TName>(
+        &mut self,
+        plan: &AccumulatorPlan,
+        reports: &[ReportId],
+        open: &[TName],
+    ) where
+        TName: Borrow<QName>,
     {
         for &report in reports {
             let Some(&(index, role)) = plan.reports.get(report.index()) else {
@@ -72,16 +76,16 @@ impl Accumulators {
 
     /// An element closed. `reports` and `open` are the ones of its start, `node` is the element
     /// as the evaluator sees it. Returns the instances that end with the element.
-    pub(crate) fn end<'a, N, Q>(
+    pub(crate) fn end<'a, TNode, TName>(
         &mut self,
         plan: &AccumulatorPlan,
         reports: &[ReportId],
-        open: &[Q],
-        node: N,
+        open: &[TName],
+        node: TNode,
     ) -> Vec<Finished>
     where
-        N: XNode<'a>,
-        Q: Borrow<QName>,
+        TNode: XNode<'a>,
+        TName: Borrow<QName>,
     {
         let mut roles: Vec<(usize, Role)> = reports
             .iter()
@@ -162,16 +166,16 @@ impl Accumulators {
 
     /// The candidate element `node` closed: folds it into every instance it is a candidate of.
     /// `nested` are the results of the instances nested in its filter that end with it.
-    fn candidate<'a, N, Q>(
+    fn candidate<'a, TNode, TName>(
         &mut self,
         plan: &AccumulatorPlan,
         index: usize,
-        open: &[Q],
-        node: N,
+        open: &[TName],
+        node: TNode,
         nested: &[(usize, SlotValue)],
     ) where
-        N: XNode<'a>,
-        Q: Borrow<QName>,
+        TNode: XNode<'a>,
+        TName: Borrow<QName>,
     {
         let (Some(planned), Some(instances)) = (plan.nodes.get(index), self.open.get_mut(index))
         else {
@@ -269,9 +273,9 @@ impl Instance {
     }
 
     /// Whether an element with the open elements `open` is a candidate of this instance.
-    fn reads<Q>(&self, accumulator: &Accumulator, open: &[Q]) -> bool
+    fn reads<TName>(&self, accumulator: &Accumulator, open: &[TName]) -> bool
     where
-        Q: Borrow<QName>,
+        TName: Borrow<QName>,
     {
         let names = open.get(self.depth..).unwrap_or_default();
 
@@ -318,9 +322,9 @@ impl State {
 impl Accumulator {
     /// What the candidate `node` contributes, `None` if its predicate rejects it. `nested` are
     /// the results of the accumulators of the predicate.
-    fn evaluate<'a, N>(&self, node: N, nested: Vec<SlotValue>) -> Option<Entry>
+    fn evaluate<'a, TNode>(&self, node: TNode, nested: Vec<SlotValue>) -> Option<Entry>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let context = DynamicContext::new(node).slots(nested);
         if let Some(filter) = &self.filter {
@@ -380,9 +384,9 @@ impl Accumulator {
 
     /// The items of the candidate `node`: its source items, put through the `for` body, the
     /// quantifier test or the comparison.
-    fn outcome<'a, N>(&self, node: N) -> Outcome
+    fn outcome<'a, TNode>(&self, node: TNode) -> Outcome
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let source = match &self.value {
             None => Sequence::from(node),
@@ -440,9 +444,9 @@ impl Accumulator {
         }
     }
 
-    fn items<'a, N>(&self, source: &Sequence<N>) -> Items
+    fn items<'a, TNode>(&self, source: &Sequence<TNode>) -> Items
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         if self.fold.needs_values() {
             Items::Atoms(source.atomize())
@@ -459,14 +463,14 @@ impl Failure {
 }
 
 /// Evaluates `program` on `node` with `var` bound to `item`.
-fn bound<'a, N>(
-    node: N,
+fn bound<'a, TNode>(
+    node: TNode,
     var: &QName,
-    item: Item<N>,
+    item: Item<TNode>,
     program: &Program,
-) -> Result<Sequence<N>, EvalError>
+) -> Result<Sequence<TNode>, EvalError>
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     let context = DynamicContext::new(node).variable(var.clone(), Sequence::from(vec![item]));
 

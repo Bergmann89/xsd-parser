@@ -823,9 +823,9 @@ impl Substitution {
 }
 
 /// Keys the items by id, items without id are dropped, a second item with an id is an error.
-fn unique<'a, T, I>(items: I) -> Result<BTreeMap<&'a str, T>, Kind>
+fn unique<'a, TValue, TItems>(items: TItems) -> Result<BTreeMap<&'a str, TValue>, Kind>
 where
-    I: Iterator<Item = (Option<&'a str>, T)>,
+    TItems: Iterator<Item = (Option<&'a str>, TValue)>,
 {
     let mut ret = BTreeMap::new();
 

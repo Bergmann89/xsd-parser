@@ -45,18 +45,18 @@ impl<'d, 'input> NodeStore for RoxStore<'d, 'input> {
 /// `start` on entry of an element, `end` after its descendants, `finish` at the end. An element
 /// the evaluator drops is skipped with everything inside it.
 ///
-/// A free function generic over the store `S`: as a method of `RoxStore` rustc normalizes the
-/// node type under the `for<'n>` of the resolver too early and fails to match it (E0308). `S` is
-/// in practice always a `RoxStore`, the handle type pins it to `roxmltree`.
-pub fn evaluate_rox<'r, 'd, 'input: 'd, S, K>(
+/// A free function generic over the store `TStore`: as a method of `RoxStore` rustc normalizes the
+/// node type under the `for<'n>` of the resolver too early and fails to match it (E0308).
+/// `TStore` is in practice always a `RoxStore`, the handle type pins it to `roxmltree`.
+pub fn evaluate_rox<'r, 'd, 'input: 'd, TStore, TSink>(
     plan: &QueryPlan,
     document: RoxNode<'d, 'input>,
-    store: &mut S,
-    sink: &mut K,
-    resolver: Option<&'r Resolver<'r, S>>,
+    store: &mut TStore,
+    sink: &mut TSink,
+    resolver: Option<&'r Resolver<'r, TStore>>,
 ) where
-    S: NodeStore<Handle = RoxNode<'d, 'input>> + 'r,
-    K: QuerySink<S>,
+    TStore: NodeStore<Handle = RoxNode<'d, 'input>> + 'r,
+    TSink: QuerySink<TStore>,
 {
     let mut evaluator = plan.evaluator();
     let mut current = document.node().first_child();

@@ -50,9 +50,13 @@ impl<'c> Compiler<'c> {
     }
 
     /// Runs `compile` with the variables `names` in scope.
-    pub(super) fn scoped<T, F>(&mut self, names: &[QName], compile: F) -> T
+    pub(super) fn scoped<TOutput, TCompile>(
+        &mut self,
+        names: &[QName],
+        compile: TCompile,
+    ) -> TOutput
     where
-        F: FnOnce(&mut Self) -> T,
+        TCompile: FnOnce(&mut Self) -> TOutput,
     {
         let outer = self.scope.len();
         self.scope.extend_from_slice(names);
@@ -734,11 +738,11 @@ impl<'c> Compiler<'c> {
         }
     }
 
-    fn all<T, R>(
+    fn all<TItem, TOutput>(
         &mut self,
-        items: &[T],
-        mut compile: impl FnMut(&mut Self, &T) -> Result<R, CompileError>,
-    ) -> Result<Vec<R>, CompileError> {
+        items: &[TItem],
+        mut compile: impl FnMut(&mut Self, &TItem) -> Result<TOutput, CompileError>,
+    ) -> Result<Vec<TOutput>, CompileError> {
         items.iter().map(|item| compile(self, item)).collect()
     }
 }

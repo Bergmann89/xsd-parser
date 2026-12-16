@@ -23,10 +23,10 @@ pub struct QName {
 
 impl QName {
     /// Creates a name in the namespace `namespace`.
-    pub fn new<N, L>(namespace: N, local: L) -> Self
+    pub fn new<TNamespace, TLocal>(namespace: TNamespace, local: TLocal) -> Self
     where
-        N: Into<String>,
-        L: Into<String>,
+        TNamespace: Into<String>,
+        TLocal: Into<String>,
     {
         Self {
             namespace: Some(namespace.into()),
@@ -35,9 +35,9 @@ impl QName {
     }
 
     /// Creates a name in no namespace.
-    pub fn local<L>(local: L) -> Self
+    pub fn local<TLocal>(local: TLocal) -> Self
     where
-        L: Into<String>,
+        TLocal: Into<String>,
     {
         Self {
             namespace: None,

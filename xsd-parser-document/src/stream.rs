@@ -77,14 +77,14 @@ impl ProjectedBuilder {
     ///
     /// Fails if a second root element is started, a prefix is not declared or the document
     /// becomes too large.
-    pub fn start_element<F>(
+    pub fn start_element<TNeed>(
         &mut self,
         name: &str,
         attributes: &[(&str, &str)],
-        need: F,
+        need: TNeed,
     ) -> Result<Option<NodeId>, BuildError>
     where
-        F: FnOnce(&QName) -> Need,
+        TNeed: FnOnce(&QName) -> Need,
     {
         self.sweep();
         let start = self.inner.resolve_start(name, attributes)?;

@@ -8,9 +8,9 @@ use crate::value::{AtomicType, AtomicValue, Item, Sequence};
 
 impl Axis {
     /// The nodes on this axis of `node`, in axis order: nearest first on reverse axes.
-    pub(super) fn nodes<'a, N>(self, node: N) -> Vec<N>
+    pub(super) fn nodes<'a, TNode>(self, node: TNode) -> Vec<TNode>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         match self {
             Axis::Child => node.children().collect(),
@@ -46,9 +46,9 @@ impl Axis {
 impl Step {
     /// The nodes on the axis of `node` that pass the test, in axis order. Child and attribute
     /// nodes are tested while they are iterated.
-    pub(super) fn axis_items<'a, N>(&self, principal: NodeKind, node: N) -> Vec<Item<N>>
+    pub(super) fn axis_items<'a, TNode>(&self, principal: NodeKind, node: TNode) -> Vec<Item<TNode>>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         match self.axis {
             Axis::Child => node
@@ -92,9 +92,9 @@ pub(super) trait NodeExt<'a>: XNode<'a> {
     fn preceding(self) -> Vec<Self>;
 }
 
-impl<'a, N> NodeExt<'a> for N
+impl<'a, TNode> NodeExt<'a> for TNode
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     fn ancestors(self) -> impl Iterator<Item = Self> {
         successors(self.parent(), |node| node.parent())
@@ -172,9 +172,9 @@ where
 }
 
 impl NodeTest {
-    pub(super) fn matches<'a, N>(&self, principal: NodeKind, node: N) -> bool
+    pub(super) fn matches<'a, TNode>(&self, principal: NodeKind, node: TNode) -> bool
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         match self {
             Self::Name(test) => node.kind() == principal && test.matches(node),
@@ -194,18 +194,18 @@ impl NodeTest {
 }
 
 impl NameTest {
-    pub(super) fn matches<'a, N>(&self, node: N) -> bool
+    pub(super) fn matches<'a, TNode>(&self, node: TNode) -> bool
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         node.name().is_some_and(|name| self.matches_name(name))
     }
 }
 
 impl SequenceType {
-    pub(super) fn matches<'a, N>(&self, value: &Sequence<N>) -> bool
+    pub(super) fn matches<'a, TNode>(&self, value: &Sequence<TNode>) -> bool
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         match self {
             Self::Empty => value.is_empty(),
@@ -224,9 +224,9 @@ impl SequenceType {
 }
 
 impl ItemTest {
-    pub(super) fn matches<'a, N>(&self, item: &Item<N>) -> bool
+    pub(super) fn matches<'a, TNode>(&self, item: &Item<TNode>) -> bool
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         match (self, item) {
             (Self::AnyItem, _) | (Self::AnyAtomic, Item::Atomic(_)) => true,

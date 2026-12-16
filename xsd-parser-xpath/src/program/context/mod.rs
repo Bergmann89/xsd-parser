@@ -24,8 +24,8 @@ pub trait FunctionSignatures {
 ///
 /// Built-in functions take precedence. The resolver owns every tree it returns nodes from (for
 /// example cached code lists), so the returned nodes borrow from `self` for `'a`, and they have
-/// the node type `N` of the evaluated tree.
-pub trait FunctionResolver<'a, N>: FunctionSignatures {
+/// the node type `TNode` of the evaluated tree.
+pub trait FunctionResolver<'a, TNode>: FunctionSignatures {
     /// Calls the function `name` with the evaluated `args`.
     ///
     /// # Errors
@@ -34,9 +34,9 @@ pub trait FunctionResolver<'a, N>: FunctionSignatures {
     fn call(
         &'a self,
         name: &QName,
-        args: &[Sequence<N>],
-        ctx: &DynamicContext<'a, N>,
-    ) -> Result<Sequence<N>, EvalError>;
+        args: &[Sequence<TNode>],
+        ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError>;
 }
 
 /// Everything the compiler needs to resolve names: namespace prefixes, declared variables and
@@ -82,10 +82,10 @@ impl<'a> StaticContext<'a> {
 
     /// Binds `prefix` to `uri`, replacing an existing binding.
     #[must_use]
-    pub fn namespace<P, U>(mut self, prefix: P, uri: U) -> Self
+    pub fn namespace<TPrefix, TUri>(mut self, prefix: TPrefix, uri: TUri) -> Self
     where
-        P: Into<String>,
-        U: Into<String>,
+        TPrefix: Into<String>,
+        TUri: Into<String>,
     {
         self.namespaces.insert(prefix.into(), uri.into());
 
@@ -176,24 +176,24 @@ impl Debug for StaticContext<'_> {
 
 /// The input of one evaluation: the context node, variable values and the host function
 /// resolver. A declared variable without a value here is `XPDY0002`.
-pub struct DynamicContext<'a, N> {
+pub struct DynamicContext<'a, TNode> {
     /// The context node.
-    node: N,
+    node: TNode,
     /// Values of the declared variables. Shared, so a context for another node of the same
     /// evaluation copies no values.
-    variables: Arc<HashMap<QName, Sequence<N>>>,
+    variables: Arc<HashMap<QName, Sequence<TNode>>>,
     /// Values of the global variables, looked up after the declared ones. Shared like `variables`.
-    globals: Arc<HashMap<QName, Sequence<N>>>,
+    globals: Arc<HashMap<QName, Sequence<TNode>>>,
     /// Host function resolver for calls that are not built in.
-    resolver: Option<&'a dyn FunctionResolver<'a, N>>,
+    resolver: Option<&'a dyn FunctionResolver<'a, TNode>>,
     /// The results of the accumulators a streamed program reads. Shared like `variables`.
     slots: Arc<[SlotValue]>,
 }
 
-impl<'a, N> DynamicContext<'a, N> {
+impl<'a, TNode> DynamicContext<'a, TNode> {
     /// Creates a context whose context item is the node `node`.
     #[must_use]
-    pub fn new(node: N) -> Self {
+    pub fn new(node: TNode) -> Self {
         Self {
             node,
             variables: Arc::default(),
@@ -205,9 +205,9 @@ impl<'a, N> DynamicContext<'a, N> {
 
     /// Binds the variable `name` to `value`.
     #[must_use]
-    pub fn variable(mut self, name: QName, value: Sequence<N>) -> Self
+    pub fn variable(mut self, name: QName, value: Sequence<TNode>) -> Self
     where
-        N: Clone,
+        TNode: Clone,
     {
         Arc::make_mut(&mut self.variables).insert(name, value);
 
@@ -218,9 +218,9 @@ impl<'a, N> DynamicContext<'a, N> {
     /// [`variable`](Self::variable) of the same name shadows it, and in the body of every library
     /// function the expression calls.
     #[must_use]
-    pub fn global(mut self, name: QName, value: Sequence<N>) -> Self
+    pub fn global(mut self, name: QName, value: Sequence<TNode>) -> Self
     where
-        N: Clone,
+        TNode: Clone,
     {
         Arc::make_mut(&mut self.globals).insert(name, value);
 
@@ -229,7 +229,7 @@ impl<'a, N> DynamicContext<'a, N> {
 
     /// Sets the resolver for functions that are not built in.
     #[must_use]
-    pub fn resolver(mut self, resolver: &'a dyn FunctionResolver<'a, N>) -> Self {
+    pub fn resolver(mut self, resolver: &'a dyn FunctionResolver<'a, TNode>) -> Self {
         self.resolver = Some(resolver);
 
         self
@@ -237,29 +237,29 @@ impl<'a, N> DynamicContext<'a, N> {
 
     /// The context node.
     #[must_use]
-    pub fn context_node(&self) -> N
+    pub fn context_node(&self) -> TNode
     where
-        N: Copy,
+        TNode: Copy,
     {
         self.node
     }
 
-    pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<N>> {
+    pub(crate) fn variable_value(&self, name: &QName) -> Option<&Sequence<TNode>> {
         self.variables.get(name).or_else(|| self.global_value(name))
     }
 
-    pub(crate) fn global_value(&self, name: &QName) -> Option<&Sequence<N>> {
+    pub(crate) fn global_value(&self, name: &QName) -> Option<&Sequence<TNode>> {
         self.globals.get(name)
     }
 
-    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, N>> {
+    pub(crate) fn function_resolver(&self) -> Option<&'a dyn FunctionResolver<'a, TNode>> {
         self.resolver
     }
 }
 
-impl<N> Debug for DynamicContext<'_, N>
+impl<TNode> Debug for DynamicContext<'_, TNode>
 where
-    N: Debug,
+    TNode: Debug,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         let mut debug = f.debug_struct("DynamicContext");

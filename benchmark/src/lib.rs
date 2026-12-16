@@ -584,17 +584,17 @@ impl Runner {
     /// Validates the example at `xml` with the Schematron rules at `schematron`, once its line
     /// items are repeated to `line_items`. The rules are planned with accumulators if
     /// `accumulators`.
-    pub fn add_test_validator_stream<P1, P2>(
+    pub fn add_test_validator_stream<TSchematron, TXml>(
         &mut self,
         name: &str,
-        schematron: P1,
-        xml: P2,
+        schematron: TSchematron,
+        xml: TXml,
         line_items: usize,
         accumulators: bool,
     ) -> Result<(), Error>
     where
-        P1: AsRef<Path>,
-        P2: AsRef<Path>,
+        TSchematron: AsRef<Path>,
+        TXml: AsRef<Path>,
     {
         let schematron = self.resolve_path(schematron);
         let code_lists = code_lists(&schematron)?;
@@ -635,9 +635,9 @@ impl Runner {
 }
 
 impl Executor<'_> {
-    fn run<F>(mut self, mut f: F) -> Result<(), Error>
+    fn run<TBenchmark>(mut self, mut f: TBenchmark) -> Result<(), Error>
     where
-        F: FnMut() -> Result<(), Error> + Send,
+        TBenchmark: FnMut() -> Result<(), Error> + Send,
     {
         // Setup
 

@@ -9,9 +9,12 @@ impl SequenceType {
     /// atomic type atomizes the value, casts an untyped value to the type and promotes a number to a
     /// wider numeric type. The result has to match the type and its occurrence, or the conversion
     /// fails with `XPTY0004`.
-    pub(super) fn convert<'a, N>(&self, value: Sequence<N>) -> Result<Sequence<N>, EvalError>
+    pub(super) fn convert<'a, TNode>(
+        &self,
+        value: Sequence<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let value = match self {
             SequenceType::Items {
@@ -21,7 +24,7 @@ impl SequenceType {
                 .into_atomized()
                 .into_iter()
                 .map(|item| item.promote(*target).map(Item::Atomic))
-                .collect::<Result<Sequence<N>, _>>()?,
+                .collect::<Result<Sequence<TNode>, _>>()?,
             SequenceType::Items {
                 test: ItemTest::AnyAtomic,
                 ..

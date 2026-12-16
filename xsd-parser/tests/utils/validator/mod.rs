@@ -39,14 +39,14 @@ pub(crate) fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, 
 
 /// Evaluates `source` with `root` as the context node and `resolver` as host functions, and
 /// returns the atomized items as text.
-pub(crate) fn eval_on<'a, N, R>(
-    resolver: &'a R,
-    root: N,
+pub(crate) fn eval_on<'a, TNode, TResolver>(
+    resolver: &'a TResolver,
+    root: TNode,
     source: &str,
 ) -> Result<Vec<String>, EvalError>
 where
-    N: XNode<'a>,
-    R: FunctionResolver<'a, N>,
+    TNode: XNode<'a>,
+    TResolver: FunctionResolver<'a, TNode>,
 {
     let ctx = StaticContext::new().resolver(resolver);
     let program =
@@ -86,14 +86,14 @@ pub(crate) fn peak_nodes(
 
 /// Reads `xml` with quick-xml and feeds the events to a stream over `set` that collects into
 /// `sink`, the stream is not finished yet.
-pub(crate) fn feed<'r, S>(
+pub(crate) fn feed<'r, TSink>(
     set: &'r RuleSet,
     resolver: Option<&'r Resolver>,
-    sink: S,
+    sink: TSink,
     xml: &str,
-) -> Result<RuleStream<'r, S>, Box<dyn Error>>
+) -> Result<RuleStream<'r, TSink>, Box<dyn Error>>
 where
-    S: RuleSink,
+    TSink: RuleSink,
 {
     let mut reader = Reader::from_str(xml);
     let mut stream = RuleStream::new(set, resolver, sink);

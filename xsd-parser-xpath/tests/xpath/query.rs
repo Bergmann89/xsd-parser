@@ -1516,22 +1516,22 @@ struct Asking {
     unknown: Vec<bool>,
 }
 
-impl<'d, 'i: 'd, S> QuerySink<S> for Asking
+impl<'d, 'i: 'd, TStore> QuerySink<TStore> for Asking
 where
-    S: NodeStore<Handle = RoxNode<'d, 'i>>,
+    TStore: NodeStore<Handle = RoxNode<'d, 'i>>,
 {
     type Tag = RoxId;
 
-    fn candidate(&mut self, _: QueryId, handle: S::Handle, _: NodeType<'_, S>) -> RoxId {
+    fn candidate(&mut self, _: QueryId, handle: TStore::Handle, _: NodeType<'_, TStore>) -> RoxId {
         handle.node().id()
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, TNode: XNode<'n>>(
         &mut self,
         _: QueryId,
         _: usize,
         tag: &RoxId,
-        outcome: Detailed<'_, 'n, N>,
+        outcome: Detailed<'_, 'n, TNode>,
     ) {
         for index in 0..self.asked {
             if let Some(detail) = outcome.detail(index) {
@@ -1770,25 +1770,30 @@ struct Rows {
     candidates: Vec<(usize, RoxId)>,
 }
 
-impl<'d, 'i: 'd, S> QuerySink<S> for Rows
+impl<'d, 'i: 'd, TStore> QuerySink<TStore> for Rows
 where
-    S: NodeStore<Handle = RoxNode<'d, 'i>>,
+    TStore: NodeStore<Handle = RoxNode<'d, 'i>>,
 {
     type Tag = RoxId;
 
-    fn candidate(&mut self, query: QueryId, handle: S::Handle, _: NodeType<'_, S>) -> RoxId {
+    fn candidate(
+        &mut self,
+        query: QueryId,
+        handle: TStore::Handle,
+        _: NodeType<'_, TStore>,
+    ) -> RoxId {
         let id = handle.node().id();
         self.candidates.push((query.0, id));
 
         id
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, TNode: XNode<'n>>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &RoxId,
-        outcome: Detailed<'_, 'n, N>,
+        outcome: Detailed<'_, 'n, TNode>,
     ) {
         let outcome = outcome
             .into_value()
@@ -1966,13 +1971,13 @@ impl FunctionSignatures for Ticks {
     }
 }
 
-impl<'a, N> FunctionResolver<'a, N> for Ticks {
+impl<'a, TNode> FunctionResolver<'a, TNode> for Ticks {
     fn call(
         &'a self,
         _: &QName,
-        _: &[Sequence<N>],
-        _: &DynamicContext<'a, N>,
-    ) -> Result<Sequence<N>, EvalError> {
+        _: &[Sequence<TNode>],
+        _: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
         self.0.set(self.0.get() + 1);
 
         Ok(Sequence::from(true))
@@ -2062,11 +2067,11 @@ fn run_rows(plan: &QueryPlan, doc: &Document<'_>, ticks: &Ticks) -> Vec<Row> {
 }
 
 /// `outcome` as its values or its error code.
-fn atomized<'n, N>(
-    outcome: Result<Sequence<N>, EvalError>,
+fn atomized<'n, TNode>(
+    outcome: Result<Sequence<TNode>, EvalError>,
 ) -> Result<Vec<AtomicValue>, &'static str>
 where
-    N: XNode<'n>,
+    TNode: XNode<'n>,
 {
     outcome
         .map(|sequence| sequence.atomize())

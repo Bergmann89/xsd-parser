@@ -116,9 +116,9 @@ impl Document {
     ///
     /// Returns a [`BuildError`] if the XML is malformed or uses an undeclared prefix or entity.
     #[cfg(feature = "quick-xml")]
-    pub fn from_reader<R>(reader: R) -> Result<Self, BuildError>
+    pub fn from_reader<TReader>(reader: TReader) -> Result<Self, BuildError>
     where
-        R: BufRead,
+        TReader: BufRead,
     {
         let mut reader = Reader::from_reader(reader);
         let mut builder = DocumentBuilder::new();

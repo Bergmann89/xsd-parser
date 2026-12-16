@@ -262,9 +262,9 @@ fn from_reader_keeps_whitespace_text_and_merges_across_dropped_comments(
     Ok(())
 }
 
-fn build<F>(f: F) -> Result<Document, BuildError>
+fn build<TCallback>(f: TCallback) -> Result<Document, BuildError>
 where
-    F: FnOnce(&mut DocumentBuilder) -> Result<(), BuildError>,
+    TCallback: FnOnce(&mut DocumentBuilder) -> Result<(), BuildError>,
 {
     let mut builder = DocumentBuilder::new();
     f(&mut builder)?;

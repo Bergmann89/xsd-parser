@@ -14,28 +14,28 @@ use super::Focus;
 
 impl BuiltIn {
     /// Calls the function with the evaluated `args`.
-    pub(super) fn call<'a, N>(
+    pub(super) fn call<'a, TNode>(
         self,
-        args: &[Sequence<N>],
-        focus: &Focus<N>,
-    ) -> Result<Sequence<N>, EvalError>
+        args: &[Sequence<TNode>],
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         Functions::call(self, args, focus)
     }
 }
 
-/// The implementations of the built-in functions that work on sequences of `N`. A type of its
+/// The implementations of the built-in functions that work on sequences of `TNode`. A type of its
 /// own, so the node bound is written once.
-pub(super) struct Functions<N>(PhantomData<N>);
+pub(super) struct Functions<TNode>(PhantomData<TNode>);
 
-impl<'a, N> Functions<N>
+impl<'a, TNode> Functions<TNode>
 where
-    N: XNode<'a>,
+    TNode: XNode<'a>,
 {
     /// The string value of a single optional item, the empty string for the empty sequence.
-    pub(super) fn text(value: &Sequence<N>) -> Result<String, EvalError> {
+    pub(super) fn text(value: &Sequence<TNode>) -> Result<String, EvalError> {
         Ok(value
             .single_atomic()?
             .map(|value| value.to_string())
@@ -45,9 +45,9 @@ where
     /// Calls `function` with the evaluated `args`.
     fn call(
         function: BuiltIn,
-        args: &[Sequence<N>],
-        focus: &Focus<N>,
-    ) -> Result<Sequence<N>, EvalError> {
+        args: &[Sequence<TNode>],
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
         match function {
             B::Count => Self::integer(Self::arg(args, 0)?.len()),
             B::Sum => ArithOp::sum(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
@@ -122,7 +122,7 @@ where
         }
     }
 
-    fn normalize_space(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn normalize_space(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let text = Self::text(value)?;
         let words: Vec<_> = text
             .split(XML_WHITESPACE)
@@ -132,7 +132,7 @@ where
         Ok(Sequence::from(words.join(" ")))
     }
 
-    fn substring_of(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+    fn substring_of(args: &[Sequence<TNode>]) -> Result<Sequence<TNode>, EvalError> {
         let start = Self::double_arg(Self::arg(args, 1)?)?;
         let length = args.get(2).map(Self::double_arg).transpose()?;
 
@@ -144,7 +144,7 @@ where
     }
 
     /// `substring-before` (`before`) and `substring-after`, empty if the part is not found.
-    fn split_at_part(args: &[Sequence<N>], before: bool) -> Result<Sequence<N>, EvalError> {
+    fn split_at_part(args: &[Sequence<TNode>], before: bool) -> Result<Sequence<TNode>, EvalError> {
         let text = Self::text(Self::arg(args, 0)?)?;
         let part = Self::text(Self::arg(args, 1)?)?;
 
@@ -155,7 +155,7 @@ where
         Ok(Sequence::from(found.unwrap_or_default().to_owned()))
     }
 
-    fn concat(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+    fn concat(args: &[Sequence<TNode>]) -> Result<Sequence<TNode>, EvalError> {
         let mut result = String::new();
         for arg in args {
             result.push_str(&Self::text(arg)?);
@@ -164,7 +164,7 @@ where
         Ok(Sequence::from(result))
     }
 
-    fn string_join(args: &[Sequence<N>]) -> Result<Sequence<N>, EvalError> {
+    fn string_join(args: &[Sequence<TNode>]) -> Result<Sequence<TNode>, EvalError> {
         let parts: Vec<_> = Self::arg(args, 0)?
             .atomize()
             .iter()
@@ -176,7 +176,7 @@ where
         ))
     }
 
-    fn string_of(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn string_of(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         match value.items() {
             [] => Ok(Sequence::from(String::new())),
             [Item::Node(node)] => Ok(Sequence::from(node.string_value())),
@@ -186,7 +186,7 @@ where
     }
 
     /// `number`: NaN for the empty sequence and for values that do not convert.
-    fn number(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn number(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let number = match value.single_atomic()? {
             Some(value) => value
                 .cast(AtomicType::Double)
@@ -197,7 +197,7 @@ where
         Ok(Sequence::from(number))
     }
 
-    fn root(value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn root(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         match value.items() {
             [] => Ok(Sequence::new()),
             [Item::Node(node)] => Ok(Sequence::from(node.top())),
@@ -205,7 +205,7 @@ where
         }
     }
 
-    fn average(values: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn average(values: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let values = Self::numeric_values(values)?;
         if values.is_empty() {
             return Ok(Sequence::new());
@@ -215,7 +215,7 @@ where
     }
 
     /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
-    fn extreme(values: &Sequence<N>, op: CompareOp) -> Result<Sequence<N>, EvalError> {
+    fn extreme(values: &Sequence<TNode>, op: CompareOp) -> Result<Sequence<TNode>, EvalError> {
         let values: Vec<_> = values
             .atomize()
             .into_iter()
@@ -229,7 +229,7 @@ where
     }
 
     /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
-    fn rounding(function: BuiltIn, value: &Sequence<N>) -> Result<Sequence<N>, EvalError> {
+    fn rounding(function: BuiltIn, value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let Some(value) = Self::numeric_arg(value)? else {
             return Ok(Sequence::new());
         };
@@ -257,7 +257,7 @@ where
 
     /// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
     /// NaN and values of incomparable types are distinct.
-    fn distinct_values(values: &Sequence<N>) -> Sequence<N> {
+    fn distinct_values(values: &Sequence<TNode>) -> Sequence<TNode> {
         // TRADEOFF: quadratic in the number of values, a hash on a canonical key would scale to
         // long lists.
         let mut distinct: Vec<AtomicValue> = Vec::new();
@@ -270,9 +270,12 @@ where
         distinct.into_iter().map(Item::Atomic).collect()
     }
 
-    fn both_texts<F>(args: &[Sequence<N>], test: F) -> Result<Sequence<N>, EvalError>
+    fn both_texts<TPredicate>(
+        args: &[Sequence<TNode>],
+        test: TPredicate,
+    ) -> Result<Sequence<TNode>, EvalError>
     where
-        F: Fn(&str, &str) -> bool,
+        TPredicate: Fn(&str, &str) -> bool,
     {
         let text = Self::text(Self::arg(args, 0)?)?;
         let part = Self::text(Self::arg(args, 1)?)?;
@@ -280,13 +283,13 @@ where
         Ok(Sequence::from(test(&text, &part)))
     }
 
-    fn local_name(node: N) -> String {
+    fn local_name(node: TNode) -> String {
         node.name()
             .map(|name| name.local.to_owned())
             .unwrap_or_default()
     }
 
-    fn prefixed_name(node: N) -> String {
+    fn prefixed_name(node: TNode) -> String {
         match (node.name(), node.prefix()) {
             (Some(name), Some(prefix)) => format!("{prefix}:{}", name.local),
             (Some(name), None) => name.local.to_owned(),
@@ -294,14 +297,14 @@ where
         }
     }
 
-    fn integer(value: usize) -> Result<Sequence<N>, EvalError> {
+    fn integer(value: usize) -> Result<Sequence<TNode>, EvalError> {
         i64::try_from(value)
             .map(|value| Sequence::from(AtomicValue::Integer(value)))
             .map_err(|_| EvalError::numeric_overflow())
     }
 
     /// The single numeric item of `value`, `None` if empty. Untyped values are taken as doubles.
-    fn numeric_arg(value: &Sequence<N>) -> Result<Option<AtomicValue>, EvalError> {
+    fn numeric_arg(value: &Sequence<TNode>) -> Result<Option<AtomicValue>, EvalError> {
         match value.single_atomic()? {
             Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Double).map(Some),
             Some(value) if value.is_numeric() => Ok(Some(value)),
@@ -314,7 +317,7 @@ where
     }
 
     /// A numeric argument as `f64`, NaN for the empty sequence.
-    fn double_arg(value: &Sequence<N>) -> Result<f64, EvalError> {
+    fn double_arg(value: &Sequence<TNode>) -> Result<f64, EvalError> {
         match Self::numeric_arg(value)? {
             Some(value) => value.to_double().ok_or_else(EvalError::numeric_overflow),
             None => Ok(f64::NAN),
@@ -322,7 +325,7 @@ where
     }
 
     /// The atomized values of `value` for `sum` and `avg`, see [`AtomicValue::into_numeric`].
-    fn numeric_values(value: &Sequence<N>) -> Result<Vec<AtomicValue>, EvalError> {
+    fn numeric_values(value: &Sequence<TNode>) -> Result<Vec<AtomicValue>, EvalError> {
         value
             .atomize()
             .into_iter()
@@ -330,7 +333,10 @@ where
             .collect()
     }
 
-    fn node_arg(args: &[Sequence<N>], focus: &Focus<N>) -> Result<Option<N>, EvalError> {
+    fn node_arg(
+        args: &[Sequence<TNode>],
+        focus: &Focus<TNode>,
+    ) -> Result<Option<TNode>, EvalError> {
         match Self::context_or_arg(args, focus).items() {
             [] => Ok(None),
             [Item::Node(node)] => Ok(Some(*node)),
@@ -339,7 +345,10 @@ where
     }
 
     /// The first argument, or the context item for the zero-argument form.
-    fn context_or_arg<'s>(args: &'s [Sequence<N>], focus: &Focus<N>) -> Cow<'s, Sequence<N>> {
+    fn context_or_arg<'s>(
+        args: &'s [Sequence<TNode>],
+        focus: &Focus<TNode>,
+    ) -> Cow<'s, Sequence<TNode>> {
         match args.first() {
             Some(arg) => Cow::Borrowed(arg),
             None => Cow::Owned(Sequence::from(vec![focus.item.clone()])),
@@ -348,7 +357,7 @@ where
 
     /// The argument at `index`. The compiler checks the arity, so a missing one is an error of the
     /// function table and reported as such.
-    fn arg(args: &[Sequence<N>], index: usize) -> Result<&Sequence<N>, EvalError> {
+    fn arg(args: &[Sequence<TNode>], index: usize) -> Result<&Sequence<TNode>, EvalError> {
         args.get(index)
             .ok_or_else(|| EvalError::new("XPST0017", "missing function argument"))
     }

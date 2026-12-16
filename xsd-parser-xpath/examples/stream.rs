@@ -45,14 +45,14 @@ impl<'d, 'i: 'd> QuerySink<RoxStore<'d, 'i>> for Print {
         handle
     }
 
-    fn result<'n, N>(
+    fn result<'n, TNode>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &Self::Tag,
-        outcome: Outcome<'_, 'n, N>,
+        outcome: Outcome<'_, 'n, TNode>,
     ) where
-        N: XNode<'n>,
+        TNode: XNode<'n>,
     {
         let values: Result<Vec<AtomicValue>, EvalError> =
             outcome.into_value().map(|sequence| sequence.atomize());

@@ -49,9 +49,9 @@ impl Pattern {
     /// Whether the name steps match the elements `open`, outermost first, the element being
     /// tested last. Predicates are not looked at.
     #[must_use]
-    pub fn matches<Q>(&self, open: &[Q]) -> bool
+    pub fn matches<TName>(&self, open: &[TName]) -> bool
     where
-        Q: Borrow<QName>,
+        TName: Borrow<QName>,
     {
         self.alternatives
             .iter()
@@ -75,9 +75,9 @@ impl Pattern {
     /// # Errors
     ///
     /// Returns the first error of a predicate if no alternative matches.
-    pub fn evaluate<'a, N>(&self, ctx: &DynamicContext<'a, N>) -> Result<bool, EvalError>
+    pub fn evaluate<'a, TNode>(&self, ctx: &DynamicContext<'a, TNode>) -> Result<bool, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let node = ctx.context_node();
         let mut error = None;
@@ -277,9 +277,9 @@ impl Alternative {
         Ok(Self { rooted, steps })
     }
 
-    fn matches<Q>(&self, open: &[Q]) -> bool
+    fn matches<TName>(&self, open: &[TName]) -> bool
     where
-        Q: Borrow<QName>,
+        TName: Borrow<QName>,
     {
         let length_fits = if self.rooted {
             open.len() == self.steps.len()
@@ -298,9 +298,13 @@ impl Alternative {
 
     /// Whether the pattern matches `node` on the tree: the steps from the last one up through the
     /// ancestors, with the predicates evaluated on each matched element.
-    fn evaluate<'a, N>(&self, node: N, ctx: &DynamicContext<'a, N>) -> Result<bool, EvalError>
+    fn evaluate<'a, TNode>(
+        &self,
+        node: TNode,
+        ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<bool, EvalError>
     where
-        N: XNode<'a>,
+        TNode: XNode<'a>,
     {
         let mut current = Some(node);
         for step in self.steps.iter().rev() {

@@ -12,16 +12,16 @@ use super::super::query::QueryId;
 use super::store::PinScope;
 
 /// What waits for something that is not complete yet.
-pub(super) struct Schedule<H, T> {
+pub(super) struct Schedule<THandle, TTag> {
     /// Work by the depth of the element whose close triggers it, `0` is the end of the document.
-    pub(super) work: BTreeMap<usize, Vec<Work<H, T>>>,
+    pub(super) work: BTreeMap<usize, Vec<Work<THandle, TTag>>>,
     /// The accumulator results that expressions are waiting for.
     slots: HashMap<SlotKey, SlotEntry>,
     /// The tags of the expressions that fan out, by query and expression.
-    pub(super) fan_out: BTreeMap<(QueryId, usize), Vec<Rc<T>>>,
+    pub(super) fan_out: BTreeMap<(QueryId, usize), Vec<Rc<TTag>>>,
 }
 
-impl<H, T> Schedule<H, T> {
+impl<THandle, TTag> Schedule<THandle, TTag> {
     pub(super) fn new() -> Self {
         Self {
             work: BTreeMap::new(),
@@ -52,7 +52,7 @@ impl<H, T> Schedule<H, T> {
         id: QueryId,
         expression: usize,
         query: &PlannedQuery,
-        tag: Rc<T>,
+        tag: Rc<TTag>,
     ) {
         let tags = self.fan_out.entry((id, expression)).or_default();
         let first = tags.is_empty();
@@ -103,17 +103,17 @@ impl<H, T> Schedule<H, T> {
 }
 
 /// Work that waits for the close of an element.
-pub(super) enum Work<H, T> {
+pub(super) enum Work<THandle, TTag> {
     /// Whether the candidates of an element win is not complete yet.
-    Decide(Decision<H, T>),
+    Decide(Decision<THandle, TTag>),
     /// The candidate is decided, its expressions wait for their nodes.
-    Evaluate(Evaluation<H, T>),
+    Evaluate(Evaluation<THandle, TTag>),
 }
 
 /// The search for the winners among the candidates of one element.
-pub(super) struct Decision<H, T> {
+pub(super) struct Decision<THandle, TTag> {
     /// The element the candidates apply to.
-    pub(super) node: H,
+    pub(super) node: THandle,
     /// The depth of the element.
     pub(super) depth: usize,
     /// The serial numbers of the open elements when it opened, itself last: where the instances
@@ -123,26 +123,26 @@ pub(super) struct Decision<H, T> {
     /// once it was evaluated.
     pub(super) patterns: Vec<(PatternId, Option<bool>)>,
     /// The candidates not decided yet, in query order.
-    pub(super) pending: Vec<Candidate<T>>,
+    pub(super) pending: Vec<Candidate<TTag>>,
 }
 
 /// A query whose context matches an element structurally.
-pub(super) struct Candidate<T> {
+pub(super) struct Candidate<TTag> {
     /// The query.
     pub(super) query: QueryId,
     /// What the sink remembers about the candidate.
-    pub(super) tag: Rc<T>,
+    pub(super) tag: Rc<TTag>,
 }
 
 /// The expressions of one winning candidate that run at the same time.
-pub(super) struct Evaluation<H, T> {
+pub(super) struct Evaluation<THandle, TTag> {
     /// The winning query.
     pub(super) query: QueryId,
     /// The context element.
-    pub(super) node: H,
+    pub(super) node: THandle,
     /// The tags the outcomes are reported for: the candidate's, or all of an expression that
     /// fans out.
-    pub(super) tags: Vec<Rc<T>>,
+    pub(super) tags: Vec<Rc<TTag>>,
     /// The serial numbers of the open elements when the context element opened, itself last.
     pub(super) scopes: Rc<[usize]>,
     /// The indices of the expressions to run.

@@ -101,9 +101,9 @@ impl SchRule {
 }
 
 /// The schema with one `pattern` per group, `rsm` and `ram` declared as namespaces.
-pub(crate) fn schema<I>(groups: I) -> SchematronMeta
+pub(crate) fn schema<TGroups>(groups: TGroups) -> SchematronMeta
 where
-    I: IntoIterator<Item = Vec<SchRule>>,
+    TGroups: IntoIterator<Item = Vec<SchRule>>,
 {
     let mut text = format!(
         r#"<schema xmlns="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2"><ns prefix="rsm" uri="{RSM}"/><ns prefix="ram" uri="{RAM}"/>"#

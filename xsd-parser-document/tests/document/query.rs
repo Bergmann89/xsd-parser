@@ -348,12 +348,12 @@ impl QuerySink<ProjectedBuilder> for Located {
         path_with(node, &|node| node.position() as usize)
     }
 
-    fn result<'n, N: XNode<'n>>(
+    fn result<'n, TNode: XNode<'n>>(
         &mut self,
         query: QueryId,
         expression: usize,
         tag: &String,
-        outcome: Detailed<'_, 'n, N>,
+        outcome: Detailed<'_, 'n, TNode>,
     ) {
         let outcome = outcome
             .into_value()

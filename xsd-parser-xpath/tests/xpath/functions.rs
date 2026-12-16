@@ -599,13 +599,13 @@ impl FunctionSignatures for Twice {
     }
 }
 
-impl<'a, N> FunctionResolver<'a, N> for Twice {
+impl<'a, TNode> FunctionResolver<'a, TNode> for Twice {
     fn call(
         &'a self,
         name: &QName,
-        args: &[Sequence<N>],
-        _ctx: &DynamicContext<'a, N>,
-    ) -> Result<Sequence<N>, EvalError> {
+        args: &[Sequence<TNode>],
+        _ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
         if name.local == "count" {
             return Ok(Sequence::from(AtomicValue::Integer(-1)));
         }
