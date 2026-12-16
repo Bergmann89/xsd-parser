@@ -1,10 +1,10 @@
 //! User functions compiled once and shared by every program that calls them.
 //!
 //! A [`FunctionLibrary`] holds the bodies of the functions as one [`Ir`] each: variables are
-//! nested `let` expressions, a `choose` is nested `if` expressions and a declared type is an
-//! [`Ir::Convert`]. A call evaluates its arguments in the scope of the caller and runs the body
-//! in a frame of its own that sees the parameters, the function variables and the global
-//! variables of the dynamic context, nothing else.
+//! nested `let` expressions, a `choose` is one `if` expression with a branch per `when` and a
+//! declared type is an [`Ir::Convert`]. A call evaluates its arguments in the scope of the caller
+//! and runs the body in a frame of its own that sees the parameters, the function variables and
+//! the global variables of the dynamic context, nothing else.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -17,7 +17,7 @@ use crate::ast::{Expr, ParseError, SequenceType as AstSequenceType};
 use crate::node::QName;
 use crate::value::AtomicValue;
 
-use super::compile::Compiler;
+use super::compile::{Compiler, MAX_PROGRAM_DEPTH};
 use super::ir::{FunctionRef, Ir, SequenceType};
 use super::{CompileError, StaticContext};
 
@@ -240,10 +240,10 @@ pub enum FunctionError {
         error: CompileError,
     },
 
-    /// Bodies and variables are nested deeper than [`MAX_BODY_DEPTH`].
+    /// Bodies, variables and expressions are nested deeper than [`MAX_PROGRAM_DEPTH`].
     #[error(
-        "function {function}: bodies and variables are nested deeper than {}",
-        MAX_BODY_DEPTH
+        "function {function}: bodies, variables and expressions are nested deeper than {}",
+        MAX_PROGRAM_DEPTH
     )]
     TooDeep {
         /// The position of the definition.
@@ -257,11 +257,6 @@ pub enum FunctionError {
         function: usize,
     },
 }
-
-/// Deepest nesting of bodies and variables of one function: a variable counts as one level
-/// below the ones before it. A deeper function is an error before the compiler exhausts the
-/// stack. Fixed, not configurable.
-pub const MAX_BODY_DEPTH: usize = 128;
 
 /// A compiled function.
 #[derive(Debug)]
@@ -316,7 +311,7 @@ impl Function {
         let result = compiler.parsed_type(definition.result.as_deref())?;
         let names: Vec<QName> = params.iter().map(|param| param.name.clone()).collect();
         let body = compiler.scoped(&names, |compiler| {
-            let body = definition.body.compile(compiler, 0)?;
+            let body = definition.body.compile(compiler)?;
 
             Ok::<_, BodyError>(match &result {
                 Some(type_) => Ir::Convert {
@@ -329,6 +324,10 @@ impl Function {
 
         if body.uses_focus() {
             return Err(CompileError::unsupported("focus in a function body").into());
+        }
+
+        if body.depth() > MAX_PROGRAM_DEPTH {
+            return Err(BodyError::TooDeep);
         }
 
         let mut free = BTreeSet::new();
@@ -422,8 +421,8 @@ impl Ir {
 
 impl FunctionBody {
     /// Compiles the variables as nested `let` expressions around the result.
-    fn compile(&self, compiler: &mut Compiler<'_>, depth: usize) -> Result<Ir, BodyError> {
-        Self::compile_variables(compiler, &self.variables, &self.result, depth)
+    fn compile(&self, compiler: &mut Compiler<'_>) -> Result<Ir, BodyError> {
+        Self::compile_variables(compiler, &self.variables, &self.result)
     }
 
     /// `variables` as nested `let` expressions around the `result`.
@@ -431,47 +430,44 @@ impl FunctionBody {
         compiler: &mut Compiler<'_>,
         variables: &[FunctionVariable],
         result: &FunctionResult,
-        depth: usize,
     ) -> Result<Ir, BodyError> {
-        if depth > MAX_BODY_DEPTH {
-            return Err(BodyError::TooDeep);
-        }
-
         let Some((variable, rest)) = variables.split_first() else {
-            return result.compile(compiler, depth);
+            return result.compile(compiler);
         };
 
-        let value = match &variable.value {
-            FunctionValue::Select(select) => compiler.parsed_expr(select)?,
-            FunctionValue::Text(text) => Ir::Literal {
-                value: AtomicValue::String(text.clone()),
-            },
-            FunctionValue::Body(inner) => inner.compile(compiler, depth + 1)?,
-        };
+        compiler.nested(|compiler| {
+            let value = match &variable.value {
+                FunctionValue::Select(select) => compiler.parsed_expr(select)?,
+                FunctionValue::Text(text) => Ir::Literal {
+                    value: AtomicValue::String(text.clone()),
+                },
+                FunctionValue::Body(inner) => inner.compile(compiler)?,
+            };
 
-        let value = match compiler.parsed_type(variable.type_.as_deref())? {
-            Some(type_) => Ir::Convert {
-                expr: Box::new(value),
-                type_,
-            },
-            None => value,
-        };
+            let value = match compiler.parsed_type(variable.type_.as_deref())? {
+                Some(type_) => Ir::Convert {
+                    expr: Box::new(value),
+                    type_,
+                },
+                None => value,
+            };
 
-        let scoped = compiler.scoped(from_ref(&variable.name), |compiler| {
-            Self::compile_variables(compiler, rest, result, depth + 1)
-        })?;
+            let scoped = compiler.scoped(from_ref(&variable.name), |compiler| {
+                Self::compile_variables(compiler, rest, result)
+            })?;
 
-        Ok(Ir::Let {
-            var: variable.name.clone(),
-            value: Box::new(value),
-            body: Box::new(scoped),
+            Ok(Ir::Let {
+                var: variable.name.clone(),
+                value: Box::new(value),
+                body: Box::new(scoped),
+            })
         })
     }
 }
 
 impl FunctionResult {
     /// Compiles the result of a function body, a `sequence` or a `choose` with its branches.
-    fn compile(&self, compiler: &mut Compiler<'_>, depth: usize) -> Result<Ir, BodyError> {
+    fn compile(&self, compiler: &mut Compiler<'_>) -> Result<Ir, BodyError> {
         match self {
             Self::Sequence { select } => compiler.parsed_expr(select),
             Self::Choose { when, otherwise } => {
@@ -479,24 +475,19 @@ impl FunctionResult {
                 for (test, inner) in when {
                     branches.push((
                         compiler.parsed_expr(test)?,
-                        inner.compile(compiler, depth + 1)?,
+                        compiler.nested(|compiler| inner.compile(compiler))?,
                     ));
                 }
 
-                let mut ir = match otherwise {
-                    Some(inner) => inner.compile(compiler, depth + 1)?,
+                let otherwise = match otherwise {
+                    Some(inner) => compiler.nested(|compiler| inner.compile(compiler))?,
                     None => Ir::Empty,
                 };
 
-                for (condition, then) in branches.into_iter().rev() {
-                    ir = Ir::If {
-                        condition: Box::new(condition),
-                        then: Box::new(then),
-                        otherwise: Box::new(ir),
-                    };
-                }
-
-                Ok(ir)
+                Ok(Ir::If {
+                    branches,
+                    otherwise: Box::new(otherwise),
+                })
             }
         }
     }
@@ -551,6 +542,9 @@ impl From<ParseError> for BodyError {
 
 impl From<CompileError> for BodyError {
     fn from(error: CompileError) -> Self {
-        Self::Compile(error)
+        match error {
+            CompileError::TooDeep => Self::TooDeep,
+            other => Self::Compile(other),
+        }
     }
 }

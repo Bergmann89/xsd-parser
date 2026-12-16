@@ -120,13 +120,12 @@ pub(crate) enum Ir {
         /// The operands in order.
         operands: Vec<Ir>,
     },
-    /// `if (condition) then ... else ...`.
+    /// `if (condition) then ... else ...`, and a `choose`: the first branch whose condition holds
+    /// is taken. Chains are flat vectors so their length costs no stack.
     If {
-        /// The tested expression, taken as effective boolean value.
-        condition: Box<Ir>,
-        /// The branch taken when the condition holds.
-        then: Box<Ir>,
-        /// The branch taken otherwise.
+        /// The conditions, taken as effective boolean value, with the branch taken when one holds.
+        branches: Vec<(Ir, Ir)>,
+        /// The branch taken if no condition holds.
         otherwise: Box<Ir>,
     },
     /// `for $var in source return body`.
@@ -325,11 +324,32 @@ impl Ir {
                 .chain(tail.iter().map(|(_, operand)| operand))
                 .collect(),
             Ir::If {
-                condition,
-                then,
+                branches,
                 otherwise,
-            } => vec![condition, then, otherwise],
+            } => branches
+                .iter()
+                .flat_map(|(condition, then)| [condition, then])
+                .chain(once(&**otherwise))
+                .collect(),
         }
+    }
+
+    /// The number of levels of the deepest path from this expression to a leaf, this one
+    /// included. Walks with a stack of its own, so a deep expression cannot exhaust the thread's.
+    pub(crate) fn depth(&self) -> usize {
+        let mut deepest = 0;
+        let mut pending = vec![(self, 1)];
+        while let Some((ir, level)) = pending.pop() {
+            deepest = deepest.max(level);
+            pending.extend(
+                ir.operands()
+                    .into_iter()
+                    .chain(ir.predicates())
+                    .map(|child| (child, level + 1)),
+            );
+        }
+
+        deepest
     }
 
     /// The predicates of a step or filter, none for any other expression.

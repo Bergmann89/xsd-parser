@@ -6,7 +6,6 @@ use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
     FunctionError, FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures,
     FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence, StaticContext, XNode,
-    MAX_CALL_DEPTH,
 };
 
 use crate::utils::{boolean, dec, err, eval, one, string, value, DocumentFunction};
@@ -458,10 +457,80 @@ fn mutual_recursion() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn the_call_depth_is_limited() -> Result<(), Box<dyn Error>> {
-    let limit = i64::try_from(MAX_CALL_DEPTH)?;
+    let sum = |depth: i64| on_small_stack(vec![sum_to()], format!("u:sum({depth})"));
 
-    assert_eq!(on_small_stack(limit - 1)??, [int(limit * (limit - 1) / 2)]);
-    assert_eq!(on_small_stack(limit + 1)?.unwrap_err().code, "FOER0000");
+    assert_eq!(sum(64)?, Ok(vec![int(64 * 65 / 2)]));
+    assert_eq!(sum(1_000_000)?.unwrap_err().code, "FOER0000");
+
+    Ok(())
+}
+
+#[test]
+fn plain_recursions_reach_64_calls() -> Result<(), Box<dyn Error>> {
+    let recursion = |body: &str| FunctionDefinition {
+        params: vec![(QName::local("p"), None)],
+        ..definition("f", select(body))
+    };
+    let digits = "7".repeat(63);
+    let number = "98765432101234567890".repeat(26) + "1";
+    let modulo = number
+        .bytes()
+        .fold(0, |rest, digit| (rest * 10 + u32::from(digit - b'0')) % 97);
+
+    let sum = recursion("if ($p = 0) then 0 else $p + u:f($p - 1)");
+    let digit_sum = recursion(
+        "if (string-length($p) = 0) then 0 else number(substring($p, 1, 1)) + u:f(substring($p, 2))",
+    );
+    let mod97 = recursion(
+        "if (string-length($p) < 9) then number($p) mod 97 else u:f(concat(string(number(substring($p, 1, 9)) mod 97), substring($p, 10)))",
+    );
+
+    assert_eq!(
+        on_small_stack(vec![sum], "u:f(63)".into())?,
+        Ok(vec![int(2016)])
+    );
+    assert_eq!(
+        on_small_stack(vec![digit_sum], format!("u:f('{digits}')"))?,
+        Ok(vec![AtomicValue::Double(441.0)])
+    );
+    assert_eq!(
+        on_small_stack(vec![mod97], format!("u:f('{number}')"))?,
+        Ok(vec![AtomicValue::Double(f64::from(modulo))])
+    );
+
+    Ok(())
+}
+
+#[test]
+fn recursions_with_variables_reach_64_calls() -> Result<(), Box<dyn Error>> {
+    for count in [1, 3, 8] {
+        let body = FunctionBody {
+            variables: (0..count)
+                .map(|n| variable(&format!("v{n}"), None, "$p"))
+                .collect(),
+            result: FunctionResult::Choose {
+                when: vec![("$v0 = 0".into(), select("0"))],
+                otherwise: Some(Box::new(select("$v0 + u:f($p - 1)"))),
+            },
+        };
+        let definition = FunctionDefinition {
+            params: vec![(QName::local("p"), None)],
+            ..definition("f", body)
+        };
+
+        assert_eq!(
+            on_small_stack(vec![definition.clone()], "u:f(63)".into())?,
+            Ok(vec![int(2016)]),
+            "{count} variables"
+        );
+        assert_eq!(
+            on_small_stack(vec![definition], "u:f(1000000)".into())?
+                .unwrap_err()
+                .code,
+            "FOER0000",
+            "{count} variables"
+        );
+    }
 
     Ok(())
 }
@@ -673,11 +742,14 @@ fn parity(name: &str, base: &str, other: &str) -> FunctionDefinition {
     }
 }
 
-/// `run` of `u:sum` on a thread with a small stack: the result of the thread, then the evaluation.
-fn on_small_stack(depth: i64) -> Result<Result<Vec<AtomicValue>, EvalError>, Box<dyn Error>> {
+/// `run` on a thread with a small stack: the result of the thread, then the evaluation.
+fn on_small_stack(
+    definitions: Vec<FunctionDefinition>,
+    expr: String,
+) -> Result<Result<Vec<AtomicValue>, EvalError>, Box<dyn Error>> {
     let handle = Builder::new()
         .stack_size(2 * 1024 * 1024)
-        .spawn(move || run(vec![sum_to()], &format!("u:sum({depth})")))?;
+        .spawn(move || run(definitions, &expr))?;
 
     Ok(handle.join().map_err(|_| "the thread panicked")?)
 }

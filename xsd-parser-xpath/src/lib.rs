@@ -13,7 +13,7 @@ pub use self::node::{NameRef, NodeKind, QName, XNode, FN_NAMESPACE, XML_NAMESPAC
 pub use self::program::{
     CompileError, DynamicContext, FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary,
     FunctionResolver, FunctionResult, FunctionSignatures, FunctionValue, FunctionVariable, Program,
-    StaticContext, MAX_BODY_DEPTH, MAX_CALL_DEPTH, MAX_RANGE_ITEMS,
+    StaticContext, MAX_EVAL_DEPTH, MAX_PROGRAM_DEPTH, MAX_RANGE_ITEMS,
 };
 pub use self::value::{AtomicType, AtomicValue, EvalError, Item, Nodes, Sequence};
 

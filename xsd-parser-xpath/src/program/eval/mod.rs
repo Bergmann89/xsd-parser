@@ -19,7 +19,7 @@ use std::sync::Arc;
 use crate::node::{NodeKind, QName, XNode};
 use crate::program::{
     context::DynamicContext,
-    ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SetOp, Step},
+    ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SequenceType, SetOp, Step},
     library::FunctionLibrary,
 };
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
@@ -31,10 +31,15 @@ use self::axis::NodeExt;
 /// configurable.
 pub const MAX_RANGE_ITEMS: usize = 10_000_000;
 
-/// Deepest nesting of calls of user functions. A deeper call fails with `FOER0000` before the
-/// stack of the thread is exhausted. A call level uses about 17 KB of stack in a debug build,
-/// which overflows the 2 MiB of a test thread at about 123 levels, so 64 leaves headroom.
-pub const MAX_CALL_DEPTH: usize = 64;
+/// Deepest nesting of expressions that run inside each other, the program and the bodies of the
+/// calls below it counted together: an expression that would exceed it fails with `FOER0000`
+/// before the stack of the thread is exhausted. A level costs 4 to 6 KB of stack in a debug
+/// build, so the limit stays within the 2 MiB of a spawned thread. A call takes a few levels,
+/// whatever the number of variables in its body: a chain of `let`s costs one level. The compile
+/// limit [`MAX_PROGRAM_DEPTH`](super::MAX_PROGRAM_DEPTH) applies to each body on its own. A
+/// predicate that the streaming evaluation runs as a program of its own starts at level 0 again,
+/// so a program close to the limit can fail in one mode and not in another.
+pub const MAX_EVAL_DEPTH: usize = 256;
 
 /// The context item with its position and the size of the sequence it came from.
 #[derive(Debug)]
@@ -81,7 +86,7 @@ pub(super) struct Evaluator<'c, 'a, TNode> {
     locals: Vec<(QName, Sequence<TNode>)>,
     /// The library of the running call frame, which the calls of a function body refer to.
     library: Option<Arc<FunctionLibrary>>,
-    /// The number of call frames that run.
+    /// The number of `eval` calls that run inside each other.
     depth: usize,
 }
 
@@ -98,13 +103,31 @@ where
         }
     }
 
-    /// Evaluates `ir` with the context `focus`. Dispatches on the form of the expression, the
-    /// longer forms have their own method.
+    /// Evaluates `ir` with the context `focus`. Every recursion runs through here, so this is
+    /// where the nesting is counted against [`MAX_EVAL_DEPTH`].
     pub(super) fn eval(
         &mut self,
         ir: &Ir,
         focus: &Focus<TNode>,
     ) -> Result<Sequence<TNode>, EvalError> {
+        if self.depth >= MAX_EVAL_DEPTH {
+            return Err(EvalError::new(
+                "FOER0000",
+                format!("evaluation depth exceeds the limit of {MAX_EVAL_DEPTH}"),
+            ));
+        }
+
+        self.depth += 1;
+        let result = self.dispatch(ir, focus);
+        self.depth -= 1;
+
+        result
+    }
+
+    /// Dispatches on the form of the expression. Every form with more than a call has its own
+    /// method, so that the frame of this one, which every level of the nesting pays for, stays
+    /// small.
+    fn dispatch(&mut self, ir: &Ir, focus: &Focus<TNode>) -> Result<Sequence<TNode>, EvalError> {
         match ir {
             Ir::Literal { value } => Ok(Sequence::from(value.clone())),
             Ir::Empty => Ok(Sequence::new()),
@@ -114,56 +137,21 @@ where
             Ir::Step { step } => self.step(step, focus),
             Ir::Path { steps } => self.path(steps, focus),
             Ir::Map { steps } => self.map(steps, focus),
-            Ir::Filter { base, predicates } => {
-                let mut items = self.eval(base, focus)?.into_items();
-                for predicate in predicates {
-                    items = self.predicate(items, predicate)?;
-                }
-
-                Ok(Sequence::from(items))
-            }
-            Ir::Sequence { items: parts } => {
-                let mut items = Vec::new();
-                for part in parts {
-                    items.extend(self.eval(part, focus)?.into_items());
-                }
-
-                Ok(Sequence::from(items))
-            }
+            Ir::Filter { base, predicates } => self.filter(base, predicates, focus),
+            Ir::Sequence { items } => self.sequence(items, focus),
             Ir::Range { from, to } => self.range(from, to, focus),
             Ir::Arithmetic { head, tail } => self.arithmetic(head, tail, focus),
             Ir::Unary { negate, expr } => self.unary(*negate, expr, focus),
-            Ir::GeneralCompare { op, left, right } => {
-                let left = self.eval(left, focus)?.into_atomized();
-                let right = self.eval(right, focus)?.into_atomized();
-
-                op.general(&left, &right).map(Sequence::from)
-            }
+            Ir::GeneralCompare { op, left, right } => self.general_compare(*op, left, right, focus),
             Ir::ValueCompare { op, left, right } => self.value_compare(*op, left, right, focus),
             Ir::NodeCompare { op, left, right } => self.node_compare(*op, left, right, focus),
             Ir::And { operands } => self.junction(operands, false, focus),
             Ir::Or { operands } => self.junction(operands, true, focus),
             Ir::If {
-                condition,
-                then,
+                branches,
                 otherwise,
-            } => {
-                let branch = if self.effective_boolean(condition, focus)? {
-                    then
-                } else {
-                    otherwise
-                };
-
-                self.eval(branch, focus)
-            }
-            Ir::For { var, source, body } => {
-                let mut items = Vec::new();
-                for item in self.eval(source, focus)?.into_items() {
-                    items.extend(self.bound(var, item, body, focus)?.into_items());
-                }
-
-                Ok(Sequence::from(items))
-            }
+            } => self.condition(branches, otherwise, focus),
+            Ir::For { var, source, body } => self.for_each(var, source, body, focus),
             Ir::Let { var, value, body } => self.let_in(var, value, body, focus),
             Ir::Quantified {
                 every,
@@ -181,36 +169,139 @@ where
                 expr,
                 target,
                 optional,
-            } => {
-                let result = match self.eval(expr, focus)?.single_atomic() {
-                    Ok(Some(value)) => value.cast(*target).is_ok(),
-                    Ok(None) => *optional,
-                    Err(_) => false,
-                };
-
-                Ok(Sequence::from(result))
-            }
-            Ir::InstanceOf { expr, target } => {
-                let value = self.eval(expr, focus)?;
-
-                Ok(Sequence::from(target.matches(&value)))
-            }
-            Ir::Treat { expr, target } => {
-                let value = self.eval(expr, focus)?;
-                if target.matches(&value) {
-                    Ok(value)
-                } else {
-                    Err(EvalError::new(
-                        "XPDY0050",
-                        "the value does not match the type of `treat as`",
-                    ))
-                }
-            }
-            Ir::Convert { expr, type_ } => type_.convert(self.eval(expr, focus)?),
+            } => self.castable(expr, *target, *optional, focus),
+            Ir::InstanceOf { expr, target } => self.instance_of(expr, target, focus),
+            Ir::Treat { expr, target } => self.treat(expr, target, focus),
+            Ir::Convert { expr, type_ } => self.convert(expr, type_, focus),
             Ir::Call { function, args } => self.call(function, args, focus),
             Ir::Slot { index } => Self::slot(self.ctx, *index),
             Ir::SlotLookup { index, key } => self.slot_lookup(*index, key, focus),
         }
+    }
+
+    fn filter(
+        &mut self,
+        base: &Ir,
+        predicates: &[Ir],
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let mut items = self.eval(base, focus)?.into_items();
+        for predicate in predicates {
+            items = self.predicate(items, predicate)?;
+        }
+
+        Ok(Sequence::from(items))
+    }
+
+    fn sequence(
+        &mut self,
+        parts: &[Ir],
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let mut items = Vec::new();
+        for part in parts {
+            items.extend(self.eval(part, focus)?.into_items());
+        }
+
+        Ok(Sequence::from(items))
+    }
+
+    fn general_compare(
+        &mut self,
+        op: CompareOp,
+        left: &Ir,
+        right: &Ir,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let left = self.eval(left, focus)?.into_atomized();
+        let right = self.eval(right, focus)?.into_atomized();
+
+        op.general(&left, &right).map(Sequence::from)
+    }
+
+    fn condition(
+        &mut self,
+        branches: &[(Ir, Ir)],
+        otherwise: &Ir,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let mut branch = otherwise;
+        for (condition, then) in branches {
+            if self.effective_boolean(condition, focus)? {
+                branch = then;
+                break;
+            }
+        }
+
+        self.eval(branch, focus)
+    }
+
+    fn for_each(
+        &mut self,
+        var: &QName,
+        source: &Ir,
+        body: &Ir,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let mut items = Vec::new();
+        for item in self.eval(source, focus)?.into_items() {
+            items.extend(self.bound(var, item, body, focus)?.into_items());
+        }
+
+        Ok(Sequence::from(items))
+    }
+
+    fn castable(
+        &mut self,
+        expr: &Ir,
+        target: AtomicType,
+        optional: bool,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let result = match self.eval(expr, focus)?.single_atomic() {
+            Ok(Some(value)) => value.cast(target).is_ok(),
+            Ok(None) => optional,
+            Err(_) => false,
+        };
+
+        Ok(Sequence::from(result))
+    }
+
+    fn instance_of(
+        &mut self,
+        expr: &Ir,
+        target: &SequenceType,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let value = self.eval(expr, focus)?;
+
+        Ok(Sequence::from(target.matches(&value)))
+    }
+
+    fn treat(
+        &mut self,
+        expr: &Ir,
+        target: &SequenceType,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let value = self.eval(expr, focus)?;
+        if target.matches(&value) {
+            Ok(value)
+        } else {
+            Err(EvalError::new(
+                "XPDY0050",
+                "the value does not match the type of `treat as`",
+            ))
+        }
+    }
+
+    fn convert(
+        &mut self,
+        expr: &Ir,
+        type_: &SequenceType,
+        focus: &Focus<TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        type_.convert(self.eval(expr, focus)?)
     }
 
     /// `or` (`stop_on` true) or `and` (`stop_on` false): stops at the first operand whose
@@ -283,7 +374,7 @@ where
     /// The value of a variable: the locals first, then the variables of the dynamic context. A
     /// call frame sees the global variables only.
     fn variable(&self, name: &QName) -> Result<Sequence<TNode>, EvalError> {
-        let outer = if self.depth == 0 {
+        let outer = if self.library.is_none() {
             self.ctx.variable_value(name)
         } else {
             self.ctx.global_value(name)
@@ -310,17 +401,42 @@ where
         self.with_local(var, Sequence::from(vec![item]), body, focus)
     }
 
-    /// Evaluates `body` with `var` bound to the whole value of `value`.
-    fn let_in(
+    /// Evaluates `body` with `var` bound to the whole value of `value`. A chain of `let`s is bound
+    /// in a loop and its last body runs on the level of the first `let`, so no variable of the
+    /// chain costs a level. The last body goes through `eval` and gets the level back, so the
+    /// frames of the recursion stay as small as for any other form.
+    fn let_in<'i>(
         &mut self,
-        var: &QName,
-        value: &Ir,
-        body: &Ir,
+        mut var: &'i QName,
+        mut value: &'i Ir,
+        mut body: &'i Ir,
         focus: &Focus<TNode>,
     ) -> Result<Sequence<TNode>, EvalError> {
-        let value = self.eval(value, focus)?;
+        let outer = self.locals.len();
+        let result = loop {
+            match self.eval(value, focus) {
+                Ok(bound) => self.locals.push((var.clone(), bound)),
+                Err(error) => break Err(error),
+            }
 
-        self.with_local(var, value, body, focus)
+            match body {
+                Ir::Let {
+                    var: next_var,
+                    value: next_value,
+                    body: next_body,
+                } => (var, value, body) = (next_var, next_value.as_ref(), next_body.as_ref()),
+                last => {
+                    self.depth -= 1;
+                    let result = self.eval(last, focus);
+                    self.depth += 1;
+
+                    break result;
+                }
+            }
+        };
+        self.locals.truncate(outer);
+
+        result
     }
 
     /// Evaluates `body` with `var` bound to `value`.
@@ -770,13 +886,6 @@ where
             EvalError::new("XPST0017", format!("no function {index} in the library"))
         })?;
 
-        if self.depth >= MAX_CALL_DEPTH {
-            return Err(EvalError::new(
-                "FOER0000",
-                format!("call depth exceeds the limit of {MAX_CALL_DEPTH}"),
-            ));
-        }
-
         let mut locals = Vec::with_capacity(values.len());
         for (param, value) in function.params.iter().zip(values) {
             let value = match &param.type_ {
@@ -789,9 +898,7 @@ where
 
         let caller = replace(&mut self.locals, locals);
         let caller_library = self.library.replace(Arc::clone(library));
-        self.depth += 1;
         let result = self.eval(&function.body, focus);
-        self.depth -= 1;
         self.library = caller_library;
         self.locals = caller;
 

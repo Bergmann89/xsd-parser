@@ -2,6 +2,7 @@
 
 mod compile;
 mod corpus;
+mod depth;
 mod eval;
 mod factur_x;
 mod functions;

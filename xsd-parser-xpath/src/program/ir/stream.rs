@@ -186,8 +186,9 @@ impl Ir {
             | Ir::SlotLookup { .. } => true,
             Ir::Convert { type_, .. } => type_.is_atomic(),
             Ir::If {
-                then, otherwise, ..
-            } => then.atomic_valued() && otherwise.atomic_valued(),
+                branches,
+                otherwise,
+            } => branches.iter().all(|(_, then)| then.atomic_valued()) && otherwise.atomic_valued(),
             Ir::Call { function, .. } => match function {
                 FunctionRef::BuiltIn(built_in) => *built_in != BuiltIn::Root,
                 FunctionRef::Regex(_) => true,

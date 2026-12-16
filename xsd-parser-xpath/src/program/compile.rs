@@ -24,12 +24,25 @@ use super::ir::{
 use super::regex::{RegexCall, RegexFunction};
 use super::{CompileError, StaticContext};
 
+/// Deepest nesting of a compiled expression or function body, counted in the levels of the
+/// intermediate representation the evaluator recurses through: every nested expression, every
+/// binding of a `for`, `let`, `some` or `every` clause and every variable and body of a function
+/// is a level, and so is an operator around its operands. A deeper program is an error instead
+/// of a stack overflow, and the compiler stops at the first binding, variable or body below the
+/// limit, however they are nested in each other. The operands of `or`, `,`, `+`, a path, a
+/// predicate list and the `when` branches of a function are flat and cost no level beyond the
+/// operator. Fixed, not configurable.
+pub const MAX_PROGRAM_DEPTH: usize = 128;
+
 /// Lowers a syntax tree into [`Ir`], resolving names against a static context.
 pub(super) struct Compiler<'c> {
     /// Namespace prefixes, variables and host functions the expression may refer to.
     ctx: &'c StaticContext<'c>,
     /// Variables bound by the enclosing `for`, `let` and quantified expressions, innermost last.
     scope: Vec<QName>,
+    /// The levels of bindings, function variables and function bodies around the expression being
+    /// lowered, at most [`MAX_PROGRAM_DEPTH`].
+    levels: usize,
     /// The name and arity of the functions of the library whose bodies are compiled, called as
     /// [`FunctionRef::Local`]. Empty outside of a function body.
     functions: &'c [(QName, usize)],
@@ -45,6 +58,7 @@ impl<'c> Compiler<'c> {
         Self {
             ctx,
             scope: Vec::new(),
+            levels: 0,
             functions,
         }
     }
@@ -62,6 +76,27 @@ impl<'c> Compiler<'c> {
         self.scope.extend_from_slice(names);
         let result = compile(self);
         self.scope.truncate(outer);
+
+        result
+    }
+
+    /// Runs `compile` one level deeper, or fails with [`CompileError::TooDeep`] before the
+    /// recursion goes deeper than [`MAX_PROGRAM_DEPTH`], whatever is nested in what.
+    pub(super) fn nested<TOutput, TError, TCompile>(
+        &mut self,
+        compile: TCompile,
+    ) -> Result<TOutput, TError>
+    where
+        TError: From<CompileError>,
+        TCompile: FnOnce(&mut Self) -> Result<TOutput, TError>,
+    {
+        if self.levels >= MAX_PROGRAM_DEPTH {
+            return Err(CompileError::TooDeep.into());
+        }
+
+        self.levels += 1;
+        let result = compile(self);
+        self.levels -= 1;
 
         result
     }
@@ -109,8 +144,7 @@ impl<'c> Compiler<'c> {
     fn single(&mut self, expr: &ExprSingle<'_>) -> Result<Ir, CompileError> {
         match expr {
             ExprSingle::If(expr) => Ok(Ir::If {
-                condition: Box::new(self.expr(&expr.condition)?),
-                then: Box::new(self.single(&expr.then_)?),
+                branches: vec![(self.expr(&expr.condition)?, self.single(&expr.then_)?)],
                 otherwise: Box::new(self.single(&expr.else_)?),
             }),
             ExprSingle::Or(expr) => self.or_expr(expr),
@@ -174,13 +208,15 @@ impl<'c> Compiler<'c> {
             return self.single(body);
         };
 
-        let source = self.single(source)?;
-        let var = self.resolve(var, None)?;
-        self.scope.push(var.clone());
-        let body = self.bind(rest, body, wrap);
-        self.scope.pop();
+        self.nested(|this| {
+            let source = this.single(source)?;
+            let var = this.resolve(var, None)?;
+            this.scope.push(var.clone());
+            let body = this.bind(rest, body, wrap);
+            this.scope.pop();
 
-        Ok(wrap(var, Box::new(source), Box::new(body?)))
+            Ok(wrap(var, Box::new(source), Box::new(body?)))
+        })
     }
 
     fn or_expr(&mut self, expr: &OrExpr<'_>) -> Result<Ir, CompileError> {
@@ -750,7 +786,12 @@ impl<'c> Compiler<'c> {
 impl Ir {
     /// Lowers `ast` without wrapping it in a [`Program`](super::Program).
     pub(crate) fn compile(ast: &Expr<'_>, ctx: &StaticContext<'_>) -> Result<Self, CompileError> {
-        Compiler::new(ctx).expr(ast)
+        let ir = Compiler::new(ctx).expr(ast)?;
+        if ir.depth() > MAX_PROGRAM_DEPTH {
+            return Err(CompileError::TooDeep);
+        }
+
+        Ok(ir)
     }
 
     /// The operand list as one n-ary node; a single operand is returned as is.

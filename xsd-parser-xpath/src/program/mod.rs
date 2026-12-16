@@ -24,11 +24,13 @@ use crate::node::{QName, XNode};
 use crate::value::{EvalError, Item, Sequence};
 
 pub use self::context::{DynamicContext, FunctionResolver, FunctionSignatures, StaticContext};
-pub use self::eval::{MAX_CALL_DEPTH, MAX_RANGE_ITEMS};
+pub use self::eval::{MAX_EVAL_DEPTH, MAX_RANGE_ITEMS};
 pub use self::library::{
     FunctionBody, FunctionDefinition, FunctionError, FunctionLibrary, FunctionResult,
-    FunctionValue, FunctionVariable, MAX_BODY_DEPTH,
+    FunctionValue, FunctionVariable,
 };
+
+pub use self::compile::MAX_PROGRAM_DEPTH;
 
 pub(crate) use self::ir::Ir;
 pub(crate) use self::ir::{
@@ -142,6 +144,10 @@ pub enum CompileError {
         /// Name of the unsupported construct.
         construct: &'static str,
     },
+
+    /// The program is nested deeper than [`MAX_PROGRAM_DEPTH`].
+    #[error("nested deeper than {}", MAX_PROGRAM_DEPTH)]
+    TooDeep,
 
     /// A regular expression in a literal pattern or flags argument is invalid.
     #[error("invalid regular expression ({code}): {message}")]

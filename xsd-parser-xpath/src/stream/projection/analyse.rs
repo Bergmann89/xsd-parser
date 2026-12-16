@@ -309,12 +309,15 @@ impl<'g> Analyser<'g> {
             }
 
             Ir::If {
-                condition,
-                then,
+                branches,
                 otherwise,
             } => {
-                self.existence(condition, focus);
-                let mut value = self.value(then, focus);
+                let mut value = Value::default();
+                for (condition, then) in branches {
+                    self.existence(condition, focus);
+                    value.union(self.value(then, focus));
+                }
+
                 value.union(self.value(otherwise, focus));
 
                 value

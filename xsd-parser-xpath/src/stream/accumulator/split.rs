@@ -161,12 +161,18 @@ impl Splitter {
                 operands: self.all(operands, true),
             },
             Ir::If {
-                condition,
-                then,
+                branches,
                 otherwise,
             } => Ir::If {
-                condition: Box::new(self.rest(condition, true)),
-                then: Box::new(self.rest(then, effective_boolean)),
+                branches: branches
+                    .iter()
+                    .map(|(condition, then)| {
+                        (
+                            self.rest(condition, true),
+                            self.rest(then, effective_boolean),
+                        )
+                    })
+                    .collect(),
                 otherwise: Box::new(self.rest(otherwise, effective_boolean)),
             },
             Ir::Sequence { items } => Ir::Sequence {
