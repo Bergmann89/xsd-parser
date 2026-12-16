@@ -480,6 +480,35 @@ fn is_a_substitutes_params_longest_first() -> Result<(), Box<dyn StdError>> {
 }
 
 #[test]
+fn a_param_value_is_inserted_as_it_is() -> Result<(), Box<dyn StdError>> {
+    let chain = |length: usize| {
+        let params: String = (1..=length)
+            .map(|n| {
+                if n == length {
+                    format!(r#"<param name="p{n}" value="x"/>"#)
+                } else {
+                    format!(r#"<param name="p{n}" value="$p{} or $p{}"/>"#, n + 1, n + 1)
+                }
+            })
+            .collect();
+        let schema = schema(
+            "",
+            &format!(
+                r#"<pattern abstract="true" id="abs"><rule context="$p1"/></pattern>
+                <pattern is-a="abs" id="i">{params}</pattern>"#
+            ),
+        );
+
+        resolve_str(&schema).map(|meta| meta.patterns[0].rules[0].context.clone())
+    };
+
+    assert_eq!(chain(3)?, "$p2 or $p2");
+    assert_eq!(chain(40)?, "$p2 or $p2");
+
+    Ok(())
+}
+
+#[test]
 fn a_duplicate_param_takes_the_last_definition() -> Result<(), Box<dyn StdError>> {
     let meta = resolve_str(&schema(
         "",

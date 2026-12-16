@@ -794,7 +794,7 @@ enum Edge {
     Extends,
 }
 
-/// Textual replacement of the parameters of an `is-a` pattern, longest name first, the last
+/// Textual replacement of the parameters of an `is-a` pattern, the longest name first, the last
 /// definition of a name wins.
 struct Substitution(Vec<(String, String)>);
 
@@ -811,13 +811,33 @@ impl Substitution {
         Self(params)
     }
 
-    /// Replaces every parameter in `text`.
+    /// Replaces every parameter in `text` in one pass: at each `$` the longest name that matches
+    /// is replaced, and the inserted value is not scanned again.
     fn apply(&self, text: &mut String) {
-        for (name, value) in &self.0 {
-            if text.contains(name.as_str()) {
-                *text = text.replace(name.as_str(), value);
+        let mut result = String::with_capacity(text.len());
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find('$') {
+            let (before, found) = rest.split_at(at);
+            result.push_str(before);
+
+            let param = self
+                .0
+                .iter()
+                .find_map(|(name, value)| Some((found.strip_prefix(name.as_str())?, value)));
+            match param {
+                Some((after, value)) => {
+                    result.push_str(value);
+                    rest = after;
+                }
+                None => {
+                    result.push('$');
+                    rest = found.strip_prefix('$').unwrap_or_default();
+                }
             }
         }
+
+        result.push_str(rest);
+        *text = result;
     }
 
     /// Replaces the parameters in everything of `rule` that holds an expression.
