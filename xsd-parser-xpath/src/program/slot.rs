@@ -13,7 +13,12 @@ use super::CompareOp;
 /// [`DynamicContext::slots`](crate::DynamicContext::slots). An error is a value too: it surfaces
 /// only when the rest program reads the slot.
 #[derive(Debug, Clone)]
-pub(crate) struct SlotValue(SlotInner);
+pub(crate) enum SlotValue {
+    /// The atomic items of a path aggregate, or the error it ended with.
+    Scalar(Scalar),
+    /// The aggregates of the candidates of a path by the keys of their predicate.
+    Keyed(Box<KeyedValue>),
+}
 
 /// The atomic items of an aggregate, or the error it ended with.
 pub(crate) type Scalar = Result<Vec<AtomicValue>, EvalError>;
@@ -21,27 +26,17 @@ pub(crate) type Scalar = Result<Vec<AtomicValue>, EvalError>;
 impl SlotValue {
     /// The slot of an accumulator the plan does not know: reading it is an error.
     pub(crate) fn missing() -> Self {
-        Self(SlotInner::Scalar(Err(EvalError::new(
+        Self::Scalar(Err(EvalError::new(
             "XPDY0002",
             "the accumulator is not part of the plan",
-        ))))
-    }
-
-    /// A slot holding `result`.
-    pub(crate) fn scalar(result: Scalar) -> Self {
-        Self(SlotInner::Scalar(result))
-    }
-
-    /// A slot holding keyed aggregates.
-    pub(crate) fn keyed(value: KeyedValue) -> Self {
-        Self(SlotInner::Keyed(Box::new(value)))
+        )))
     }
 
     /// The items of the slot, or its error. A keyed slot cannot be read without a key.
     pub(crate) fn scalar_result(&self) -> Result<&[AtomicValue], EvalError> {
-        match &self.0 {
-            SlotInner::Scalar(result) => result.as_ref().map(Vec::as_slice).map_err(Clone::clone),
-            SlotInner::Keyed(_) => Err(EvalError::new(
+        match self {
+            Self::Scalar(result) => result.as_ref().map(Vec::as_slice).map_err(Clone::clone),
+            Self::Keyed(_) => Err(EvalError::new(
                 "XPDY0002",
                 "a keyed accumulator needs a key",
             )),
@@ -51,9 +46,9 @@ impl SlotValue {
     /// The aggregate for `key`, the atomized key expression of the lookup. A scalar slot cannot
     /// be looked up.
     pub(crate) fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>) -> Scalar {
-        match &self.0 {
-            SlotInner::Keyed(keyed) => keyed.lookup(key),
-            SlotInner::Scalar(_) => Err(EvalError::new(
+        match self {
+            Self::Keyed(keyed) => keyed.lookup(key),
+            Self::Scalar(_) => Err(EvalError::new(
                 "XPDY0002",
                 "a scalar accumulator cannot be looked up",
             )),
@@ -291,15 +286,6 @@ impl Applies {
             Applies::Replay(_) => false,
         }
     }
-}
-
-/// The kinds of slot values.
-#[derive(Debug, Clone)]
-enum SlotInner {
-    /// The atomic items of a path aggregate, or the error it ended with.
-    Scalar(Scalar),
-    /// The aggregates of the candidates of a path by the keys of their predicate.
-    Keyed(Box<KeyedValue>),
 }
 
 /// A lookup value reduced to the index it reads.

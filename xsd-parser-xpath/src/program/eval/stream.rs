@@ -55,8 +55,8 @@ mod tests {
         let doc = Document::parse("<r/>")?;
         let error = EvalError::new("FORG0001", "bad");
         let slots = vec![
-            SlotValue::scalar(Ok(vec![AtomicValue::Integer(3)])),
-            SlotValue::scalar(Err(error.clone())),
+            SlotValue::Scalar(Ok(vec![AtomicValue::Integer(3)])),
+            SlotValue::Scalar(Err(error.clone())),
         ];
         let ctx = DynamicContext::new(RoxNode::root(&doc)).slots(slots);
         let no = Ir::Call {

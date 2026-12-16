@@ -196,7 +196,7 @@ impl Accumulators {
                         .map(|child| {
                             nested.iter().find(|(index, _)| index == child).map_or_else(
                                 || {
-                                    SlotValue::scalar(Err(EvalError::new(
+                                    SlotValue::Scalar(Err(EvalError::new(
                                         "XPDY0002",
                                         "an accumulator of the predicate did not end",
                                     )))
@@ -313,7 +313,7 @@ impl State {
 
     fn finish(self) -> SlotValue {
         match self {
-            Self::Plain(fold) => SlotValue::scalar(fold.finish()),
+            Self::Plain(fold) => SlotValue::Scalar(fold.finish()),
             Self::Keyed(keyed) => keyed.finish(),
         }
     }

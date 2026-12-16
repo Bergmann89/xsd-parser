@@ -141,7 +141,7 @@ impl KeyedFold {
 
     /// The finished aggregates.
     pub(super) fn finish(self) -> SlotValue {
-        SlotValue::keyed(KeyedValue {
+        SlotValue::Keyed(Box::new(KeyedValue {
             key_type: self.key_type,
             entries: self
                 .entries
@@ -153,7 +153,7 @@ impl KeyedFold {
             candidates: self.candidates,
             key_first: self.key_first,
             first_multi: self.first_multi.unwrap_or(false),
-        })
+        }))
     }
 
     fn add_strings(&mut self, texts: Vec<String>, outcome: Option<&Outcome>) {
