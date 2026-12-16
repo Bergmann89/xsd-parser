@@ -279,6 +279,74 @@ fn an_extends_chain_past_the_limit_is_too_deep() -> Result<(), Box<dyn StdError>
 }
 
 #[test]
+fn an_extends_that_reaches_a_rule_on_many_paths_is_too_big() -> Result<(), Box<dyn StdError>> {
+    let error = resolve_str_error(&schema("", &extends_twice(20, r#"<assert test="last"/>"#)))?;
+
+    assert_eq!(error, ResolveErrorKind::TooManyContents { limit: 30_000 });
+
+    Ok(())
+}
+
+#[test]
+fn an_extends_that_reaches_an_empty_rule_on_many_paths_is_too_big() -> Result<(), Box<dyn StdError>>
+{
+    let error = resolve_str_error(&schema("", &extends_twice(22, "")))?;
+
+    assert_eq!(error, ResolveErrorKind::TooManyContents { limit: 30_000 });
+
+    Ok(())
+}
+
+#[test]
+fn a_rule_up_to_the_limit_resolves() -> Result<(), Box<dyn StdError>> {
+    // The abstract rule is expanded twice, for the concrete rule and to check it on its own.
+    let schema = |count: usize| {
+        schema(
+            "",
+            &format!(
+                r#"<pattern><rule id="a" abstract="true">{}</rule><rule context="x"><extends rule="a"/></rule></pattern>"#,
+                r#"<assert test="t"/>"#.repeat(count)
+            ),
+        )
+    };
+
+    assert_eq!(
+        shape(&resolve_str(&schema(14_000))?)[0].1[0].1.len(),
+        14_000
+    );
+    assert_eq!(
+        resolve_str_error(&schema(15_000))?,
+        ResolveErrorKind::TooManyContents { limit: 30_000 }
+    );
+
+    Ok(())
+}
+
+#[test]
+fn many_small_rules_are_too_many_together() -> Result<(), Box<dyn StdError>> {
+    let schema = |instances: usize| {
+        let instance = r#"<pattern is-a="abs"/>"#;
+
+        schema(
+            "",
+            &format!(
+                r#"<pattern abstract="true" id="abs">{}</pattern>{}"#,
+                r#"<rule context="x"/>"#.repeat(50),
+                instance.repeat(instances)
+            ),
+        )
+    };
+
+    assert_eq!(resolve_str(&schema(500))?.patterns.len(), 500);
+    assert_eq!(
+        resolve_str_error(&schema(700))?,
+        ResolveErrorKind::TooManyContents { limit: 30_000 }
+    );
+
+    Ok(())
+}
+
+#[test]
 fn extends_unknown_rule() -> Result<(), Box<dyn StdError>> {
     let text = schema(
         "",
@@ -901,6 +969,25 @@ fn extends_chain(length: usize) -> String {
             };
 
             format!(r#"<rule id="r{index}" abstract="true">{test}</rule>"#)
+        })
+        .collect::<Vec<_>>()
+        .concat();
+
+    format!(r#"<pattern>{rules}<rule context="x"><extends rule="r0"/></rule></pattern>"#)
+}
+
+/// `levels` abstract rules that each extend the next one twice, the last one holds `last`: the
+/// concrete rule visits two to the power of `levels` contents.
+fn extends_twice(levels: usize, last: &str) -> String {
+    let rules = (0..levels)
+        .map(|index| {
+            let body = if index + 1 == levels {
+                last.to_owned()
+            } else {
+                format!(r#"<extends rule="r{0}"/><extends rule="r{0}"/>"#, index + 1)
+            };
+
+            format!(r#"<rule id="r{index}" abstract="true">{body}</rule>"#)
         })
         .collect::<Vec<_>>()
         .concat();

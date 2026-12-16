@@ -7,6 +7,7 @@
 
 mod function;
 
+use std::cell::Cell;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::ptr::from_ref;
@@ -128,6 +129,9 @@ struct Resolver<'a> {
     entry: SchematronId,
     /// The abstract rules by id, with the file they are written in, for `extends`.
     abstract_rules: BTreeMap<&'a str, (SchematronId, &'a Rule)>,
+    /// The contents visited so far while the whole file resolves, counted against
+    /// [`MAX_CONTENTS`].
+    visited: Cell<usize>,
 }
 
 impl<'a> Resolver<'a> {
@@ -137,7 +141,22 @@ impl<'a> Resolver<'a> {
             schemas,
             entry,
             abstract_rules: BTreeMap::new(),
+            visited: Cell::new(0),
         }
+    }
+
+    /// Counts `count` more visited contents, an error once the file visited more than
+    /// [`MAX_CONTENTS`] in all.
+    fn visit(&self, count: usize) -> Result<(), Kind> {
+        let visited = self.visited.get().saturating_add(count);
+        self.visited.set(visited);
+        if visited > MAX_CONTENTS {
+            return Err(Kind::TooManyContents {
+                limit: MAX_CONTENTS,
+            });
+        }
+
+        Ok(())
     }
 
     /// Resolves the `schema` of the file into its meta model: walks it, emits the patterns with
@@ -451,6 +470,7 @@ impl<'a> Resolver<'a> {
 
     /// Follows `href` and pushes the target on the stack.
     fn follow(&self, frames: &mut Vec<Frame>, href: &str, edge: Edge) -> Result<Target<'a>, Kind> {
+        self.visit(1)?;
         let (file, target) = self.lookup(self.top(frames), href)?;
         Self::push(frames, file, target.addr(), href, edge)?;
 
@@ -577,6 +597,7 @@ impl<'a> Resolver<'a> {
             }
         };
 
+        self.visit(1 + source.lets.len())?;
         let mut lets = source
             .lets
             .iter()
@@ -635,6 +656,7 @@ impl<'a> Resolver<'a> {
         frames: &mut Vec<Frame>,
         out: &mut Expanded<'a>,
     ) -> Result<(), Kind> {
+        self.visit(1 + rule.content.len())?;
         for content in &rule.content {
             let depth = frames.len();
             let (node, href) = match content {
@@ -975,3 +997,10 @@ impl Message {
 /// The deepest nesting of includes, `extends` and XSLT bodies that is resolved. The resolution
 /// recurses, so a file must not decide how deep.
 const MAX_DEPTH: usize = 128;
+
+/// The most contents the resolution of one file visits, far above any real schema: every rule,
+/// include, `extends`, `let` and content of a rule it expands, again for every `is-a` pattern and
+/// every `extends` that reaches it. An `extends` or an `is-a` pattern that reaches the same rule on
+/// several paths multiplies the visits even if the rule holds nothing, so the nesting limit alone
+/// does not bound the work.
+const MAX_CONTENTS: usize = 30_000;

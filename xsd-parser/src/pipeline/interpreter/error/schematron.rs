@@ -143,6 +143,14 @@ pub enum ResolveErrorKind {
         at: String,
     },
 
+    /// The resolution of one file visits more contents than the limit, which many rules, `is-a`
+    /// patterns or an `extends` that reaches the same rule on several paths get to.
+    #[error("the file expands to more than {limit} contents")]
+    TooManyContents {
+        /// The most contents the resolution of one file visits.
+        limit: usize,
+    },
+
     /// A construct is not supported.
     #[error("unsupported {construct} at {at}")]
     Unsupported {
