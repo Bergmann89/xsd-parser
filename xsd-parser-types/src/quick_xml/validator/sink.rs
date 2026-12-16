@@ -64,7 +64,6 @@ impl RuleSink for Vec<Finding> {
 
         self.push(Finding {
             path: result.location.to_owned(),
-            document: result.document.map(ToOwned::to_owned),
             kind,
         });
     }
@@ -78,8 +77,6 @@ pub struct TestResult<'a> {
     pub test: usize,
     /// The location of the context element, for example `/rsm:I[1]/ram:L[3]`.
     pub location: &'a str,
-    /// The external document the context element belongs to, `None` for the validated one.
-    pub document: Option<&'a str>,
     /// The effective boolean value of the test, or the error that failed it.
     pub outcome: Result<bool, EvalError>,
     /// The description of the test.
@@ -152,7 +149,6 @@ impl Debug for TestResult<'_> {
             .field("rule", &self.rule)
             .field("test", &self.test)
             .field("location", &self.location)
-            .field("document", &self.document)
             .field("outcome", &self.outcome)
             .field("info", &self.info)
             .finish_non_exhaustive()
@@ -165,8 +161,6 @@ impl Debug for TestResult<'_> {
 pub struct Finding {
     /// The location of the context element in the style of SVRL.
     pub path: String,
-    /// The external document the context element belongs to, `None` for the validated one.
-    pub document: Option<String>,
     /// What happened.
     pub kind: FindingKind,
 }

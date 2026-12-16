@@ -119,7 +119,6 @@ where
             rule: planned.id,
             test: expression,
             location: tag,
-            document: None,
             outcome: outcome
                 .value()
                 .clone()

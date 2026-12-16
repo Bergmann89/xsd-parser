@@ -382,10 +382,7 @@ fn dash(value: Option<&str>) -> &str {
 }
 
 fn render_finding(finding: &Finding) -> Result<String, Box<dyn Error>> {
-    let path = match &finding.document {
-        Some(uri) => format!("[{uri}] {}", finding.path),
-        None => finding.path.clone(),
-    };
+    let path = &finding.path;
 
     match &finding.kind {
         FindingKind::Fired { info, message, .. } => Ok(format!(
