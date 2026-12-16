@@ -4,6 +4,7 @@
 mod decoding_io_reader;
 mod error_reader;
 mod io_reader;
+mod max_depth_reader;
 mod slice_reader;
 
 #[cfg(feature = "async")]
@@ -14,6 +15,7 @@ use quick_xml::events::Event;
 pub use self::decoding_io_reader::DecodingIoReader;
 pub use self::error_reader::ErrorReader;
 pub use self::io_reader::IoReader;
+pub use self::max_depth_reader::MaxDepthReader;
 pub use self::slice_reader::SliceReader;
 
 use super::Error;
@@ -26,6 +28,12 @@ pub trait XmlReader: Sized {
     /// Wraps the current reader in a new [`ErrorReader`].
     fn with_error_info(self) -> ErrorReader<Self> {
         ErrorReader::new(self)
+    }
+
+    /// Wraps the current reader in a new [`MaxDepthReader`] that accepts at most
+    /// `max_depth` nested elements.
+    fn with_max_depth(self, max_depth: usize) -> MaxDepthReader<Self> {
+        MaxDepthReader::new(self, max_depth)
     }
 }
 

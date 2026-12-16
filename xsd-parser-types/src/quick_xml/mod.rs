@@ -33,7 +33,7 @@ pub use self::deserialize::{
 pub use self::encoding_writer::EncodingWriter;
 pub use self::error::{Error, Kind as ErrorKind, UnionError, ValidateError};
 pub use self::reader::{
-    DecodingIoReader, ErrorReader, IoReader, SliceReader, XmlReader, XmlReaderSync,
+    DecodingIoReader, ErrorReader, IoReader, MaxDepthReader, SliceReader, XmlReader, XmlReaderSync,
 };
 pub use self::serialize::{
     BoxedSerializer, CollectNamespaces, ContentSerializer, DerefIter, ElementNamespace,
