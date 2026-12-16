@@ -5,7 +5,7 @@ use std::fs::read_to_string;
 use std::path::PathBuf;
 
 use roxmltree::Document as RoxDocument;
-use xsd_parser::models::meta::SchematronMeta;
+use xsd_parser::models::meta::{SchematronMeta, TestKind};
 use xsd_parser_types::document::{Document, Node};
 use xsd_parser_types::quick_xml::validator::{FileResolver, RuleId};
 use xsd_parser_xpath::stream::ProjectionClass;
@@ -198,11 +198,20 @@ fn extended_peak_grows_by_a_few_nodes_per_line_item() -> Result<(), Box<dyn Erro
 #[test]
 fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     let mut unbounded = Vec::new();
+    // patterns, rules, rule lets, asserts and reports of all profiles together
+    let mut totals = [0; 5];
     for profile in &PROFILES {
         let meta = profile.schematron()?;
         let rules = meta.rule_set(&*RESOLVER, false, None)?;
+        totals[0] += meta.patterns.len();
         for (group, pattern) in meta.patterns.iter().enumerate() {
+            totals[1] += pattern.rules.len();
             for (rule, sch_rule) in pattern.rules.iter().enumerate() {
+                totals[2] += sch_rule.lets.len();
+                for test in &sch_rule.tests {
+                    totals[3 + usize::from(test.kind == TestKind::Report)] += 1;
+                }
+
                 let class = rules.class(RuleId { group, rule });
                 if class != Some(ProjectionClass::Bounded) {
                     let context = &sch_rule.context;
@@ -213,6 +222,7 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
     }
 
     assert_eq!(unbounded, Vec::<String>::new());
+    assert_eq!(totals, [263, 1821, 366, 2094, 872]);
 
     Ok(())
 }
