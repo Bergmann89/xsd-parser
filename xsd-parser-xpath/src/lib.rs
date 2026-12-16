@@ -5,6 +5,7 @@ mod ast;
 pub mod stream;
 
 mod node;
+mod operator;
 mod program;
 mod value;
 

@@ -10,6 +10,8 @@ use nom::{
     Err, IResult, Parser,
 };
 
+use crate::operator::Axis;
+
 use super::{blanks, trim0, BracedURILiteral, EQName, Expr, KindTest, NCName, PrimaryExpr, QName};
 
 /// Implementation of [`PathExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-PathExpr).
@@ -184,98 +186,64 @@ impl_nom_parser! {
 /// ```
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct AxisStep<'a> {
-    /// Operator.
-    pub(crate) op: AxisStepOp,
+    /// The axis, `None` for the namespace axis, which is not supported.
+    pub(crate) axis: Option<Axis>,
     /// Test.
     pub(crate) test: NodeTest<'a>,
     /// Predicates.
     pub(crate) predicates: PredicateList<'a>,
 }
 
-/// Helper type for [`AxisStep`].
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum AxisStepOp {
-    /* Forward */
-    /// Child.
-    Child,
-    /// Descendant.
-    Descendant,
-    /// Attribute.
-    Attribute,
-    /// Self.
-    Self_,
-    /// Descendant or self.
-    DescendantOrSelf,
-    /// Following sibling.
-    FollowingSibling,
-    /// Following.
-    Following,
-    /// Namespace.
-    Namespace,
-
-    /* Backward */
-    /// Parent.
-    Parent,
-    /// Ancestor.
-    Ancestor,
-    /// Preceding sibling.
-    PrecedingSibling,
-    /// Preceding.
-    Preceding,
-    /// Ancestor or self.
-    AncestorOrSelf,
-}
-
 impl_nom_parser! {
     fn AxisStep<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         fn test(
             s: &str,
-            op: AxisStepOp,
-        ) -> impl Parser<&[u8], Output = AxisStepOp, Error = Error<&[u8]>> {
-            (blanks, tag(s), blanks, tag("::"), blanks).map(move |_| op)
+            axis: Option<Axis>,
+        ) -> impl Parser<&[u8], Output = Option<Axis>, Error = Error<&[u8]>> {
+            (blanks, tag(s), blanks, tag("::"), blanks).map(move |_| axis)
         }
 
         #[rustfmt::skip]
-        let (input, (op, test)) = alt((
+        let (input, (axis, test)) = alt((
             /* ForwardAxis */
-            (test("self", AxisStepOp::Self_), NodeTest::nom),
-            (test("child", AxisStepOp::Child), NodeTest::nom),
-            (test("namespace", AxisStepOp::Namespace), NodeTest::nom),
-            (test("attribute", AxisStepOp::Attribute), NodeTest::nom),
-            (test("descendant", AxisStepOp::Descendant), NodeTest::nom),
-            (test("descendant-or-self", AxisStepOp::DescendantOrSelf), NodeTest::nom),
-            (test("following", AxisStepOp::Following), NodeTest::nom),
-            (test("following-sibling", AxisStepOp::FollowingSibling), NodeTest::nom),
+            (test("self", Some(Axis::Self_)), NodeTest::nom),
+            (test("child", Some(Axis::Child)), NodeTest::nom),
+            (test("namespace", None), NodeTest::nom),
+            (test("attribute", Some(Axis::Attribute)), NodeTest::nom),
+            (test("descendant", Some(Axis::Descendant)), NodeTest::nom),
+            (test("descendant-or-self", Some(Axis::DescendantOrSelf)), NodeTest::nom),
+            (test("following", Some(Axis::Following)), NodeTest::nom),
+            (test("following-sibling", Some(Axis::FollowingSibling)), NodeTest::nom),
 
             /* ReverseAxis */
-            (test("parent", AxisStepOp::Parent), NodeTest::nom),
-            (test("ancestor", AxisStepOp::Ancestor), NodeTest::nom),
-            (test("ancestor-or-self", AxisStepOp::AncestorOrSelf), NodeTest::nom),
-            (test("preceding", AxisStepOp::Preceding), NodeTest::nom),
-            (test("preceding-sibling", AxisStepOp::PrecedingSibling), NodeTest::nom),
+            (test("parent", Some(Axis::Parent)), NodeTest::nom),
+            (test("ancestor", Some(Axis::Ancestor)), NodeTest::nom),
+            (test("ancestor-or-self", Some(Axis::AncestorOrSelf)), NodeTest::nom),
+            (test("preceding", Some(Axis::Preceding)), NodeTest::nom),
+            (test("preceding-sibling", Some(Axis::PrecedingSibling)), NodeTest::nom),
 
             /* AbbrevForwardStep */
             (opt((blanks, tag("@"))), NodeTest::nom).map(|(at, test)| {
                 // An attribute test selects along the attribute axis by default.
                 let attribute = at.is_some()
                     || matches!(test, NodeTest::Kind(KindTest::Attribute(_)));
-                let op = if attribute {
-                    AxisStepOp::Attribute
+                let axis = if attribute {
+                    Some(Axis::Attribute)
                 } else {
-                    AxisStepOp::Child
+                    Some(Axis::Child)
                 };
 
-                (op, test)
+                (axis, test)
             }),
 
             /* AbbrevReverseStep */
-            tag("..").map(|_| (AxisStepOp::Parent, NodeTest::node())),
+            tag("..").map(|_| (Some(Axis::Parent), NodeTest::node())),
         ))
         .parse(input)?;
         let (input, predicates) = PredicateList::nom(input)?;
 
         let ret = Self {
-            op,
+            axis,
             test,
             predicates,
         };

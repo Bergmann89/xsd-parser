@@ -9,6 +9,8 @@ use nom::{
     IResult, Parser,
 };
 
+use crate::operator::{ArithOp, CompareOp, NodeCompareOp, SetOp};
+
 use super::{blanks, trim0, PathExpr, SequenceType, SingleType};
 
 /// Implementation of [`OrExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-OrExpr).
@@ -52,49 +54,25 @@ pub(crate) struct ComparisonExpr<'a> {
     /// Left-most operand.
     pub(crate) head: StringConcatExpr<'a>,
     /// Remaining operands (with their operators), in source order.
-    pub(crate) tail: Vec<(ComparisonExprOp, StringConcatExpr<'a>)>,
+    pub(crate) tail: Vec<(Comparison, StringConcatExpr<'a>)>,
 }
 
-/// Comparison expression operator.
+/// The operator of a comparison, with its kind.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum ComparisonExprOp {
-    /// Equal.
-    Equal,
-    /// Not equal.
-    NotEqual,
-    /// Lower than.
-    LowerThan,
-    /// Lower equal.
-    LowerEqual,
-    /// Greater than.
-    GreaterThan,
-    /// Greater equal.
-    GreaterEqual,
-    /// Value comparison `eq`.
-    ValueEqual,
-    /// Value comparison `ne`.
-    ValueNotEqual,
-    /// Value comparison `lt`.
-    ValueLowerThan,
-    /// Value comparison `le`.
-    ValueLowerEqual,
-    /// Value comparison `gt`.
-    ValueGreaterThan,
-    /// Value comparison `ge`.
-    ValueGreaterEqual,
-    /// Node comparison `is`.
-    Is,
-    /// Node comparison `<<`.
-    Precedes,
-    /// Node comparison `>>`.
-    Follows,
+pub(crate) enum Comparison {
+    /// `=`, `!=`, `<`, `<=`, `>` and `>=`.
+    General(CompareOp),
+    /// `eq`, `ne`, `lt`, `le`, `gt` and `ge`.
+    Value(CompareOp),
+    /// `is`, `<<` and `>>`.
+    Node(NodeCompareOp),
 }
 
 impl_nom_parser! {
     fn ComparisonExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, head) = StringConcatExpr::nom.parse(input)?;
         let (input, tail) = many0((
-            ComparisonExprOp::nom,
+            Comparison::nom,
             StringConcatExpr::nom,
         )).parse(input)?;
 
@@ -106,23 +84,23 @@ impl_nom_parser! {
 }
 
 impl_nom_parser! {
-    fn ComparisonExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
+    fn Comparison::nom(input: &[u8]) -> IResult<&[u8], Self> {
         alt((
-            tag("!=").map(|_| Self::NotEqual),
-            tag("<=").map(|_| Self::LowerEqual),
-            tag(">=").map(|_| Self::GreaterEqual),
-            tag("<<").map(|_| Self::Precedes),
-            tag(">>").map(|_| Self::Follows),
-            tag("=").map(|_| Self::Equal),
-            tag("<").map(|_| Self::LowerThan),
-            tag(">").map(|_| Self::GreaterThan),
-            tag("eq").map(|_| Self::ValueEqual),
-            tag("ne").map(|_| Self::ValueNotEqual),
-            tag("lt").map(|_| Self::ValueLowerThan),
-            tag("le").map(|_| Self::ValueLowerEqual),
-            tag("gt").map(|_| Self::ValueGreaterThan),
-            tag("ge").map(|_| Self::ValueGreaterEqual),
-            tag("is").map(|_| Self::Is),
+            tag("!=").map(|_| Self::General(CompareOp::Ne)),
+            tag("<=").map(|_| Self::General(CompareOp::Le)),
+            tag(">=").map(|_| Self::General(CompareOp::Ge)),
+            tag("<<").map(|_| Self::Node(NodeCompareOp::Precedes)),
+            tag(">>").map(|_| Self::Node(NodeCompareOp::Follows)),
+            tag("=").map(|_| Self::General(CompareOp::Eq)),
+            tag("<").map(|_| Self::General(CompareOp::Lt)),
+            tag(">").map(|_| Self::General(CompareOp::Gt)),
+            tag("eq").map(|_| Self::Value(CompareOp::Eq)),
+            tag("ne").map(|_| Self::Value(CompareOp::Ne)),
+            tag("lt").map(|_| Self::Value(CompareOp::Lt)),
+            tag("le").map(|_| Self::Value(CompareOp::Le)),
+            tag("gt").map(|_| Self::Value(CompareOp::Gt)),
+            tag("ge").map(|_| Self::Value(CompareOp::Ge)),
+            tag("is").map(|_| Self::Node(NodeCompareOp::Is)),
         )).parse(input)
     }
 }
@@ -179,23 +157,14 @@ pub(crate) struct AdditiveExpr<'a> {
     /// Left-most operand.
     pub(crate) head: MultiplicativeExpr<'a>,
     /// Remaining operands (with their operators), in source order.
-    pub(crate) tail: Vec<(AdditiveExprOp, MultiplicativeExpr<'a>)>,
-}
-
-/// Additive expression operator.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum AdditiveExprOp {
-    /// Add.
-    Add,
-    /// Sub.
-    Sub,
+    pub(crate) tail: Vec<(ArithOp, MultiplicativeExpr<'a>)>,
 }
 
 impl_nom_parser! {
     fn AdditiveExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, head) = MultiplicativeExpr::nom.parse(input)?;
         let (input, tail) = many0((
-            AdditiveExprOp::nom,
+            additive_op,
             MultiplicativeExpr::nom,
         )).parse(input)?;
 
@@ -206,13 +175,16 @@ impl_nom_parser! {
     }
 }
 
-impl_nom_parser! {
-    fn AdditiveExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
+/// `+` or `-`.
+fn additive_op(input: &[u8]) -> IResult<&[u8], ArithOp> {
+    preceded(
+        blanks,
         alt((
-            tag("+").map(|_| Self::Add),
-            tag("-").map(|_| Self::Sub),
-        )).parse(input)
-    }
+            tag("+").map(|_| ArithOp::Add),
+            tag("-").map(|_| ArithOp::Sub),
+        )),
+    )
+    .parse(input)
 }
 
 /// Implementation of [`MultiplicativeExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-MultiplicativeExpr).
@@ -225,27 +197,14 @@ pub(crate) struct MultiplicativeExpr<'a> {
     /// Left-most operand.
     pub(crate) head: UnionExpr<'a>,
     /// Remaining operands (with their operators), in source order.
-    pub(crate) tail: Vec<(MultiplicativeExprOp, UnionExpr<'a>)>,
-}
-
-/// Multiplicative expression operator.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum MultiplicativeExprOp {
-    /// Mul.
-    Mul,
-    /// Div.
-    Div,
-    /// I div.
-    IDiv,
-    /// Mod.
-    Mod,
+    pub(crate) tail: Vec<(ArithOp, UnionExpr<'a>)>,
 }
 
 impl_nom_parser! {
     fn MultiplicativeExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, head) = UnionExpr::nom.parse(input)?;
         let (input, tail) = many0((
-            MultiplicativeExprOp::nom,
+            multiplicative_op,
             UnionExpr::nom,
         )).parse(input)?;
 
@@ -256,15 +215,18 @@ impl_nom_parser! {
     }
 }
 
-impl_nom_parser! {
-    fn MultiplicativeExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
+/// `*`, `div`, `idiv` or `mod`.
+fn multiplicative_op(input: &[u8]) -> IResult<&[u8], ArithOp> {
+    preceded(
+        blanks,
         alt((
-            tag("*").map(|_| Self::Mul),
-            tag("div").map(|_| Self::Div),
-            tag("idiv").map(|_| Self::IDiv),
-            tag("mod").map(|_| Self::Mod),
-        )).parse(input)
-    }
+            tag("*").map(|_| ArithOp::Mul),
+            tag("div").map(|_| ArithOp::Div),
+            tag("idiv").map(|_| ArithOp::IDiv),
+            tag("mod").map(|_| ArithOp::Mod),
+        )),
+    )
+    .parse(input)
 }
 
 /// Implementation of [`UnionExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-UnionExpr).
@@ -293,23 +255,14 @@ pub(crate) struct IntersectExceptExpr<'a> {
     /// Left-most operand.
     pub(crate) head: InstanceOfExpr<'a>,
     /// Remaining operands (with their operators), in source order.
-    pub(crate) tail: Vec<(IntersectExceptExprOp, InstanceOfExpr<'a>)>,
-}
-
-/// Intersect except expression operator.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub(crate) enum IntersectExceptExprOp {
-    /// Except.
-    Except,
-    /// Intersect.
-    Intersect,
+    pub(crate) tail: Vec<(SetOp, InstanceOfExpr<'a>)>,
 }
 
 impl_nom_parser! {
     fn IntersectExceptExpr<'a>::nom(input: &'a [u8]) -> IResult<&'a [u8], Self> {
         let (input, head) = InstanceOfExpr::nom.parse(input)?;
         let (input, tail) = many0((
-            IntersectExceptExprOp::nom,
+            intersect_except_op,
             InstanceOfExpr::nom,
         )).parse(input)?;
 
@@ -320,13 +273,16 @@ impl_nom_parser! {
     }
 }
 
-impl_nom_parser! {
-    fn IntersectExceptExprOp::nom(input: &[u8]) -> IResult<&[u8], Self> {
+/// `except` or `intersect`.
+fn intersect_except_op(input: &[u8]) -> IResult<&[u8], SetOp> {
+    preceded(
+        blanks,
         alt((
-            tag("except").map(|_| Self::Except),
-            tag("intersect").map(|_| Self::Intersect),
-        )).parse(input)
-    }
+            tag("except").map(|_| SetOp::Except),
+            tag("intersect").map(|_| SetOp::Intersect),
+        )),
+    )
+    .parse(input)
 }
 
 /// Implementation of [`InstanceofExpr`](https://www.w3.org/TR/xpath-31/#prod-xpath31-InstanceofExpr).

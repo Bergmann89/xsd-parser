@@ -8,6 +8,7 @@ use std::iter::once;
 use std::sync::Arc;
 
 use crate::node::{NameRef, QName};
+pub(crate) use crate::operator::{ArithOp, Axis, CompareOp, NodeCompareOp, SetOp};
 use crate::program::{library::FunctionLibrary, regex::RegexCall};
 use crate::value::{AtomicType, AtomicValue};
 
@@ -476,35 +477,6 @@ pub(crate) struct Step {
     pub(crate) predicates: Vec<Ir>,
 }
 
-/// A supported navigation axis.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Axis {
-    /// `child::`
-    Child,
-    /// `descendant::`
-    Descendant,
-    /// `attribute::`
-    Attribute,
-    /// `self::`
-    Self_,
-    /// `descendant-or-self::`
-    DescendantOrSelf,
-    /// `following-sibling::`
-    FollowingSibling,
-    /// `following::`
-    Following,
-    /// `parent::`
-    Parent,
-    /// `ancestor::`
-    Ancestor,
-    /// `preceding-sibling::`
-    PrecedingSibling,
-    /// `preceding::`
-    Preceding,
-    /// `ancestor-or-self::`
-    AncestorOrSelf,
-}
-
 /// The test a node on an axis has to pass.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum NodeTest {
@@ -559,62 +531,6 @@ pub(crate) enum NamespaceTest {
     NoNamespace,
     /// Matches only names in this namespace.
     Uri(String),
-}
-
-/// An additive or multiplicative operator.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum ArithOp {
-    /// `+`
-    Add,
-    /// `-`
-    Sub,
-    /// `*`
-    Mul,
-    /// `div`
-    Div,
-    /// `idiv`
-    IDiv,
-    /// `mod`
-    Mod,
-}
-
-/// A comparison operator shared by value and general comparisons.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum CompareOp {
-    /// `eq` or `=`
-    Eq,
-    /// `ne` or `!=`
-    Ne,
-    /// `lt` or `<`
-    Lt,
-    /// `le` or `<=`
-    Le,
-    /// `gt` or `>`
-    Gt,
-    /// `ge` or `>=`
-    Ge,
-}
-
-/// A node comparison operator.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum NodeCompareOp {
-    /// `is`: both operands are the same node.
-    Is,
-    /// `<<`: the left node precedes the right one in document order.
-    Precedes,
-    /// `>>`: the left node follows the right one in document order.
-    Follows,
-}
-
-/// A node set operator.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum SetOp {
-    /// `union` or `|`
-    Union,
-    /// `intersect`
-    Intersect,
-    /// `except`
-    Except,
 }
 
 /// The sequence type of `instance of` and `treat as`.

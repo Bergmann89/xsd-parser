@@ -5,10 +5,9 @@
 //! [`CompileError::Unsupported`], so the evaluator never meets a construct it cannot run.
 
 use crate::ast::{
-    AdditiveExpr, AdditiveExprOp, AndExpr, AttribNameOrWildcard, AxisStep, AxisStepOp, CastExpr,
-    CastableExpr, ComparisonExpr, ComparisonExprOp, EQName, ElementNameOrWildcard, Expr,
-    ExprSingle, FunctionCall, InstanceOfExpr, IntersectExceptExpr, IntersectExceptExprOp, ItemType,
-    KindTest, Literal, MultiplicativeExpr, MultiplicativeExprOp, NameTest as AstNameTest,
+    AdditiveExpr, AndExpr, AttribNameOrWildcard, AxisStep, CastExpr, CastableExpr, Comparison,
+    ComparisonExpr, EQName, ElementNameOrWildcard, Expr, ExprSingle, FunctionCall, InstanceOfExpr,
+    IntersectExceptExpr, ItemType, KindTest, Literal, MultiplicativeExpr, NameTest as AstNameTest,
     NodeTest as AstNodeTest, NumericLiteral, OccurrenceIndicator, OrExpr, PathExpr, PostfixExpr,
     PrimaryExpr, Quantifier, RangeExpr, RelativePathExpr, RelativePathExprOp,
     SequenceType as AstSequenceType, SimpleMapExpr, SingleType, StepExpr, TreatExpr, UnaryExpr,
@@ -18,8 +17,8 @@ use crate::node::{QName, FN_NAMESPACE, XS_NAMESPACE};
 use crate::value::{AtomicType, AtomicValue};
 
 use super::ir::{
-    ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest,
-    NodeCompareOp, NodeTest, Occurrence, SequenceType, SetOp, Step, UserRef,
+    Axis, BuiltIn, FunctionRef, Ir, ItemTest, NameTest, NamespaceTest, NodeTest, Occurrence,
+    SequenceType, SetOp, Step, UserRef,
 };
 use super::regex::{RegexCall, RegexFunction};
 use super::{CompileError, StaticContext};
@@ -244,7 +243,7 @@ impl<'c> Compiler<'c> {
         let right = Box::new(self.string_concat(&right.0)?);
         let left = Box::new(head);
 
-        Ok(match Comparison::from(*op) {
+        Ok(match *op {
             Comparison::General(op) => Ir::GeneralCompare { op, left, right },
             Comparison::Value(op) => Ir::ValueCompare { op, left, right },
             Comparison::Node(op) => Ir::NodeCompare { op, left, right },
@@ -277,12 +276,7 @@ impl<'c> Compiler<'c> {
     fn additive(&mut self, expr: &AdditiveExpr<'_>) -> Result<Ir, CompileError> {
         let head = self.multiplicative(&expr.head)?;
         let tail = self.all(&expr.tail, |this, (op, right)| {
-            let op = match op {
-                AdditiveExprOp::Add => ArithOp::Add,
-                AdditiveExprOp::Sub => ArithOp::Sub,
-            };
-
-            Ok((op, this.multiplicative(right)?))
+            Ok((*op, this.multiplicative(right)?))
         })?;
 
         Ok(Ir::chain(head, tail, |head, tail| Ir::Arithmetic {
@@ -294,14 +288,7 @@ impl<'c> Compiler<'c> {
     fn multiplicative(&mut self, expr: &MultiplicativeExpr<'_>) -> Result<Ir, CompileError> {
         let head = self.union(&expr.head)?;
         let tail = self.all(&expr.tail, |this, (op, right)| {
-            let op = match op {
-                MultiplicativeExprOp::Mul => ArithOp::Mul,
-                MultiplicativeExprOp::Div => ArithOp::Div,
-                MultiplicativeExprOp::IDiv => ArithOp::IDiv,
-                MultiplicativeExprOp::Mod => ArithOp::Mod,
-            };
-
-            Ok((op, this.union(right)?))
+            Ok((*op, this.union(right)?))
         })?;
 
         Ok(Ir::chain(head, tail, |head, tail| Ir::Arithmetic {
@@ -324,12 +311,7 @@ impl<'c> Compiler<'c> {
     fn intersect_except(&mut self, expr: &IntersectExceptExpr<'_>) -> Result<Ir, CompileError> {
         let head = self.instance_of(&expr.head)?;
         let tail = self.all(&expr.tail, |this, (op, right)| {
-            let op = match op {
-                IntersectExceptExprOp::Intersect => SetOp::Intersect,
-                IntersectExceptExprOp::Except => SetOp::Except,
-            };
-
-            Ok((op, this.instance_of(right)?))
+            Ok((*op, this.instance_of(right)?))
         })?;
 
         Ok(Ir::chain(head, tail, |head, tail| Ir::Set { head, tail }))
@@ -477,21 +459,9 @@ impl<'c> Compiler<'c> {
 
     /// Lowers an axis step with its node test and predicates. The namespace axis is unsupported.
     fn axis_step(&mut self, step: &AxisStep<'_>) -> Result<Ir, CompileError> {
-        let axis = match step.op {
-            AxisStepOp::Child => Axis::Child,
-            AxisStepOp::Descendant => Axis::Descendant,
-            AxisStepOp::Attribute => Axis::Attribute,
-            AxisStepOp::Self_ => Axis::Self_,
-            AxisStepOp::DescendantOrSelf => Axis::DescendantOrSelf,
-            AxisStepOp::FollowingSibling => Axis::FollowingSibling,
-            AxisStepOp::Following => Axis::Following,
-            AxisStepOp::Namespace => return Err(CompileError::unsupported("namespace axis")),
-            AxisStepOp::Parent => Axis::Parent,
-            AxisStepOp::Ancestor => Axis::Ancestor,
-            AxisStepOp::PrecedingSibling => Axis::PrecedingSibling,
-            AxisStepOp::Preceding => Axis::Preceding,
-            AxisStepOp::AncestorOrSelf => Axis::AncestorOrSelf,
-        };
+        let axis = step
+            .axis
+            .ok_or_else(|| CompileError::unsupported("namespace axis"))?;
 
         let test = match &step.test {
             AstNodeTest::Kind(kind) => self.kind_test(kind)?,
@@ -832,38 +802,6 @@ type Binding<'e, 'a> = (&'e EQName<'a>, &'e ExprSingle<'a>);
 /// The input is a `&str`, so the bytes are always valid UTF-8 and nothing is replaced.
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
-}
-
-/// The kind of comparison a [`ComparisonExprOp`] stands for, with its operator.
-enum Comparison {
-    /// `=`, `!=`, `<`, `<=`, `>` and `>=`.
-    General(CompareOp),
-    /// `eq`, `ne`, `lt`, `le`, `gt` and `ge`.
-    Value(CompareOp),
-    /// `is`, `<<` and `>>`.
-    Node(NodeCompareOp),
-}
-
-impl From<ComparisonExprOp> for Comparison {
-    fn from(op: ComparisonExprOp) -> Self {
-        match op {
-            ComparisonExprOp::Equal => Self::General(CompareOp::Eq),
-            ComparisonExprOp::NotEqual => Self::General(CompareOp::Ne),
-            ComparisonExprOp::LowerThan => Self::General(CompareOp::Lt),
-            ComparisonExprOp::LowerEqual => Self::General(CompareOp::Le),
-            ComparisonExprOp::GreaterThan => Self::General(CompareOp::Gt),
-            ComparisonExprOp::GreaterEqual => Self::General(CompareOp::Ge),
-            ComparisonExprOp::ValueEqual => Self::Value(CompareOp::Eq),
-            ComparisonExprOp::ValueNotEqual => Self::Value(CompareOp::Ne),
-            ComparisonExprOp::ValueLowerThan => Self::Value(CompareOp::Lt),
-            ComparisonExprOp::ValueLowerEqual => Self::Value(CompareOp::Le),
-            ComparisonExprOp::ValueGreaterThan => Self::Value(CompareOp::Gt),
-            ComparisonExprOp::ValueGreaterEqual => Self::Value(CompareOp::Ge),
-            ComparisonExprOp::Is => Self::Node(NodeCompareOp::Is),
-            ComparisonExprOp::Precedes => Self::Node(NodeCompareOp::Precedes),
-            ComparisonExprOp::Follows => Self::Node(NodeCompareOp::Follows),
-        }
-    }
 }
 
 impl From<Option<String>> for NamespaceTest {
