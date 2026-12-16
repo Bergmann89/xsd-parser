@@ -332,15 +332,7 @@ impl Function {
 
         let mut free = BTreeSet::new();
         body.free_variables(&mut names.clone(), &mut free);
-        let calls_host = body.any(&|ir| {
-            matches!(
-                ir,
-                Ir::Call {
-                    function: FunctionRef::Host(_),
-                    ..
-                }
-            )
-        });
+        let calls_host = body.calls_host();
 
         Ok(Self {
             name: definition.name,
@@ -546,5 +538,41 @@ impl From<CompileError> for BodyError {
             CompileError::TooDeep => Self::TooDeep,
             other => Self::Compile(other),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::error::Error;
+
+    use crate::test_support::{compile, function, DocumentFunction};
+
+    use super::{FunctionLibrary, StaticContext};
+
+    #[test]
+    fn a_body_calling_the_host_through_another_library_calls_the_host() -> Result<(), Box<dyn Error>>
+    {
+        let ctx = StaticContext::new()
+            .namespace("u", "urn:test:u")
+            .namespace("v", "urn:test:v")
+            .resolver(&DocumentFunction);
+        let first = FunctionLibrary::compile(
+            vec![function("urn:test:u", "host", &[], None, "document('x')")],
+            &ctx,
+        )?;
+        let ctx = ctx.library(first);
+        let second = FunctionLibrary::compile(
+            vec![
+                function("urn:test:v", "through", &[], None, "u:host()"),
+                function("urn:test:v", "plain", &[], None, "1"),
+            ],
+            &ctx,
+        )?;
+        let ctx = ctx.library(second);
+
+        assert!(compile("v:through()", &ctx)?.calls_host());
+        assert!(!compile("v:plain()", &ctx)?.calls_host());
+
+        Ok(())
     }
 }
