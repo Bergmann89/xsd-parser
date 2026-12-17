@@ -34,11 +34,13 @@ mod flatten {
 
 #[cfg(not(feature = "update-expectations"))]
 mod read_write {
+    use xsd_parser_types::quick_xml::{DeserializeSync, Error, SliceReader};
+
     use crate::utils::check_children;
 
     use super::flatten;
     use super::quick_xml::{
-        Mixed, Nested, Numbered, Ref, Repeat, RepeatExtended, RepeatOptional, Triple, Twice,
+        Inline, Mixed, Nested, Numbered, Ref, Repeat, RepeatExtended, RepeatOptional, Triple, Twice,
     };
 
     #[test]
@@ -66,5 +68,20 @@ mod read_write {
         // The flattened content is a list of variants, so only the number of
         // elements is limited.
         check_children::<flatten::Nested>("Nested", &["a b a"], &["", "a b a a"]);
+    }
+    #[test]
+    fn repeated_names_with_different_inline_types() {
+        fn read(children: &str) -> Result<Inline, Error> {
+            let xml = format!(r#"<Inline xmlns="http://example.com">{children}</Inline>"#);
+
+            Inline::deserialize(&mut SliceReader::new(&xml))
+        }
+
+        let first = "<p><x>1</x></p>";
+        let second = "<p><y>2</y><z>3</z></p>";
+
+        assert!(read(&format!(r#"{first}<p2 id="4"/>{second}"#)).is_ok());
+        assert!(read(&format!(r#"{second}<p2 id="4"/>{first}"#)).is_err());
+        assert!(read(&format!(r#"{second}<p2 id="4"/>{second}"#)).is_err());
     }
 }

@@ -784,12 +784,21 @@ impl<'schema> NodeCacheProcessor<'_, 'schema> {
         F: FnOnce(&mut Self) -> Result<(), Error>,
     {
         let entry = NodeCacheEntry::new(node, false);
-        let ident = TypeIdent {
+        let mut ident = TypeIdent {
             ns: self.current_ns(),
             schema: self.current_schema(),
             name,
             type_: entry.ident_type(),
         };
+
+        // The name is made from the names of the parents, so two inline types with
+        // the same parents would get the same one, e.g. if an element name repeats.
+        let name = ident.name.clone();
+        let mut index = 2;
+        while self.node_cache.contains_key(&ident) {
+            ident.name = Name::new_generated(format!("{name}{index}"));
+            index += 1;
+        }
 
         self.push_stack(StackEntry::Node { ident, entry });
 

@@ -165,6 +165,40 @@ pub type UnsignedByteType = u8;
 pub type UnsignedIntType = u32;
 pub type UnsignedLongType = u64;
 pub type UnsignedShortType = u16;
+pub type Inline = InlineType;
+#[derive(Debug)]
+pub struct InlineType {
+    pub p: InlineTypePType,
+    pub p2: InlineTypeP2Type,
+    pub p_3: InlineTypeP3Type,
+}
+impl WithSerializer for InlineType {
+    type Serializer<'x> = quick_xml_serialize::InlineTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::InlineTypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::InlineTypeSerializerState::Init__),
+            name: name.unwrap_or("tns:InlineType"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for InlineType {
+    type Deserializer = quick_xml_deserialize::InlineTypeDeserializer;
+}
 pub type Mixed = MixedType;
 #[derive(Debug)]
 pub struct MixedType {
@@ -472,6 +506,100 @@ impl WithDeserializer for TwiceType {
 }
 pub type R = i32;
 #[derive(Debug)]
+pub struct InlineTypePType {
+    pub x: i32,
+}
+impl WithSerializer for InlineTypePType {
+    type Serializer<'x> = quick_xml_serialize::InlineTypePTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::InlineTypePTypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::InlineTypePTypeSerializerState::Init__),
+            name: name.unwrap_or("tns:p"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for InlineTypePType {
+    type Deserializer = quick_xml_deserialize::InlineTypePTypeDeserializer;
+}
+#[derive(Debug)]
+pub struct InlineTypeP2Type {
+    pub id: i32,
+}
+impl WithSerializer for InlineTypeP2Type {
+    type Serializer<'x> = quick_xml_serialize::InlineTypeP2TypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::InlineTypeP2TypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::InlineTypeP2TypeSerializerState::Init__),
+            name: name.unwrap_or("tns:p2"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for InlineTypeP2Type {
+    type Deserializer = quick_xml_deserialize::InlineTypeP2TypeDeserializer;
+}
+#[derive(Debug)]
+pub struct InlineTypeP3Type {
+    pub y: i32,
+    pub z: i32,
+}
+impl WithSerializer for InlineTypeP3Type {
+    type Serializer<'x> = quick_xml_serialize::InlineTypeP3TypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::InlineTypeP3TypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::InlineTypeP3TypeSerializerState::Init__),
+            name: name.unwrap_or("tns:p"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for InlineTypeP3Type {
+    type Deserializer = quick_xml_deserialize::InlineTypeP3TypeDeserializer;
+}
+#[derive(Debug)]
 pub struct NestedContent6Type {
     pub b: i32,
     pub a: i32,
@@ -572,6 +700,337 @@ pub mod quick_xml_deserialize {
             let state = replace(&mut *self.state__, AnyTypeDeserializerState::Unknown__);
             self.finish_state(helper, state)?;
             Ok(super::AnyType {})
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeDeserializer {
+        p: Option<super::InlineTypePType>,
+        p2: Option<super::InlineTypeP2Type>,
+        p_3: Option<super::InlineTypeP3Type>,
+        state__: Box<InlineTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum InlineTypeDeserializerState {
+        Init__,
+        P(Option<<super::InlineTypePType as WithDeserializer>::Deserializer>),
+        P2(Option<<super::InlineTypeP2Type as WithDeserializer>::Deserializer>),
+        P3(Option<<super::InlineTypeP3Type as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl InlineTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                p: None,
+                p2: None,
+                p_3: None,
+                state__: Box::new(InlineTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: InlineTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use InlineTypeDeserializerState as S;
+            match state {
+                S::P(Some(deserializer)) => self.store_p(deserializer.finish(helper)?)?,
+                S::P2(Some(deserializer)) => self.store_p2(deserializer.finish(helper)?)?,
+                S::P3(Some(deserializer)) => self.store_p_3(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_p(&mut self, value: super::InlineTypePType) -> Result<(), Error> {
+            if self.p.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"p")))?;
+            }
+            self.p = Some(value);
+            Ok(())
+        }
+        fn store_p2(&mut self, value: super::InlineTypeP2Type) -> Result<(), Error> {
+            if self.p2.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"p2")))?;
+            }
+            self.p2 = Some(value);
+            Ok(())
+        }
+        fn store_p_3(&mut self, value: super::InlineTypeP3Type) -> Result<(), Error> {
+            if self.p_3.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"p")))?;
+            }
+            self.p_3 = Some(value);
+            Ok(())
+        }
+        fn handle_p<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::InlineTypePType>,
+            fallback: &mut Option<InlineTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::P(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_p(data)?;
+                    *self.state__ = S::P2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::P(Some(deserializer)));
+                    *self.state__ = S::P2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_p2<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::InlineTypeP2Type>,
+            fallback: &mut Option<InlineTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::P2(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_p2(data)?;
+                    *self.state__ = S::P3(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::P2(Some(deserializer)));
+                    *self.state__ = S::P3(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_p_3<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::InlineTypeP3Type>,
+            fallback: &mut Option<InlineTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::P3(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_p_3(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::P3(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::InlineType> for InlineTypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineType> {
+            use InlineTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::P(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_p(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::P2(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_p2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::P3(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_p_3(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::P(None);
+                        event
+                    }
+                    (S::P(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"p",
+                            false,
+                        )?;
+                        match self.handle_p(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::P2(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"p2",
+                            false,
+                        )?;
+                        match self.handle_p2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::P3(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"p",
+                            false,
+                        )?;
+                        match self.handle_p_3(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(mut self, helper: &mut DeserializeHelper) -> Result<super::InlineType, Error> {
+            let state = replace(&mut *self.state__, InlineTypeDeserializerState::Unknown__);
+            self.finish_state(helper, state)?;
+            Ok(super::InlineType {
+                p: helper.finish_element("p", self.p)?,
+                p2: helper.finish_element("p2", self.p2)?,
+                p_3: helper.finish_element("p", self.p_3)?,
+            })
         }
     }
     #[derive(Debug)]
@@ -3493,6 +3952,524 @@ pub mod quick_xml_deserialize {
         }
     }
     #[derive(Debug)]
+    pub struct InlineTypePTypeDeserializer {
+        x: Option<i32>,
+        state__: Box<InlineTypePTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum InlineTypePTypeDeserializerState {
+        Init__,
+        X(Option<<i32 as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl InlineTypePTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                x: None,
+                state__: Box::new(InlineTypePTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: InlineTypePTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use InlineTypePTypeDeserializerState as S;
+            match state {
+                S::X(Some(deserializer)) => self.store_x(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_x(&mut self, value: i32) -> Result<(), Error> {
+            if self.x.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"x")))?;
+            }
+            self.x = Some(value);
+            Ok(())
+        }
+        fn handle_x<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<InlineTypePTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypePTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::X(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_x(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::X(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::InlineTypePType> for InlineTypePTypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypePType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypePType> {
+            use InlineTypePTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::X(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_x(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::X(None);
+                        event
+                    }
+                    (S::X(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"x",
+                            false,
+                        )?;
+                        match self.handle_x(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::InlineTypePType, Error> {
+            let state = replace(
+                &mut *self.state__,
+                InlineTypePTypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::InlineTypePType {
+                x: helper.finish_element("x", self.x)?,
+            })
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeP2TypeDeserializer {
+        id: i32,
+        state__: Box<InlineTypeP2TypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum InlineTypeP2TypeDeserializerState {
+        Init__,
+        Unknown__,
+    }
+    impl InlineTypeP2TypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            let mut id: Option<i32> = None;
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                if matches!(
+                    helper.resolve_attrib_local_name(attrib.key, &super::NS_TNS),
+                    Some(b"id")
+                ) {
+                    helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                } else {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                }
+            }
+            Ok(Self {
+                id: id.ok_or_else(|| ErrorKind::MissingAttribute("id".into()))?,
+                state__: Box::new(InlineTypeP2TypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: InlineTypeP2TypeDeserializerState,
+        ) -> Result<(), Error> {
+            Ok(())
+        }
+    }
+    impl<'de> Deserializer<'de, super::InlineTypeP2Type> for InlineTypeP2TypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypeP2Type> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypeP2Type> {
+            if let Event::End(_) = &event {
+                Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                    event: DeserializerEvent::None,
+                    allow_any: false,
+                })
+            } else {
+                Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Deserializer(self),
+                    event: DeserializerEvent::Break(event),
+                    allow_any: false,
+                })
+            }
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::InlineTypeP2Type, Error> {
+            let state = replace(
+                &mut *self.state__,
+                InlineTypeP2TypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::InlineTypeP2Type { id: self.id })
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeP3TypeDeserializer {
+        y: Option<i32>,
+        z: Option<i32>,
+        state__: Box<InlineTypeP3TypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum InlineTypeP3TypeDeserializerState {
+        Init__,
+        Y(Option<<i32 as WithDeserializer>::Deserializer>),
+        Z(Option<<i32 as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl InlineTypeP3TypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                y: None,
+                z: None,
+                state__: Box::new(InlineTypeP3TypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: InlineTypeP3TypeDeserializerState,
+        ) -> Result<(), Error> {
+            use InlineTypeP3TypeDeserializerState as S;
+            match state {
+                S::Y(Some(deserializer)) => self.store_y(deserializer.finish(helper)?)?,
+                S::Z(Some(deserializer)) => self.store_z(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_y(&mut self, value: i32) -> Result<(), Error> {
+            if self.y.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"y")))?;
+            }
+            self.y = Some(value);
+            Ok(())
+        }
+        fn store_z(&mut self, value: i32) -> Result<(), Error> {
+            if self.z.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"z")))?;
+            }
+            self.z = Some(value);
+            Ok(())
+        }
+        fn handle_y<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<InlineTypeP3TypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypeP3TypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::Y(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_y(data)?;
+                    *self.state__ = S::Z(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Y(Some(deserializer)));
+                    *self.state__ = S::Z(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_z<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<InlineTypeP3TypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use InlineTypeP3TypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::Z(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_z(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Z(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::InlineTypeP3Type> for InlineTypeP3TypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypeP3Type> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::InlineTypeP3Type> {
+            use InlineTypeP3TypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::Y(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_y(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Z(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_z(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Y(None);
+                        event
+                    }
+                    (S::Y(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"y",
+                            false,
+                        )?;
+                        match self.handle_y(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Z(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"z",
+                            false,
+                        )?;
+                        match self.handle_z(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::InlineTypeP3Type, Error> {
+            let state = replace(
+                &mut *self.state__,
+                InlineTypeP3TypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::InlineTypeP3Type {
+                y: helper.finish_element("y", self.y)?,
+                z: helper.finish_element("z", self.z)?,
+            })
+        }
+    }
+    #[derive(Debug)]
     pub struct NestedContent6TypeDeserializer {
         b: Option<i32>,
         a: Option<i32>,
@@ -3807,6 +4784,114 @@ pub mod quick_xml_serialize {
                 Ok(None) => None,
                 Err(error) => {
                     *self.state = AnyTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeSerializer<'ser> {
+        pub(super) value: &'ser super::InlineType,
+        pub(super) state: Box<InlineTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum InlineTypeSerializerState<'ser> {
+        Init__,
+        P(<super::InlineTypePType as WithSerializer>::Serializer<'ser>),
+        P2(<super::InlineTypeP2Type as WithSerializer>::Serializer<'ser>),
+        P3(<super::InlineTypeP3Type as WithSerializer>::Serializer<'ser>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> InlineTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    InlineTypeSerializerState::Init__ => {
+                        *self.state = InlineTypeSerializerState::P(
+                            WithSerializer::serializer_with_namespace(
+                                &self.value.p,
+                                Some("tns:p"),
+                                ElementNamespace::Namespace(super::NS_TNS),
+                                false,
+                            )?,
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_TNS)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_TNS),
+                                &super::NS_TNS,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    InlineTypeSerializerState::P(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = InlineTypeSerializerState::P2(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.p2,
+                                    Some("tns:p2"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    InlineTypeSerializerState::P2(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = InlineTypeSerializerState::P3(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.p_3,
+                                    Some("tns:p"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    InlineTypeSerializerState::P3(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => *self.state = InlineTypeSerializerState::End__,
+                    },
+                    InlineTypeSerializerState::End__ => {
+                        *self.state = InlineTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    InlineTypeSerializerState::Done__ => return Ok(None),
+                    InlineTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for InlineTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = InlineTypeSerializerState::Done__;
                     Some(Err(error))
                 }
             }
@@ -4758,6 +5843,244 @@ pub mod quick_xml_serialize {
                 Ok(None) => None,
                 Err(error) => {
                     *self.state = TwiceTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypePTypeSerializer<'ser> {
+        pub(super) value: &'ser super::InlineTypePType,
+        pub(super) state: Box<InlineTypePTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum InlineTypePTypeSerializerState<'ser> {
+        Init__,
+        X(<i32 as WithSerializer>::Serializer<'ser>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> InlineTypePTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    InlineTypePTypeSerializerState::Init__ => {
+                        *self.state = InlineTypePTypeSerializerState::X(
+                            WithSerializer::serializer_with_namespace(
+                                &self.value.x,
+                                Some("tns:x"),
+                                ElementNamespace::Namespace(super::NS_TNS),
+                                false,
+                            )?,
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_TNS)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_TNS),
+                                &super::NS_TNS,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    InlineTypePTypeSerializerState::X(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => *self.state = InlineTypePTypeSerializerState::End__,
+                    },
+                    InlineTypePTypeSerializerState::End__ => {
+                        *self.state = InlineTypePTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    InlineTypePTypeSerializerState::Done__ => return Ok(None),
+                    InlineTypePTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for InlineTypePTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = InlineTypePTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeP2TypeSerializer<'ser> {
+        pub(super) value: &'ser super::InlineTypeP2Type,
+        pub(super) state: Box<InlineTypeP2TypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum InlineTypeP2TypeSerializerState<'ser> {
+        Init__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> InlineTypeP2TypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    InlineTypeP2TypeSerializerState::Init__ => {
+                        *self.state = InlineTypeP2TypeSerializerState::Done__;
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_TNS)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_TNS),
+                                &super::NS_TNS,
+                            );
+                        }
+                        helper.write_attrib(&mut bytes, "id", &self.value.id)?;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::Empty(bytes)));
+                    }
+                    InlineTypeP2TypeSerializerState::Done__ => return Ok(None),
+                    InlineTypeP2TypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for InlineTypeP2TypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = InlineTypeP2TypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct InlineTypeP3TypeSerializer<'ser> {
+        pub(super) value: &'ser super::InlineTypeP3Type,
+        pub(super) state: Box<InlineTypeP3TypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum InlineTypeP3TypeSerializerState<'ser> {
+        Init__,
+        Y(<i32 as WithSerializer>::Serializer<'ser>),
+        Z(<i32 as WithSerializer>::Serializer<'ser>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> InlineTypeP3TypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    InlineTypeP3TypeSerializerState::Init__ => {
+                        *self.state = InlineTypeP3TypeSerializerState::Y(
+                            WithSerializer::serializer_with_namespace(
+                                &self.value.y,
+                                Some("tns:y"),
+                                ElementNamespace::Namespace(super::NS_TNS),
+                                false,
+                            )?,
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_TNS)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_TNS),
+                                &super::NS_TNS,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    InlineTypeP3TypeSerializerState::Y(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = InlineTypeP3TypeSerializerState::Z(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.z,
+                                    Some("tns:z"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    InlineTypeP3TypeSerializerState::Z(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => *self.state = InlineTypeP3TypeSerializerState::End__,
+                    },
+                    InlineTypeP3TypeSerializerState::End__ => {
+                        *self.state = InlineTypeP3TypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    InlineTypeP3TypeSerializerState::Done__ => return Ok(None),
+                    InlineTypeP3TypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for InlineTypeP3TypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = InlineTypeP3TypeSerializerState::Done__;
                     Some(Err(error))
                 }
             }
