@@ -17,8 +17,12 @@ checks for the facets of simple types (`facets`). With the feature `xml` it also
 contains the built-in types of XSD as comparable values (in `xml`): `Integer` with up to
 10,000 digits and `Decimal` with up to 28 fraction digits, both read exactly, `DateTime` for the eight
 date and time types with the years -9999 to 9999 and 9 fraction digits of a second, and
-`Duration` with a number of months and a time as `i64` seconds. A text that is valid but beyond
-such a limit gives an own error and never a wrong value.
+`Duration` with a number of months and a time as `i64` seconds. `BuiltInType` lists every
+built-in type of XSD 1.1 with its base type, item type and white space, and `TypedValue::parse`
+checks the form and the range of a text and returns a `TypedValue`. Values compare as XSD
+defines it (`1` equals `1.0`, `NaN` equals `NaN`, `P1Y` equals `P12M`), and the order has `None`
+where there is none. A text that is valid but beyond a limit gives an own error and never a
+wrong value.
 It has no dependency on the other crates of the project and contains no
 serializers or deserializers.
 
@@ -38,7 +42,7 @@ xsd-parser-types = { version = "0.5", features = [ "xml" ] }
 
 Available features:
 
-  - `xml` - enables the unstructured XML types and the data types (this brings `jiff`, `num-bigint`, `num-traits` and `rust_decimal`)
+  - `xml` - enables the unstructured XML types and the data types (this brings `base64`, `const-hex`, `jiff`, `num-bigint`, `num-traits` and `rust_decimal`)
   - `quick-xml` - uses the `quick-xml` types in the XML types and enables the conversions from them (implies `xml`)
   - `base64` - enables the decoding type for `xs:base64Binary`
   - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`

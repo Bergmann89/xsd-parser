@@ -20,7 +20,7 @@ default = []
 base64 = ["dep:base64"]
 
 # Enable support for dynamic xml types
-xml = ["dep:indexmap", "dep:jiff", "dep:num-bigint", "dep:num-traits", "dep:rust_decimal"]
+xml = ["dep:base64", "dep:const-hex", "dep:indexmap", "dep:jiff", "dep:num-bigint", "dep:num-traits", "dep:rust_decimal"]
 
 # Enable the `quick-xml` types in the dynamic xml types and the conversions from them
 quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml"]

@@ -20,6 +20,9 @@ The crate provides:
 - helper types for XML namespaces and raw byte handling
 - types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text)
 - the checks for the facets of simple types (`facets`)
+- the built-in types of XSD as comparable values (in `xml`, with feature `xml`): exact
+  numbers, dates, times and durations, and a `BuiltInType` that reads the text of every
+  built-in type
 - helper traits and adapters for `quick-xml`-based serialization and
   deserialization (incl. optional async support)
 
@@ -44,7 +47,7 @@ xsd-parser-runtime = { version = "0.1", features = [ "xml", "async", "quick-xml"
 
 Available features:
 
-  - `xml` - enables the unstructured XML types
+  - `xml` - enables the unstructured XML types and the data types
   - `base64` - enables the decoding type for `xs:base64Binary`
   - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType` and implements the `quick-xml` traits for them
   - `serde` - implements `Serialize` and `Deserialize` for `Text`, `HexString`, `HexBinary`, `Base64String` and, with `base64`, `Base64Binary`

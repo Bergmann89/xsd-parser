@@ -125,6 +125,60 @@ pub(crate) fn split_decimal(s: &str) -> Option<(&str, &str)> {
         .then_some((integer, fraction.trim_end_matches('0')))
 }
 
+#[cfg(feature = "xml")]
+/// Checks the form of a language tag: letters, then groups of letters and digits, each of
+/// one to eight characters, separated by `-`.
+pub(crate) fn is_language(text: &str) -> bool {
+    let mut groups = text.split('-');
+    let group = |x: &str, check: fn(&u8) -> bool| {
+        (1..=8).contains(&x.len()) && x.bytes().all(|x| check(&x))
+    };
+
+    groups
+        .next()
+        .is_some_and(|x| group(x, u8::is_ascii_alphabetic))
+        && groups.all(|x| group(x, u8::is_ascii_alphanumeric))
+}
+
+#[cfg(feature = "xml")]
+/// Returns `true` if `text` is an `xs:NCName`.
+pub(crate) fn is_nc_name(text: &str) -> bool {
+    is_name(text) && !text.contains(':')
+}
+
+#[cfg(feature = "xml")]
+/// Returns `true` if `text` is an `xs:Name`.
+pub(crate) fn is_name(text: &str) -> bool {
+    let mut chars = text.chars();
+
+    chars.next().is_some_and(is_name_start_char) && chars.all(is_name_char)
+}
+
+#[cfg(feature = "xml")]
+/// Returns `true` if `text` is an `xs:NMTOKEN`.
+pub(crate) fn is_nm_token(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(is_name_char)
+}
+
+#[cfg(feature = "xml")]
+fn is_name_start_char(c: char) -> bool {
+    matches!(c,
+        ':' | 'A'..='Z' | '_' | 'a'..='z' | '\u{C0}'..='\u{D6}' | '\u{D8}'..='\u{F6}'
+        | '\u{F8}'..='\u{2FF}' | '\u{370}'..='\u{37D}' | '\u{37F}'..='\u{1FFF}'
+        | '\u{200C}'..='\u{200D}' | '\u{2070}'..='\u{218F}' | '\u{2C00}'..='\u{2FEF}'
+        | '\u{3001}'..='\u{D7FF}' | '\u{F900}'..='\u{FDCF}' | '\u{FDF0}'..='\u{FFFD}'
+        | '\u{10000}'..='\u{EFFFF}'
+    )
+}
+
+#[cfg(feature = "xml")]
+fn is_name_char(c: char) -> bool {
+    is_name_start_char(c)
+        || matches!(c,
+            '-' | '.' | '0'..='9' | '\u{B7}' | '\u{300}'..='\u{36F}' | '\u{203F}'..='\u{2040}'
+        )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{fraction_digits, total_digits, ValidateError};

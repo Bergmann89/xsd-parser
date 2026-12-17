@@ -4,13 +4,37 @@
 //!
 //! The module also has the built-in types of XSD 1.1 as small comparable values.
 //!
-//! [`Integer`] and [`Decimal`] are exact numbers with fixed limits. A text that is valid by
-//! the specification but beyond a limit gives [`DataTypeError::NotSupported`], never a wrong
-//! value. Everything that can fail while calculating gives an [`OperationError`].
+//! [`BuiltInType`] lists the types with their base type, item type and white space, and
+//! [`TypedValue::parse`] reads the text of a value: it checks the form and the range and
+//! returns a [`TypedValue`], which is a [`SimpleValue`] together with its type. The values are
+//! made of [`Integer`] and [`Decimal`], which read a text exactly and have fixed limits,
+//! [`DateTime`] (with its [`DateTimeKind`]), which holds the eight date and time types, and
+//! [`Duration`].
+//!
+//! A text that is valid by the specification but beyond a limit gives
+//! [`DataTypeError::NotSupported`], never a wrong value. A list has no limit of its own, the
+//! number of its items is only limited by its text. Everything that can fail while
+//! calculating gives an [`OperationError`].
+//!
+//! ```
+//! use xsd_parser_types::xml::{BuiltInType, DataTypeError, TypedValue};
+//!
+//! let integer = TypedValue::parse(BuiltInType::Integer, "1", |_| None)?;
+//! let decimal = TypedValue::parse(BuiltInType::Decimal, " 1.0 ", |_| None)?;
+//!
+//! assert_eq!(integer, decimal);
+//! assert_eq!(decimal.to_string(), "1");
+//! assert_eq!(
+//!     TypedValue::parse(BuiltInType::Byte, "200", |_| None),
+//!     Err(DataTypeError::Invalid)
+//! );
+//! # Ok::<(), DataTypeError>(())
+//! ```
 
 mod any_simple_type;
 mod attributes;
 mod base64;
+mod built_in;
 mod date_time;
 /// The exact number of `xs:decimal`.
 pub mod decimal;
@@ -25,6 +49,7 @@ mod namespace_scope;
 mod namespaces;
 mod nillable;
 mod qname;
+mod simple_value;
 mod text;
 mod value;
 
@@ -38,6 +63,7 @@ pub use self::any_simple_type::{AnySimpleType, Decimal, Integer, Unsigned};
 pub use self::attributes::{
     AnyAttributes, Attributes, Key as AttributeKey, Value as AttributeValue,
 };
+pub use self::built_in::{BuiltInType, WhiteSpace};
 pub use self::date_time::{DateTime, DateTimeKind};
 pub use self::duration::Duration;
 pub use self::element::{AnyElement, AnyElements, Element, Elements};
@@ -49,6 +75,7 @@ pub use self::namespaces::{
 };
 pub use self::nillable::Nillable;
 pub use self::qname::QName;
+pub use self::simple_value::{SimpleValue, TypedValue};
 pub use self::text::Text;
 pub use self::value::Value;
 

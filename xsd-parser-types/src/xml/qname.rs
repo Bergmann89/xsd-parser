@@ -127,7 +127,7 @@ impl Debug for QName {
 
 impl Display for QName {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        format_utf8_slice(&self.raw, f)
+        f.write_str(&String::from_utf8_lossy(&self.raw))
     }
 }
 
@@ -200,6 +200,13 @@ mod tests {
             if equal {
                 assert_eq!(hash_of(&left), hash_of(&right), "{left:?} and {right:?}");
             }
+        }
+    }
+
+    #[test]
+    fn writes_the_text_of_the_name() {
+        for text in ["a", "p:a", "\u{e4}:\u{f6}"] {
+            assert_eq!(QName::from_bytes(text.as_bytes()).to_string(), text);
         }
     }
 
