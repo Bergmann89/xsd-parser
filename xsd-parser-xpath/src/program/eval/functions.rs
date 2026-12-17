@@ -53,8 +53,8 @@ where
     ) -> Result<Sequence<TNode>, EvalError> {
         match function {
             B::Count => Self::integer(Self::arg(args, 0)?.len()),
-            B::Sum => ArithOp::sum(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
-            B::Avg => Self::average(Self::arg(args, 0)?),
+            B::Sum => ArithOp::sum(&Self::summands(Self::arg(args, 0)?)?, pass).map(Sequence::from),
+            B::Avg => Self::average(Self::arg(args, 0)?, pass),
             B::Min => Self::extreme(Self::arg(args, 0)?, CompareOp::Lt, pass),
             B::Max => Self::extreme(Self::arg(args, 0)?, CompareOp::Gt, pass),
             B::Abs | B::Round | B::Floor | B::Ceiling => {
@@ -208,13 +208,13 @@ where
         }
     }
 
-    fn average(values: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
-        let values = Self::numeric_values(values)?;
+    fn average(values: &Sequence<TNode>, pass: &Pass) -> Result<Sequence<TNode>, EvalError> {
+        let values = Self::summands(values)?;
         if values.is_empty() {
             return Ok(Sequence::new());
         }
 
-        ArithOp::mean(&ArithOp::sum(&values)?, values.len()).map(Sequence::from)
+        ArithOp::mean(&ArithOp::sum(&values, pass)?, values.len(), pass).map(Sequence::from)
     }
 
     /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
@@ -337,12 +337,12 @@ where
         }
     }
 
-    /// The atomized values of `value` for `sum` and `avg`, see [`AtomicValue::into_numeric`].
-    fn numeric_values(value: &Sequence<TNode>) -> Result<Vec<AtomicValue>, EvalError> {
+    /// The atomized values of `value` for `sum` and `avg`, see [`AtomicValue::into_summand`].
+    fn summands(value: &Sequence<TNode>) -> Result<Vec<AtomicValue>, EvalError> {
         value
             .atomize()
             .into_iter()
-            .map(AtomicValue::into_numeric)
+            .map(AtomicValue::into_summand)
             .collect()
     }
 

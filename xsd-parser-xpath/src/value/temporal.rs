@@ -7,7 +7,7 @@ use xsd_parser_types::xml::{
     BuiltInType, DateTime, Duration, OperationError, SimpleValue, TypedValue,
 };
 
-use super::{AtomicValue, EvalError};
+use super::{AtomicType, AtomicValue, EvalError};
 
 impl From<DateTime> for AtomicValue {
     /// The value of the type of its kind.
@@ -37,6 +37,14 @@ impl AtomicValue {
             },
             Self::Untyped(_) => None,
         }
+    }
+
+    /// Whether the value is a year-month or a day-time duration, which are ordered and take
+    /// part in arithmetic.
+    pub(crate) fn is_calculated_duration(&self) -> bool {
+        [BuiltInType::YearMonthDuration, BuiltInType::DayTimeDuration]
+            .into_iter()
+            .any(|type_| self.atomic_type() == AtomicType::BuiltIn(type_))
     }
 
     /// A value of the duration type `target`, which has the parts of `value` the type has.

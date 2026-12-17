@@ -170,7 +170,7 @@ impl Fold {
                 .map(|count| vec![AtomicValue::from(count)]),
             State::Exists { seen } => Ok(vec![AtomicValue::from(seen)]),
             State::Sum { total } => Ok(vec![total.value.unwrap_or(AtomicValue::from(0))]),
-            State::Avg { total, count } => total.average(count),
+            State::Avg { total, count } => total.average(count, pass),
             State::Extreme { extreme } => extreme.finish(pass),
             State::Distinct { seen, inner } => {
                 let mut inner = Self::new(&inner);
@@ -198,12 +198,12 @@ impl Fold {
             State::Exists { seen } => *seen |= items.len() > 0,
             State::Sum { total } => {
                 for item in items.atoms() {
-                    total.add(item, error);
+                    total.add(item, error, pass);
                 }
             }
             State::Avg { total, count } => {
                 for item in items.atoms() {
-                    total.add(item, error);
+                    total.add(item, error, pass);
                     *count = count.saturating_add(1);
                 }
             }
@@ -308,8 +308,8 @@ struct Total {
 impl Total {
     /// Adds `item`: a conversion error is recorded at its stage, a failing addition ends the
     /// sum.
-    fn add(&mut self, item: &AtomicValue, error: &mut Staged) {
-        let value = match item.clone().into_numeric() {
+    fn add(&mut self, item: &AtomicValue, error: &mut Staged, pass: &Pass) {
+        let value = match item.clone().into_summand() {
             Ok(value) => value,
             Err(failure) => return error.record(Stage::Convert, failure),
         };
@@ -320,7 +320,7 @@ impl Total {
 
         self.value = match self.value.take() {
             None => Some(value),
-            Some(total) => match ArithOp::Add.apply(&total, &value) {
+            Some(total) => match ArithOp::accumulate(&total, &value, pass) {
                 Ok(sum) => Some(sum),
                 Err(failure) => {
                     error.record(Stage::Combine, failure);
@@ -333,12 +333,12 @@ impl Total {
     }
 
     /// `sum div count`, nothing for no items.
-    fn average(self, count: usize) -> Scalar {
+    fn average(self, count: usize, pass: &Pass) -> Scalar {
         let Some(sum) = self.value else {
             return Ok(Vec::new());
         };
 
-        ArithOp::mean(&sum, count).map(|average| vec![average])
+        ArithOp::mean(&sum, count, pass).map(|average| vec![average])
     }
 }
 

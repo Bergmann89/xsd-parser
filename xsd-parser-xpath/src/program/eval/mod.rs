@@ -10,6 +10,7 @@ mod functions;
 mod ops;
 mod regex;
 mod stream;
+mod temporal;
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -749,7 +750,7 @@ where
         for (op, operand) in tail {
             let right = self.atomic(operand, focus)?;
             accumulated = match (accumulated, right) {
-                (Some(left), Some(right)) => Some(op.apply(&left, &right)?),
+                (Some(left), Some(right)) => Some(op.apply(&left, &right, self.ctx.pass())?),
                 _ => None,
             };
         }

@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
-use xsd_parser_types::xml::{BuiltInType, DateTime, DateTimeKind, Decimal, Integer};
+use xsd_parser_types::xml::{BuiltInType, DateTimeKind, Decimal, Integer};
 
 use crate::program::ir::{ArithOp, CompareOp};
 use crate::program::Pass;
@@ -64,8 +64,8 @@ impl CompareOp {
         if !numeric && !is_ordered_family(&values) {
             return Err(EvalError::new(
                 "FORG0006",
-                "min and max need values that are all numbers, all strings or all dates or \
-                 times of one type",
+                "min and max need values that are all numbers, all strings or all dates, times or \
+                 durations of one type",
             ));
         }
 
@@ -133,14 +133,18 @@ impl CompareOp {
 
 impl ArithOp {
     /// The mean of `count` items whose sum is `sum`.
-    pub(crate) fn mean(sum: &AtomicValue, count: usize) -> Result<AtomicValue, EvalError> {
+    pub(crate) fn mean(
+        sum: &AtomicValue,
+        count: usize,
+        pass: &Pass,
+    ) -> Result<AtomicValue, EvalError> {
         let count = i64::try_from(count).map_err(|_| EvalError::numeric_overflow())?;
 
-        Self::Div.apply(sum, &AtomicValue::from(count))
+        Self::Div.apply(sum, &AtomicValue::from(count), pass)
     }
 
     /// The sum of `values`, `0` for no values.
-    pub(crate) fn sum(values: &[AtomicValue]) -> Result<AtomicValue, EvalError> {
+    pub(crate) fn sum(values: &[AtomicValue], pass: &Pass) -> Result<AtomicValue, EvalError> {
         let mut values = values.iter();
         let Some(first) = values.next() else {
             return Ok(AtomicValue::from(0));
@@ -148,19 +152,42 @@ impl ArithOp {
 
         let mut total = first.clone();
         for value in values {
-            total = Self::Add.apply(&total, value)?;
+            total = Self::accumulate(&total, value, pass)?;
         }
 
         Ok(total)
     }
 
-    /// Applies the operator to two numeric values. The result of an operation on integers
-    /// is checked against the limit of their digits, so no number grows beyond it.
+    /// Adds an item to a running sum. Durations sum with their own type only.
+    pub(crate) fn accumulate(
+        total: &AtomicValue,
+        value: &AtomicValue,
+        pass: &Pass,
+    ) -> Result<AtomicValue, EvalError> {
+        let duration = total.duration().is_some() || value.duration().is_some();
+        if duration && total.atomic_type() != value.atomic_type() {
+            return Err(EvalError::new(
+                "FORG0006",
+                "durations only sum with durations of their own type",
+            ));
+        }
+
+        Self::Add.apply(total, value, pass)
+    }
+
+    /// Applies the operator to two numeric values, or to dates, times and durations. The result
+    /// of an operation on integers is checked against the limit of their digits, so no number
+    /// grows beyond it.
     pub(crate) fn apply(
         self,
         left: &AtomicValue,
         right: &AtomicValue,
+        pass: &Pass,
     ) -> Result<AtomicValue, EvalError> {
+        if let Some(result) = self.temporal(left, right, pass)? {
+            return Ok(result);
+        }
+
         let left = left.numeric_operand()?;
         let right = right.numeric_operand()?;
         let (Some(l), Some(r)) = (left.number(), right.number()) else {
@@ -295,13 +322,16 @@ impl AtomicValue {
         self.number().map(Number::to_double)
     }
 
-    /// The numeric value of an item for `sum` and `avg`: untyped values become doubles and
-    /// anything else that is not numeric is `FORG0006`.
-    pub(crate) fn into_numeric(self) -> Result<AtomicValue, EvalError> {
+    /// The value of an item for `sum` and `avg`: untyped values become doubles, numbers and the
+    /// year-month and day-time durations stay, anything else is `FORG0006`.
+    pub(crate) fn into_summand(self) -> Result<AtomicValue, EvalError> {
         match self {
             AtomicValue::Untyped(_) => self.cast(AtomicType::BuiltIn(BuiltInType::Double)),
-            value if value.is_numeric() => Ok(value),
-            _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
+            value if value.is_numeric() || value.is_calculated_duration() => Ok(value),
+            _ => Err(EvalError::new(
+                "FORG0006",
+                "a number or a duration of one type was expected",
+            )),
         }
     }
 
@@ -336,7 +366,7 @@ impl AtomicValue {
     }
 
     /// Untyped values are taken as doubles, strings and booleans are rejected.
-    fn numeric_operand(&self) -> Result<Cow<'_, AtomicValue>, EvalError> {
+    pub(super) fn numeric_operand(&self) -> Result<Cow<'_, AtomicValue>, EvalError> {
         match self {
             AtomicValue::Untyped(_) => self
                 .cast(AtomicType::BuiltIn(BuiltInType::Double))
@@ -431,20 +461,20 @@ fn has_order(kind: DateTimeKind) -> bool {
     )
 }
 
-/// Whether `values` are all strings or all dates or times of one type that has an order.
+/// Whether `values` are all strings or all dates, times or durations of one type that has an
+/// order.
 fn is_ordered_family(values: &[AtomicValue]) -> bool {
-    let kind = |value: &AtomicValue| {
-        value
-            .date_time()
-            .map(DateTime::kind)
-            .filter(|&k| has_order(k))
+    let ordered = |value: &AtomicValue| {
+        let date = value.date_time().is_some_and(|date| has_order(date.kind()));
+
+        (date || value.is_calculated_duration()).then(|| value.atomic_type())
     };
 
     values.iter().all(|value| value.string().is_some())
         || values
             .first()
-            .and_then(kind)
-            .is_some_and(|first| values.iter().all(|value| kind(value) == Some(first)))
+            .and_then(ordered)
+            .is_some_and(|first| values.iter().all(|value| ordered(value) == Some(first)))
 }
 
 /// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is

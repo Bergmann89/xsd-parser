@@ -510,6 +510,270 @@ fn nodes_compare_with_dates_as_that_type() {
 }
 
 #[test]
+fn dates_and_times_calculate_with_durations() {
+    for (expr, expected) in [
+        (
+            "xs:dateTime('2000-10-30T06:12:00') - xs:dateTime('1999-11-28T09:00:00Z')",
+            "P337DT2H12M",
+        ),
+        ("xs:date('2000-10-30') - xs:date('1999-11-28')", "P337D"),
+        (
+            "xs:date('2000-10-30+05:00') - xs:date('1999-11-28Z')",
+            "P336DT19H",
+        ),
+        (
+            "xs:date('2000-10-15-05:00') - xs:date('2000-10-10+02:00')",
+            "P5DT7H",
+        ),
+        ("xs:time('11:12:00Z') - xs:time('04:00:00')", "PT2H12M"),
+        (
+            "xs:time('11:00:00-05:00') - xs:time('21:30:00+05:30')",
+            "PT0S",
+        ),
+        (
+            "xs:time('17:00:00-06:00') - xs:time('08:00:00+09:00')",
+            "P1D",
+        ),
+        ("xs:time('24:00:00') - xs:time('23:59:59')", "-PT23H59M59S"),
+        (
+            "xs:dateTime('2000-10-30T11:12:00') + xs:yearMonthDuration('P1Y2M')",
+            "2001-12-30T11:12:00",
+        ),
+        (
+            "xs:dateTime('2000-10-30T11:12:00') + xs:dayTimeDuration('P3DT1H15M')",
+            "2000-11-02T12:27:00",
+        ),
+        (
+            "xs:dateTime('2000-10-30T11:12:00') - xs:yearMonthDuration('P1Y2M')",
+            "1999-08-30T11:12:00",
+        ),
+        (
+            "xs:dateTime('2000-10-30T11:12:00') - xs:dayTimeDuration('P3DT1H15M')",
+            "2000-10-27T09:57:00",
+        ),
+        (
+            "xs:yearMonthDuration('P1Y2M') + xs:dateTime('2000-10-30T11:12:00Z')",
+            "2001-12-30T11:12:00Z",
+        ),
+        (
+            "xs:date('2000-10-30') + xs:yearMonthDuration('P1Y2M')",
+            "2001-12-30",
+        ),
+        (
+            "xs:date('2004-10-30Z') + xs:dayTimeDuration('P2DT2H30M0S')",
+            "2004-11-01Z",
+        ),
+        (
+            "xs:date('2000-10-30') - xs:yearMonthDuration('P1Y2M')",
+            "1999-08-30",
+        ),
+        (
+            "xs:date('2000-02-29Z') - xs:yearMonthDuration('P1Y')",
+            "1999-02-28Z",
+        ),
+        (
+            "xs:date('2000-10-31-05:00') - xs:yearMonthDuration('P1Y1M')",
+            "1999-09-30-05:00",
+        ),
+        (
+            "xs:date('2000-10-30') - xs:dayTimeDuration('P3DT1H15M')",
+            "2000-10-26",
+        ),
+        (
+            "xs:time('11:12:00') + xs:dayTimeDuration('P3DT1H15M')",
+            "12:27:00",
+        ),
+        (
+            "xs:time('23:12:00+03:00') + xs:dayTimeDuration('P1DT3H15M')",
+            "02:27:00+03:00",
+        ),
+        (
+            "xs:time('11:12:00') - xs:dayTimeDuration('P3DT1H15M')",
+            "09:57:00",
+        ),
+        (
+            "xs:time('08:20:00-05:00') - xs:dayTimeDuration('P23DT10H10M')",
+            "22:10:00-05:00",
+        ),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+}
+
+#[test]
+fn durations_calculate_with_durations_and_numbers() {
+    for (expr, expected) in [
+        (
+            "xs:yearMonthDuration('P2Y11M') + xs:yearMonthDuration('P3Y3M')",
+            "P6Y2M",
+        ),
+        (
+            "xs:yearMonthDuration('P2Y11M') - xs:yearMonthDuration('P3Y3M')",
+            "-P4M",
+        ),
+        ("xs:yearMonthDuration('P2Y11M') * 2.3", "P6Y9M"),
+        ("2.3 * xs:yearMonthDuration('P2Y11M')", "P6Y9M"),
+        ("xs:yearMonthDuration('P2Y11M') div 1.5", "P1Y11M"),
+        (
+            "xs:yearMonthDuration('P3Y4M') div xs:yearMonthDuration('-P1Y4M')",
+            "-2.5",
+        ),
+        (
+            "xs:dayTimeDuration('P2DT12H5M') + xs:dayTimeDuration('P5DT12H')",
+            "P8DT5M",
+        ),
+        (
+            "xs:dayTimeDuration('P2DT12H') - xs:dayTimeDuration('P1DT10H30M')",
+            "P1DT1H30M",
+        ),
+        ("xs:dayTimeDuration('PT2H10M') * 2.1", "PT4H33M"),
+        ("xs:dayTimeDuration('P1DT2H30M10.5S') div 1.5", "PT17H40M7S"),
+        ("xs:dayTimeDuration('P1D') * 0", "PT0S"),
+        ("xs:dayTimeDuration('P1D') div xs:double('INF')", "PT0S"),
+        (
+            "xs:dayTimeDuration('P2DT53M11S') div xs:dayTimeDuration('P1DT10H') > 1.4378349",
+            "true",
+        ),
+        (
+            "xs:dayTimeDuration('P2DT53M11S') div xs:dayTimeDuration('P1DT10H') < 1.437835",
+            "true",
+        ),
+        ("/r/p[1]/xs:dayTimeDuration(.) * /r/a[2]/@n", "P2D"),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+}
+
+#[test]
+fn calculations_without_an_operator_are_type_errors() {
+    for expr in [
+        "xs:date('2024-03-01') + xs:date('2024-03-01')",
+        "xs:date('2024-03-01') - xs:dateTime('2024-03-01T00:00:00')",
+        "xs:dateTime('2024-03-01T00:00:00') * 2",
+        "xs:date('2024-03-01') + 1",
+        "xs:time('10:00:00') + xs:yearMonthDuration('P1M')",
+        "xs:gYear('2024') + xs:dayTimeDuration('P1D')",
+        "xs:gYear('2024') - xs:gYear('2023')",
+        "xs:date('2024-03-01') + xs:duration('P1D')",
+        "xs:duration('P1D') + xs:duration('P1D')",
+        "xs:yearMonthDuration('P1Y') + xs:dayTimeDuration('P1D')",
+        "xs:dayTimeDuration('P1D') * xs:dayTimeDuration('P1D')",
+        "xs:dayTimeDuration('P1D') idiv 2",
+        "xs:dayTimeDuration('P1D') mod 2",
+        "xs:dayTimeDuration('P1D') mod xs:dayTimeDuration('P1D')",
+        "xs:dayTimeDuration('P1D') - xs:date('2024-03-01')",
+        "1 - xs:dayTimeDuration('P1D')",
+        "2 div xs:dayTimeDuration('P1D')",
+        "xs:dayTimeDuration('P1D') * 'x'",
+        "xs:dayTimeDuration('P1D') * true()",
+        "-xs:dayTimeDuration('P1D')",
+        "+xs:dayTimeDuration('P1D')",
+        "xs:duration('P1D') * 2",
+    ] {
+        assert_eq!(texts!(expr), Err("XPTY0004"), "{expr}");
+    }
+}
+
+#[test]
+fn calculations_that_leave_the_range_have_error_codes() {
+    for (expr, code) in [
+        ("xs:date('9999-12-31') + xs:dayTimeDuration('P1D')", "FODT0001"),
+        (
+            "xs:dateTime('9999-12-31T23:59:59Z') + xs:yearMonthDuration('P1Y')",
+            "FODT0001",
+        ),
+        ("xs:date('-9999-01-01') - xs:yearMonthDuration('P1Y')", "FODT0001"),
+        ("xs:dayTimeDuration('P1D') * 1e30", "FODT0002"),
+        ("xs:yearMonthDuration('P1Y') * xs:double('INF')", "FODT0002"),
+        ("xs:dayTimeDuration('P1D') div 0", "FODT0002"),
+        ("xs:yearMonthDuration('P1Y') div 0.0e0", "FODT0002"),
+        ("xs:dayTimeDuration('P1D') * xs:double('NaN')", "FOCA0005"),
+        ("xs:yearMonthDuration('P1Y') div xs:double('NaN')", "FOCA0005"),
+        (
+            "xs:dayTimeDuration('P1D') div xs:dayTimeDuration('PT0S')",
+            "FOAR0001",
+        ),
+        (
+            "xs:yearMonthDuration('P1Y') div xs:yearMonthDuration('P0M')",
+            "FOAR0001",
+        ),
+        (
+            "xs:dayTimeDuration('P100000000000000000D') + xs:dayTimeDuration('P100000000000000000D')",
+            "FODT0002",
+        ),
+    ] {
+        assert_eq!(texts!(expr), Err(code), "{expr}");
+    }
+}
+
+#[test]
+fn sum_and_avg_calculate_with_durations() {
+    for (expr, expected) in [
+        ("sum(/r/p/xs:dayTimeDuration(.))", "P3DT12H"),
+        ("avg(/r/p/xs:dayTimeDuration(.))", "P1DT4H"),
+        ("sum(xs:yearMonthDuration('P1Y'))", "P1Y"),
+        (
+            "avg((xs:yearMonthDuration('P20Y'), xs:yearMonthDuration('P10M')))",
+            "P10Y5M",
+        ),
+        (
+            "sum((xs:dayTimeDuration('P1D'), xs:dayTimeDuration('-PT1H')))",
+            "PT23H",
+        ),
+        ("min(/r/p/xs:dayTimeDuration(.))", "P1D"),
+        ("max(/r/p/xs:dayTimeDuration(.))", "P1DT12H"),
+        (
+            "max((xs:yearMonthDuration('P1Y'), xs:yearMonthDuration('P13M')))",
+            "P1Y1M",
+        ),
+        (
+            "min((xs:yearMonthDuration('P1Y'), xs:yearMonthDuration('-P1M')))",
+            "-P1M",
+        ),
+        ("sum(())", "0"),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+
+    assert_eq!(texts!("avg(())"), Ok(vec![]));
+    for expr in [
+        "sum((xs:yearMonthDuration('P1Y'), xs:dayTimeDuration('P1D')))",
+        "sum((xs:dayTimeDuration('P1D'), 1))",
+        "sum((1, xs:dayTimeDuration('P1D')))",
+        "avg((xs:yearMonthDuration('P20Y'), 3, 4, 5))",
+        "sum(xs:duration('P1D'))",
+        "avg(xs:duration('P1D'))",
+        "sum(xs:date('2024-03-01'))",
+        "min((xs:yearMonthDuration('P1Y'), xs:dayTimeDuration('P1D')))",
+        "max((xs:dayTimeDuration('P1D'), 1))",
+        "max((xs:duration('P1D'), xs:duration('P2D')))",
+    ] {
+        assert_eq!(texts!(expr), Err("FORG0006"), "{expr}");
+    }
+}
+
+#[test]
+fn durations_of_nodes_stream_through_the_aggregates() {
+    for (expr, expected) in [
+        ("sum(/r/p/xs:dayTimeDuration(.))", "P3DT12H"),
+        ("avg(/r/p/xs:dayTimeDuration(.))", "P1DT4H"),
+        ("min(/r/p/xs:dayTimeDuration(.))", "P1D"),
+        ("max(/r/p/xs:dayTimeDuration(.))", "P1DT12H"),
+    ] {
+        let runs = Runs::of(XML, expr);
+
+        assert_eq!(runs.accumulated, runs.tree, "{expr}");
+        assert_eq!(runs.stream, runs.tree, "{expr}");
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+        assert!(runs.streamed, "{expr}");
+    }
+
+    let mixed = Runs::of(XML, "sum((/r/p[1]/xs:dayTimeDuration(.), 1))");
+    assert_eq!(mixed.accumulated, mixed.tree);
+    assert_eq!(mixed.tree, Err("FORG0006"));
+}
+
+#[test]
 fn min_and_max_order_dates_and_times() {
     for (expr, expected) in [
         (
@@ -660,4 +924,34 @@ fn the_implicit_time_zone_is_a_setting_of_the_pass() {
         context().implicit_timezone(-841).map(|_| ()),
         Err(OperationError::InvalidTimeZone)
     );
+}
+
+#[test]
+fn a_lookup_by_a_calculated_date_has_no_index() {
+    for (source, expected) in [
+        ("xs:date('2024-02-29') + xs:dayTimeDuration('P1D')", "3"),
+        (
+            "xs:date('2024-03-01') + xs:yearMonthDuration('P0M') + xs:dayTimeDuration('P1D')",
+            "4",
+        ),
+        (
+            "xs:date('2024-03-02+05:00') - xs:dayTimeDuration('PT0S')",
+            "8",
+        ),
+        ("xs:date('2024-04-01') - xs:yearMonthDuration('P1M')", "3"),
+        ("xs:date('2024-04-01') + xs:dayTimeDuration('P1D')", "0"),
+    ] {
+        let expr = format!("for $x in {source} return sum(/r/a[@d = $x]/@n)");
+        let runs = Runs::of(LOOKUP_XML, &expr);
+
+        assert_eq!(runs.stream, runs.tree, "{expr}");
+        assert_eq!(runs.accumulated, runs.tree, "{expr}");
+        assert_eq!(
+            runs.tree
+                .map(|values| values.iter().map(ToString::to_string).collect::<Vec<_>>()),
+            Ok(vec![expected.to_owned()]),
+            "{expr}"
+        );
+        assert!(!runs.streamed, "{expr}");
+    }
 }
