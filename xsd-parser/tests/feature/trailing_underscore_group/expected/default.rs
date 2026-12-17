@@ -51,18 +51,17 @@ pub type unsignedLongType = u64;
 pub type unsignedShortType = u16;
 #[derive(Debug)]
 pub struct BaseType {
-    pub my_group_1: Base_MyGroupType,
-    pub my_group_2: BaseMyGroupType,
+    pub my_group: BaseMyGroupType,
 }
 #[derive(Debug)]
 pub struct Base_Type {
     pub my_group: Base_MyGroupType,
 }
 #[derive(Debug)]
-pub struct Base_MyGroupType {
+pub struct BaseMyGroupType {
     pub name: Option<String>,
 }
 #[derive(Debug)]
-pub struct BaseMyGroupType {
+pub struct Base_MyGroupType {
     pub name: Option<String>,
 }

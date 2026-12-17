@@ -880,7 +880,9 @@ pub struct KeybaseType {
     pub id: Option<Token>,
     pub name: Option<Token>,
     pub ref_: Option<Token>,
-    pub content: Option<KeybaseContentType>,
+    pub annotation: Option<AnnotationElementType>,
+    pub selector: Option<FieldElementType>,
+    pub field: Vec<FieldElementType>,
 }
 impl WithDeserializer for KeybaseType {
     type Deserializer = quick_xml_deserialize::KeybaseTypeDeserializer;
@@ -892,7 +894,9 @@ pub struct KeyrefElementType {
     pub name: Option<Token>,
     pub ref_: Option<Token>,
     pub refer: Option<Token>,
-    pub content: Option<KeybaseContentType>,
+    pub annotation: Option<AnnotationElementType>,
+    pub selector: Option<FieldElementType>,
+    pub field: Vec<FieldElementType>,
 }
 impl WithDeserializer for KeyrefElementType {
     type Deserializer = quick_xml_deserialize::KeyrefElementTypeDeserializer;
@@ -1162,15 +1166,6 @@ pub struct FieldElementType {
 }
 impl WithDeserializer for FieldElementType {
     type Deserializer = quick_xml_deserialize::FieldElementTypeDeserializer;
-}
-#[derive(Debug)]
-pub struct KeybaseContentType {
-    pub annotation: Option<AnnotationElementType>,
-    pub selector: FieldElementType,
-    pub field: Vec<FieldElementType>,
-}
-impl WithDeserializer for KeybaseContentType {
-    type Deserializer = quick_xml_deserialize::KeybaseContentTypeDeserializer;
 }
 ///A utility type, not for public use
 #[derive(Debug, Default)]
@@ -11478,7 +11473,7 @@ pub mod quick_xml_deserialize {
         fn store_any(&mut self, value: Mixed<AnyElement>) -> Result<(), Error> {
             if self.any.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any123",
+                    b"any100",
                 )))?;
             }
             self.any = Some(value);
@@ -11647,7 +11642,7 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::AppinfoElementTypeContent {
-                any: helper.finish_element("any123", self.any)?,
+                any: helper.finish_element("any100", self.any)?,
             })
         }
     }
@@ -11959,7 +11954,7 @@ pub mod quick_xml_deserialize {
         fn store_any(&mut self, value: Mixed<AnyElement>) -> Result<(), Error> {
             if self.any.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any125",
+                    b"any102",
                 )))?;
             }
             self.any = Some(value);
@@ -12128,7 +12123,7 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::DocumentationElementTypeContent {
-                any: helper.finish_element("any125", self.any)?,
+                any: helper.finish_element("any102", self.any)?,
             })
         }
     }
@@ -12654,7 +12649,7 @@ pub mod quick_xml_deserialize {
                         Self::store_any(&mut values, value)?;
                     }
                     Ok(super::RestrictionElementTypeContent::Any(
-                        helper.finish_element("any135", values)?,
+                        helper.finish_element("any109", values)?,
                     ))
                 }
                 S::Done__(data) => Ok(data),
@@ -12700,7 +12695,7 @@ pub mod quick_xml_deserialize {
         fn store_any(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any135",
+                    b"any109",
                 )))?;
             }
             *values = Some(value);
@@ -16288,14 +16283,18 @@ pub mod quick_xml_deserialize {
         id: Option<Token>,
         name: Option<Token>,
         ref_: Option<Token>,
-        content: Option<super::KeybaseContentType>,
+        annotation: Option<super::AnnotationElementType>,
+        selector: Option<super::FieldElementType>,
+        field: Vec<super::FieldElementType>,
         state__: Box<KeybaseTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum KeybaseTypeDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::KeybaseContentType as WithDeserializer>::Deserializer),
+        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
+        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl KeybaseTypeDeserializer {
@@ -16333,7 +16332,9 @@ pub mod quick_xml_deserialize {
                 id: id,
                 name: name,
                 ref_: ref_,
-                content: None,
+                annotation: None,
+                selector: None,
+                field: Vec::new(),
                 state__: Box::new(KeybaseTypeDeserializerState::Init__),
             })
         }
@@ -16342,22 +16343,45 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: KeybaseTypeDeserializerState,
         ) -> Result<(), Error> {
-            if let KeybaseTypeDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use KeybaseTypeDeserializerState as S;
+            match state {
+                S::Annotation(Some(deserializer)) => {
+                    self.store_annotation(deserializer.finish(helper)?)?
+                }
+                S::Selector(Some(deserializer)) => {
+                    self.store_selector(deserializer.finish(helper)?)?
+                }
+                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
+                _ => (),
             }
             Ok(())
         }
-        fn store_content(&mut self, value: super::KeybaseContentType) -> Result<(), Error> {
-            if self.content.is_some() {
-                Err(ErrorKind::DuplicateContent)?;
+        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
+            if self.annotation.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"annotation",
+                )))?;
             }
-            self.content = Some(value);
+            self.annotation = Some(value);
             Ok(())
         }
-        fn handle_content<'de>(
+        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            if self.selector.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"selector",
+                )))?;
+            }
+            self.selector = Some(value);
+            Ok(())
+        }
+        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            self.field.push(value);
+            Ok(())
+        }
+        fn handle_annotation<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::KeybaseContentType>,
+            output: DeserializerOutput<'de, super::AnnotationElementType>,
             fallback: &mut Option<KeybaseTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use KeybaseTypeDeserializerState as S;
@@ -16367,8 +16391,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Selector(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -16376,13 +16400,80 @@ pub mod quick_xml_deserialize {
             match artifact {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
-                    self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    self.store_annotation(data)?;
+                    *self.state__ = S::Selector(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *self.state__ = S::Content__(deserializer);
-                    Ok(ElementHandlerOutput::from_event_end(event, allow_any))
+                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
+                    *self.state__ = S::Selector(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_selector<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeybaseTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeybaseTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Field(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_selector(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Selector(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_field<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeybaseTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeybaseTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_field(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Field(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
         }
@@ -16402,36 +16493,120 @@ pub mod quick_xml_deserialize {
             use KeybaseTypeDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::Annotation(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Selector(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::KeybaseContentType as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Annotation(None);
+                        event
+                    }
+                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"annotation",
+                            true,
+                        )?;
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"selector",
+                            true,
+                        )?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"field",
+                            true,
+                        )?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -16439,9 +16614,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -16454,7 +16628,9 @@ pub mod quick_xml_deserialize {
                 id: self.id,
                 name: self.name,
                 ref_: self.ref_,
-                content: self.content,
+                annotation: self.annotation,
+                selector: self.selector,
+                field: self.field,
             })
         }
     }
@@ -16465,14 +16641,18 @@ pub mod quick_xml_deserialize {
         name: Option<Token>,
         ref_: Option<Token>,
         refer: Option<Token>,
-        content: Option<super::KeybaseContentType>,
+        annotation: Option<super::AnnotationElementType>,
+        selector: Option<super::FieldElementType>,
+        field: Vec<super::FieldElementType>,
         state__: Box<KeyrefElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum KeyrefElementTypeDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::KeybaseContentType as WithDeserializer>::Deserializer),
+        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
+        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl KeyrefElementTypeDeserializer {
@@ -16517,7 +16697,9 @@ pub mod quick_xml_deserialize {
                 name: name,
                 ref_: ref_,
                 refer: refer,
-                content: None,
+                annotation: None,
+                selector: None,
+                field: Vec::new(),
                 state__: Box::new(KeyrefElementTypeDeserializerState::Init__),
             })
         }
@@ -16526,22 +16708,45 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: KeyrefElementTypeDeserializerState,
         ) -> Result<(), Error> {
-            if let KeyrefElementTypeDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use KeyrefElementTypeDeserializerState as S;
+            match state {
+                S::Annotation(Some(deserializer)) => {
+                    self.store_annotation(deserializer.finish(helper)?)?
+                }
+                S::Selector(Some(deserializer)) => {
+                    self.store_selector(deserializer.finish(helper)?)?
+                }
+                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
+                _ => (),
             }
             Ok(())
         }
-        fn store_content(&mut self, value: super::KeybaseContentType) -> Result<(), Error> {
-            if self.content.is_some() {
-                Err(ErrorKind::DuplicateContent)?;
+        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
+            if self.annotation.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"annotation",
+                )))?;
             }
-            self.content = Some(value);
+            self.annotation = Some(value);
             Ok(())
         }
-        fn handle_content<'de>(
+        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            if self.selector.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"selector",
+                )))?;
+            }
+            self.selector = Some(value);
+            Ok(())
+        }
+        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            self.field.push(value);
+            Ok(())
+        }
+        fn handle_annotation<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::KeybaseContentType>,
+            output: DeserializerOutput<'de, super::AnnotationElementType>,
             fallback: &mut Option<KeyrefElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use KeyrefElementTypeDeserializerState as S;
@@ -16551,8 +16756,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Selector(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -16560,13 +16765,80 @@ pub mod quick_xml_deserialize {
             match artifact {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
-                    self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    self.store_annotation(data)?;
+                    *self.state__ = S::Selector(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *self.state__ = S::Content__(deserializer);
-                    Ok(ElementHandlerOutput::from_event_end(event, allow_any))
+                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
+                    *self.state__ = S::Selector(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_selector<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeyrefElementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeyrefElementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Field(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_selector(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Selector(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_field<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeyrefElementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeyrefElementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_field(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Field(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
         }
@@ -16586,36 +16858,120 @@ pub mod quick_xml_deserialize {
             use KeyrefElementTypeDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::Annotation(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Selector(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::KeybaseContentType as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Annotation(None);
+                        event
+                    }
+                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"annotation",
+                            true,
+                        )?;
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
                         }
+                    }
+                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"selector",
+                            true,
+                        )?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"field",
+                            true,
+                        )?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -16623,9 +16979,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -16645,7 +17000,9 @@ pub mod quick_xml_deserialize {
                 name: self.name,
                 ref_: self.ref_,
                 refer: self.refer,
-                content: self.content,
+                annotation: self.annotation,
+                selector: self.selector,
+                field: self.field,
             })
         }
     }
@@ -18510,7 +18867,7 @@ pub mod quick_xml_deserialize {
                         Self::store_any(&mut values, value)?;
                     }
                     Ok(super::RestrictionTypeContent::Any(
-                        helper.finish_element("any45", values)?,
+                        helper.finish_element("any39", values)?,
                     ))
                 }
                 S::Attribute(mut values, None, deserializer) => {
@@ -18650,7 +19007,7 @@ pub mod quick_xml_deserialize {
         fn store_any(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any45",
+                    b"any39",
                 )))?;
             }
             *values = Some(value);
@@ -20979,350 +21336,6 @@ pub mod quick_xml_deserialize {
                 xpath: self.xpath,
                 xpath_default_namespace: self.xpath_default_namespace,
                 annotation: self.annotation,
-            })
-        }
-    }
-    #[derive(Debug)]
-    pub struct KeybaseContentTypeDeserializer {
-        annotation: Option<super::AnnotationElementType>,
-        selector: Option<super::FieldElementType>,
-        field: Vec<super::FieldElementType>,
-        state__: Box<KeybaseContentTypeDeserializerState>,
-    }
-    #[derive(Debug)]
-    enum KeybaseContentTypeDeserializerState {
-        Init__,
-        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
-        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
-        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
-        Done__,
-        Unknown__,
-    }
-    impl KeybaseContentTypeDeserializer {
-        fn finish_state(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            state: KeybaseContentTypeDeserializerState,
-        ) -> Result<(), Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            match state {
-                S::Annotation(Some(deserializer)) => {
-                    self.store_annotation(deserializer.finish(helper)?)?
-                }
-                S::Selector(Some(deserializer)) => {
-                    self.store_selector(deserializer.finish(helper)?)?
-                }
-                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
-                _ => (),
-            }
-            Ok(())
-        }
-        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
-            if self.annotation.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"annotation",
-                )))?;
-            }
-            self.annotation = Some(value);
-            Ok(())
-        }
-        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
-            if self.selector.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"selector",
-                )))?;
-            }
-            self.selector = Some(value);
-            Ok(())
-        }
-        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
-            self.field.push(value);
-            Ok(())
-        }
-        fn handle_annotation<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::AnnotationElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                *self.state__ = S::Selector(None);
-                return Ok(ElementHandlerOutput::from_event(event, allow_any));
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_annotation(data)?;
-                    *self.state__ = S::Selector(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
-                    *self.state__ = S::Selector(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-        fn handle_selector<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::FieldElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                fallback.get_or_insert(S::Selector(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_selector(data)?;
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Selector(Some(deserializer)));
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-        fn handle_field<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::FieldElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                }
-                if let Some(fallback) = fallback.take() {
-                    self.finish_state(helper, fallback)?;
-                }
-                if self.field.len() < 1usize {
-                    fallback.get_or_insert(S::Field(None));
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                } else {
-                    *self.state__ = S::Done__;
-                    return Ok(ElementHandlerOutput::from_event(event, allow_any));
-                }
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_field(data)?;
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Field(Some(deserializer)));
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-    }
-    impl<'de> Deserializer<'de, super::KeybaseContentType> for KeybaseContentTypeDeserializer {
-        fn init(
-            helper: &mut DeserializeHelper,
-            event: Event<'de>,
-        ) -> DeserializerResult<'de, super::KeybaseContentType> {
-            let deserializer = Self {
-                annotation: None,
-                selector: None,
-                field: Vec::new(),
-                state__: Box::new(KeybaseContentTypeDeserializerState::Init__),
-            };
-            let mut output = deserializer.next(helper, event)?;
-            output.artifact = match output.artifact {
-                DeserializerArtifact::Deserializer(x)
-                    if matches!(&*x.state__, KeybaseContentTypeDeserializerState::Init__) =>
-                {
-                    DeserializerArtifact::None
-                }
-                artifact => artifact,
-            };
-            Ok(output)
-        }
-        fn next(
-            mut self,
-            helper: &mut DeserializeHelper,
-            event: Event<'de>,
-        ) -> DeserializerResult<'de, super::KeybaseContentType> {
-            use KeybaseContentTypeDeserializerState as S;
-            let mut event = event;
-            let mut fallback = None;
-            let mut allow_any_element = false;
-            let (event, allow_any) = loop {
-                let state = replace(&mut *self.state__, S::Unknown__);
-                event = match (state, event) {
-                    (S::Unknown__, _) => unreachable!(),
-                    (S::Annotation(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_annotation(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Selector(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_selector(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Field(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_field(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (_, event @ Event::End(_)) => {
-                        if let Some(fallback) = fallback.take() {
-                            self.finish_state(helper, fallback)?;
-                        }
-                        return Ok(DeserializerOutput {
-                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                            event: DeserializerEvent::Continue(event),
-                            allow_any: false,
-                        });
-                    }
-                    (S::Init__, event) => {
-                        fallback.get_or_insert(S::Init__);
-                        *self.state__ = S::Annotation(None);
-                        event
-                    }
-                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"annotation",
-                            true,
-                        )?;
-                        match self.handle_annotation(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"selector",
-                            true,
-                        )?;
-                        match self.handle_selector(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"field",
-                            true,
-                        )?;
-                        match self.handle_field(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Done__, event) => {
-                        *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), allow_any_element);
-                    }
-                    (state, event) => {
-                        *self.state__ = state;
-                        break (DeserializerEvent::Break(event), false);
-                    }
-                }
-            };
-            if let Some(fallback) = fallback {
-                *self.state__ = fallback;
-            }
-            Ok(DeserializerOutput {
-                artifact: DeserializerArtifact::Deserializer(self),
-                event,
-                allow_any,
-            })
-        }
-        fn finish(
-            mut self,
-            helper: &mut DeserializeHelper,
-        ) -> Result<super::KeybaseContentType, Error> {
-            let state = replace(
-                &mut *self.state__,
-                KeybaseContentTypeDeserializerState::Unknown__,
-            );
-            self.finish_state(helper, state)?;
-            Ok(super::KeybaseContentType {
-                annotation: self.annotation,
-                selector: helper.finish_element("selector", self.selector)?,
-                field: helper.finish_vec(1usize, None, self.field)?,
             })
         }
     }
