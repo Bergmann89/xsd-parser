@@ -7,7 +7,8 @@
 //! - [`facets`] contains the checks for the facets of simple types and their error.
 //! - [`traits`] contains the small utility traits [`AsAny`] and [`WithNamespace`].
 //! - `xml` (feature `xml`) contains the types for unstructured XML content, for example
-//!   `Element` for `xs:any`, and the types for names and binary values.
+//!   `Element` for `xs:any`, the types for names and binary values, and in `xml`
+//!   the built-in types of XSD as comparable values.
 //!
 //! # Example
 //!

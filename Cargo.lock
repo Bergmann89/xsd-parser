@@ -3292,7 +3292,10 @@ dependencies = [
  "encoding_rs",
  "indexmap 2.14.2",
  "num",
+ "num-bigint",
+ "num-traits",
  "quick-xml",
+ "rust_decimal",
  "serde",
  "thiserror 2.0.21",
 ]

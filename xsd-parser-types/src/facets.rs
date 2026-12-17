@@ -116,7 +116,7 @@ pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
 /// trailing zeros of the fraction, or returns `None` if `s` is not a decimal: an optional
 /// sign, digits, and optionally a point with more digits, where one of the two parts may
 /// be empty but not both.
-fn split_decimal(s: &str) -> Option<(&str, &str)> {
+pub(crate) fn split_decimal(s: &str) -> Option<(&str, &str)> {
     let s = s.strip_prefix(['+', '-']).unwrap_or(s);
     let (integer, fraction) = s.split_once('.').unwrap_or((s, ""));
     let all_digits = |x: &str| x.bytes().all(|b| b.is_ascii_digit());

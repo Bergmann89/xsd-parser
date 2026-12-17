@@ -20,7 +20,7 @@ default = []
 base64 = ["dep:base64"]
 
 # Enable support for dynamic xml types
-xml = ["dep:indexmap"]
+xml = ["dep:indexmap", "dep:num-bigint", "dep:num-traits", "dep:rust_decimal"]
 
 # Enable the `quick-xml` types in the dynamic xml types and the conversions from them
 quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml"]
@@ -37,7 +37,10 @@ const-hex = { workspace = true, optional = true }
 encoding_rs = { workspace = true, optional = true }
 indexmap = { workspace = true, optional = true }
 num = { workspace = true, optional = true }
+num-bigint = { workspace = true, optional = true }
+num-traits = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true, features = ["encoding"] }
+rust_decimal = { workspace = true, optional = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 thiserror = { workspace = true }
 

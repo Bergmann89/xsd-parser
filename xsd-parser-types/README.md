@@ -12,8 +12,11 @@ Names, namespaces and XML values used by
 `xsd-parser-types` contains the **base types** of
 [`xsd-parser`](https://crates.io/crates/xsd-parser): small utility traits
 (`AsAny`, `WithNamespace`), types for XML namespaces and raw byte handling, and
-types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text) and the
-checks for the facets of simple types (`facets`).
+types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text), and the
+checks for the facets of simple types (`facets`). With the feature `xml` it also
+contains the built-in types of XSD as comparable values (in `xml`): `Integer` with up to
+10,000 digits and `Decimal` with up to 28 fraction digits, both read exactly. A text that is valid
+but beyond such a limit gives an own error and never a wrong value.
 It has no dependency on the other crates of the project and contains no
 serializers or deserializers.
 
@@ -33,7 +36,7 @@ xsd-parser-types = { version = "0.5", features = [ "xml" ] }
 
 Available features:
 
-  - `xml` - enables the unstructured XML types
+  - `xml` - enables the unstructured XML types and the data types (this brings `num-bigint`, `num-traits` and `rust_decimal`)
   - `quick-xml` - uses the `quick-xml` types in the XML types and enables the conversions from them (implies `xml`)
   - `base64` - enables the decoding type for `xs:base64Binary`
   - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`
