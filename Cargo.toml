@@ -42,6 +42,7 @@ comfy-table = "8.0"
 encoding_rs = "0.8"
 futures = "0.3"
 indexmap = "2.14"
+jiff = { version = "1.1", default-features = false }
 Inflector = "0.11"
 libc = "0.2"
 nom = "8.0"

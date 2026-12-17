@@ -165,8 +165,8 @@ Below you can find a short list of the most important changes for each released 
 - **Facet Checks in `xsd-parser-types`**
   `ValidateError`, `total_digits` and `fraction_digits` live in `xsd-parser-types` and are re-exported as `xsd_parser_runtime::facets`, so generated `serde` code needs the features `serde` and `xml` of the runtime but not `quick-xml`. The checks work on the text without `regex`, and they count the digits of the value as XSD defines them: leading zeros and trailing zeros of the fraction do not count (`1.50` has one fraction digit), `+1`, `.5` and `1.` are valid, and `totalDigits` also limits the fraction digits (`0.05` needs `totalDigits="2"`).
 
-- **Exact Numbers in `xsd-parser-types`**
-  The module `xml` (feature `xml`) has the new types `Integer` and `Decimal`. `Integer` is exact up to 10,000 digits and `Decimal` keeps 28 fraction digits, a text beyond these limits is an own error ("not supported") and never a wrong value. The feature `xml` of `xsd-parser-types` now brings `num-bigint`, `num-traits` and `rust_decimal`.
+- **Data Types in `xsd-parser-types`**
+  The module `xml` (feature `xml`) has the new types `Integer`, `Decimal`, `DateTime` and `Duration`. `Integer` is exact up to 10,000 digits, `Decimal` keeps 28 fraction digits, `DateTime` covers the eight date and time types (`xs:dateTime`, `xs:date`, `xs:time` and the five `g` types) for the years -9999 to 9999 with 9 fraction digits of a second, and `Duration` has months and a time as `i64` seconds. A text beyond these limits is an own error ("not supported") and never a wrong value. The feature `xml` of `xsd-parser-types` now brings `jiff`, `num-bigint`, `num-traits` and `rust_decimal`.
 
 - **Comparing `QName`, `HexString` and `Base64String`**
   `QName` compares namespace and local name, and a name in a namespace is no longer equal to the same text without one. `HexString` compares, orders and hashes without case and without white space around the text (`0a` equals `0A`). `Base64String` keeps the case, but ignores white space anywhere in the text. `len()` of both does not count that white space, and `is_empty()` is true if `len()` is zero.

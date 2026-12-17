@@ -11,8 +11,10 @@
 mod any_simple_type;
 mod attributes;
 mod base64;
+mod date_time;
 /// The exact number of `xs:decimal`.
 pub mod decimal;
+mod duration;
 mod element;
 mod error;
 mod hex;
@@ -36,6 +38,8 @@ pub use self::any_simple_type::{AnySimpleType, Decimal, Integer, Unsigned};
 pub use self::attributes::{
     AnyAttributes, Attributes, Key as AttributeKey, Value as AttributeValue,
 };
+pub use self::date_time::{DateTime, DateTimeKind};
+pub use self::duration::Duration;
 pub use self::element::{AnyElement, AnyElements, Element, Elements};
 pub use self::error::{DataTypeError, OperationError};
 pub use self::mixed::Mixed;
