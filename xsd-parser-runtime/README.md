@@ -19,11 +19,12 @@ The crate provides:
 - small utility traits (`AsAny`, `WithNamespace`)
 - helper types for XML namespaces and raw byte handling
 - types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text)
+- the checks for the facets of simple types (`facets`)
 - helper traits and adapters for `quick-xml`-based serialization and
   deserialization (incl. optional async support)
 
 The types come from [`xsd-parser-types`](https://crates.io/crates/xsd-parser-types)
-and are re-exported at the same place (`misc`, `traits`, `xml`), so generated code
+and are re-exported at the same place (`facets`, `misc`, `traits`, `xml`), so generated code
 needs this crate only.
 
 If you use `xsd-parser` to generate Rust code, you must also depend on

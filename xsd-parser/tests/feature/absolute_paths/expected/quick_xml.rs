@@ -41,7 +41,7 @@ pub struct TestType(pub ::std::string::String);
 impl TestType {
     pub fn new(
         inner: ::std::string::String,
-    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::facets::ValidateError> {
         Self::validate_value(&inner)?;
         Ok(Self(inner))
     }
@@ -51,9 +51,9 @@ impl TestType {
     }
     pub fn validate_value(
         value: &::std::string::String,
-    ) -> ::core::result::Result<(), ::xsd_parser_runtime::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<(), ::xsd_parser_runtime::facets::ValidateError> {
         if !value.is_empty() {
-            return Err(::xsd_parser_runtime::quick_xml::ValidateError::MaxLength(
+            return Err(::xsd_parser_runtime::facets::ValidateError::MaxLength(
                 0usize,
             ));
         }
@@ -66,10 +66,10 @@ impl ::core::convert::From<TestType> for ::std::string::String {
     }
 }
 impl ::core::convert::TryFrom<::std::string::String> for TestType {
-    type Error = ::xsd_parser_runtime::quick_xml::ValidateError;
+    type Error = ::xsd_parser_runtime::facets::ValidateError;
     fn try_from(
         value: ::std::string::String,
-    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::quick_xml::ValidateError> {
+    ) -> ::core::result::Result<Self, ::xsd_parser_runtime::facets::ValidateError> {
         Self::new(value)
     }
 }

@@ -4,6 +4,7 @@
 //! re-exports these types and adds the serializers and deserializers.
 //!
 //! - [`misc`] contains the helper types for namespaces, namespace prefixes and raw bytes.
+//! - [`facets`] contains the checks for the facets of simple types and their error.
 //! - [`traits`] contains the small utility traits [`AsAny`] and [`WithNamespace`].
 //! - `xml` (feature `xml`) contains the types for unstructured XML content, for example
 //!   `Element` for `xs:any`, and the types for names and binary values.
@@ -26,6 +27,7 @@
 //! # }
 //! ```
 
+pub mod facets;
 pub mod misc;
 pub mod traits;
 

@@ -1,10 +1,11 @@
 use crate::models::schema::{MaxOccurs, QName};
 use core::ops::Deref;
 use xsd_parser_runtime::{
+    facets::ValidateError,
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, ValidateError,
-        WithDeserializer, WithDeserializerFromBytes,
+        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, WithDeserializer,
+        WithDeserializerFromBytes,
     },
     xml::{AnyElement, NamespaceScope},
 };

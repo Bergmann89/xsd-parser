@@ -11,10 +11,11 @@ pub mod onix {
     use core::ops::Deref;
     use std::borrow::Cow;
     use xsd_parser_runtime::{
+        facets::ValidateError,
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
-            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+            WithSerializeToBytes, WithSerializer,
         },
         xml::{Mixed, Text},
     };

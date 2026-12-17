@@ -12,13 +12,14 @@ Names, namespaces and XML values used by
 `xsd-parser-types` contains the **base types** of
 [`xsd-parser`](https://crates.io/crates/xsd-parser): small utility traits
 (`AsAny`, `WithNamespace`), types for XML namespaces and raw byte handling, and
-types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text).
+types for unstructured XML content (`xs:any`, `xs:anyAttribute`, mixed text) and the
+checks for the facets of simple types (`facets`).
 It has no dependency on the other crates of the project and contains no
 serializers or deserializers.
 
 Generated code does not name this crate. It uses
 [`xsd-parser-runtime`](https://crates.io/crates/xsd-parser-runtime), which
-re-exports these types at the same place (`misc`, `traits`, `xml`) and adds the
+re-exports these types at the same place (`facets`, `misc`, `traits`, `xml`) and adds the
 `quick-xml` serializers and deserializers for them. Depend on this crate only if
 you need the types without the serializers. Users of the runtime enable `num` and
 `base64` on the runtime, not on this crate.

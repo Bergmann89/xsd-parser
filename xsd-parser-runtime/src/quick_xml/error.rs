@@ -12,6 +12,7 @@ use quick_xml::{
 };
 use thiserror::Error;
 
+use crate::facets::ValidateError;
 use crate::misc::{Namespace, RawByteStr};
 use crate::xml::AttributeError;
 
@@ -199,58 +200,6 @@ pub enum Kind {
     /// Unexpected end of element.
     #[error("Unexpected EoL!")]
     UnexpectedEoL,
-}
-
-/// Error raised by different XML value validation functions.
-#[derive(Debug, Error)]
-pub enum ValidateError {
-    /// Value is not a valid decimal.
-    #[error("Value is not a valid decimal!")]
-    InvalidDecimalValue,
-
-    /// The string value is too short.
-    #[error("Value is shorter then {0} characters!")]
-    MinLength(usize),
-
-    /// The string value is too large.
-    #[error("Value is longer than {0} characters!")]
-    MaxLength(usize),
-
-    /// The string value does not match the expected pattern.
-    #[error("Value does not match the expected pattern `{0}`!")]
-    Pattern(&'static str),
-
-    /// The decimal value has too much total digits.
-    #[error("Value has more then {0} total digits!")]
-    TotalDigits(usize),
-
-    /// The decimal value has too much fraction digits.
-    #[error("Value has more then {0} fraction digits!")]
-    FractionDigits(usize),
-
-    /// The decimal value is less than the expected range.
-    ///
-    /// Range is defined by `xs:minInclusive`.
-    #[error("Value is less then `{0}`!")]
-    LessThan(&'static str),
-
-    /// The decimal value is less or equal than the expected range.
-    ///
-    /// Range is defined by `xs:minExclusive`.
-    #[error("Value is less or equal then `{0}`!")]
-    LessEqualThan(&'static str),
-
-    /// The decimal value is greater than the expected range.
-    ///
-    /// Range is defined by `xs:maxInclusive`.
-    #[error("Value is greater then `{0}`!")]
-    GraterThan(&'static str),
-
-    /// The decimal value is greater or equal than the expected range.
-    ///
-    /// Range is defined by `xs:maxExclusive`.
-    #[error("Value is greater equal then `{0}`!")]
-    GraterEqualThan(&'static str),
 }
 
 impl Error {

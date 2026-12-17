@@ -1,6 +1,6 @@
 use core::ops::Deref;
 use serde::{Deserialize, Serialize};
-use xsd_parser_runtime::quick_xml::ValidateError;
+use xsd_parser_runtime::facets::ValidateError;
 pub type Foo = FooType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct FooType {

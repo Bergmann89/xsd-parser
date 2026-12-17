@@ -3274,6 +3274,8 @@ dependencies = [
  "num",
  "quick-xml",
  "regex",
+ "serde",
+ "serde-xml-rs 0.8.2",
  "thiserror 2.0.21",
  "tokio",
  "xsd-parser-document",

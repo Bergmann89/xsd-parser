@@ -60,15 +60,17 @@ cargo hack clippy -p xsd-parser-document --feature-powerset --exclude-features d
 cargo hack clippy -p xsd-parser-runtime --each-feature --exclude-features default --no-dev-deps -- --deny warnings
 cargo hack clippy -p xsd-parser-types --feature-powerset --exclude-features default --no-dev-deps -- --deny warnings
 cargo clippy -p xsd-parser --lib -- --deny warnings
+cargo clippy -p xsd-parser-runtime --tests --features serde,xml -- --deny warnings
 cargo test
 cargo test -p xsd-parser --features validator
 cargo test -p xsd-parser-runtime --features async,base64,num,serde,validator
+cargo test -p xsd-parser-runtime --features serde,xml
 cargo test -p xsd-parser-types --all-features
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps -p xsd-parser --features validator
 ```
 
-The default `cargo test` builds `xsd-parser` without the feature `validator`, so the Schematron code and its tests are only covered by the `--features validator` line, and the `--lib` clippy line checks the crate without the feature. The second `cargo doc` line builds the docs of the gated code.
+The default `cargo test` builds `xsd-parser` without the feature `validator`, so the Schematron code and its tests are only covered by the `--features validator` line, and the `--lib` clippy line checks the crate without the feature. The two `serde,xml` lines build the runtime without `quick-xml`, to show that generated `serde` code needs nothing of it; features of other crates would hide a missing one in a workspace build. The second `cargo doc` line builds the docs of the gated code.
 
 The `cargo hack` lines need [cargo-hack](https://github.com/taiki-e/cargo-hack) (`cargo install cargo-hack --locked`). They build every feature combination of the crates with the lints on, so a gated item that is only used with another feature shows up as dead code.
 

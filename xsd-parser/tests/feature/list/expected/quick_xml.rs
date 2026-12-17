@@ -1,11 +1,12 @@
 use core::ops::Deref;
 use std::borrow::Cow;
 use xsd_parser_runtime::{
+    facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
-        SerializeHelper, ValidateError, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+        SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
+        WithSerializer,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");

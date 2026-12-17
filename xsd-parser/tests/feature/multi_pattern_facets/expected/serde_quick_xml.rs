@@ -2,7 +2,7 @@ use core::ops::Deref;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
-use xsd_parser_runtime::quick_xml::ValidateError;
+use xsd_parser_runtime::facets::ValidateError;
 pub type Voltage = VoltageType;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct VoltageType(pub String);

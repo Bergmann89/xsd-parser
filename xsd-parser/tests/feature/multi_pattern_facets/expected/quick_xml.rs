@@ -2,9 +2,10 @@ use core::{ops::Deref, str::from_utf8};
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_runtime::{
+    facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper, ValidateError,
+        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
         WithDeserializerFromBytes, WithSerializeToBytes,
     },
 };

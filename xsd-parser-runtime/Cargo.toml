@@ -58,6 +58,11 @@ xsd-parser-document = { workspace = true, optional = true }
 xsd-parser-types = { workspace = true }
 xsd-parser-xpath = { workspace = true, optional = true }
 
+[dev-dependencies]
+regex = { workspace = true }
+serde = { workspace = true, features = [ "derive" ] }
+serde-xml-rs = { workspace = true }
+
 [[example]]
 name = "rule_stream"
 required-features = ["validator"]

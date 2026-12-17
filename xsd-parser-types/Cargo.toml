@@ -23,7 +23,7 @@ base64 = ["dep:base64"]
 xml = ["dep:indexmap"]
 
 # Enable the `quick-xml` types in the dynamic xml types and the conversions from them
-quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml", "dep:thiserror"]
+quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml"]
 
 # Enable exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`
 num = ["dep:num"]
@@ -39,7 +39,7 @@ indexmap = { workspace = true, optional = true }
 num = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true, features = ["encoding"] }
 serde = { workspace = true, optional = true, features = ["derive"] }
-thiserror = { workspace = true, optional = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true

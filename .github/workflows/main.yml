@@ -54,6 +54,9 @@ jobs:
     - name: cargo clippy (xsd-parser without validator)
       run: cargo clippy -p xsd-parser --lib -- --deny "warnings"
 
+    - name: cargo clippy (xsd-parser-runtime with serde and xml only)
+      run: cargo clippy -p xsd-parser-runtime --tests --features serde,xml -- --deny "warnings"
+
     - name: cargo fmt
       run: cargo fmt --all --check
 
@@ -65,6 +68,9 @@ jobs:
 
     - name: cargo test (xsd-parser-runtime with all features)
       run: cargo test -p xsd-parser-runtime --features async,base64,num,serde,validator
+
+    - name: cargo test (xsd-parser-runtime with serde and xml only)
+      run: cargo test -p xsd-parser-runtime --features serde,xml
 
     - name: cargo test (xsd-parser-types with all features)
       run: cargo test -p xsd-parser-types --all-features

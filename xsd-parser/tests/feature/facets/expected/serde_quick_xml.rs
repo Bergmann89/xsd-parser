@@ -3,7 +3,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 use xsd_parser_runtime::{
-    quick_xml::{fraction_digits, ValidateError},
+    facets::{fraction_digits, ValidateError},
     xml::{Base64String, HexString},
 };
 pub type Root = RootType;

@@ -1,9 +1,10 @@
 use core::ops::Deref;
 use xsd_parser_runtime::{
+    facets::ValidateError,
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, ValidateError,
-        WithDeserializer, WithDeserializerFromBytes,
+        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, WithDeserializer,
+        WithDeserializerFromBytes,
     },
     xml::{AnyAttributes, AnyElement, Mixed, Text},
 };

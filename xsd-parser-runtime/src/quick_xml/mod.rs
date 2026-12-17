@@ -32,7 +32,7 @@ pub use self::deserialize::{
     WithDeserializerFromBytes,
 };
 pub use self::encoding_writer::EncodingWriter;
-pub use self::error::{Error, Kind as ErrorKind, UnionError, ValidateError};
+pub use self::error::{Error, Kind as ErrorKind, UnionError};
 pub use self::reader::{
     DecodingIoReader, ErrorReader, IoReader, SliceReader, XmlReader, XmlReaderSync,
 };
@@ -65,52 +65,4 @@ pub fn whitespace_collapse(s: &str) -> String {
     RX_WHITESPACE_COLLAPSE.replace_all(s, " ").trim().to_owned()
 }
 
-/// Helper method the get the total number of digits for a decimal string value.
-///
-/// # Errors
-///
-/// Returns [`ValidateError::InvalidDecimalValue`] if the passed string is
-/// not a valid decimal value, or [`ValidateError::TotalDigits`] if it exceeds
-/// the `expected` amount or total digits.
-pub fn total_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
-    let m = RX_DECIMAL
-        .captures(s)
-        .ok_or(ValidateError::InvalidDecimalValue)?;
-
-    let actual = match (m.get(1), m.get(2)) {
-        (None, _) => unreachable!("Capture group 1 should be always present"),
-        (Some(a), None) => a.len(),
-        (Some(a), Some(b)) => a.len() + b.len(),
-    };
-
-    if actual <= expected {
-        Ok(())
-    } else {
-        Err(ValidateError::TotalDigits(expected))
-    }
-}
-
-/// Helper method the get the number of fraction digits for a decimal string value.
-///
-/// # Errors
-///
-/// Returns [`ValidateError::InvalidDecimalValue`] if the passed string is
-/// not a valid decimal value, or [`ValidateError::FractionDigits`] if it exceeds
-/// the `expected` amount or fraction digits.
-pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
-    let m = RX_DECIMAL
-        .captures(s)
-        .ok_or(ValidateError::InvalidDecimalValue)?;
-
-    let actual = m.get(2).map(|s| s.len()).unwrap_or_default();
-
-    if actual <= expected {
-        Ok(())
-    } else {
-        Err(ValidateError::FractionDigits(expected))
-    }
-}
-
-static RX_DECIMAL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^-?([0-9]+)(?:\.([0-9]*))?$").unwrap());
 static RX_WHITESPACE_COLLAPSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());

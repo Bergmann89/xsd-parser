@@ -1,7 +1,7 @@
 pub mod onix {
     use core::ops::Deref;
     use xsd_parser_runtime::{
-        quick_xml::ValidateError,
+        facets::ValidateError,
         xml::{Mixed, Text},
     };
     ///Root element – the top level container within an ONIX message

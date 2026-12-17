@@ -60,9 +60,12 @@ pub mod tns {
     pub mod type_label_type {
         use core::ops::Deref;
         use std::borrow::Cow;
-        use xsd_parser_runtime::quick_xml::{
-            DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
-            ValidateError, WithDeserializerFromBytes, WithSerializeToBytes,
+        use xsd_parser_runtime::{
+            facets::ValidateError,
+            quick_xml::{
+                DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
+                WithDeserializerFromBytes, WithSerializeToBytes,
+            },
         };
         #[derive(Debug)]
         pub struct LabelType(pub String);

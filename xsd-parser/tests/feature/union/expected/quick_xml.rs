@@ -2,11 +2,12 @@ use core::str::from_utf8;
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_runtime::{
+    facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, SerializeBytes,
-        SerializeHelper, ValidateError, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+        SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
+        WithSerializer,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");

@@ -1,7 +1,7 @@
 use core::ops::Deref;
 use regex::Regex;
 use std::sync::LazyLock;
-use xsd_parser_runtime::quick_xml::ValidateError;
+use xsd_parser_runtime::facets::ValidateError;
 pub type OperatingMode = OperatingModeType;
 #[derive(Debug)]
 pub struct OperatingModeType(pub String);

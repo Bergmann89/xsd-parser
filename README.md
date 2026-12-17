@@ -160,6 +160,14 @@ The benchmarks were created on the following system:
 
 Below you can find a short list of the most important changes for each released version.
 
+## Unreleased
+
+- **Facet Checks in `xsd-parser-types`**
+  `ValidateError`, `total_digits` and `fraction_digits` live in `xsd-parser-types` and are re-exported as `xsd_parser_runtime::facets`, so generated `serde` code needs the features `serde` and `xml` of the runtime but not `quick-xml`. The checks work on the text without `regex`.
+
+- **Breaking Changes**
+  - Generated code names `::xsd_parser_runtime::facets::ValidateError`, `total_digits` and `fraction_digits` instead of the items of `xsd_parser_runtime::quick_xml`, which are gone. Regenerate the code, and change the paths in code that names them by hand.
+
 ## Version 1.8.0
 
 - **Word-Based Naming**

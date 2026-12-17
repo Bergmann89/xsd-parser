@@ -10,7 +10,7 @@ pub mod xml;
 #[cfg(feature = "quick-xml")]
 pub mod quick_xml;
 
-pub use xsd_parser_types::{misc, traits, AsAny, WithNamespace};
+pub use xsd_parser_types::{facets, misc, traits, AsAny, WithNamespace};
 
 #[cfg(feature = "validator")]
 /// The document crate `xsd-parser-document`, whose types appear in the

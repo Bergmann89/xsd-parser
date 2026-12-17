@@ -2,11 +2,12 @@ use core::{ops::Deref, str::from_utf8};
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_runtime::{
+    facets::{fraction_digits, ValidateError},
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        fraction_digits, whitespace_collapse, DeserializeBytes, DeserializeHelper,
-        ElementNamespace, Error, SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
-        WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+        whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace, Error,
+        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        WithSerializeToBytes, WithSerializer,
     },
     xml::{Base64Binary, HexBinary},
 };
