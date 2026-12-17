@@ -10,6 +10,9 @@ mod rox;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::mem::take;
 use std::rc::Rc;
+use std::sync::Arc;
+
+use xsd_parser_types::xml::OperationError;
 
 use crate::node::QName;
 
@@ -23,9 +26,9 @@ pub use self::run::Outcome;
 pub use self::store::{NodeOf, NodeStore, NodeType, PinScope, QuerySink, Resolver};
 
 #[cfg(feature = "roxmltree")]
-pub use self::rox::{evaluate_rox, RoxStore};
+pub use self::rox::{evaluate_rox, evaluate_rox_with, RoxStore};
 
-use self::run::{Constants, Event, Run};
+use self::run::{Carried, Event, Run};
 use self::schedule::{Candidate, Decision, Schedule, SlotKey, Work};
 
 /// Evaluates the queries of a [`QueryPlan`] in one pass over the elements of a document.
@@ -57,9 +60,8 @@ pub struct Evaluator<'p, THandle, TTag> {
     schedule: Schedule<THandle, TTag>,
     /// The serial number the next opened element gets.
     serial: usize,
-    /// The values of the constant document variables of this document that hold no nodes, by
-    /// position in the plan, once a run evaluated them.
-    constants: Constants,
+    /// The constant document variables once a run evaluated them, and the time input of the pass.
+    carried: Carried,
 }
 
 impl<'p, THandle, TTag> Evaluator<'p, THandle, TTag>
@@ -207,9 +209,13 @@ where
         let reports = self.automaton.state(top.state).reports();
         if let (false, Some(node)) = (reports.is_empty(), store.node(element)) {
             let names: Vec<&QName> = self.open.iter().map(|open| &open.name).collect();
-            let finished = self
-                .accumulators
-                .end(&self.plan.accumulators, reports, &names, node);
+            let finished = self.accumulators.end(
+                &self.plan.accumulators,
+                reports,
+                &names,
+                node,
+                &self.carried.pass,
+            );
             for Finished {
                 accumulator,
                 depth,
@@ -277,7 +283,10 @@ where
             );
         }
 
-        for finished in self.accumulators.finish(&self.plan.accumulators) {
+        for finished in self
+            .accumulators
+            .finish(&self.plan.accumulators, &self.carried.pass)
+        {
             self.schedule
                 .deliver(SlotKey::document(finished.accumulator), finished.value);
         }
@@ -288,6 +297,18 @@ where
             .collect();
 
         self.run(Some(0), document, work, store, sink, resolver);
+    }
+
+    /// Sets the implicit time zone of the pass, the offset to UTC in minutes. It is UTC by
+    /// default.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the offset is beyond 14 hours.
+    pub fn implicit_timezone(mut self, minutes: i16) -> Result<Self, OperationError> {
+        Arc::make_mut(&mut self.carried.pass).set_implicit_timezone(minutes)?;
+
+        Ok(self)
     }
 
     pub(super) fn new(plan: &'p QueryPlan) -> Self {
@@ -305,7 +326,7 @@ where
             open: Vec::new(),
             schedule,
             serial: 0,
-            constants: vec![None; plan.variables().len()],
+            carried: Carried::new(plan.variables().len()),
         }
     }
 
@@ -386,7 +407,7 @@ where
                 },
                 &mut self.schedule,
                 sink,
-                &mut self.constants,
+                &mut self.carried,
             );
 
             run.process(work);

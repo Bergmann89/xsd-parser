@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::iter::successors;
 use std::mem::take;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::node::XNode;
-use crate::program::{DynamicContext, SlotValue};
+use crate::program::{DynamicContext, Pass, SlotValue};
 use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
 use super::super::accumulator::Accumulators;
@@ -16,9 +17,23 @@ use super::super::plan::{
 use super::schedule::{Candidate, Decision, Evaluation, Schedule, SlotKey, Work};
 use super::store::{NodeStore, NodeType, PinScope, QuerySink, Resolver};
 
-/// The values of the constant document variables that hold no nodes, by position in the plan,
-/// for as long as a document is read.
-pub(super) type Constants = Vec<Option<Result<Vec<AtomicValue>, EvalError>>>;
+/// What the evaluator keeps for every batch of a document.
+#[derive(Debug)]
+pub(super) struct Carried {
+    /// The values of the constant document variables that hold no nodes, by position in the plan.
+    constants: Vec<Option<Result<Vec<AtomicValue>, EvalError>>>,
+    /// The time input every context of the pass shares.
+    pub(super) pass: Arc<Pass>,
+}
+
+impl Carried {
+    pub(super) fn new(variables: usize) -> Self {
+        Self {
+            constants: vec![None; variables],
+            pass: Arc::default(),
+        }
+    }
+}
 
 /// The element a batch of work is run for.
 #[derive(Debug, Clone, Copy)]
@@ -41,8 +56,8 @@ where
     plan: &'a QueryPlan,
     /// Provides the functions the evaluator does not know.
     resolver: Option<&'a Resolver<'a, TStore>>,
-    /// The constant document variables the evaluator keeps between batches.
-    constants: &'a mut Constants,
+    /// What the evaluator keeps between batches.
+    carried: &'a mut Carried,
     /// The values of the document variables this batch needed, by position in the plan.
     values: Vec<Option<Result<Sequence<NodeType<'a, TStore>>, EvalError>>>,
     /// The nodes the batch works on.
@@ -73,12 +88,12 @@ where
         event: Event<TStore::Handle>,
         schedule: &'a mut Schedule<TStore::Handle, TSink::Tag>,
         sink: &'a mut TSink,
-        constants: &'a mut Constants,
+        carried: &'a mut Carried,
     ) -> Self {
         Self {
             plan,
             resolver,
-            constants,
+            carried,
             values: vec![None; plan.variables().len()],
             store,
             event,
@@ -298,12 +313,14 @@ where
         };
 
         self.ensure_all(&variable.query.variables);
-        let known = self.constants.get(index).cloned().flatten();
+        let known = self.carried.constants.get(index).cloned().flatten();
         let value = match known {
             Some(known) => known.map(|atoms| atoms.into_iter().map(Item::Atomic).collect()),
             None => {
                 let value = self.compute(variable);
-                if let (true, Some(stored)) = (variable.constant, self.constants.get_mut(index)) {
+                if let (true, Some(stored)) =
+                    (variable.constant, self.carried.constants.get_mut(index))
+                {
                     *stored = detach(&value);
                 }
 
@@ -385,7 +402,7 @@ where
     }
 
     fn context_of(&self, node: NodeType<'a, TStore>) -> DynamicContext<'a, NodeType<'a, TStore>> {
-        let ctx = DynamicContext::new(node);
+        let ctx = DynamicContext::new(node).in_pass(&self.carried.pass);
 
         match self.resolver {
             Some(resolver) => ctx.resolver(resolver),
@@ -496,7 +513,11 @@ where
                 let value = SlotKey::of(slot, scopes).and_then(|key| self.schedule.take(key));
 
                 value.unwrap_or_else(|| {
-                    Accumulators::empty(&self.plan.accumulators, slot.accumulator)
+                    Accumulators::empty(
+                        &self.plan.accumulators,
+                        slot.accumulator,
+                        &self.carried.pass,
+                    )
                 })
             })
             .collect()

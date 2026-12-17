@@ -30,6 +30,7 @@ pub use self::library::{
     FunctionValue, FunctionVariable,
 };
 
+pub(crate) use self::context::Pass;
 pub(crate) use self::ir::Ir;
 pub(crate) use self::ir::{
     ArithOp, Axis, BuiltIn, CompareOp, FunctionRef, NameTest, NamespaceTest, NodeTest, SetOp, Step,

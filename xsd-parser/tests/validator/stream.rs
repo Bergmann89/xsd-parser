@@ -1,9 +1,14 @@
 use std::error::Error;
 
 use quick_xml::errors::{Error as QuickXmlError, IllFormedError};
+use quick_xml::events::Event;
+use quick_xml::Reader;
 use xsd_parser::models::meta::SchematronMeta;
 use xsd_parser_runtime::document::BuildError;
-use xsd_parser_runtime::quick_xml::validator::{RuleGroup, RuleId, RuleSet};
+use xsd_parser_runtime::quick_xml::validator::{
+    RuleGroup, RuleId, RuleResult, RuleSet, RuleStream,
+};
+use xsd_parser_runtime::xml::OperationError;
 use xsd_parser_xpath::stream::ProjectionClass;
 
 use crate::utils::validator::{
@@ -60,6 +65,38 @@ fn evaluates_matching_rules_at_the_context_close_with_locations() -> Result<(), 
             Outcome::ok(0, 0, 1, "/rsm:I[1]/ram:L[3]", false),
         ],
     )
+}
+
+#[test]
+fn the_implicit_time_zone_is_a_setting_of_the_stream() -> Result<(), Box<dyn Error>> {
+    let set = RuleSet::new(vec![RuleGroup::new(vec![rule(
+        "//ram:L",
+        &["xs:dateTime('2024-03-01T10:00:00') eq xs:dateTime('2024-03-01T15:00:00Z')"],
+    )])]);
+    let xml = format!(r#"<rsm:I xmlns:rsm="{RSM}" xmlns:ram="{RAM}"><ram:L/></rsm:I>"#);
+    let mut outcomes = Vec::new();
+    for minutes in [0, -300] {
+        let mut stream =
+            RuleStream::new(&set, None, Vec::<RuleResult>::new()).implicit_timezone(minutes)?;
+        let mut reader = Reader::from_str(&xml);
+        loop {
+            match reader.read_event()? {
+                Event::Eof => break,
+                event => stream.event(&event)?,
+            }
+        }
+        outcomes.push(stream.finish()?);
+    }
+
+    assert_eq!(outcomes[0][0].3, Ok(false));
+    assert_eq!(outcomes[1][0].3, Ok(true));
+    let stream = RuleStream::new(&set, None, Vec::<RuleResult>::new());
+    assert_eq!(
+        stream.implicit_timezone(841).err(),
+        Some(OperationError::InvalidTimeZone)
+    );
+
+    Ok(())
 }
 
 #[test]

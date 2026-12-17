@@ -23,7 +23,7 @@ where
             .slot(index)
             .ok_or_else(|| EvalError::missing_slot(index))?;
 
-        slot.lookup(key)
+        slot.lookup(key, self.ctx.pass())
             .map(|values| values.into_iter().map(Item::Atomic).collect())
     }
 

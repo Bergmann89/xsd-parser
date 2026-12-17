@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use xsd_parser_types::xml::BuiltInType;
 
-use crate::program::{Applies, Key as EntryKey, KeyError, KeyType, KeyedValue, SlotValue};
+use crate::program::{Applies, Key as EntryKey, KeyError, KeyType, KeyedValue, Pass, SlotValue};
 use crate::value::{AtomicType, AtomicValue, EvalError};
 
 use super::fold::{Fold, Outcome};
@@ -55,6 +55,7 @@ impl KeyedFold {
         keys: &Result<Vec<AtomicValue>, EvalError>,
         outcome: &Outcome,
         after: &After,
+        pass: &Pass,
     ) {
         self.candidates = true;
         let keys = match keys {
@@ -87,7 +88,7 @@ impl KeyedFold {
                         before: Vec::new(),
                     });
 
-                    self.add_strings(texts, Some(outcome));
+                    self.add_strings(texts, Some(outcome), pass);
                 }
                 _ => self.record(KeyError {
                     error: EvalError::several_items(),
@@ -127,30 +128,30 @@ impl KeyedFold {
 
         match self.key_type {
             KeyType::Untyped => {
-                self.add_strings(texts, outcome);
-                self.add_doubles(keys, outcome);
-                self.add_booleans(keys, outcome);
+                self.add_strings(texts, outcome, pass);
+                self.add_doubles(keys, outcome, pass);
+                self.add_booleans(keys, outcome, pass);
             }
-            KeyType::String => self.add_strings(texts, outcome),
-            KeyType::Boolean => self.add_booleans(keys, outcome),
+            KeyType::String => self.add_strings(texts, outcome, pass),
+            KeyType::Boolean => self.add_booleans(keys, outcome, pass),
             KeyType::Exact => {
-                self.add_exacts(keys, outcome);
-                self.add_doubles(keys, outcome);
+                self.add_exacts(keys, outcome, pass);
+                self.add_doubles(keys, outcome, pass);
             }
-            KeyType::Double => self.add_doubles(keys, outcome),
+            KeyType::Double => self.add_doubles(keys, outcome, pass),
         }
     }
 
     /// The finished aggregates.
-    pub(super) fn finish(self) -> SlotValue {
+    pub(super) fn finish(self, pass: &Pass) -> SlotValue {
         SlotValue::Keyed(Box::new(KeyedValue {
             key_type: self.key_type,
             entries: self
                 .entries
                 .into_iter()
-                .map(|(key, fold)| (key, fold.finish()))
+                .map(|(key, fold)| (key, fold.finish(pass)))
                 .collect(),
-            nothing: Fold::new(&self.kind).finish(),
+            nothing: Fold::new(&self.kind).finish(pass),
             errors: self.errors,
             candidates: self.candidates,
             key_first: self.key_first,
@@ -158,14 +159,14 @@ impl KeyedFold {
         }))
     }
 
-    fn add_strings(&mut self, texts: Vec<String>, outcome: Option<&Outcome>) {
+    fn add_strings(&mut self, texts: Vec<String>, outcome: Option<&Outcome>, pass: &Pass) {
         for text in texts {
-            self.fold_into(EntryKey::String(text), outcome);
+            self.fold_into(EntryKey::String(text), outcome, pass);
         }
     }
 
     /// Folds into every distinct integer or decimal of the keys.
-    fn add_exacts(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
+    fn add_exacts(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>, pass: &Pass) {
         let mut seen = Vec::new();
         for key in keys
             .iter()
@@ -173,14 +174,14 @@ impl KeyedFold {
         {
             if !seen.contains(&key) {
                 seen.push(key.clone());
-                self.fold_into(key, outcome);
+                self.fold_into(key, outcome, pass);
             }
         }
     }
 
     /// Folds into every distinct double the keys cast to; the first key that does not cast is an
     /// error for the numeric lookups that no earlier key of the candidate equals.
-    fn add_doubles(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
+    fn add_doubles(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>, pass: &Pass) {
         let mut before = Vec::new();
         for key in keys {
             match key
@@ -194,7 +195,7 @@ impl KeyedFold {
 
                     if !before.contains(&bits) {
                         before.push(bits);
-                        self.fold_into(EntryKey::Double(bits), outcome);
+                        self.fold_into(EntryKey::Double(bits), outcome, pass);
                     }
                 }
                 Ok(None) => {}
@@ -210,7 +211,7 @@ impl KeyedFold {
     }
 
     /// Like [`add_doubles`](Self::add_doubles) for the lookups with a boolean.
-    fn add_booleans(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
+    fn add_booleans(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>, pass: &Pass) {
         let mut before = Vec::new();
         for key in keys {
             match key
@@ -221,7 +222,7 @@ impl KeyedFold {
                     let key = KeyedValue::boolean_key(value);
                     if !before.contains(&key) {
                         before.push(key);
-                        self.fold_into(EntryKey::Boolean(value), outcome);
+                        self.fold_into(EntryKey::Boolean(value), outcome, pass);
                     }
                 }
                 Ok(None) => {}
@@ -237,12 +238,12 @@ impl KeyedFold {
     }
 
     /// Adds `outcome`, if there is one, to the fold of `key`.
-    fn fold_into(&mut self, key: EntryKey, outcome: Option<&Outcome>) {
+    fn fold_into(&mut self, key: EntryKey, outcome: Option<&Outcome>, pass: &Pass) {
         if let Some(outcome) = outcome {
             self.entries
                 .entry(key)
                 .or_insert_with(|| Fold::new(&self.kind))
-                .add(outcome);
+                .add(outcome, pass);
         }
     }
 

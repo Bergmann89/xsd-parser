@@ -5,6 +5,7 @@ use std::iter::successors;
 
 use quick_xml::events::Event;
 use xsd_parser_document::{BuildError, EventTarget, Node, NodeId, ProjectedBuilder, QueryStream};
+use xsd_parser_types::xml::OperationError;
 use xsd_parser_xpath::{
     stream::{Outcome, QueryId, QuerySink},
     NodeKind, XNode,
@@ -40,6 +41,18 @@ where
         Self {
             stream: QueryStream::new(&rules.plan, resolver, adapter),
         }
+    }
+
+    /// Sets the implicit time zone of the pass, the offset to UTC in minutes. It is UTC by
+    /// default.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the offset is beyond 14 hours.
+    pub fn implicit_timezone(mut self, minutes: i16) -> Result<Self, OperationError> {
+        self.stream = self.stream.implicit_timezone(minutes)?;
+
+        Ok(self)
     }
 
     /// Feeds one event.

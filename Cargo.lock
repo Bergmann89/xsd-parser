@@ -3293,6 +3293,7 @@ dependencies = [
  "quick-xml",
  "roxmltree",
  "thiserror 2.0.21",
+ "xsd-parser-types",
  "xsd-parser-xpath",
 ]
 

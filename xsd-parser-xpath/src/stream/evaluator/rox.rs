@@ -8,7 +8,7 @@ use crate::node::{QName, RoxNode, XNode};
 
 use super::super::plan::QueryPlan;
 use super::store::{NodeOf, NodeStore, PinScope, QuerySink, Resolver};
-use super::Need;
+use super::{Evaluator, Need};
 
 /// A full `roxmltree` document as node store: every node exists, pins do nothing.
 #[derive(Debug, Clone, Copy)]
@@ -58,7 +58,21 @@ pub fn evaluate_rox<'r, 'd, 'input: 'd, TStore, TSink>(
     TStore: NodeStore<Handle = RoxNode<'d, 'input>> + 'r,
     TSink: QuerySink<TStore>,
 {
-    let mut evaluator = plan.evaluator();
+    evaluate_rox_with(plan.evaluator(), document, store, sink, resolver);
+}
+
+/// Like [`evaluate_rox`] with the pass run by `evaluator`, for one that has an implicit time
+/// zone set.
+pub fn evaluate_rox_with<'p, 'r, 'd, 'input: 'd, TStore, TSink>(
+    mut evaluator: Evaluator<'p, RoxNode<'d, 'input>, TSink::Tag>,
+    document: RoxNode<'d, 'input>,
+    store: &mut TStore,
+    sink: &mut TSink,
+    resolver: Option<&'r Resolver<'r, TStore>>,
+) where
+    TStore: NodeStore<Handle = RoxNode<'d, 'input>> + 'r,
+    TSink: QuerySink<TStore>,
+{
     let mut current = document.node().first_child();
     while let Some(mut node) = current {
         let entered = RoxNode::new(node)

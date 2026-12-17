@@ -144,7 +144,7 @@ fn a_number_beyond_the_digits_of_a_decimal_is_foca0001() {
 
 #[test]
 fn casts_to_types_the_evaluator_does_not_know_fail() {
-    for target in [BuiltInType::Float, BuiltInType::Date, BuiltInType::Int] {
+    for target in [BuiltInType::Float, BuiltInType::Int] {
         for value in [
             AtomicValue::from(1),
             string("1"),

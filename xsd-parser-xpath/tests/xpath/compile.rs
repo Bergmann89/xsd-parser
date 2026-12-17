@@ -48,7 +48,7 @@ fn unknown_function() -> Result<(), Box<dyn Error>> {
         Err(CompileError::UnknownFunction { arity: 2, .. })
     ));
     assert!(matches!(
-        compile("xs:date('2020-01-01')"),
+        compile("xs:unknown('2020-01-01')"),
         Err(CompileError::UnknownFunction { .. })
     ));
     assert!(matches!(
@@ -99,7 +99,7 @@ fn unsupported_constructs() {
         "a/namespace-node()",
         "namespace::*",
         "1 = 1 = 1",
-        "1 cast as xs:date",
+        "1 cast as xs:anyAtomicType",
         "a/schema-element(b)",
         too_long.as_str(),
     ] {

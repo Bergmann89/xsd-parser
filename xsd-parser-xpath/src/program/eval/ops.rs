@@ -3,10 +3,11 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
-use xsd_parser_types::xml::{BuiltInType, Decimal, Integer};
+use xsd_parser_types::xml::{BuiltInType, DateTime, DateTimeKind, Decimal, Integer};
 
 use crate::program::ir::{ArithOp, CompareOp};
-use crate::value::{AtomicType, AtomicValue, EvalError, Number};
+use crate::program::Pass;
+use crate::value::{compare_date_times, AtomicType, AtomicValue, EvalError, Number};
 
 impl CompareOp {
     /// General comparison: true if any pair of `left` and `right` compares true. The pairs are
@@ -16,6 +17,7 @@ impl CompareOp {
         self,
         left: &[AtomicValue],
         right: &[AtomicValue],
+        pass: &Pass,
     ) -> Result<bool, EvalError> {
         for l in left {
             for r in right {
@@ -25,7 +27,7 @@ impl CompareOp {
                         let lhs = l.general_operand(r)?;
                         let rhs = r.general_operand(l)?;
 
-                        self.atomic(&lhs, &rhs)?
+                        self.atomic(&lhs, &rhs, pass)?
                     }
                 };
 
@@ -39,10 +41,15 @@ impl CompareOp {
     }
 
     /// Value comparison of two single atomic values. Untyped values are compared as strings.
-    pub(crate) fn value(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
+    pub(crate) fn value(
+        self,
+        left: &AtomicValue,
+        right: &AtomicValue,
+        pass: &Pass,
+    ) -> Result<bool, EvalError> {
         match (left.text(), right.text()) {
             (Some(l), Some(r)) => Ok(self.holds(Some(l.cmp(r)))),
-            _ => self.atomic(&left.untyped_as_string(), &right.untyped_as_string()),
+            _ => self.atomic(&left.untyped_as_string(), &right.untyped_as_string(), pass),
         }
     }
 
@@ -51,12 +58,14 @@ impl CompareOp {
     pub(crate) fn extreme(
         self,
         values: Vec<AtomicValue>,
+        pass: &Pass,
     ) -> Result<Option<AtomicValue>, EvalError> {
         let numeric = values.iter().all(AtomicValue::is_numeric);
-        if !numeric && !values.iter().all(|value| value.string().is_some()) {
+        if !numeric && !is_ordered_family(&values) {
             return Err(EvalError::new(
                 "FORG0006",
-                "min and max need values that are all numbers or all strings",
+                "min and max need values that are all numbers, all strings or all dates or \
+                 times of one type",
             ));
         }
 
@@ -72,7 +81,7 @@ impl CompareOp {
         };
 
         for value in values {
-            if self.atomic(&value, &best)? {
+            if self.atomic(&value, &best, pass)? {
                 best = value;
             }
         }
@@ -81,13 +90,20 @@ impl CompareOp {
     }
 
     /// Compares two atomic values of comparable types.
-    pub(crate) fn atomic(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
+    pub(crate) fn atomic(
+        self,
+        left: &AtomicValue,
+        right: &AtomicValue,
+        pass: &Pass,
+    ) -> Result<bool, EvalError> {
         let ordering = if let (Some(l), Some(r)) = (left.string(), right.string()) {
             Some(l.cmp(r))
         } else if let (Some(l), Some(r)) = (left.boolean(), right.boolean()) {
             Some(l.cmp(&r))
         } else if let (Some(l), Some(r)) = (left.number(), right.number()) {
             l.compare(r)
+        } else if let Some(relation) = Relation::of(left, right, pass)? {
+            return relation.holds(self, left, right);
         } else {
             return Err(EvalError::new(
                 "XPTY0004",
@@ -298,11 +314,13 @@ impl AtomicValue {
     /// NaN equals NaN. Numbers of different types are compared as numbers, any other pair of
     /// typed values by their equality. A pair of an untyped value and a typed value that is not
     /// a string is distinct.
-    pub(crate) fn same_value(&self, other: &AtomicValue) -> bool {
+    pub(crate) fn same_value(&self, other: &AtomicValue, pass: &Pass) -> bool {
         if let (Some(l), Some(r)) = (self.text(), other.text()) {
             l == r
         } else if let (Some(l), Some(r)) = (self.number(), other.number()) {
             l.compare(r) == Some(Ordering::Equal) || (l.is_nan() && r.is_nan())
+        } else if let (Some(l), Some(r)) = (self.date_time(), other.date_time()) {
+            compare_date_times(l, r, pass.implicit_offset()) == Ok(Some(Ordering::Equal))
         } else if let (AtomicValue::Typed(l), AtomicValue::Typed(r)) = (self, other) {
             l == r
         } else {
@@ -343,6 +361,90 @@ impl AtomicValue {
             self.cast(other.atomic_type())?
         }))
     }
+}
+
+/// How two values of a type that is not a string, a boolean or a number relate.
+enum Relation {
+    /// The type has an order, which is `None` for two values that have none.
+    Ordered(Option<Ordering>),
+    /// The type has `eq` and `ne` only.
+    Equality(bool),
+}
+
+impl Relation {
+    /// The relation of two dates, times or durations, `None` for any other pair.
+    fn of(left: &AtomicValue, right: &AtomicValue, pass: &Pass) -> Result<Option<Self>, EvalError> {
+        if let (Some(l), Some(r)) = (left.date_time(), right.date_time()) {
+            let order = compare_date_times(l, r, pass.implicit_offset())?;
+
+            return Ok(Some(if has_order(l.kind()) {
+                Self::Ordered(order)
+            } else {
+                Self::Equality(order == Some(Ordering::Equal))
+            }));
+        }
+
+        let (Some(l), Some(r)) = (left.duration(), right.duration()) else {
+            return Ok(None);
+        };
+
+        let ordered = [BuiltInType::YearMonthDuration, BuiltInType::DayTimeDuration]
+            .into_iter()
+            .map(AtomicType::BuiltIn)
+            .any(|type_| left.atomic_type() == type_ && right.atomic_type() == type_);
+
+        Ok(Some(if ordered {
+            Self::Ordered(l.compare(r))
+        } else {
+            Self::Equality(l == r)
+        }))
+    }
+
+    /// Whether `op` holds for the values, which are those of the relation.
+    fn holds(
+        &self,
+        op: CompareOp,
+        left: &AtomicValue,
+        right: &AtomicValue,
+    ) -> Result<bool, EvalError> {
+        match (self, op) {
+            (Self::Ordered(order), op) => Ok(op.holds(*order)),
+            (Self::Equality(equal), CompareOp::Eq) => Ok(*equal),
+            (Self::Equality(equal), CompareOp::Ne) => Ok(!*equal),
+            (Self::Equality(_), _) => Err(EvalError::new(
+                "XPTY0004",
+                format!(
+                    "{} and {} have no order, only eq and ne",
+                    left.atomic_type(),
+                    right.atomic_type()
+                ),
+            )),
+        }
+    }
+}
+
+/// Whether the values of a date or time type are ordered, as opposed to having `eq` and `ne` only.
+fn has_order(kind: DateTimeKind) -> bool {
+    matches!(
+        kind,
+        DateTimeKind::DateTime | DateTimeKind::Date | DateTimeKind::Time
+    )
+}
+
+/// Whether `values` are all strings or all dates or times of one type that has an order.
+fn is_ordered_family(values: &[AtomicValue]) -> bool {
+    let kind = |value: &AtomicValue| {
+        value
+            .date_time()
+            .map(DateTime::kind)
+            .filter(|&k| has_order(k))
+    };
+
+    values.iter().all(|value| value.string().is_some())
+        || values
+            .first()
+            .and_then(kind)
+            .is_some_and(|first| values.iter().all(|value| kind(value) == Some(first)))
 }
 
 /// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is

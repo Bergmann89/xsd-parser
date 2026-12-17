@@ -6,7 +6,7 @@ An expression goes through three steps: `Expr::parse` builds a syntax tree, `Pro
 
 ## Supported subset
 
-The evaluator implements `XPath` 2.0 semantics for `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double` and `xs:untypedAtomic` (the type of every node value), with path expressions, predicates, general and value comparisons, arithmetic, `for`, `some` and `every`, `if`, `to` ranges, set operators, the string concatenation operator `||` (the same as `concat`), the simple map operator `!` (the focus of the right operand is the item of the left one, the results are neither sorted nor deduplicated) and a library of the common string, numeric, boolean, node and sequence functions. The processor is not schema-aware: nothing is typed by a schema, node values stay untyped and need an explicit `xs:decimal(..)` or similar.
+The evaluator implements `XPath` 2.0 semantics for `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double`, the dates, times and durations (`xs:dateTime`, `xs:date`, `xs:time`, the `xs:g*` types, `xs:duration`, `xs:yearMonthDuration`, `xs:dayTimeDuration`) and `xs:untypedAtomic` (the type of every node value), with path expressions, predicates, general and value comparisons, arithmetic, `for`, `some` and `every`, `if`, `to` ranges, set operators, the string concatenation operator `||` (the same as `concat`), the simple map operator `!` (the focus of the right operand is the item of the left one, the results are neither sorted nor deduplicated) and a library of the common string, numeric, boolean, node and sequence functions. The processor is not schema-aware: nothing is typed by a schema, node values stay untyped and need an explicit `xs:decimal(..)` or similar.
 
 Comments `(: ... :)` nest and are skipped wherever whitespace may separate two tokens, also around the whole expression; inside a string literal, a name or a number they are no comments, and one that is not closed is a `ParseError` at its start.
 
@@ -83,7 +83,8 @@ assert_eq!(sink.0, [(0, 0, vec![AtomicValue::from(2)])]);
 - Nodes of several trees can share one sequence (for example code lists from `document()`). They are ordered by the `Ord` of the node type, which never interleaves two trees. Host functions such as `document()` own the trees they return nodes from.
 - `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.
 - Names in expressions are ASCII only.
-- There are no date and time types.
+- Dates, times and durations have constructors, casts, `castable as`, `instance of`, comparisons, `distinct-values` and `min`/`max`. A value without a time zone gets the implicit time zone of the pass, UTC by default; set it with `implicit_timezone` on `DynamicContext`, `Evaluator`, `QueryStream` or `RuleStream`, one setting for every rule of a pass. The `xs:g*` types and `xs:duration` compare with `=` and `!=` only, every other comparison fails with `XPTY0004`.
+- A lookup that can involve a date (`l[@d = $x]` with `$x` from a date source) is not indexed by the accumulators: it keeps its candidates and compares them with the time zone rules. A key whose type is not known to the planner counts as a possible date.
 - Streaming: an expression the plan cannot stream keeps the nodes it reads; that costs memory, never correctness. Shapes that keep nodes per matched item or are slow:
   - Positional predicates (`l[1]`, `l[last()]`) and keyed comparisons with `<` or `>` are not accumulated.
   - A simple map (`count(l ! v)`) is never accumulated: it stays in the program that reads the accumulator results and keeps the nodes both operands reach.

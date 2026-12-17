@@ -2,7 +2,7 @@
 
 use xsd_parser_types::xml::BuiltInType;
 
-use crate::program::{ArithOp, CompareOp, Scalar};
+use crate::program::{ArithOp, CompareOp, Pass, Scalar};
 use crate::value::{AtomicType, AtomicValue, EvalError};
 
 use super::FoldKind;
@@ -134,9 +134,9 @@ impl Fold {
     }
 
     /// Folds what one candidate contributes.
-    pub(super) fn add(&mut self, outcome: &Outcome) {
+    pub(super) fn add(&mut self, outcome: &Outcome, pass: &Pass) {
         match outcome {
-            Ok(items) => self.add_items(items),
+            Ok(items) => self.add_items(items, pass),
             Err(Failure { stage, error }) => self.fail(*stage, error.clone()),
         }
     }
@@ -158,7 +158,7 @@ impl Fold {
     }
 
     /// The result of the instance.
-    pub(super) fn finish(self) -> Scalar {
+    pub(super) fn finish(self, pass: &Pass) -> Scalar {
         let Self { state, error } = self;
         if let Some(error) = error.into_error() {
             return Err(error);
@@ -171,12 +171,12 @@ impl Fold {
             State::Exists { seen } => Ok(vec![AtomicValue::from(seen)]),
             State::Sum { total } => Ok(vec![total.value.unwrap_or(AtomicValue::from(0))]),
             State::Avg { total, count } => total.average(count),
-            State::Extreme { extreme } => extreme.finish(),
+            State::Extreme { extreme } => extreme.finish(pass),
             State::Distinct { seen, inner } => {
                 let mut inner = Self::new(&inner);
-                inner.add_items(&Items::Atoms(seen));
+                inner.add_items(&Items::Atoms(seen), pass);
 
-                inner.finish()
+                inner.finish(pass)
             }
             State::Single { first, more } => {
                 if more {
@@ -191,7 +191,7 @@ impl Fold {
 
     /// Adds the items of one candidate to the fold. An error is recorded and does not stop the
     /// fold, it surfaces when the rest program reads the result.
-    fn add_items(&mut self, items: &Items) {
+    fn add_items(&mut self, items: &Items, pass: &Pass) {
         let Self { state, error } = self;
         match state {
             State::Count { count } => *count = count.saturating_add(items.len()),
@@ -209,12 +209,12 @@ impl Fold {
             }
             State::Extreme { extreme } => {
                 for item in items.atoms() {
-                    extreme.add(item, error);
+                    extreme.add(item, error, pass);
                 }
             }
             State::Distinct { seen, .. } => {
                 for item in items.atoms() {
-                    if !seen.iter().any(|kept| kept.same_value(item)) {
+                    if !seen.iter().any(|kept| kept.same_value(item, pass)) {
                         seen.push(item.clone());
                     }
                 }
@@ -364,7 +364,7 @@ impl Extreme {
     }
 
     /// Keeps the best value of the type of `item`, and remembers a NaN.
-    fn add(&mut self, item: &AtomicValue, error: &mut Staged) {
+    fn add(&mut self, item: &AtomicValue, error: &mut Staged, pass: &Pass) {
         let value = match item {
             AtomicValue::Untyped(_) => match item.cast(AtomicType::BuiltIn(BuiltInType::Double)) {
                 Ok(value) => value,
@@ -384,7 +384,7 @@ impl Extreme {
             .iter_mut()
             .find(|rep| rep.atomic_type() == value.atomic_type())
         {
-            Some(rep) => match self.op.atomic(&value, rep) {
+            Some(rep) => match self.op.atomic(&value, rep, pass) {
                 Ok(true) => *rep = value,
                 Ok(false) => {}
                 Err(failure) => error.record(Stage::Combine, failure),
@@ -394,13 +394,13 @@ impl Extreme {
     }
 
     /// The extreme of the values seen, nothing for no values.
-    fn finish(mut self) -> Scalar {
+    fn finish(mut self, pass: &Pass) -> Scalar {
         if self.nan {
             self.representatives.push(AtomicValue::from(f64::NAN));
         }
 
         self.op
-            .extreme(self.representatives)
+            .extreme(self.representatives, pass)
             .map(|best| best.into_iter().collect())
     }
 }

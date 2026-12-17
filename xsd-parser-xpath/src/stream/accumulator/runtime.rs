@@ -2,9 +2,10 @@
 
 use std::borrow::Borrow;
 use std::cmp::Reverse;
+use std::sync::Arc;
 
 use crate::node::{QName, XNode};
-use crate::program::{DynamicContext, Program, SlotValue};
+use crate::program::{DynamicContext, Pass, Program, SlotValue};
 use crate::value::{AtomicValue, EvalError, Item, Sequence};
 
 use super::super::projection::{NeedStep, ReportId};
@@ -82,6 +83,7 @@ impl Accumulators {
         reports: &[ReportId],
         open: &[TName],
         node: TNode,
+        pass: &Arc<Pass>,
     ) -> Vec<Finished>
     where
         TNode: XNode<'a>,
@@ -101,13 +103,13 @@ impl Accumulators {
         let mut finished = Vec::new();
         for (index, role) in roles {
             match role {
-                Role::Candidate => self.candidate(plan, index, open, node, &nested),
+                Role::Candidate => self.candidate(plan, index, open, node, &nested, pass),
                 Role::Scope => {
                     let Some(instance) = self.ending(index, open.len()) else {
                         continue;
                     };
 
-                    let value = instance.state.finish();
+                    let value = instance.state.finish(pass);
                     if plan.nodes.get(index).is_some_and(|node| node.level > 0) {
                         nested.push((index, value));
                     } else {
@@ -125,7 +127,7 @@ impl Accumulators {
     }
 
     /// The document ended: returns the instances of the document node.
-    pub(crate) fn finish(&mut self, plan: &AccumulatorPlan) -> Vec<Finished> {
+    pub(crate) fn finish(&mut self, plan: &AccumulatorPlan, pass: &Arc<Pass>) -> Vec<Finished> {
         let mut finished = Vec::new();
         for (index, instances) in self.open.iter_mut().enumerate() {
             if plan
@@ -136,7 +138,7 @@ impl Accumulators {
                 finished.extend(instances.pop().map(|instance| Finished {
                     accumulator: AccumulatorId(index),
                     depth: instance.depth,
-                    value: instance.state.finish(),
+                    value: instance.state.finish(pass),
                 }));
             }
         }
@@ -146,9 +148,9 @@ impl Accumulators {
 
     /// The value of an instance of the accumulator `id` that saw nothing.
     #[must_use]
-    pub(crate) fn empty(plan: &AccumulatorPlan, id: AccumulatorId) -> SlotValue {
+    pub(crate) fn empty(plan: &AccumulatorPlan, id: AccumulatorId, pass: &Arc<Pass>) -> SlotValue {
         match plan.nodes.get(id.0) {
-            Some(node) => Instance::new(0, &node.accumulator).state.finish(),
+            Some(node) => Instance::new(0, &node.accumulator).state.finish(pass),
             None => SlotValue::missing(),
         }
     }
@@ -173,6 +175,7 @@ impl Accumulators {
         open: &[TName],
         node: TNode,
         nested: &[(usize, SlotValue)],
+        pass: &Arc<Pass>,
     ) where
         TNode: XNode<'a>,
         TName: Borrow<QName>,
@@ -206,10 +209,10 @@ impl Accumulators {
                         })
                         .collect();
 
-                    planned.accumulator.evaluate(node, slots)
+                    planned.accumulator.evaluate(node, slots, pass)
                 })
                 .clone();
-            instance.close_candidate(entry);
+            instance.close_candidate(entry, pass);
         }
     }
 }
@@ -287,7 +290,7 @@ impl Instance {
 
     /// The candidate that opened last closed with the contribution `own`, `None` if its
     /// predicate rejected it. A candidate inside another one waits for it to close.
-    fn close_candidate(&mut self, own: Option<Entry>) {
+    fn close_candidate(&mut self, own: Option<Entry>, pass: &Pass) {
         let mut entries: Vec<Entry> = own
             .into_iter()
             .chain(self.frames.pop().unwrap_or_default())
@@ -296,7 +299,7 @@ impl Instance {
             Some(outer) => outer.append(&mut entries),
             None => {
                 for entry in &entries {
-                    self.state.add(entry);
+                    self.state.add(entry, pass);
                 }
             }
         }
@@ -304,17 +307,17 @@ impl Instance {
 }
 
 impl State {
-    fn add(&mut self, entry: &Entry) {
+    fn add(&mut self, entry: &Entry, pass: &Pass) {
         match self {
-            Self::Plain(fold) => fold.add(&entry.outcome),
-            Self::Keyed(keyed) => keyed.absorb(&entry.keys, &entry.outcome, &entry.after),
+            Self::Plain(fold) => fold.add(&entry.outcome, pass),
+            Self::Keyed(keyed) => keyed.absorb(&entry.keys, &entry.outcome, &entry.after, pass),
         }
     }
 
-    fn finish(self) -> SlotValue {
+    fn finish(self, pass: &Pass) -> SlotValue {
         match self {
-            Self::Plain(fold) => SlotValue::Scalar(fold.finish()),
-            Self::Keyed(keyed) => keyed.finish(),
+            Self::Plain(fold) => SlotValue::Scalar(fold.finish(pass)),
+            Self::Keyed(keyed) => keyed.finish(pass),
         }
     }
 }
@@ -322,11 +325,16 @@ impl State {
 impl Accumulator {
     /// What the candidate `node` contributes, `None` if its predicate rejects it. `nested` are
     /// the results of the accumulators of the predicate.
-    fn evaluate<'a, TNode>(&self, node: TNode, nested: Vec<SlotValue>) -> Option<Entry>
+    fn evaluate<'a, TNode>(
+        &self,
+        node: TNode,
+        nested: Vec<SlotValue>,
+        pass: &Arc<Pass>,
+    ) -> Option<Entry>
     where
         TNode: XNode<'a>,
     {
-        let context = DynamicContext::new(node).slots(nested);
+        let context = DynamicContext::new(node).in_pass(pass).slots(nested);
         if let Some(filter) = &self.filter {
             match filter
                 .rest()
@@ -358,7 +366,7 @@ impl Accumulator {
         let keys = match &self.key {
             Some(key) => key
                 .path
-                .evaluate(&DynamicContext::new(node))
+                .evaluate(&DynamicContext::new(node).in_pass(pass))
                 .map(|keys| keys.atomize()),
             None => Ok(Vec::new()),
         };
@@ -377,21 +385,21 @@ impl Accumulator {
 
         Some(Entry {
             keys,
-            outcome: self.outcome(node),
+            outcome: self.outcome(node, pass),
             after,
         })
     }
 
     /// The items of the candidate `node`: its source items, put through the `for` body, the
     /// quantifier test or the comparison.
-    fn outcome<'a, TNode>(&self, node: TNode) -> Outcome
+    fn outcome<'a, TNode>(&self, node: TNode, pass: &Arc<Pass>) -> Outcome
     where
         TNode: XNode<'a>,
     {
         let source = match &self.value {
             None => Sequence::from(node),
             Some(program) => program
-                .evaluate(&DynamicContext::new(node))
+                .evaluate(&DynamicContext::new(node).in_pass(pass))
                 .map_err(|error| Failure::new(Stage::Value, error))?,
         };
 
@@ -400,7 +408,7 @@ impl Accumulator {
             PerItem::For { var, program } => {
                 let mut results = Vec::new();
                 for item in source.into_items() {
-                    let result = bound(node, var, item, program)
+                    let result = bound(node, var, item, program, pass)
                         .map_err(|error| Failure::new(Stage::Value, error))?;
                     results.extend(result.into_items());
                 }
@@ -414,7 +422,7 @@ impl Accumulator {
                 program,
             } => {
                 for item in source.into_items() {
-                    let holds = bound(node, var, item, program)
+                    let holds = bound(node, var, item, program, pass)
                         .and_then(|result| result.effective_boolean_value())
                         .map_err(|error| Failure::new(Stage::Combine, error))?;
                     if holds != *every {
@@ -432,9 +440,9 @@ impl Accumulator {
             } => {
                 let items = source.atomize();
                 let decided = if *literal_left {
-                    op.general(literals, &items)
+                    op.general(literals, &items, pass)
                 } else {
-                    op.general(&items, literals)
+                    op.general(&items, literals, pass)
                 };
 
                 decided
@@ -468,11 +476,14 @@ fn bound<'a, TNode>(
     var: &QName,
     item: Item<TNode>,
     program: &Program,
+    pass: &Arc<Pass>,
 ) -> Result<Sequence<TNode>, EvalError>
 where
     TNode: XNode<'a>,
 {
-    let context = DynamicContext::new(node).variable(var.clone(), Sequence::from(vec![item]));
+    let context = DynamicContext::new(node)
+        .in_pass(pass)
+        .variable(var.clone(), Sequence::from(vec![item]));
 
     program.evaluate(&context)
 }

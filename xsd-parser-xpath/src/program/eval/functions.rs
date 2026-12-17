@@ -7,6 +7,7 @@ use xsd_parser_types::xml::BuiltInType;
 
 use crate::node::XNode;
 use crate::program::ir::{ArithOp, BuiltIn, BuiltIn as B, CompareOp};
+use crate::program::Pass;
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Number, Sequence, XML_WHITESPACE};
 
 use super::axis::NodeExt;
@@ -18,11 +19,12 @@ impl BuiltIn {
         self,
         args: &[Sequence<TNode>],
         focus: &Focus<TNode>,
+        pass: &Pass,
     ) -> Result<Sequence<TNode>, EvalError>
     where
         TNode: XNode<'a>,
     {
-        Functions::call(self, args, focus)
+        Functions::call(self, args, focus, pass)
     }
 }
 
@@ -47,13 +49,14 @@ where
         function: BuiltIn,
         args: &[Sequence<TNode>],
         focus: &Focus<TNode>,
+        pass: &Pass,
     ) -> Result<Sequence<TNode>, EvalError> {
         match function {
             B::Count => Self::integer(Self::arg(args, 0)?.len()),
             B::Sum => ArithOp::sum(&Self::numeric_values(Self::arg(args, 0)?)?).map(Sequence::from),
             B::Avg => Self::average(Self::arg(args, 0)?),
-            B::Min => Self::extreme(Self::arg(args, 0)?, CompareOp::Lt),
-            B::Max => Self::extreme(Self::arg(args, 0)?, CompareOp::Gt),
+            B::Min => Self::extreme(Self::arg(args, 0)?, CompareOp::Lt, pass),
+            B::Max => Self::extreme(Self::arg(args, 0)?, CompareOp::Gt, pass),
             B::Abs | B::Round | B::Floor | B::Ceiling => {
                 Self::rounding(function, Self::arg(args, 0)?)
             }
@@ -108,7 +111,7 @@ where
             )),
             B::Position => Self::integer(focus.position),
             B::Last => Self::integer(focus.size),
-            B::DistinctValues => Ok(Self::distinct_values(Self::arg(args, 0)?)),
+            B::DistinctValues => Ok(Self::distinct_values(Self::arg(args, 0)?, pass)),
             B::Data => Ok(Self::arg(args, 0)?
                 .atomize()
                 .into_iter()
@@ -215,7 +218,11 @@ where
     }
 
     /// The minimum (`Lt`) or maximum (`Gt`) of numbers or of strings.
-    fn extreme(values: &Sequence<TNode>, op: CompareOp) -> Result<Sequence<TNode>, EvalError> {
+    fn extreme(
+        values: &Sequence<TNode>,
+        op: CompareOp,
+        pass: &Pass,
+    ) -> Result<Sequence<TNode>, EvalError> {
         let values: Vec<_> = values
             .atomize()
             .into_iter()
@@ -225,7 +232,10 @@ where
             })
             .collect::<Result<_, _>>()?;
 
-        Ok(op.extreme(values)?.map(Sequence::from).unwrap_or_default())
+        Ok(op
+            .extreme(values, pass)?
+            .map(Sequence::from)
+            .unwrap_or_default())
     }
 
     /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
@@ -258,12 +268,12 @@ where
 
     /// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
     /// NaN and values of incomparable types are distinct.
-    fn distinct_values(values: &Sequence<TNode>) -> Sequence<TNode> {
+    fn distinct_values(values: &Sequence<TNode>, pass: &Pass) -> Sequence<TNode> {
         // TRADEOFF: quadratic in the number of values, a hash on a canonical key would scale to
         // long lists.
         let mut distinct: Vec<AtomicValue> = Vec::new();
         for value in values.atomize() {
-            if !distinct.iter().any(|seen| seen.same_value(&value)) {
+            if !distinct.iter().any(|seen| seen.same_value(&value, pass)) {
                 distinct.push(value);
             }
         }

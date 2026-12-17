@@ -5,12 +5,14 @@
 //! [`TypedValue`](xsd_parser_types::xml::TypedValue) or an `xs:untypedAtomic` text, the
 //! type of node values. The evaluator knows `xs:string`, `xs:boolean`, `xs:integer` (up to
 //! 10,000 digits), `xs:decimal` (at most 28 fraction digits and 28-29 significant digits in
-//! total) and `xs:double`.
+//! total), `xs:double`, the eight date and time types (years -9999 to 9999) and the three
+//! duration types.
 
 mod atomic;
 mod error;
 mod number;
 mod sequence;
+mod temporal;
 
 pub use self::atomic::{AtomicType, AtomicValue};
 pub use self::error::EvalError;
@@ -18,3 +20,4 @@ pub use self::sequence::{Item, Nodes, Sequence};
 
 pub(crate) use self::atomic::XML_WHITESPACE;
 pub(crate) use self::number::Number;
+pub(crate) use self::temporal::compare_date_times;

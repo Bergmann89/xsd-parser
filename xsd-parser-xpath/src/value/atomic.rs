@@ -15,18 +15,30 @@ use super::EvalError;
 pub(crate) const XML_WHITESPACE: [char; 4] = [' ', '\t', '\r', '\n'];
 
 /// The built-in types the evaluator constructs, casts to and calculates with.
-const SUPPORTED: [BuiltInType; 5] = [
+const SUPPORTED: [BuiltInType; 16] = [
     BuiltInType::String,
     BuiltInType::Boolean,
     BuiltInType::Integer,
     BuiltInType::Decimal,
     BuiltInType::Double,
+    BuiltInType::Duration,
+    BuiltInType::YearMonthDuration,
+    BuiltInType::DayTimeDuration,
+    BuiltInType::DateTime,
+    BuiltInType::Time,
+    BuiltInType::Date,
+    BuiltInType::GYearMonth,
+    BuiltInType::GYear,
+    BuiltInType::GMonthDay,
+    BuiltInType::GMonth,
+    BuiltInType::GDay,
 ];
 
 /// An atomic type: a built-in type of XSD or `xs:untypedAtomic`, the type of node values.
 ///
-/// The evaluator knows `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double` and
-/// `xs:untypedAtomic`. A cast to any other built-in type fails with `XPST0051`.
+/// The evaluator knows `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double`, the
+/// three duration types, the eight date and time types and `xs:untypedAtomic`. A cast to any
+/// other built-in type fails with `XPST0051`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicType {
     /// A built-in type of XSD.
@@ -114,8 +126,9 @@ impl AtomicValue {
     ///
     /// Fails with `FORG0001` for an invalid lexical form, `FOCA0002` and `FOCA0003` for values
     /// that do not fit the target type, `FOCA0001` for a number out of range for a decimal,
-    /// `FOCA0006` and `FOAR0002` for a text of one, and `XPST0051` or `XPTY0004` for a type the
-    /// evaluator does not know.
+    /// `FOCA0006` and `FOAR0002` for a text of one, `FODT0001` and `FODT0002` for a date or
+    /// duration beyond its limit, `XPTY0004` for a type the value cannot be cast to and
+    /// `XPST0051` for a type the evaluator does not know.
     pub fn cast(&self, target: AtomicType) -> Result<AtomicValue, EvalError> {
         match target {
             AtomicType::UntypedAtomic => Ok(Self::Untyped(self.to_string())),
@@ -200,6 +213,10 @@ impl AtomicValue {
     /// Converts the value to the type `target`, which is neither `xs:string` nor the type of the
     /// value.
     fn convert(&self, target: BuiltInType) -> Result<AtomicValue, EvalError> {
+        if !SUPPORTED.contains(&target) {
+            return Err(Self::unsupported(target));
+        }
+
         match self {
             Self::Untyped(text) => Self::from_lexical(text, target),
             Self::Typed(value) => match value.value() {
@@ -210,10 +227,10 @@ impl AtomicValue {
                 SimpleValue::Integer(value) => Self::from_integer(value, target),
                 SimpleValue::Decimal(value) => Self::from_decimal(value, target),
                 SimpleValue::Double(value) => Self::from_double(*value, target),
+                SimpleValue::DateTime(value) => Self::from_date_time(value, target),
+                SimpleValue::Duration(value) => Self::from_duration(value, target),
                 SimpleValue::AnyUri(_)
                 | SimpleValue::Float(_)
-                | SimpleValue::DateTime(_)
-                | SimpleValue::Duration(_)
                 | SimpleValue::HexBinary(_)
                 | SimpleValue::Base64Binary(_)
                 | SimpleValue::QName(_)
@@ -233,10 +250,6 @@ impl AtomicValue {
     /// Casts the lexical form `text` to `target`. Whitespace around it is trimmed, a form that is
     /// not valid for the type is `FORG0001`.
     fn from_lexical(text: &str, target: BuiltInType) -> Result<Self, EvalError> {
-        if !SUPPORTED.contains(&target) {
-            return Err(Self::unsupported(target));
-        }
-
         TypedValue::parse(target, text, |_| None)
             .map(Self::Typed)
             .map_err(|error| match error {
@@ -249,12 +262,32 @@ impl AtomicValue {
 
     /// The error for a valid text beyond a limit: a decimal whose integer part is out of range
     /// is `FOAR0002`, one that has more digits than it keeps is `FOCA0006`, and an integer has
-    /// too many digits.
-    fn limit_error(text: &str, target: BuiltInType) -> EvalError {
+    /// too many digits. A date or a duration with more than 9 fraction digits of a second is
+    /// `FOCA0006`, otherwise its year or its length is out of range: `FODT0001` and `FODT0002`.
+    pub(super) fn limit_error(text: &str, target: BuiltInType) -> EvalError {
         let trimmed = text.trim_matches(XML_WHITESPACE);
         let integer = trimmed
             .split_once('.')
             .map_or(trimmed, |(integer, _)| integer);
+        let fraction = trimmed.split_once('.').map_or("", |(_, fraction)| fraction);
+        let fraction_digits = fraction.chars().take_while(char::is_ascii_digit).count();
+        let is_duration = matches!(
+            target,
+            BuiltInType::Duration | BuiltInType::YearMonthDuration | BuiltInType::DayTimeDuration
+        );
+
+        if is_duration || target.date_time_kind().is_some() {
+            return if fraction_digits > 9 {
+                EvalError::new(
+                    "FOCA0006",
+                    format!("`{text}` has more than 9 fraction digits"),
+                )
+            } else if is_duration {
+                EvalError::new("FODT0002", format!("`{text}` is out of range"))
+            } else {
+                EvalError::new("FODT0001", format!("`{text}` is out of range"))
+            };
+        }
 
         if target != BuiltInType::Decimal {
             EvalError::new("FOCA0003", format!("`{text}` is out of range"))
@@ -275,7 +308,7 @@ impl AtomicValue {
                 .map_err(|_| EvalError::new("FOCA0001", "integer is out of range for xs:decimal")),
             BuiltInType::Double => Ok(Self::from(value.to_f64())),
             BuiltInType::Boolean => Ok(Self::from(!value.is_zero())),
-            _ => Err(Self::unsupported(target)),
+            _ => Err(Self::not_castable(&Self::from(value.clone()), target)),
         }
     }
 
@@ -284,7 +317,7 @@ impl AtomicValue {
             BuiltInType::Integer => Ok(Self::from(value.truncate())),
             BuiltInType::Double => Ok(Self::from(value.to_f64())),
             BuiltInType::Boolean => Ok(Self::from(!value.is_zero())),
-            _ => Err(Self::unsupported(target)),
+            _ => Err(Self::not_castable(&Self::from(*value), target)),
         }
     }
 
@@ -306,7 +339,7 @@ impl AtomicValue {
                 .map(Self::from)
                 .map_err(|_| EvalError::new("FOCA0001", "double is out of range for xs:decimal")),
             BuiltInType::Boolean => Ok(Self::from(value.abs() > 0.0)),
-            _ => Err(Self::unsupported(target)),
+            _ => Err(Self::not_castable(&Self::from(value), target)),
         }
     }
 

@@ -6,13 +6,8 @@ use std::path::{Path, PathBuf};
 
 use roxmltree::{Document as RoxDocument, Node as RoxmlNode};
 
-use xsd_parser::models::meta::{LetMeta, MessagePart, SchematronError, SchematronMeta};
-use xsd_parser_runtime::document::Node;
+use xsd_parser::models::meta::{LetMeta, MessagePart, SchematronMeta};
 use xsd_parser_runtime::quick_xml::validator::{Finding, FindingKind};
-use xsd_parser_xpath::{
-    CompileError, DynamicContext, EvalError, FunctionResolver, FunctionSignatures, QName, RoxNode,
-    Sequence, XNode, XS_NAMESPACE,
-};
 
 use crate::utils::validator::{
     backend::{check_no_findings, findings, Documents},
@@ -27,20 +22,10 @@ const SCHEMATRON: &str = "http://purl.oclc.org/dsdl/schematron";
 const VEFA: &str = "http://difi.no/xsd/vefa/validator/1.0";
 
 #[test]
-fn the_ubl_rules_need_the_xs_date_stand_in() -> Result<(), Box<dyn Error>> {
+fn the_ubl_rules_compile_with_xs_date() -> Result<(), Box<dyn Error>> {
     let meta = load_schematron(&schema_path("ubl", false))?;
 
-    let Err(SchematronError::Compile {
-        source: CompileError::UnknownFunction { name, arity },
-        ..
-    }) = meta.rule_set(&*RESOLVER, false, None)
-    else {
-        return Err("the UBL rules compile without xs:date, the stand-in is not needed".into());
-    };
-
-    assert_eq!(name, QName::new(XS_NAMESPACE, "date"));
-    assert_eq!(arity, 1);
-    meta.rule_set(&CenResolver, false, None)?;
+    meta.rule_set(&*RESOLVER, false, None)?;
 
     Ok(())
 }
@@ -90,8 +75,8 @@ fn vefa_expectations_are_read_and_unknown_ones_are_rejected() -> Result<(), Box<
 #[test]
 fn cen_examples_have_no_findings() -> Result<(), Box<dyn Error>> {
     let documents = Documents {
-        stream: &CenResolver,
-        oracle: &CenResolver,
+        stream: &*RESOLVER,
+        oracle: &*RESOLVER,
     };
     for (syntax, expected) in [("cii", 15), ("ubl", 18)] {
         let meta = load_schematron(&schema_path(syntax, false))?;
@@ -106,13 +91,12 @@ fn cen_examples_have_no_findings() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// The UBL rules are planned with the stand-in for `xs:date`.
 #[test]
 fn the_cen_rules_stream_their_indexes() -> Result<(), Box<dyn Error>> {
     let mut streamed = Vec::new();
     for syntax in ["cii", "ubl"] {
         let meta = load_schematron(&schema_path(syntax, false))?;
-        let set = meta.rule_set(&CenResolver, true, None)?;
+        let set = meta.rule_set(&*RESOLVER, true, None)?;
         let Streamed {
             indexes,
             expressions,
@@ -200,9 +184,6 @@ fn resolved_meta_matches_the_preprocessed_form() -> Result<(), Box<dyn Error>> {
 
     Ok(())
 }
-
-/// Stand-in for `xs:date`: CEN dates compare as `YYYY-MM-DD` strings, nothing is validated.
-struct CenResolver;
 
 /// The `.sch` file of the syntax in the directory of the CEN release or in `preprocessed`.
 fn schema_path(syntax: &str, preprocessed: bool) -> PathBuf {
@@ -310,7 +291,7 @@ struct VefaRun {
 /// Runs the vefa test sets of the directories `dirs` of the CEN release against the rules of
 /// `syntax`.
 fn run_vefa_sets(syntax: &str, dirs: &[&str]) -> Result<VefaRun, Box<dyn Error>> {
-    let set = load_schematron(&schema_path(syntax, false))?.rule_set(&CenResolver, false, None)?;
+    let set = load_schematron(&schema_path(syntax, false))?.rule_set(&*RESOLVER, false, None)?;
     let mut run = VefaRun {
         tests: 0,
         mismatches: Vec::new(),
@@ -328,7 +309,7 @@ fn run_vefa_sets(syntax: &str, dirs: &[&str]) -> Result<VefaRun, Box<dyn Error>>
                     .children()
                     .find(|n| n.is_element() && !n.has_tag_name((VEFA, "assert")))
                     .ok_or("test without an invoice")?;
-                let found = findings(&set, &CenResolver, &text[invoice.range()])?;
+                let found = findings(&set, &*RESOLVER, &text[invoice.range()])?;
                 let expectations = test
                     .children()
                     .filter(|n| n.has_tag_name((VEFA, "assert")))
@@ -381,51 +362,4 @@ fn xml_files(dir: &Path) -> Result<Vec<PathBuf>, Box<dyn Error>> {
     files.sort();
 
     Ok(files)
-}
-
-impl FunctionSignatures for CenResolver {
-    fn has_function(&self, name: &QName, arity: usize) -> bool {
-        *name == QName::new(XS_NAMESPACE, "date") && arity == 1
-    }
-}
-
-impl<'a> FunctionResolver<'a, Node<'a>> for CenResolver {
-    fn call(
-        &'a self,
-        _name: &QName,
-        args: &[Sequence<Node<'a>>],
-        _ctx: &DynamicContext<'a, Node<'a>>,
-    ) -> Result<Sequence<Node<'a>>, EvalError> {
-        Ok(trimmed(args))
-    }
-}
-
-impl<'a, 'input: 'a> FunctionResolver<'a, RoxNode<'a, 'input>> for CenResolver {
-    fn call(
-        &'a self,
-        _name: &QName,
-        args: &[Sequence<RoxNode<'a, 'input>>],
-        _ctx: &DynamicContext<'a, RoxNode<'a, 'input>>,
-    ) -> Result<Sequence<RoxNode<'a, 'input>>, EvalError> {
-        Ok(trimmed(args))
-    }
-}
-
-/// The first argument as `xs:string` without XML whitespace around it, like `cast_lexical`, `()`
-/// for `()`.
-fn trimmed<'a, TNode>(args: &[Sequence<TNode>]) -> Sequence<TNode>
-where
-    TNode: XNode<'a>,
-{
-    args.iter()
-        .flat_map(Sequence::atomize)
-        .next()
-        .map_or_else(Sequence::new, |value| {
-            Sequence::from(
-                value
-                    .to_string()
-                    .trim_matches([' ', '\t', '\r', '\n'])
-                    .to_owned(),
-            )
-        })
 }

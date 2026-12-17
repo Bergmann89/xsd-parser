@@ -282,6 +282,29 @@ impl TypedValue {
         &self.value
     }
 
+    /// Makes a value of one of the duration types, `xs:duration`, `xs:yearMonthDuration` or
+    /// `xs:dayTimeDuration`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataTypeError::Invalid`] if `type_` is no duration type, or the value has a
+    /// part the type does not have: months for a day-time duration, a time for a year-month
+    /// duration.
+    pub fn from_duration(type_: BuiltInType, value: Duration) -> Result<Self, DataTypeError> {
+        let fits = match type_ {
+            BuiltInType::Duration => true,
+            BuiltInType::YearMonthDuration => value == value.year_month_part(),
+            BuiltInType::DayTimeDuration => value == value.day_time_part(),
+            _ => false,
+        };
+
+        if fits {
+            Ok(Self::new(type_, SimpleValue::Duration(value)))
+        } else {
+            Err(DataTypeError::Invalid)
+        }
+    }
+
     /// Returns the order of XSD, see [`SimpleValue::compare`].
     #[must_use]
     pub fn compare(&self, other: &Self) -> Option<Ordering> {
@@ -496,6 +519,13 @@ impl From<bool> for TypedValue {
     }
 }
 
+impl From<DateTime> for TypedValue {
+    /// The value of the type of its kind.
+    fn from(value: DateTime) -> Self {
+        Self::new(value.kind().built_in_type(), SimpleValue::DateTime(value))
+    }
+}
+
 impl From<f32> for TypedValue {
     fn from(value: f32) -> Self {
         Self::new(BuiltInType::Float, SimpleValue::Float(value))
@@ -589,7 +619,7 @@ mod tests {
 
     use crate::misc::Namespace;
 
-    use super::{BuiltInType, Decimal, Integer, SimpleValue, TypedValue};
+    use super::{BuiltInType, DataTypeError, Decimal, Integer, SimpleValue, TypedValue};
 
     use BuiltInType as T;
     use Ordering::{Equal, Greater, Less};
@@ -880,6 +910,54 @@ mod tests {
         }
         assert_eq!(TypedValue::from(5i8), TypedValue::from(5i64));
         assert_eq!(TypedValue::from(5u8), parse(T::Decimal, "5.0"));
+    }
+
+    #[test]
+    fn dates_and_durations_get_the_type_they_fit() {
+        for (type_, text) in [
+            (T::DateTime, "2000-01-01T00:00:00"),
+            (T::Date, "2000-01-01"),
+            (T::Time, "10:00:00"),
+            (T::GYearMonth, "2000-01"),
+            (T::GYear, "2000"),
+            (T::GMonthDay, "--01-01"),
+            (T::GMonth, "--01"),
+            (T::GDay, "---01"),
+        ] {
+            let value = parse(type_, text);
+            let SimpleValue::DateTime(date) = value.value() else {
+                panic!("a date or time");
+            };
+
+            assert_eq!(TypedValue::from(*date), value, "{text}");
+            assert_eq!(TypedValue::from(*date).type_(), type_, "{text}");
+            assert_eq!(type_.date_time_kind(), Some(date.kind()));
+        }
+        assert_eq!(T::DateTimeStamp.date_time_kind(), None);
+
+        let table = [
+            (T::Duration, "P1Y2DT3S", true),
+            (T::YearMonthDuration, "P1Y2M", true),
+            (T::YearMonthDuration, "P1DT3S", false),
+            (T::DayTimeDuration, "P2DT3S", true),
+            (T::DayTimeDuration, "P1Y", false),
+            (T::String, "PT0S", false),
+        ];
+        for (type_, text, fits) in table {
+            let SimpleValue::Duration(duration) = parse(T::Duration, text).value().clone() else {
+                panic!("a duration");
+            };
+
+            assert_eq!(
+                TypedValue::from_duration(type_, duration).map(|x| x.type_()),
+                if fits {
+                    Ok(type_)
+                } else {
+                    Err(DataTypeError::Invalid)
+                },
+                "{text} as {type_:?}"
+            );
+        }
     }
 
     fn parse(type_: BuiltInType, text: &str) -> TypedValue {

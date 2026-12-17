@@ -2,6 +2,7 @@
 
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
+use xsd_parser_types::xml::OperationError;
 use xsd_parser_xpath::{
     stream::{Evaluator, NodeType, Outcome, QueryId, QueryPlan, QuerySink, Resolver},
     AtomicValue, EvalError, XNode,
@@ -82,6 +83,18 @@ where
             resolver,
             sink,
         }
+    }
+
+    /// Sets the implicit time zone of the pass, the offset to UTC in minutes, see
+    /// [`Evaluator::implicit_timezone`]. It is UTC by default.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the offset is beyond 14 hours.
+    pub fn implicit_timezone(mut self, minutes: i16) -> Result<Self, OperationError> {
+        self.evaluator = self.evaluator.implicit_timezone(minutes)?;
+
+        Ok(self)
     }
 
     /// Opens an element, like

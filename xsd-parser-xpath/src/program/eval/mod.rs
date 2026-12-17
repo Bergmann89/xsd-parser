@@ -218,7 +218,8 @@ where
         let left = self.eval(left, focus)?.into_atomized();
         let right = self.eval(right, focus)?.into_atomized();
 
-        op.general(&left, &right).map(Sequence::from)
+        op.general(&left, &right, self.ctx.pass())
+            .map(Sequence::from)
     }
 
     fn condition(
@@ -768,7 +769,7 @@ where
             return Ok(Sequence::new());
         };
 
-        op.value(&left, &right).map(Sequence::from)
+        op.value(&left, &right, self.ctx.pass()).map(Sequence::from)
     }
 
     fn node_compare(
@@ -865,7 +866,7 @@ where
         }
 
         match function {
-            FunctionRef::BuiltIn(function) => function.call(&values, focus),
+            FunctionRef::BuiltIn(function) => function.call(&values, focus, self.ctx.pass()),
             FunctionRef::Host(name) => {
                 let resolver = self.ctx.function_resolver().ok_or_else(|| {
                     EvalError::new("XPST0017", format!("no function resolver for {name}"))

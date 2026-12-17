@@ -84,4 +84,4 @@ pub use self::projection::{Content, Hold, ProjectionClass};
 pub use self::query::{Query, QueryExpression, QueryId};
 
 #[cfg(feature = "roxmltree")]
-pub use self::evaluator::{evaluate_rox, RoxStore};
+pub use self::evaluator::{evaluate_rox, evaluate_rox_with, RoxStore};

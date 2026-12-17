@@ -9,6 +9,7 @@ use quick_xml::Reader;
 use xsd_parser_document::{
     BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult, QueryStream,
 };
+use xsd_parser_types::xml::OperationError;
 use xsd_parser_xpath::stream::{
     NodeType, Outcome as Detailed, Pattern, Query, QueryId, QueryPlan, QuerySink,
 };
@@ -109,6 +110,47 @@ fn query_results_carry_the_atomic_values() -> Result<(), Box<dyn Error>> {
             (1, false, Ok(vec![AtomicValue::from("1".to_owned())])),
             (1, false, Ok(vec![AtomicValue::from("x".to_owned())])),
         ]
+    );
+
+    Ok(())
+}
+
+#[test]
+fn the_implicit_time_zone_is_a_setting_of_the_stream() -> Result<(), Box<dyn Error>> {
+    let plan = plan(
+        &[spec(
+            None,
+            &[],
+            &[],
+            &["xs:dateTime('2024-03-01T10:00:00') eq xs:dateTime('2024-03-01T15:00:00Z')"],
+        )],
+        true,
+    )?;
+    let mut values = Vec::new();
+    for minutes in [0, -300] {
+        let mut stream =
+            QueryStream::new(&plan, None, Vec::<QueryResult>::new()).implicit_timezone(minutes)?;
+        feed(&mut stream, XML)?;
+        let results = stream.finish()?;
+        values.push(
+            results
+                .into_iter()
+                .map(|(.., outcome)| outcome)
+                .collect::<Vec<_>>(),
+        );
+    }
+
+    assert_eq!(
+        values,
+        [
+            [Ok(vec![AtomicValue::from(false)])],
+            [Ok(vec![AtomicValue::from(true)])]
+        ]
+    );
+    let stream = QueryStream::new(&plan, None, Vec::<QueryResult>::new());
+    assert_eq!(
+        stream.implicit_timezone(841).err(),
+        Some(OperationError::InvalidTimeZone)
     );
 
     Ok(())

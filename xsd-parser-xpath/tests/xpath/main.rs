@@ -11,5 +11,6 @@ mod query;
 mod regex;
 mod roxmltree;
 mod stream;
+mod temporal;
 mod utils;
 mod value;

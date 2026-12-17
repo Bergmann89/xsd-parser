@@ -1,12 +1,18 @@
 //! Static and dynamic contexts and the host function resolver.
 
+mod pass;
+
 use std::collections::HashMap;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::sync::Arc;
 
+use xsd_parser_types::xml::OperationError;
+
 use crate::node::{QName, FN_NAMESPACE, XML_NAMESPACE, XS_NAMESPACE};
 use crate::program::{library::FunctionLibrary, SlotValue};
 use crate::value::{EvalError, Sequence};
+
+pub(crate) use self::pass::Pass;
 
 /// The host functions a [`StaticContext`] lets an expression call, by name and arity.
 ///
@@ -186,6 +192,8 @@ pub struct DynamicContext<'a, TNode> {
     resolver: Option<&'a dyn FunctionResolver<'a, TNode>>,
     /// The results of the accumulators a streamed program reads. Shared like `variables`.
     slots: Arc<[SlotValue]>,
+    /// The implicit time zone of the pass. Shared by every context of it.
+    pass: Arc<Pass>,
 }
 
 impl<'a, TNode> DynamicContext<'a, TNode> {
@@ -198,6 +206,7 @@ impl<'a, TNode> DynamicContext<'a, TNode> {
             globals: Arc::default(),
             resolver: None,
             slots: Arc::default(),
+            pass: Arc::default(),
         }
     }
 
@@ -231,6 +240,17 @@ impl<'a, TNode> DynamicContext<'a, TNode> {
         self.resolver = Some(resolver);
 
         self
+    }
+
+    /// Sets the implicit time zone, the offset to UTC in minutes. It is UTC by default.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the offset is beyond 14 hours.
+    pub fn implicit_timezone(mut self, minutes: i16) -> Result<Self, OperationError> {
+        Arc::make_mut(&mut self.pass).set_implicit_timezone(minutes)?;
+
+        Ok(self)
     }
 
     /// The context node.
@@ -267,6 +287,19 @@ impl<'a, TNode> DynamicContext<'a, TNode> {
         self.slots.get(index)
     }
 
+    /// Makes this context part of the pass `pass`.
+    #[must_use]
+    pub(crate) fn in_pass(mut self, pass: &Arc<Pass>) -> Self {
+        self.pass = Arc::clone(pass);
+
+        self
+    }
+
+    /// The time input of the pass this context belongs to.
+    pub(crate) fn pass(&self) -> &Arc<Pass> {
+        &self.pass
+    }
+
     /// The same context with `node` as the context item.
     pub(crate) fn with_node(&self, node: TNode) -> Self {
         Self {
@@ -275,6 +308,7 @@ impl<'a, TNode> DynamicContext<'a, TNode> {
             globals: Arc::clone(&self.globals),
             resolver: self.resolver,
             slots: Arc::clone(&self.slots),
+            pass: Arc::clone(&self.pass),
         }
     }
 }

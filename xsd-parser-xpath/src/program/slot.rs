@@ -7,7 +7,7 @@ use xsd_parser_types::xml::{BuiltInType, Decimal, Integer};
 
 use crate::value::{AtomicType, AtomicValue, EvalError, Number};
 
-use super::CompareOp;
+use super::{CompareOp, Pass};
 
 /// The value of one accumulator, handed to the evaluation of the rest program through
 /// [`DynamicContext::slots`](crate::DynamicContext::slots). An error is a value too: it surfaces
@@ -45,9 +45,9 @@ impl SlotValue {
 
     /// The aggregate for `key`, the atomized key expression of the lookup. A scalar slot cannot
     /// be looked up.
-    pub(crate) fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>) -> Scalar {
+    pub(crate) fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>, pass: &Pass) -> Scalar {
         match self {
-            Self::Keyed(keyed) => keyed.lookup(key),
+            Self::Keyed(keyed) => keyed.lookup(key, pass),
             Self::Scalar(_) => Err(EvalError::new(
                 "XPDY0002",
                 "a scalar accumulator cannot be looked up",
@@ -94,7 +94,7 @@ impl KeyedValue {
     /// The aggregate a lookup of `key` reads in the rest program, the aggregate of nothing for an
     /// empty key. The lookup fails with the first recorded error that applies to the key, as the
     /// evaluation without accumulators would have failed.
-    fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>) -> Scalar {
+    fn lookup(&self, key: Result<Vec<AtomicValue>, EvalError>, pass: &Pass) -> Scalar {
         let key = match key {
             Ok(key) => key,
             Err(_) if self.key_first && self.first_multi => return Err(EvalError::several_items()),
@@ -125,7 +125,7 @@ impl KeyedValue {
                 Applies::Boolean => matches!(index, Some(Index::Boolean(_))),
                 Applies::Route => return comparison_error.cloned(),
                 Applies::Replay(keys) => {
-                    return match CompareOp::Eq.general(keys, value.map_or(&[], from_ref)) {
+                    return match CompareOp::Eq.general(keys, value.map_or(&[], from_ref), pass) {
                         Ok(true) => Some(record.error.clone()),
                         Ok(false) => None,
                         Err(error) => Some(error),
@@ -372,6 +372,6 @@ mod tests {
     }
 
     fn lookup(keyed: &KeyedValue, value: bool) -> Scalar {
-        keyed.lookup(Ok(vec![AtomicValue::from(value)]))
+        keyed.lookup(Ok(vec![AtomicValue::from(value)]), &Pass::default())
     }
 }

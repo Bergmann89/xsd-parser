@@ -1,5 +1,12 @@
+use roxmltree::Document;
 use xsd_parser_types::xml::SimpleValue;
-use xsd_parser_xpath::{AtomicValue, FunctionBody, FunctionDefinition, FunctionResult, QName};
+use xsd_parser_xpath::stream::{
+    evaluate_rox_with, NodeStore, NodeType, Outcome, Query, QueryId, QueryPlan, QuerySink, RoxStore,
+};
+use xsd_parser_xpath::{
+    AtomicValue, DynamicContext, Expr, FunctionBody, FunctionDefinition, FunctionResult, Program,
+    QName, RoxNode, StaticContext, XNode,
+};
 
 pub(crate) use crate::corpus::{corpus, factur_x_context, DocumentFunction, RAM, RSM};
 
@@ -49,6 +56,105 @@ pub(crate) fn as_boolean(value: &AtomicValue) -> Option<bool> {
         },
         AtomicValue::Untyped(_) => None,
     }
+}
+
+/// The implicit time zone of the date checks, -05:00 like the examples of the specification.
+pub(crate) const ZONE: i16 = -300;
+
+/// The outcome of an expression: its atomized values or the code of its error.
+pub(crate) type Values = Result<Vec<AtomicValue>, &'static str>;
+
+/// What an expression gives on the tree and while streaming.
+#[derive(Debug)]
+pub(crate) struct Runs {
+    /// The plain evaluator on the full tree.
+    pub(crate) tree: Values,
+    /// The streaming evaluator without accumulators.
+    pub(crate) stream: Values,
+    /// The streaming evaluator with accumulators.
+    pub(crate) accumulated: Values,
+    /// Whether the plan with accumulators streams a part of the expression.
+    pub(crate) streamed: bool,
+}
+
+impl Runs {
+    /// Evaluates `expr` at the document node of `xml` in all three ways, with the implicit time
+    /// zone [`ZONE`].
+    pub(crate) fn of(xml: &str, expr: &str) -> Self {
+        let doc = Document::parse(xml).unwrap();
+        let program = Program::compile(&Expr::parse(expr).unwrap(), &StaticContext::new())
+            .unwrap_or_else(|error| panic!("{expr}: {error}"));
+        let ctx = DynamicContext::new(RoxNode::root(&doc))
+            .implicit_timezone(ZONE)
+            .unwrap();
+        let tree = program
+            .evaluate(&ctx)
+            .map(|sequence| sequence.atomize())
+            .map_err(|error| error.code);
+        let query = Query::new().with_expression(program);
+        let plain = QueryPlan::new(vec![query.clone()]);
+        let accumulating = QueryPlan::with_accumulators(vec![query]);
+
+        Self {
+            tree,
+            stream: Self::stream(&plain, &doc),
+            accumulated: Self::stream(&accumulating, &doc),
+            streamed: accumulating.is_streamed(QueryId(0), 0) == Some(true),
+        }
+    }
+
+    fn stream(plan: &QueryPlan, doc: &Document<'_>) -> Values {
+        let mut sink = Collect(Vec::new());
+        let evaluator = plan.evaluator().implicit_timezone(ZONE).unwrap();
+
+        evaluate_rox_with(
+            evaluator,
+            RoxNode::root(doc),
+            &mut RoxStore::new(doc),
+            &mut sink,
+            None,
+        );
+
+        <[Values; 1]>::try_from(sink.0).map_or(Err("not exactly one result"), |[outcome]| outcome)
+    }
+}
+
+/// Collects the outcomes of a query.
+struct Collect(Vec<Values>);
+
+impl<TStore> QuerySink<TStore> for Collect
+where
+    TStore: NodeStore,
+{
+    type Tag = ();
+
+    fn candidate(&mut self, _: QueryId, _: TStore::Handle, _: NodeType<'_, TStore>) {}
+
+    fn result<'n, TNode>(&mut self, _: QueryId, _: usize, (): &(), outcome: Outcome<'_, 'n, TNode>)
+    where
+        TNode: XNode<'n>,
+    {
+        self.0.push(
+            outcome
+                .into_value()
+                .map(|sequence| sequence.atomize())
+                .map_err(|error| error.code),
+        );
+    }
+}
+
+/// The outcome of `$expr` on the document `$xml`, which is the same on the tree and while
+/// streaming with and without accumulators, with the implicit time zone [`ZONE`].
+macro_rules! everywhere {
+    ($xml:expr, $expr:expr) => {{
+        let expr: &str = $expr;
+        let runs = $crate::utils::Runs::of($xml, expr);
+
+        assert_eq!(runs.stream, runs.tree, "{expr}: streaming");
+        assert_eq!(runs.accumulated, runs.tree, "{expr}: accumulators");
+
+        runs.tree
+    }};
 }
 
 /// Evaluates `$expr` against the document `$xml`. `$configure` builds the dynamic context from
@@ -147,4 +253,4 @@ macro_rules! dec {
 }
 
 pub(crate) use dec;
-pub(crate) use {boolean, err, eval, eval_with, one, string, value};
+pub(crate) use {boolean, err, eval, eval_with, everywhere, one, string, value};

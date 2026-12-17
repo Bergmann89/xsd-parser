@@ -22,6 +22,7 @@ quick-xml = ["dep:quick-xml"]
 [dependencies]
 quick-xml = { workspace = true, optional = true }
 thiserror = { workspace = true }
+xsd-parser-types = { workspace = true, features = ["xml"] }
 xsd-parser-xpath = { workspace = true }
 
 [dev-dependencies]

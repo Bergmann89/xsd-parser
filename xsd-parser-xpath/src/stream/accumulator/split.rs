@@ -180,7 +180,8 @@ impl Splitter {
             },
             Ir::For { var, source, body } => {
                 let source = self.rest(source, false);
-                self.scope.push((var.clone(), Binding::Item));
+                self.scope
+                    .push((var.clone(), Binding::Item(source.clone())));
                 let body = self.rest(body, false);
                 self.scope.pop();
 
@@ -210,7 +211,8 @@ impl Splitter {
                 test,
             } => {
                 let source = self.rest(source, false);
-                self.scope.push((var.clone(), Binding::Item));
+                self.scope
+                    .push((var.clone(), Binding::Item(source.clone())));
                 let test = self.rest(test, true);
                 self.scope.pop();
 
@@ -544,7 +546,7 @@ impl Splitter {
 
     /// Whether `name` is the variable of a `for` or quantified expression around the split one.
     fn is_bound(&self, name: &QName) -> bool {
-        matches!(self.binding(name), Some(Binding::Item))
+        matches!(self.binding(name), Some(Binding::Item(_)))
     }
 
     fn binding(&self, name: &QName) -> Option<&Binding> {
@@ -870,6 +872,60 @@ impl Splitter {
             && ir.any(&|ir| matches!(ir, Ir::Var { .. }))
             && !ir.any(&|ir| matches!(ir, Ir::Var { name } if !self.is_bound(name)))
             && self.singleton(ir)
+            && !self.yields_unindexed(ir)
+    }
+
+    /// Whether `ir` can be a value that no index answers, such as a date or a duration: the
+    /// comparison of such a value with the text of a node casts the text, which the text index
+    /// does not. What is not known counts as yes, so a lookup can lose its index, but its
+    /// result is never wrong.
+    fn yields_unindexed(&self, ir: &Ir) -> bool {
+        match ir {
+            Ir::Literal { value } => KeyType::of(value.atomic_type()).is_none(),
+            Ir::Step { .. } | Ir::Range { .. } | Ir::Empty => false,
+            Ir::Path { steps } => match steps.last() {
+                Some(Ir::Step { .. }) => false,
+                Some(last) => self.yields_unindexed(last),
+                None => false,
+            },
+            Ir::Var { name } => match self.binding(name) {
+                Some(Binding::Item(source)) => self.yields_unindexed(source),
+                _ => true,
+            },
+            Ir::Cast { target, .. } => KeyType::of(*target).is_none(),
+            Ir::Unary { expr, .. } => self.yields_unindexed(expr),
+            Ir::Arithmetic { head, tail } => {
+                self.yields_unindexed(head)
+                    || tail
+                        .iter()
+                        .any(|(_, operand)| self.yields_unindexed(operand))
+            }
+            Ir::Sequence { items } => items.iter().any(|item| self.yields_unindexed(item)),
+            Ir::Call {
+                function: FunctionRef::BuiltIn(function),
+                args,
+            } => match function {
+                BuiltIn::Number
+                | BuiltIn::String
+                | BuiltIn::Concat
+                | BuiltIn::StringLength
+                | BuiltIn::NormalizeSpace
+                | BuiltIn::UpperCase
+                | BuiltIn::LowerCase
+                | BuiltIn::Substring
+                | BuiltIn::SubstringBefore
+                | BuiltIn::SubstringAfter => false,
+                BuiltIn::Constructor(target) => KeyType::of(*target).is_none(),
+                BuiltIn::Abs
+                | BuiltIn::Round
+                | BuiltIn::Floor
+                | BuiltIn::Ceiling
+                | BuiltIn::Data
+                | BuiltIn::DistinctValues => args.iter().any(|arg| self.yields_unindexed(arg)),
+                _ => true,
+            },
+            _ => true,
+        }
     }
 
     /// Whether `ir` is statically one item.
@@ -914,8 +970,8 @@ impl Splitter {
 enum Binding {
     /// A let that cannot fail: read through its value wherever it is read at the rule context.
     Inlined(Ir),
-    /// A variable of a `for` or quantified expression: one item.
-    Item,
+    /// A variable of a `for` or quantified expression: one item of the source it iterates over.
+    Item(Ir),
     /// A let that is evaluated.
     Value,
 }
