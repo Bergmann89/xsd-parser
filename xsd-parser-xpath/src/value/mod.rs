@@ -1,14 +1,15 @@
 //! Atomic values, items, sequences and evaluation errors.
 //!
 //! Evaluation works on [`Sequence`]s of [`Item`]s. An item is a node of any
-//! [`XNode`](crate::XNode) tree or an [`AtomicValue`] of one of the supported types: `xs:string`,
-//! `xs:boolean`, `xs:integer` (`i64`), `xs:decimal` ([`rust_decimal::Decimal`], at most 28
-//! fraction digits and 28-29 significant digits in total) and `xs:double` (`f64`). Node values
-//! are `xs:untypedAtomic`.
+//! [`XNode`](crate::XNode) tree or an [`AtomicValue`], which is a
+//! [`TypedValue`](xsd_parser_types::xml::TypedValue) or an `xs:untypedAtomic` text, the
+//! type of node values. The evaluator knows `xs:string`, `xs:boolean`, `xs:integer` (up to
+//! 10,000 digits), `xs:decimal` (at most 28 fraction digits and 28-29 significant digits in
+//! total) and `xs:double`.
 
 mod atomic;
-mod decimal;
 mod error;
+mod number;
 mod sequence;
 
 pub use self::atomic::{AtomicType, AtomicValue};
@@ -16,4 +17,4 @@ pub use self::error::EvalError;
 pub use self::sequence::{Item, Nodes, Sequence};
 
 pub(crate) use self::atomic::XML_WHITESPACE;
-pub(crate) use self::decimal::{exact_decimal, DecimalError};
+pub(crate) use self::number::Number;

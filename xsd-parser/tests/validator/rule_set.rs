@@ -1138,8 +1138,7 @@ fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
         .concat(),
     )?;
 
-    // The short `AA75` fits i64 (`101075` mod 97 = 1); a real IBAN has 24 digits and fails with
-    // `FOCA0003` until big integers are supported.
+    // The short `AA75` fits i64 (`101075` mod 97 = 1); a real IBAN has 24 digits and does not.
     let rows = [
         (
             "AA75",
@@ -1158,8 +1157,8 @@ fn check_iban_matches_its_hand_expanded_xpath() -> Result<(), Box<dyn Error>> {
         (
             "DE89370400440532013000",
             [
-                Outcome::err(0, 0, 0, "/r[1]", "FOCA0003"),
-                Outcome::err(0, 0, 1, "/r[1]", "FOCA0003"),
+                Outcome::ok(0, 0, 0, "/r[1]", true),
+                Outcome::ok(0, 0, 1, "/r[1]", true),
             ],
         ),
     ];

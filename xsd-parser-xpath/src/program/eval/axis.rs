@@ -4,7 +4,7 @@ use std::iter::{once, successors};
 
 use crate::node::{NodeKind, XNode};
 use crate::program::ir::{Axis, ItemTest, NameTest, NodeTest, Occurrence, SequenceType, Step};
-use crate::value::{AtomicType, AtomicValue, Item, Sequence};
+use crate::value::{Item, Sequence};
 
 impl Axis {
     /// The nodes on this axis of `node`, in axis order: nearest first on reverse axes.
@@ -227,9 +227,7 @@ impl ItemTest {
         match (self, item) {
             (Self::AnyItem, _) | (Self::AnyAtomic, Item::Atomic(_)) => true,
             (Self::Atomic(atomic_type), Item::Atomic(value)) => {
-                value.atomic_type() == *atomic_type
-                    || (matches!(value, AtomicValue::Integer(_))
-                        && *atomic_type == AtomicType::Decimal)
+                value.atomic_type().is_derived_from(*atomic_type)
             }
             (Self::Node(test), Item::Node(node)) => test.matches(NodeKind::Element, *node),
             _ => false,

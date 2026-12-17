@@ -1,9 +1,10 @@
 use std::cmp::Ordering;
 use std::fmt::{Display, Formatter, Result as FmtResult};
+use std::ops::Neg;
 use std::str::FromStr;
 
-use num_traits::ToPrimitive;
-use rust_decimal::Decimal as Inner;
+use num_traits::{FromPrimitive, ToPrimitive};
+use rust_decimal::{Decimal as Inner, RoundingStrategy};
 
 use crate::facets::split_decimal;
 
@@ -44,6 +45,43 @@ impl Decimal {
         } else {
             None
         }
+    }
+
+    /// Returns the absolute value.
+    #[must_use]
+    pub fn abs(&self) -> Self {
+        Self(self.0.abs())
+    }
+
+    /// Rounds towards negative infinity.
+    #[must_use]
+    pub fn floor(&self) -> Self {
+        Self(self.0.floor())
+    }
+
+    /// Rounds towards positive infinity.
+    #[must_use]
+    pub fn ceil(&self) -> Self {
+        Self(self.0.ceil())
+    }
+
+    /// Rounds to the nearest whole number, a value halfway between two is rounded towards
+    /// positive infinity.
+    #[must_use]
+    pub fn round(&self) -> Self {
+        let strategy = if self.0.is_sign_negative() {
+            RoundingStrategy::MidpointTowardZero
+        } else {
+            RoundingStrategy::MidpointAwayFromZero
+        };
+
+        Self(self.0.round_dp_with_strategy(0, strategy))
+    }
+
+    /// Drops the fraction, so the result is rounded towards zero.
+    #[must_use]
+    pub fn truncate(&self) -> Integer {
+        Integer::from(self.0.trunc().to_i128().unwrap_or_default())
     }
 
     /// Returns the nearest `f64`.
@@ -171,6 +209,14 @@ impl Display for Decimal {
     }
 }
 
+impl Neg for Decimal {
+    type Output = Decimal;
+
+    fn neg(self) -> Decimal {
+        Self(-self.0)
+    }
+}
+
 impl From<i64> for Decimal {
     fn from(value: i64) -> Self {
         Self(Inner::from(value))
@@ -186,6 +232,22 @@ impl TryFrom<&Integer> for Decimal {
         Inner::try_from_i128_with_scale(value, 0)
             .map(Self)
             .map_err(|_| OperationError::NumberRange)
+    }
+}
+
+impl TryFrom<f64> for Decimal {
+    type Error = OperationError;
+
+    /// Converts a finite double.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OperationError::NumberRange`] for `NaN`, an infinity and a value beyond the
+    /// range of a decimal.
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        Inner::from_f64(value)
+            .map(Self)
+            .ok_or(OperationError::NumberRange)
     }
 }
 
@@ -394,6 +456,51 @@ mod tests {
             );
         }
         assert_eq!(Decimal::from(-3).to_string(), "-3");
+    }
+
+    #[test]
+    fn rounds_to_whole_numbers() {
+        // value, abs, floor, ceil, round, truncate
+        let table = [
+            ("2.5", "2.5", "2", "3", "3", "2"),
+            ("-2.5", "2.5", "-3", "-2", "-2", "-2"),
+            ("2.4", "2.4", "2", "3", "2", "2"),
+            ("-2.6", "2.6", "-3", "-2", "-3", "-2"),
+            ("0.5", "0.5", "0", "1", "1", "0"),
+            ("-0.5", "0.5", "-1", "0", "0", "0"),
+            ("7", "7", "7", "7", "7", "7"),
+        ];
+
+        for (text, abs, floor, ceil, round, truncate) in table {
+            let value = parse(text);
+
+            assert_eq!(value.abs(), parse(abs), "abs {text}");
+            assert_eq!(value.floor(), parse(floor), "floor {text}");
+            assert_eq!(value.ceil(), parse(ceil), "ceil {text}");
+            assert_eq!(value.round(), parse(round), "round {text}");
+            assert_eq!(value.truncate().to_string(), truncate, "truncate {text}");
+        }
+        assert_eq!(
+            parse("-79228162514264337593543950335.0")
+                .truncate()
+                .to_string(),
+            "-79228162514264337593543950335"
+        );
+    }
+
+    #[test]
+    fn negates_and_converts_from_doubles() {
+        assert_eq!(-parse("1.5"), parse("-1.5"));
+        assert_eq!(-parse("0"), parse("0"));
+        assert_eq!(Decimal::try_from(0.1), Ok(parse("0.1")));
+        assert_eq!(Decimal::try_from(-2.5), Ok(parse("-2.5")));
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e300] {
+            assert_eq!(
+                Decimal::try_from(value),
+                Err(OperationError::NumberRange),
+                "{value}"
+            );
+        }
     }
 
     #[test]

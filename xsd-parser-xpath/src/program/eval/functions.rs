@@ -3,11 +3,11 @@
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
-use rust_decimal::{Decimal, RoundingStrategy};
+use xsd_parser_types::xml::BuiltInType;
 
 use crate::node::XNode;
 use crate::program::ir::{ArithOp, BuiltIn, BuiltIn as B, CompareOp};
-use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence, XML_WHITESPACE};
+use crate::value::{AtomicType, AtomicValue, EvalError, Item, Number, Sequence, XML_WHITESPACE};
 
 use super::axis::NodeExt;
 use super::Focus;
@@ -64,7 +64,7 @@ where
             }
             B::StringToCodepoints => Ok(Self::text(Self::arg(args, 0)?)?
                 .chars()
-                .map(|c| Item::Atomic(AtomicValue::Integer(i64::from(u32::from(c)))))
+                .map(|c| Item::Atomic(AtomicValue::from(i64::from(u32::from(c)))))
                 .collect()),
             B::NormalizeSpace => Self::normalize_space(&Self::context_or_arg(args, focus)),
             B::UpperCase => Ok(Sequence::from(
@@ -189,9 +189,9 @@ where
     fn number(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let number = match value.single_atomic()? {
             Some(value) => value
-                .cast(AtomicType::Double)
-                .unwrap_or(AtomicValue::Double(f64::NAN)),
-            None => AtomicValue::Double(f64::NAN),
+                .cast(AtomicType::BuiltIn(BuiltInType::Double))
+                .unwrap_or(AtomicValue::from(f64::NAN)),
+            None => AtomicValue::from(f64::NAN),
         };
 
         Ok(Sequence::from(number))
@@ -220,7 +220,7 @@ where
             .atomize()
             .into_iter()
             .map(|value| match value {
-                AtomicValue::UntypedAtomic(_) => value.cast(AtomicType::Double),
+                AtomicValue::Untyped(_) => value.cast(AtomicType::BuiltIn(BuiltInType::Double)),
                 other => Ok(other),
             })
             .collect::<Result<_, _>>()?;
@@ -234,25 +234,26 @@ where
             return Ok(Sequence::new());
         };
 
-        let result = match (function, value) {
-            (B::Abs, AtomicValue::Integer(value)) => AtomicValue::Integer(
-                value
-                    .checked_abs()
-                    .ok_or_else(EvalError::numeric_overflow)?,
-            ),
-            (_, value @ AtomicValue::Integer(_)) => value,
-            (B::Abs, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.abs()),
-            (B::Floor, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.floor()),
-            (B::Ceiling, AtomicValue::Decimal(value)) => AtomicValue::Decimal(value.ceil()),
-            (_, AtomicValue::Decimal(value)) => AtomicValue::Decimal(round_decimal(value)),
-            (B::Abs, AtomicValue::Double(value)) => AtomicValue::Double(value.abs()),
-            (B::Floor, AtomicValue::Double(value)) => AtomicValue::Double(value.floor()),
-            (B::Ceiling, AtomicValue::Double(value)) => AtomicValue::Double(value.ceil()),
-            (_, AtomicValue::Double(value)) => AtomicValue::Double(round_double(value)),
-            (_, value) => value,
+        let rounded = match value.number() {
+            Some(Number::Integer(number)) if function == B::Abs && number.is_negative() => {
+                Some(AtomicValue::from(-number))
+            }
+            Some(Number::Integer(_)) | None => None,
+            Some(Number::Decimal(number)) => Some(AtomicValue::from(match function {
+                B::Abs => number.abs(),
+                B::Floor => number.floor(),
+                B::Ceiling => number.ceil(),
+                _ => number.round(),
+            })),
+            Some(Number::Double(number)) => Some(AtomicValue::from(match function {
+                B::Abs => number.abs(),
+                B::Floor => number.floor(),
+                B::Ceiling => number.ceil(),
+                _ => round_double(number),
+            })),
         };
 
-        Ok(Sequence::from(result))
+        Ok(Sequence::from(rounded.unwrap_or(value)))
     }
 
     /// Keeps the first of each group of equal values. Untyped values compare as strings, NaN equals
@@ -299,14 +300,16 @@ where
 
     fn integer(value: usize) -> Result<Sequence<TNode>, EvalError> {
         i64::try_from(value)
-            .map(|value| Sequence::from(AtomicValue::Integer(value)))
+            .map(|value| Sequence::from(AtomicValue::from(value)))
             .map_err(|_| EvalError::numeric_overflow())
     }
 
     /// The single numeric item of `value`, `None` if empty. Untyped values are taken as doubles.
     fn numeric_arg(value: &Sequence<TNode>) -> Result<Option<AtomicValue>, EvalError> {
         match value.single_atomic()? {
-            Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Double).map(Some),
+            Some(value @ AtomicValue::Untyped(_)) => value
+                .cast(AtomicType::BuiltIn(BuiltInType::Double))
+                .map(Some),
             Some(value) if value.is_numeric() => Ok(Some(value)),
             Some(_) => Err(EvalError::new(
                 "XPTY0004",
@@ -382,16 +385,6 @@ fn round_double(value: f64) -> f64 {
     } else {
         rounded
     }
-}
-
-fn round_decimal(value: Decimal) -> Decimal {
-    let strategy = if value.is_sign_negative() {
-        RoundingStrategy::MidpointTowardZero
-    } else {
-        RoundingStrategy::MidpointAwayFromZero
-    };
-
-    value.round_dp_with_strategy(0, strategy)
 }
 
 /// Characters of `text` whose 1-based position `p` satisfies `start <= p < start + length`,

@@ -186,27 +186,27 @@ fn expanded_names_are_kept_per_node() -> Result<(), Box<dyn Error>> {
     assert_eq!(first.qname(), Some(&QName::new("urn:q", "a")));
     assert_eq!(second.qname(), Some(&QName::local("a")));
 
-    assert_eq!(eval(xml, "count(//*:e)")?, [AtomicValue::Integer(4)]);
-    assert_eq!(eval(xml, "count(//@*:a)")?, [AtomicValue::Integer(4)]);
-    assert_eq!(eval(xml, "count(//@a)")?, [AtomicValue::Integer(2)]);
+    assert_eq!(eval(xml, "count(//*:e)")?, [AtomicValue::from(4)]);
+    assert_eq!(eval(xml, "count(//@*:a)")?, [AtomicValue::from(4)]);
+    assert_eq!(eval(xml, "count(//@a)")?, [AtomicValue::from(2)]);
     assert_eq!(
         eval(xml, "count(/*/*[namespace-uri() = 'urn:p'])")?,
-        [AtomicValue::Integer(2)]
+        [AtomicValue::from(2)]
     );
     assert_eq!(
         eval(
             xml,
             "string-join(for $n in /*/* return namespace-uri($n), ',')"
         )?,
-        [AtomicValue::String("urn:p,urn:q,,urn:p".into())]
+        [AtomicValue::from("urn:p,urn:q,,urn:p".to_owned())]
     );
     assert_eq!(
         eval(xml, "string-join(for $n in //@* return name($n), ',')")?,
-        [AtomicValue::String("a,p:a,q:a,a".into())]
+        [AtomicValue::from("a,p:a,q:a,a".to_owned())]
     );
     assert_eq!(
         eval(xml, "string-join(for $n in //* return local-name($n), ',')")?,
-        [AtomicValue::String("r,e,e,e,e".into())]
+        [AtomicValue::from("r,e,e,e,e".to_owned())]
     );
 
     Ok(())
@@ -248,15 +248,15 @@ fn from_reader_reports_malformed_xml() {
 fn from_reader_keeps_whitespace_text_and_merges_across_dropped_comments(
 ) -> Result<(), Box<dyn Error>> {
     let xml = "<r> <a>x<!-- c -->y<?pi?>z</a>\n</r>";
-    assert_eq!(eval(xml, "count(/r/text())")?, [AtomicValue::Integer(2)]);
+    assert_eq!(eval(xml, "count(/r/text())")?, [AtomicValue::from(2)]);
     assert_eq!(
         eval(xml, "string-length(/r/text()[1])")?,
-        [AtomicValue::Integer(1)]
+        [AtomicValue::from(1)]
     );
-    assert_eq!(eval(xml, "count(/r/a/node())")?, [AtomicValue::Integer(1)]);
+    assert_eq!(eval(xml, "count(/r/a/node())")?, [AtomicValue::from(1)]);
     assert_eq!(
         eval(xml, "string(/r/a)")?,
-        [AtomicValue::String("xyz".into())]
+        [AtomicValue::from("xyz".to_owned())]
     );
 
     Ok(())

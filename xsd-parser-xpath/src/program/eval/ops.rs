@@ -3,10 +3,10 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
-use rust_decimal::{prelude::ToPrimitive, Decimal};
+use xsd_parser_types::xml::{BuiltInType, Decimal, Integer};
 
 use crate::program::ir::{ArithOp, CompareOp};
-use crate::value::{AtomicType, AtomicValue, EvalError};
+use crate::value::{AtomicType, AtomicValue, EvalError, Number};
 
 impl CompareOp {
     /// General comparison: true if any pair of `left` and `right` compares true. The pairs are
@@ -53,11 +53,7 @@ impl CompareOp {
         values: Vec<AtomicValue>,
     ) -> Result<Option<AtomicValue>, EvalError> {
         let numeric = values.iter().all(AtomicValue::is_numeric);
-        if !numeric
-            && !values
-                .iter()
-                .all(|value| matches!(value, AtomicValue::String(_)))
-        {
+        if !numeric && !values.iter().all(|value| value.string().is_some()) {
             return Err(EvalError::new(
                 "FORG0006",
                 "min and max need values that are all numbers or all strings",
@@ -65,7 +61,7 @@ impl CompareOp {
         }
 
         if numeric && values.iter().any(AtomicValue::is_nan) {
-            return Ok(Some(AtomicValue::Double(f64::NAN)));
+            return Ok(Some(AtomicValue::from(f64::NAN)));
         }
 
         let values = promote_numeric(values)?;
@@ -86,20 +82,21 @@ impl CompareOp {
 
     /// Compares two atomic values of comparable types.
     pub(crate) fn atomic(self, left: &AtomicValue, right: &AtomicValue) -> Result<bool, EvalError> {
-        let ordering = match (left, right) {
-            (AtomicValue::String(l), AtomicValue::String(r)) => Some(l.cmp(r)),
-            (AtomicValue::Boolean(l), AtomicValue::Boolean(r)) => Some(l.cmp(r)),
-            (l, r) if l.is_numeric() && r.is_numeric() => l.numeric_cmp(r),
-            (l, r) => {
-                return Err(EvalError::new(
-                    "XPTY0004",
-                    format!(
-                        "cannot compare {} with {}",
-                        l.atomic_type().name(),
-                        r.atomic_type().name()
-                    ),
-                ))
-            }
+        let ordering = if let (Some(l), Some(r)) = (left.string(), right.string()) {
+            Some(l.cmp(r))
+        } else if let (Some(l), Some(r)) = (left.boolean(), right.boolean()) {
+            Some(l.cmp(&r))
+        } else if let (Some(l), Some(r)) = (left.number(), right.number()) {
+            l.compare(r)
+        } else {
+            return Err(EvalError::new(
+                "XPTY0004",
+                format!(
+                    "cannot compare {} with {}",
+                    left.atomic_type(),
+                    right.atomic_type()
+                ),
+            ));
         };
 
         Ok(self.holds(ordering))
@@ -123,14 +120,14 @@ impl ArithOp {
     pub(crate) fn mean(sum: &AtomicValue, count: usize) -> Result<AtomicValue, EvalError> {
         let count = i64::try_from(count).map_err(|_| EvalError::numeric_overflow())?;
 
-        Self::Div.apply(sum, &AtomicValue::Integer(count))
+        Self::Div.apply(sum, &AtomicValue::from(count))
     }
 
     /// The sum of `values`, `0` for no values.
     pub(crate) fn sum(values: &[AtomicValue]) -> Result<AtomicValue, EvalError> {
         let mut values = values.iter();
         let Some(first) = values.next() else {
-            return Ok(AtomicValue::Integer(0));
+            return Ok(AtomicValue::from(0));
         };
 
         let mut total = first.clone();
@@ -141,7 +138,8 @@ impl ArithOp {
         Ok(total)
     }
 
-    /// Applies the operator to two numeric values.
+    /// Applies the operator to two numeric values. The result of an operation on integers
+    /// is checked against the limit of their digits, so no number grows beyond it.
     pub(crate) fn apply(
         self,
         left: &AtomicValue,
@@ -149,41 +147,53 @@ impl ArithOp {
     ) -> Result<AtomicValue, EvalError> {
         let left = left.numeric_operand()?;
         let right = right.numeric_operand()?;
+        let (Some(l), Some(r)) = (left.number(), right.number()) else {
+            return Err(EvalError::not_numeric());
+        };
 
-        match (&left, &right) {
-            (AtomicValue::Integer(l), AtomicValue::Integer(r)) => self.integers(*l, *r),
-            (AtomicValue::Double(_), _) | (_, AtomicValue::Double(_)) => {
-                match (left.to_double(), right.to_double()) {
-                    (Some(l), Some(r)) => self.doubles(l, r),
-                    _ => Err(EvalError::arithmetic_overflow(
-                        "decimal operand is out of range for xs:double",
-                    )),
-                }
+        match (l, r) {
+            (Number::Integer(l), Number::Integer(r)) => self.integers(l, r),
+            (Number::Double(_), _) | (_, Number::Double(_)) => {
+                self.doubles(l.to_double(), r.to_double())
             }
-            _ => match (left.to_decimal(), right.to_decimal()) {
+            _ => match (l.to_decimal(), r.to_decimal()) {
                 (Some(l), Some(r)) => self.decimals(l, r),
-                _ => Err(EvalError::arithmetic_overflow("operand is not a decimal")),
+                _ => Err(EvalError::arithmetic_overflow(
+                    "operand is out of range for xs:decimal",
+                )),
             },
         }
     }
 
-    fn integers(self, left: i64, right: i64) -> Result<AtomicValue, EvalError> {
-        let checked = match self {
-            ArithOp::Add => left.checked_add(right),
-            ArithOp::Sub => left.checked_sub(right),
-            ArithOp::Mul => left.checked_mul(right),
+    fn integers(self, left: &Integer, right: &Integer) -> Result<AtomicValue, EvalError> {
+        let result = match self {
+            ArithOp::Add => left + right,
+            ArithOp::Sub => left - right,
+            ArithOp::Mul => left * right,
             ArithOp::Div => {
-                return self.decimals(Decimal::from(left), Decimal::from(right));
+                return match (
+                    Number::Integer(left).to_decimal(),
+                    Number::Integer(right).to_decimal(),
+                ) {
+                    (Some(left), Some(right)) => self.decimals(left, right),
+                    _ => Err(EvalError::arithmetic_overflow(
+                        "operand is out of range for xs:decimal",
+                    )),
+                };
             }
-            ArithOp::IDiv | ArithOp::Mod if right == 0 => return Err(EvalError::division_by_zero()),
-            ArithOp::IDiv => left.checked_div(right),
-            // The only overflow is `i64::MIN mod -1`, whose mathematical result is 0.
-            ArithOp::Mod => Some(left.checked_rem(right).unwrap_or(0)),
+            ArithOp::IDiv => left
+                .checked_div(right)
+                .map_err(|_| EvalError::division_by_zero())?,
+            ArithOp::Mod => left
+                .checked_rem(right)
+                .map_err(|_| EvalError::division_by_zero())?,
         };
 
-        checked
-            .map(AtomicValue::Integer)
-            .ok_or_else(|| EvalError::arithmetic_overflow("integer overflow"))
+        if result.is_within_limit() {
+            Ok(AtomicValue::from(result))
+        } else {
+            Err(EvalError::arithmetic_overflow("integer overflow"))
+        }
     }
 
     /// Applies the operator to two decimals, an overflow or a division by zero is an error.
@@ -193,32 +203,30 @@ impl ArithOp {
         }
 
         let checked = match self {
-            ArithOp::Add => left.checked_add(right),
-            ArithOp::Sub => left.checked_sub(right),
-            ArithOp::Mul => left.checked_mul(right),
-            ArithOp::Div => left.checked_div(right),
+            ArithOp::Add => left.checked_add(&right),
+            ArithOp::Sub => left.checked_sub(&right),
+            ArithOp::Mul => left.checked_mul(&right),
+            ArithOp::Div => left.checked_div(&right),
             ArithOp::IDiv => {
-                let quotient = left
-                    .checked_div(right)
-                    .and_then(|quotient| quotient.trunc().to_i64())
-                    .ok_or_else(|| {
+                return left
+                    .checked_div(&right)
+                    .map(|quotient| AtomicValue::from(quotient.truncate()))
+                    .map_err(|_| {
                         EvalError::arithmetic_overflow("integer division result is out of range")
-                    })?;
-
-                return Ok(AtomicValue::Integer(quotient));
+                    });
             }
-            ArithOp::Mod => left.checked_rem(right),
+            ArithOp::Mod => left.checked_rem(&right),
         };
 
         checked
-            .map(AtomicValue::Decimal)
-            .ok_or_else(|| EvalError::arithmetic_overflow("decimal overflow"))
+            .map(AtomicValue::from)
+            .map_err(|_| EvalError::arithmetic_overflow("decimal overflow"))
     }
 
     /// Applies the operator to two doubles. Only `idiv` by zero is an error, the other operators follow
     /// IEEE 754.
     fn doubles(self, left: f64, right: f64) -> Result<AtomicValue, EvalError> {
-        Ok(AtomicValue::Double(match self {
+        Ok(AtomicValue::from(match self {
             ArithOp::Add => left + right,
             ArithOp::Sub => left - right,
             ArithOp::Mul => left * right,
@@ -235,8 +243,8 @@ impl ArithOp {
                     ));
                 }
 
-                return AtomicValue::Double(left / right)
-                    .cast(AtomicType::Integer)
+                return AtomicValue::from(left / right)
+                    .cast(AtomicType::BuiltIn(BuiltInType::Integer))
                     .map_err(|_| {
                         EvalError::arithmetic_overflow("integer division result is out of range")
                     });
@@ -248,68 +256,34 @@ impl ArithOp {
 impl AtomicValue {
     /// Orders two numeric values, `None` if either is not numeric or one of them is NaN.
     pub(crate) fn numeric_cmp(&self, right: &AtomicValue) -> Option<Ordering> {
-        match (self, right) {
-            (AtomicValue::Integer(l), AtomicValue::Integer(r)) => Some(l.cmp(r)),
-            (AtomicValue::Double(_), _) | (_, AtomicValue::Double(_)) => {
-                self.to_double()?.partial_cmp(&right.to_double()?)
-            }
-            _ => Some(self.to_decimal()?.cmp(&right.to_decimal()?)),
-        }
+        self.number()?.compare(right.number()?)
     }
 
     /// Unary plus: the numeric value itself (untyped values are taken as doubles).
     pub(crate) fn plus(&self) -> Result<AtomicValue, EvalError> {
-        self.numeric_operand()
+        self.numeric_operand().map(Cow::into_owned)
     }
 
     /// Arithmetic negation of a numeric value (untyped values are taken as doubles).
     pub(crate) fn negate(&self) -> Result<AtomicValue, EvalError> {
-        match self.numeric_operand()? {
-            AtomicValue::Integer(value) => value
-                .checked_neg()
-                .map(AtomicValue::Integer)
-                .ok_or_else(|| EvalError::arithmetic_overflow("integer overflow")),
-            AtomicValue::Decimal(value) => Ok(AtomicValue::Decimal(-value)),
-            AtomicValue::Double(value) => Ok(AtomicValue::Double(-value)),
-            AtomicValue::String(_) | AtomicValue::Boolean(_) | AtomicValue::UntypedAtomic(_) => {
-                Err(EvalError::not_numeric())
-            }
+        match self.numeric_operand()?.number() {
+            Some(Number::Integer(value)) => Ok(AtomicValue::from(-value)),
+            Some(Number::Decimal(value)) => Ok(AtomicValue::from(-*value)),
+            Some(Number::Double(value)) => Ok(AtomicValue::from(-value)),
+            None => Err(EvalError::not_numeric()),
         }
     }
 
     /// The value as a double: exact for doubles, converted for integers and decimals.
     pub(crate) fn to_double(&self) -> Option<f64> {
-        match self {
-            AtomicValue::Double(value) => Some(*value),
-            AtomicValue::Integer(_) | AtomicValue::Decimal(_) => {
-                match self.cast(AtomicType::Double) {
-                    Ok(AtomicValue::Double(value)) => Some(value),
-                    _ => None,
-                }
-            }
-            AtomicValue::String(_) | AtomicValue::Boolean(_) | AtomicValue::UntypedAtomic(_) => {
-                None
-            }
-        }
-    }
-
-    /// The value of an integer or decimal as a decimal.
-    pub(crate) fn to_decimal(&self) -> Option<Decimal> {
-        match self {
-            AtomicValue::Integer(value) => Some(Decimal::from(*value)),
-            AtomicValue::Decimal(value) => Some(*value),
-            AtomicValue::String(_)
-            | AtomicValue::Boolean(_)
-            | AtomicValue::Double(_)
-            | AtomicValue::UntypedAtomic(_) => None,
-        }
+        self.number().map(Number::to_double)
     }
 
     /// The numeric value of an item for `sum` and `avg`: untyped values become doubles and
     /// anything else that is not numeric is `FORG0006`.
     pub(crate) fn into_numeric(self) -> Result<AtomicValue, EvalError> {
         match self {
-            AtomicValue::UntypedAtomic(_) => self.cast(AtomicType::Double),
+            AtomicValue::Untyped(_) => self.cast(AtomicType::BuiltIn(BuiltInType::Double)),
             value if value.is_numeric() => Ok(value),
             _ => Err(EvalError::new("FORG0006", "a numeric value was expected")),
         }
@@ -317,48 +291,39 @@ impl AtomicValue {
 
     /// Whether the value is a number that is NaN.
     pub(crate) fn is_nan(&self) -> bool {
-        self.to_double().is_some_and(f64::is_nan)
+        self.number().is_some_and(Number::is_nan)
     }
 
     /// Whether the values are equal for `distinct-values`: untyped values compare as strings and
-    /// NaN equals NaN.
+    /// NaN equals NaN. Numbers of different types are compared as numbers, any other pair of
+    /// typed values by their equality. A pair of an untyped value and a typed value that is not
+    /// a string is distinct.
     pub(crate) fn same_value(&self, other: &AtomicValue) -> bool {
-        match (self, other) {
-            (
-                AtomicValue::String(l) | AtomicValue::UntypedAtomic(l),
-                AtomicValue::String(r) | AtomicValue::UntypedAtomic(r),
-            ) => l == r,
-            (AtomicValue::Boolean(l), AtomicValue::Boolean(r)) => l == r,
-            (l, r) if l.is_numeric() && r.is_numeric() => {
-                l.numeric_cmp(r) == Some(Ordering::Equal) || (l.is_nan() && r.is_nan())
-            }
-            _ => false,
-        }
-    }
-
-    /// The string of a value that compares as a string against untyped values.
-    pub(crate) fn text(&self) -> Option<&str> {
-        match self {
-            AtomicValue::String(text) | AtomicValue::UntypedAtomic(text) => Some(text),
-            AtomicValue::Boolean(_)
-            | AtomicValue::Integer(_)
-            | AtomicValue::Decimal(_)
-            | AtomicValue::Double(_) => None,
+        if let (Some(l), Some(r)) = (self.text(), other.text()) {
+            l == r
+        } else if let (Some(l), Some(r)) = (self.number(), other.number()) {
+            l.compare(r) == Some(Ordering::Equal) || (l.is_nan() && r.is_nan())
+        } else if let (AtomicValue::Typed(l), AtomicValue::Typed(r)) = (self, other) {
+            l == r
+        } else {
+            false
         }
     }
 
     fn untyped_as_string(&self) -> Cow<'_, AtomicValue> {
         match self {
-            AtomicValue::UntypedAtomic(text) => Cow::Owned(AtomicValue::String(text.clone())),
+            AtomicValue::Untyped(text) => Cow::Owned(AtomicValue::from(text.clone())),
             other => Cow::Borrowed(other),
         }
     }
 
     /// Untyped values are taken as doubles, strings and booleans are rejected.
-    fn numeric_operand(&self) -> Result<AtomicValue, EvalError> {
+    fn numeric_operand(&self) -> Result<Cow<'_, AtomicValue>, EvalError> {
         match self {
-            AtomicValue::UntypedAtomic(_) => self.cast(AtomicType::Double),
-            other if other.is_numeric() => Ok(other.clone()),
+            AtomicValue::Untyped(_) => self
+                .cast(AtomicType::BuiltIn(BuiltInType::Double))
+                .map(Cow::Owned),
+            other if other.is_numeric() => Ok(Cow::Borrowed(other)),
             _ => Err(EvalError::not_numeric()),
         }
     }
@@ -366,16 +331,16 @@ impl AtomicValue {
     /// Converts an untyped operand of a general comparison to the type of the other operand: a
     /// string for strings and untyped values, a double for numbers, the type itself otherwise.
     fn general_operand(&self, other: &AtomicValue) -> Result<Cow<'_, AtomicValue>, EvalError> {
-        let AtomicValue::UntypedAtomic(text) = self else {
+        let AtomicValue::Untyped(text) = self else {
             return Ok(Cow::Borrowed(self));
         };
 
-        Ok(Cow::Owned(match other {
-            AtomicValue::UntypedAtomic(_) | AtomicValue::String(_) => {
-                AtomicValue::String(text.clone())
-            }
-            other if other.is_numeric() => self.cast(AtomicType::Double)?,
-            other => self.cast(other.atomic_type())?,
+        Ok(Cow::Owned(if other.text().is_some() {
+            AtomicValue::from(text.clone())
+        } else if other.is_numeric() {
+            self.cast(AtomicType::BuiltIn(BuiltInType::Double))?
+        } else {
+            self.cast(other.atomic_type())?
         }))
     }
 }
@@ -383,8 +348,9 @@ impl AtomicValue {
 /// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is
 /// one. Strings are returned unchanged.
 fn promote_numeric(values: Vec<AtomicValue>) -> Result<Vec<AtomicValue>, EvalError> {
-    let Some(target) = [AtomicType::Double, AtomicType::Decimal]
+    let Some(target) = [BuiltInType::Double, BuiltInType::Decimal]
         .into_iter()
+        .map(AtomicType::BuiltIn)
         .find(|&target| values.iter().any(|value| value.atomic_type() == target))
     else {
         return Ok(values);

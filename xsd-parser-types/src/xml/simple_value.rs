@@ -58,8 +58,8 @@ pub enum SimpleValue {
 ///
 /// The fields are private, so the value always fits its type: it comes from
 /// [`TypedValue::parse`] or from a `From` of a Rust type. `i8` to `i64` and `u8` to `u64` give
-/// `xs:byte` to `xs:unsignedLong`, the larger and the machine-sized integers give
-/// `xs:integer`, `String` gives `xs:string`.
+/// `xs:byte` to `xs:unsignedLong`, the larger and the machine-sized integers and an
+/// [`Integer`] give `xs:integer`, a [`Decimal`] gives `xs:decimal`, `String` gives `xs:string`.
 ///
 /// `==`, [`Hash`] and [`compare`](Self::compare) are those of the [`SimpleValue`], the type does
 /// not count: 5 as `xs:int` equals 5 as `xs:long`.
@@ -472,6 +472,18 @@ impl From<usize> for TypedValue {
     }
 }
 
+impl From<Integer> for TypedValue {
+    fn from(value: Integer) -> Self {
+        Self::new(BuiltInType::Integer, SimpleValue::Integer(value))
+    }
+}
+
+impl From<Decimal> for TypedValue {
+    fn from(value: Decimal) -> Self {
+        Self::new(BuiltInType::Decimal, SimpleValue::Decimal(value))
+    }
+}
+
 impl From<String> for TypedValue {
     fn from(value: String) -> Self {
         Self::new(BuiltInType::String, SimpleValue::String(value))
@@ -577,7 +589,7 @@ mod tests {
 
     use crate::misc::Namespace;
 
-    use super::{BuiltInType, SimpleValue, TypedValue};
+    use super::{BuiltInType, Decimal, Integer, SimpleValue, TypedValue};
 
     use BuiltInType as T;
     use Ordering::{Equal, Greater, Less};
@@ -814,6 +826,12 @@ mod tests {
     }
 
     #[test]
+    fn keeps_the_values_small() {
+        assert_eq!(size_of::<SimpleValue>(), 32);
+        assert_eq!(size_of::<TypedValue>(), 40);
+    }
+
+    #[test]
     fn keeps_the_type_of_a_value() {
         let value = parse(T::Byte, "5");
 
@@ -848,6 +866,8 @@ mod tests {
             ),
             (TypedValue::from(-5isize), T::Integer, "-5"),
             (TypedValue::from(5usize), T::Integer, "5"),
+            (TypedValue::from(Integer::from(7i64)), T::Integer, "7"),
+            (TypedValue::from(Decimal::from(7i64)), T::Decimal, "7"),
             (TypedValue::from("a b".to_string()), T::String, "a b"),
             (TypedValue::from(true), T::Boolean, "true"),
             (TypedValue::from(1.5f32), T::Float, "1.5"),

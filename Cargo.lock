@@ -3340,8 +3340,8 @@ dependencies = [
  "nom",
  "regex",
  "roxmltree",
- "rust_decimal",
  "thiserror 2.0.21",
+ "xsd-parser-types",
  "xsd-parser-xpath",
 ]
 

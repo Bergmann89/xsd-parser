@@ -154,12 +154,12 @@ impl Ir {
 
                 init.iter().all(Ir::is_step).then(|| last.key_type())?
             }
-            Ir::Cast { expr, target, .. } => expr.is_key_operand().then(|| KeyType::of(*target)),
+            Ir::Cast { expr, target, .. } if expr.is_key_operand() => KeyType::of(*target),
             Ir::Call {
                 function: FunctionRef::BuiltIn(BuiltIn::Constructor(target)),
                 args,
             } => match args.as_slice() {
-                [arg] if arg.is_key_operand() => Some(KeyType::of(*target)),
+                [arg] if arg.is_key_operand() => KeyType::of(*target),
                 _ => None,
             },
             _ => None,

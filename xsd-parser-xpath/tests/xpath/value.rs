@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fmt::Debug;
 
 use roxmltree::Document;
+use xsd_parser_types::xml::BuiltInType;
 use xsd_parser_xpath::{AtomicType, AtomicValue, EvalError, Item, RoxNode, Sequence, XNode};
 
 use crate::utils::dec;
@@ -9,108 +10,172 @@ use crate::utils::dec;
 #[test]
 fn casts_from_strings_trim_whitespace() {
     assert_eq!(
-        untyped(" 12 ").cast(AtomicType::Integer),
-        Ok(AtomicValue::Integer(12))
+        untyped(" 12 ").cast(AtomicType::BuiltIn(BuiltInType::Integer)),
+        Ok(AtomicValue::from(12))
     );
     assert_eq!(
-        untyped("\n 12.50 \t").cast(AtomicType::Decimal),
+        untyped("\n 12.50 \t").cast(AtomicType::BuiltIn(BuiltInType::Decimal)),
         Ok(dec!("12.50"))
     );
     assert_eq!(
-        untyped(" 1 ").cast(AtomicType::Double),
-        Ok(AtomicValue::Double(1.0))
-    );
-    assert_eq!(untyped("1.").cast(AtomicType::Decimal), Ok(dec!("1")));
-    assert_eq!(untyped(".5").cast(AtomicType::Decimal), Ok(dec!("0.5")));
-    assert_eq!(
-        untyped("-INF").cast(AtomicType::Double),
-        Ok(AtomicValue::Double(f64::NEG_INFINITY))
+        untyped(" 1 ").cast(AtomicType::BuiltIn(BuiltInType::Double)),
+        Ok(AtomicValue::from(1.0))
     );
     assert_eq!(
-        untyped("1").cast(AtomicType::Boolean),
-        Ok(AtomicValue::Boolean(true))
+        untyped("1.").cast(AtomicType::BuiltIn(BuiltInType::Decimal)),
+        Ok(dec!("1"))
     );
     assert_eq!(
-        untyped("false").cast(AtomicType::Boolean),
-        Ok(AtomicValue::Boolean(false))
+        untyped(".5").cast(AtomicType::BuiltIn(BuiltInType::Decimal)),
+        Ok(dec!("0.5"))
+    );
+    assert_eq!(
+        untyped("-INF").cast(AtomicType::BuiltIn(BuiltInType::Double)),
+        Ok(AtomicValue::from(f64::NEG_INFINITY))
+    );
+    assert_eq!(
+        untyped("+INF").cast(AtomicType::BuiltIn(BuiltInType::Double)),
+        Ok(AtomicValue::from(f64::INFINITY))
+    );
+    assert_eq!(
+        untyped("1").cast(AtomicType::BuiltIn(BuiltInType::Boolean)),
+        Ok(AtomicValue::from(true))
+    );
+    assert_eq!(
+        untyped("false").cast(AtomicType::BuiltIn(BuiltInType::Boolean)),
+        Ok(AtomicValue::from(false))
     );
 }
 
 #[test]
 fn invalid_lexical_forms_are_forg0001() {
-    assert_eq!(code(string("abc").cast(AtomicType::Decimal)), "FORG0001");
-    assert_eq!(code(string("1e3").cast(AtomicType::Decimal)), "FORG0001");
-    assert_eq!(code(string("inf").cast(AtomicType::Double)), "FORG0001");
-    assert_eq!(code(string("+INF").cast(AtomicType::Double)), "FORG0001");
-    assert_eq!(code(string("1.5").cast(AtomicType::Integer)), "FORG0001");
-    assert_eq!(code(string("yes").cast(AtomicType::Boolean)), "FORG0001");
-    assert_eq!(code(string("").cast(AtomicType::Integer)), "FORG0001");
+    assert_eq!(
+        code(string("abc").cast(AtomicType::BuiltIn(BuiltInType::Decimal))),
+        "FORG0001"
+    );
+    assert_eq!(
+        code(string("1e3").cast(AtomicType::BuiltIn(BuiltInType::Decimal))),
+        "FORG0001"
+    );
+    assert_eq!(
+        code(string("inf").cast(AtomicType::BuiltIn(BuiltInType::Double))),
+        "FORG0001"
+    );
+    assert_eq!(
+        code(string("1.5").cast(AtomicType::BuiltIn(BuiltInType::Integer))),
+        "FORG0001"
+    );
+    assert_eq!(
+        code(string("yes").cast(AtomicType::BuiltIn(BuiltInType::Boolean))),
+        "FORG0001"
+    );
+    assert_eq!(
+        code(string("").cast(AtomicType::BuiltIn(BuiltInType::Integer))),
+        "FORG0001"
+    );
 }
 
 #[test]
 fn numeric_casts() {
     assert_eq!(
-        AtomicValue::Double(2.9).cast(AtomicType::Integer),
-        Ok(AtomicValue::Integer(2))
+        AtomicValue::from(2.9).cast(AtomicType::BuiltIn(BuiltInType::Integer)),
+        Ok(AtomicValue::from(2))
     );
     assert_eq!(
-        AtomicValue::Double(-2.9).cast(AtomicType::Integer),
-        Ok(AtomicValue::Integer(-2))
+        AtomicValue::from(-2.9).cast(AtomicType::BuiltIn(BuiltInType::Integer)),
+        Ok(AtomicValue::from(-2))
     );
     assert_eq!(
-        code(AtomicValue::Double(f64::NAN).cast(AtomicType::Integer)),
+        code(AtomicValue::from(f64::NAN).cast(AtomicType::BuiltIn(BuiltInType::Integer))),
         "FOCA0002"
     );
-    assert_eq!(
-        code(AtomicValue::Double(1e300).cast(AtomicType::Integer)),
-        "FOCA0003"
+    let huge = AtomicValue::from(1e300)
+        .cast(AtomicType::BuiltIn(BuiltInType::Integer))
+        .expect("every finite double is an integer")
+        .to_string();
+    assert_eq!(huge.len(), 301);
+    assert!(
+        huge.starts_with("10000000000000000525047602552044"),
+        "{huge}"
     );
     assert_eq!(
-        AtomicValue::Double(0.1).cast(AtomicType::Decimal),
+        AtomicValue::from(0.1).cast(AtomicType::BuiltIn(BuiltInType::Decimal)),
         Ok(dec!("0.1"))
     );
     assert_eq!(
-        code(AtomicValue::Double(f64::INFINITY).cast(AtomicType::Decimal)),
+        code(AtomicValue::from(f64::INFINITY).cast(AtomicType::BuiltIn(BuiltInType::Decimal))),
         "FOCA0002"
     );
     assert_eq!(
-        dec!("2.7").cast(AtomicType::Integer),
-        Ok(AtomicValue::Integer(2))
+        dec!("2.7").cast(AtomicType::BuiltIn(BuiltInType::Integer)),
+        Ok(AtomicValue::from(2))
     );
     assert_eq!(
-        AtomicValue::Integer(5).cast(AtomicType::Decimal),
+        AtomicValue::from(5).cast(AtomicType::BuiltIn(BuiltInType::Decimal)),
         Ok(dec!("5"))
     );
     assert_eq!(
-        AtomicValue::Boolean(true).cast(AtomicType::Integer),
-        Ok(AtomicValue::Integer(1))
+        AtomicValue::from(true).cast(AtomicType::BuiltIn(BuiltInType::Integer)),
+        Ok(AtomicValue::from(1))
     );
     assert_eq!(
-        AtomicValue::Double(f64::NAN).cast(AtomicType::Boolean),
-        Ok(AtomicValue::Boolean(false))
+        AtomicValue::from(f64::NAN).cast(AtomicType::BuiltIn(BuiltInType::Boolean)),
+        Ok(AtomicValue::from(false))
     );
     assert_eq!(
-        code(AtomicValue::String("79228162514264337593543950336".into()).cast(AtomicType::Decimal)),
+        code(
+            AtomicValue::from("79228162514264337593543950336".to_owned())
+                .cast(AtomicType::BuiltIn(BuiltInType::Decimal))
+        ),
         "FOAR0002"
     );
 }
 
 #[test]
+fn a_number_beyond_the_digits_of_a_decimal_is_foca0001() {
+    let decimal = AtomicType::BuiltIn(BuiltInType::Decimal);
+    let integer = untyped("79228162514264337593543950336")
+        .cast(AtomicType::BuiltIn(BuiltInType::Integer))
+        .expect("an integer of 29 digits");
+
+    assert_eq!(code(integer.cast(decimal)), "FOCA0001");
+    assert_eq!(code(AtomicValue::from(1e30).cast(decimal)), "FOCA0001");
+}
+
+#[test]
+fn casts_to_types_the_evaluator_does_not_know_fail() {
+    for target in [BuiltInType::Float, BuiltInType::Date, BuiltInType::Int] {
+        for value in [
+            AtomicValue::from(1),
+            string("1"),
+            untyped("1"),
+            AtomicValue::from(true),
+        ] {
+            assert_eq!(
+                code(value.cast(AtomicType::BuiltIn(target))),
+                "XPST0051",
+                "{value:?} as {target:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn canonical_string_values() {
-    assert_eq!(AtomicValue::Double(1.0).to_string(), "1");
-    assert_eq!(AtomicValue::Double(0.5).to_string(), "0.5");
-    assert_eq!(AtomicValue::Double(1e7).to_string(), "1.0E7");
-    assert_eq!(AtomicValue::Double(1.5e-7).to_string(), "1.5E-7");
-    assert_eq!(AtomicValue::Double(-0.0).to_string(), "-0");
-    assert_eq!(AtomicValue::Double(f64::NAN).to_string(), "NaN");
-    assert_eq!(AtomicValue::Double(f64::INFINITY).to_string(), "INF");
+    assert_eq!(AtomicValue::from(1.0).to_string(), "1");
+    assert_eq!(AtomicValue::from(0.5).to_string(), "0.5");
+    assert_eq!(AtomicValue::from(1e7).to_string(), "1.0E7");
+    assert_eq!(AtomicValue::from(1.5e-7).to_string(), "1.5E-7");
+    assert_eq!(AtomicValue::from(-0.0).to_string(), "-0");
+    assert_eq!(AtomicValue::from(f64::NAN).to_string(), "NaN");
+    assert_eq!(AtomicValue::from(f64::INFINITY).to_string(), "INF");
     assert_eq!(dec!("1.50").to_string(), "1.5");
     assert_eq!(dec!("2.00").to_string(), "2");
     assert_eq!(dec!("-0.0").to_string(), "0");
-    assert_eq!(AtomicValue::Boolean(true).to_string(), "true");
+    assert_eq!(AtomicValue::from(true).to_string(), "true");
     assert_eq!(
-        AtomicValue::Double(12.5).cast(AtomicType::String),
-        Ok(AtomicValue::String("12.5".into()))
+        AtomicValue::from(12.5).cast(AtomicType::BuiltIn(BuiltInType::String)),
+        Ok(AtomicValue::from("12.5".to_owned()))
     );
 }
 
@@ -119,23 +184,23 @@ fn effective_boolean_value() {
     let a = Item::Atomic;
     assert_eq!(boolean_value(vec![]), Ok(false));
     assert_eq!(
-        boolean_value(vec![a(AtomicValue::String(String::new()))]),
+        boolean_value(vec![a(AtomicValue::from(String::new()))]),
         Ok(false)
     );
     assert_eq!(
-        boolean_value(vec![a(AtomicValue::UntypedAtomic("0".into()))]),
+        boolean_value(vec![a(AtomicValue::Untyped("0".to_owned()))]),
         Ok(true)
     );
-    assert_eq!(boolean_value(vec![a(AtomicValue::Integer(0))]), Ok(false));
+    assert_eq!(boolean_value(vec![a(AtomicValue::from(0))]), Ok(false));
     assert_eq!(
-        boolean_value(vec![a(AtomicValue::Double(f64::NAN))]),
+        boolean_value(vec![a(AtomicValue::from(f64::NAN))]),
         Ok(false)
     );
     assert_eq!(boolean_value(vec![a(dec!("0.0"))]), Ok(false));
     assert_eq!(
         code(boolean_value(vec![
-            a(AtomicValue::Integer(1)),
-            a(AtomicValue::Integer(2))
+            a(AtomicValue::from(1)),
+            a(AtomicValue::from(2))
         ])),
         "FORG0006"
     );
@@ -150,8 +215,8 @@ fn nodes_atomize_to_untyped_and_are_true() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         seq.atomize(),
         [
-            AtomicValue::UntypedAtomic("12".into()),
-            AtomicValue::UntypedAtomic("12".into())
+            AtomicValue::Untyped("12".to_owned()),
+            AtomicValue::Untyped("12".to_owned())
         ]
     );
     assert_eq!(seq.nodes().collect::<Vec<_>>(), [a, a]);
@@ -167,11 +232,11 @@ where
 }
 
 fn untyped(text: &str) -> AtomicValue {
-    AtomicValue::UntypedAtomic(text.to_owned())
+    AtomicValue::Untyped(text.to_owned())
 }
 
 fn string(text: &str) -> AtomicValue {
-    AtomicValue::String(text.to_owned())
+    AtomicValue::from(text.to_owned())
 }
 
 fn boolean_value(items: Vec<Item<RoxNode<'_, '_>>>) -> Result<bool, EvalError> {

@@ -23,8 +23,8 @@ roxmltree = ["dep:roxmltree"]
 nom = { workspace = true }
 regex = { workspace = true }
 roxmltree = { workspace = true, optional = true }
-rust_decimal = { workspace = true }
 thiserror = { workspace = true }
+xsd-parser-types = { workspace = true, features = ["xml"] }
 
 [dev-dependencies]
 roxmltree = { workspace = true }

@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 use std::iter::once;
 use std::sync::Arc;
 
+use xsd_parser_types::xml::BuiltInType;
+
 use crate::node::{NameRef, QName};
 pub(crate) use crate::operator::{ArithOp, Axis, CompareOp, NodeCompareOp, SetOp};
 use crate::program::{library::FunctionLibrary, regex::RegexCall};
@@ -268,9 +270,7 @@ impl Ir {
     /// The text of a string literal.
     pub(crate) fn string_literal(&self) -> Option<&str> {
         match self {
-            Ir::Literal {
-                value: AtomicValue::String(text),
-            } => Some(text),
+            Ir::Literal { value } => value.string(),
             _ => None,
         }
     }
@@ -635,7 +635,7 @@ impl UserRef {
         matches!(
             self.library.result(self.index),
             Some(SequenceType::Items {
-                test: ItemTest::Atomic(AtomicType::Boolean),
+                test: ItemTest::Atomic(AtomicType::BuiltIn(BuiltInType::Boolean)),
                 ..
             })
         )

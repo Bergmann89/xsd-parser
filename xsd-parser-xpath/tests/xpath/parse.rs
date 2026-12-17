@@ -140,9 +140,20 @@ fn reverse_axes_parse() {
 
 #[test]
 fn decimal_literals_keep_their_digits() -> Result<(), Box<dyn Error>> {
-    for digits in ["1.50", "100.00", "0.1000000000000000000000000001"] {
-        let debug = format!("{:?}", Expr::parse(digits)?);
-        assert!(debug.contains(digits), "{digits}: {debug}");
+    // The trailing zeros of the fraction carry no value and are not kept.
+    for (literal, digits) in [
+        ("1.50", "1.5"),
+        ("100.00", "100"),
+        (
+            "0.1000000000000000000000000001",
+            "0.1000000000000000000000000001",
+        ),
+    ] {
+        let debug = format!("{:?}", Expr::parse(literal)?);
+        assert!(
+            debug.contains(&format!("Decimal({digits})")),
+            "{literal}: {debug}"
+        );
     }
 
     Ok(())

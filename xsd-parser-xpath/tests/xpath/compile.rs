@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use xsd_parser_types::xml::Integer;
 use xsd_parser_xpath::{
     CompileError, Expr, FunctionDefinition, FunctionLibrary, Program, QName, StaticContext,
     FN_NAMESPACE,
@@ -90,6 +91,8 @@ fn unknown_prefix_and_undeclared_variable() {
 
 #[test]
 fn unsupported_constructs() {
+    let too_long = "9".repeat(Integer::MAX_DIGITS + 1);
+
     for input in [
         "a/comment()",
         "a/processing-instruction()",
@@ -98,10 +101,16 @@ fn unsupported_constructs() {
         "1 = 1 = 1",
         "1 cast as xs:date",
         "a/schema-element(b)",
-        "99999999999999999999",
+        too_long.as_str(),
     ] {
         assert!(unsupported(input), "{input}: {:?}", compile(input));
     }
+}
+
+#[test]
+fn integer_literals_have_up_to_the_digit_limit() {
+    assert!(compile(&"9".repeat(Integer::MAX_DIGITS)).is_ok());
+    assert!(compile("99999999999999999999").is_ok());
 }
 
 #[test]

@@ -535,13 +535,15 @@ impl<'c> Compiler<'c> {
 
     fn literal(literal: &Literal<'_>) -> Result<Ir, CompileError> {
         let value = match literal {
-            Literal::String(text) => AtomicValue::String(text.value()),
-            Literal::Numeric(NumericLiteral::Integer(value)) => AtomicValue::Integer(
-                i64::try_from(value.0)
-                    .map_err(|_| CompileError::unsupported("integer literal out of range"))?,
+            Literal::String(text) => AtomicValue::from(text.value()),
+            Literal::Numeric(NumericLiteral::Integer(value)) => AtomicValue::from(
+                value
+                    .0
+                    .clone()
+                    .ok_or(CompileError::unsupported("integer literal out of range"))?,
             ),
-            Literal::Numeric(NumericLiteral::Decimal(value)) => AtomicValue::Decimal(value.0),
-            Literal::Numeric(NumericLiteral::Double(value)) => AtomicValue::Double(value.0),
+            Literal::Numeric(NumericLiteral::Decimal(value)) => AtomicValue::from(value.0),
+            Literal::Numeric(NumericLiteral::Double(value)) => AtomicValue::from(value.0),
         };
 
         Ok(Ir::Literal { value })

@@ -105,9 +105,9 @@ fn query_results_carry_the_atomic_values() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         values,
         [
-            (0, true, Ok(vec![AtomicValue::Integer(5)])),
-            (1, false, Ok(vec![AtomicValue::String("1".into())])),
-            (1, false, Ok(vec![AtomicValue::String("x".into())])),
+            (0, true, Ok(vec![AtomicValue::from(5)])),
+            (1, false, Ok(vec![AtomicValue::from("1".to_owned())])),
+            (1, false, Ok(vec![AtomicValue::from("x".to_owned())])),
         ]
     );
 

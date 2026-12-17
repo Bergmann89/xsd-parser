@@ -14,11 +14,6 @@ use crate::utils::validator::{
 
 const XRECHNUNG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/xrechnung/2.6.0");
 
-// One snapshot line is an evaluation error: `cii/cii-br-de-25-test-bg-19-with-bg-17` has the IBAN
-// `DE75512108001245126199` in BR-DE-20. It has no leading zeros, so the 24-digit rotation that
-// `xr:checkIBAN` casts to `xs:integer` overflows i64 and gives `FOCA0003` until big integers are
-// supported. That line is expected, any other `Err` line is not. The other IBANs of the corpus
-// have leading zeros and fit, see `check_iban_fails_until_big_integers`.
 #[test]
 fn xrechnung_findings() -> Result<(), Box<dyn Error>> {
     let mut count = 0;
@@ -41,11 +36,10 @@ fn xrechnung_findings() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-// Pins the evaluation error described at `xrechnung_findings` on the UBL instance with `LONG_IBAN`
-// in place of the corpus IBAN: supporting big integers turns this into a passing test and updates
-// the snapshots. The CII instance is pinned by its own snapshot line.
+// `xr:checkIBAN` casts the 24-digit rotation of an IBAN without leading zeros to `xs:integer`, which
+// is more than i64 holds. The UBL instance with `LONG_IBAN` in place of the corpus IBANs passes.
 #[test]
-fn check_iban_fails_until_big_integers() -> Result<(), Box<dyn Error>> {
+fn check_iban_reads_an_iban_beyond_i64() -> Result<(), Box<dyn Error>> {
     let instance = "instances/ubl-inv/ubl-inv-br-de-19-iban-tests.xml";
     let meta = SYNTAXES[1].meta()?;
     let xml = read_to_string(Path::new(XRECHNUNG).join(instance))?
@@ -79,7 +73,7 @@ fn check_iban_fails_until_big_integers() -> Result<(), Box<dyn Error>> {
             .collect();
         assert!(!ibans.is_empty(), "{backend:?}");
         for outcome in ibans {
-            assert_eq!(outcome, &Err("FOCA0003".to_owned()), "{backend:?}");
+            assert_eq!(outcome, &Ok(true), "{backend:?}");
         }
     }
 
@@ -213,7 +207,7 @@ const PEAKS: [(usize, usize, [usize; 2]); 4] = [
 ];
 
 /// An IBAN of the corpus instances, the other is [`OTHER_CORPUS_IBAN`]. The leading zeros of its
-/// bank code let the digit string of `xr:checkIBAN` fit i64, so it passes.
+/// bank code let the digit string of `xr:checkIBAN` fit i64.
 const CORPUS_IBAN: &str = "DE16000000002345678901";
 
 /// The other IBAN of the corpus instances.

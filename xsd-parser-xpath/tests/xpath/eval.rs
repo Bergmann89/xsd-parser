@@ -1,6 +1,7 @@
 use std::error::Error;
 
 use roxmltree::Document;
+use xsd_parser_types::xml::Integer;
 use xsd_parser_xpath::{
     AtomicValue, DynamicContext, EvalError, Expr, Item, NodeKind, Program, QName, RoxNode,
     Sequence, XNode, MAX_RANGE_ITEMS,
@@ -83,11 +84,11 @@ fn default_namespace_does_not_match_unprefixed_names() -> Result<(), Box<dyn Err
 fn predicates_and_filters() {
     assert_eq!(
         value!("string(/r/d[2])"),
-        [AtomicValue::String("20".into())]
+        [AtomicValue::from("20".to_owned())]
     );
     assert_eq!(
         value!("string(/r/d[last()])"),
-        [AtomicValue::String("abc".into())]
+        [AtomicValue::from("abc".to_owned())]
     );
     assert_eq!(one!("count(/r/d[position() > 1])"), int(2));
     assert_eq!(one!("count(/r/a[@id = '2']/b)"), int(2));
@@ -103,8 +104,8 @@ fn paths() {
     assert_eq!(
         value!("/r/a/string(@id)"),
         [
-            AtomicValue::String("1".into()),
-            AtomicValue::String("2".into())
+            AtomicValue::from("1".to_owned()),
+            AtomicValue::from("2".to_owned())
         ]
     );
     assert_eq!(one!("count(/r/a/../a)"), int(2)); // deduplicated
@@ -174,15 +175,15 @@ fn arithmetic() {
     assert_eq!(one!("5 mod 2"), int(1));
     assert_eq!(one!("-5 mod 2"), int(-1));
     assert_eq!(one!("1.5 * 2"), dec!("3.0"));
-    assert_eq!(one!("1e0 + 1"), AtomicValue::Double(2.0));
-    assert_eq!(one!("/r/d[1] + 1"), AtomicValue::Double(11.0));
+    assert_eq!(one!("1e0 + 1"), AtomicValue::from(2.0));
+    assert_eq!(one!("/r/d[1] + 1"), AtomicValue::from(11.0));
     assert_eq!(one!("1 div 3"), dec!("0.3333333333333333333333333333"));
     assert_eq!(err!("1 div 0"), "FOAR0001");
     assert_eq!(err!("1.0 div 0"), "FOAR0001");
     assert_eq!(err!("1 idiv 0"), "FOAR0001");
     assert_eq!(err!("1 mod 0"), "FOAR0001");
-    assert_eq!(one!("1e0 div 0"), AtomicValue::Double(f64::INFINITY));
-    assert_eq!(err!("9223372036854775807 + 1"), "FOAR0002");
+    assert_eq!(one!("1e0 div 0"), AtomicValue::from(f64::INFINITY));
+    assert_eq!(one!("9223372036854775807 + 1"), big("9223372036854775808"));
     assert_eq!(
         err!("xs:decimal('79228162514264337593543950335') * 10"),
         "FOAR0002"
@@ -193,13 +194,13 @@ fn arithmetic() {
     assert_eq!(one!("-(1)"), int(-1));
     assert_eq!(one!("--1"), int(1));
     assert_eq!(one!("+5"), int(5));
-    assert_eq!(one!("+/r/d[1]"), AtomicValue::Double(10.0));
+    assert_eq!(one!("+/r/d[1]"), AtomicValue::from(10.0));
     assert_eq!(err!("+'1'"), "XPTY0004");
     assert_eq!(err!("(1e0 div 0) idiv 1e0"), "FOAR0002");
     assert_eq!(err!("1e0 idiv (0e0 div 0)"), "FOAR0002");
     assert_eq!(err!("1e0 idiv 0e0"), "FOAR0001");
     assert_eq!(one!("1e0 idiv (1e0 div 0)"), int(0));
-    assert_eq!(one!("-/r/d[1]"), AtomicValue::Double(-10.0));
+    assert_eq!(one!("-/r/d[1]"), AtomicValue::from(-10.0));
     assert_eq!(err!("-'1'"), "XPTY0004");
 }
 
@@ -257,7 +258,7 @@ fn types() {
     assert!(value!("() cast as xs:integer?").is_empty());
     assert_eq!(err!("() cast as xs:integer"), "XPTY0004");
     assert_eq!(err!("(1, 2) cast as xs:integer"), "XPTY0004");
-    assert_eq!(one!("/r/d[1] cast as xs:double"), AtomicValue::Double(10.0));
+    assert_eq!(one!("/r/d[1] cast as xs:double"), AtomicValue::from(10.0));
     assert!(boolean!("'1' castable as xs:double"));
     assert!(!boolean!("'x' castable as xs:double"));
     assert!(boolean!("5 instance of xs:integer"));
@@ -345,14 +346,14 @@ fn name_tests_compare_namespace_and_local_name() -> Result<(), Box<dyn Error>> {
     assert_eq!(count_in_names("/r/node()")?, int(5));
     assert_eq!(
         eval!(NAMES, "string(/r/node()[4])")?,
-        [AtomicValue::String("t".into())]
+        [AtomicValue::from("t".to_owned())]
     );
     assert_eq!(count_in_names("/r/p:a/@q:k")?, int(1));
     assert_eq!(count_in_names("/r/p:a/@k")?, int(1));
     assert_eq!(count_in_names("/r/p:a/@*:k")?, int(2));
     assert_eq!(
         eval!(NAMES, "string-join(/r/p:a/@*, ',')")?,
-        [AtomicValue::String("1,2".into())]
+        [AtomicValue::from("1,2".to_owned())]
     );
 
     Ok(())
@@ -433,11 +434,11 @@ fn string_concatenation_joins_the_atomized_operands() {
 #[test]
 fn string_concatenation_binds_between_comparison_and_range() {
     assert_eq!(one!("1 + 1 || 2 + 2"), text("24"));
-    assert_eq!(one!("'a' || 'b' = 'ab'"), AtomicValue::Boolean(true));
-    assert_eq!(one!("'a' = 'a' || 'b'"), AtomicValue::Boolean(false));
+    assert_eq!(one!("'a' || 'b' = 'ab'"), AtomicValue::from(true));
+    assert_eq!(one!("'a' = 'a' || 'b'"), AtomicValue::from(false));
     assert_eq!(
         one!("'a' || 'b' eq 'ab' and 'c' || 'd' eq 'cd'"),
-        AtomicValue::Boolean(true)
+        AtomicValue::from(true)
     );
     assert_eq!(err!("1 to 2 || 3"), "XPTY0004");
     assert_eq!(one!("/r/a[1]/@id || 'x'"), text("1x"));
@@ -542,7 +543,7 @@ fn simple_map_binds_tighter_than_the_operators_around_it() {
     assert!(boolean!("1 != 2"));
     assert_eq!(
         value!("(1, 2) ! (. != 1)"),
-        [AtomicValue::Boolean(false), AtomicValue::Boolean(true)]
+        [AtomicValue::from(false), AtomicValue::from(true)]
     );
 }
 
@@ -613,11 +614,11 @@ fn long_flat_chains_do_not_overflow_the_stack() {
     assert_eq!(one!(&vec!["1"; TERMS].join("+")), int(30_000));
     assert_eq!(
         one!(&vec!["0"; TERMS].join(" or ")),
-        AtomicValue::Boolean(false)
+        AtomicValue::from(false)
     );
     assert_eq!(
         one!(&vec!["1"; TERMS].join(" and ")),
-        AtomicValue::Boolean(true)
+        AtomicValue::from(true)
     );
     assert_eq!(value!(&format!("/r{}", "/r".repeat(TERMS))), []);
     assert_eq!(
@@ -635,10 +636,10 @@ mod untyped {
     #[test]
     fn untyped_against_untyped_compares_as_string() {
         // "10" < "9" as strings, but 10 > 9 as numbers.
-        assert_eq!(one!("/r/n < /r/m"), AtomicValue::Boolean(true));
-        assert_eq!(one!("/r/n lt /r/m"), AtomicValue::Boolean(true));
-        assert_eq!(one!("/r/n < 9"), AtomicValue::Boolean(false));
-        assert_eq!(one!("/r/m < xs:double('10')"), AtomicValue::Boolean(true));
+        assert_eq!(one!("/r/n < /r/m"), AtomicValue::from(true));
+        assert_eq!(one!("/r/n lt /r/m"), AtomicValue::from(true));
+        assert_eq!(one!("/r/n < 9"), AtomicValue::from(false));
+        assert_eq!(one!("/r/m < xs:double('10')"), AtomicValue::from(true));
     }
 
     #[test]
@@ -654,15 +655,15 @@ mod untyped {
     fn path_results_are_in_document_order_without_duplicates() {
         assert_eq!(
             one!("string-join(/r/d[2] | /r/n | /r/d[2] | /r/n, ',')"),
-            AtomicValue::String("10,x".into())
+            AtomicValue::from("10,x".to_owned())
         );
         assert_eq!(
             one!("count((/r/d[2], /r/d[1])/preceding-sibling::*)"),
-            AtomicValue::Integer(3)
+            AtomicValue::from(3)
         );
         assert_eq!(
             one!("string-join((/r/d[2], /r/n)/following-sibling::*, ',')"),
-            AtomicValue::String("9,abc,x".into())
+            AtomicValue::from("9,abc,x".to_owned())
         );
     }
 }
@@ -673,7 +674,7 @@ fn program_can_be_evaluated_repeatedly_on_different_documents() -> Result<(), Bo
     for (xml, expected) in [("<r/>", 0), ("<r><a/><b/></r>", 2), ("<r><a/></r>", 1)] {
         let doc = Document::parse(xml)?;
         let result = program.evaluate(&DynamicContext::new(RoxNode::root(&doc)))?;
-        assert_eq!(result.atomize(), [AtomicValue::Integer(expected)]);
+        assert_eq!(result.atomize(), [AtomicValue::from(expected)]);
     }
 
     Ok(())
@@ -681,9 +682,9 @@ fn program_can_be_evaluated_repeatedly_on_different_documents() -> Result<(), Bo
 
 #[test]
 fn doubled_quotes_collapse_to_one_quote() {
-    assert_eq!(one!("'it''s'"), AtomicValue::String("it's".into()));
-    assert_eq!(one!(r#""a""b""#), AtomicValue::String(r#"a"b"#.into()));
-    assert_eq!(one!("''''"), AtomicValue::String("'".into()));
+    assert_eq!(one!("'it''s'"), AtomicValue::from("it's".to_owned()));
+    assert_eq!(one!(r#""a""b""#), AtomicValue::from(r#"a"b"#.to_owned()));
+    assert_eq!(one!("''''"), AtomicValue::from("'".to_owned()));
 }
 
 #[test]
@@ -695,11 +696,8 @@ fn root_needs_a_node_context_item() {
 #[test]
 fn arithmetic_edge_cases() {
     assert_eq!(one!("(-9223372036854775807 - 1) mod -1"), int(0));
-    assert_eq!(
-        one!("1 div +(-0e0)"),
-        AtomicValue::Double(f64::NEG_INFINITY)
-    );
-    assert_eq!(one!("1 div -(0e0)"), AtomicValue::Double(f64::NEG_INFINITY));
+    assert_eq!(one!("1 div +(-0e0)"), AtomicValue::from(f64::NEG_INFINITY));
+    assert_eq!(one!("1 div -(0e0)"), AtomicValue::from(f64::NEG_INFINITY));
 }
 
 #[test]
@@ -716,8 +714,90 @@ fn casts_report_precision_and_range() {
         err!("xs:decimal('79228162514264337593543950336')"),
         "FOAR0002"
     );
-    assert_eq!(err!("xs:integer('9223372036854775808')"), "FOCA0003");
+    assert_eq!(
+        one!("xs:integer('9223372036854775808')"),
+        big("9223372036854775808")
+    );
     assert_eq!(one!("xs:integer('9223372036854775807')"), int(i64::MAX));
+}
+
+#[test]
+fn integers_have_up_to_10000_digits() {
+    let max = "9".repeat(Integer::MAX_DIGITS);
+    let beyond = "9".repeat(Integer::MAX_DIGITS + 1);
+    let below = format!("1{}", "0".repeat(Integer::MAX_DIGITS - 2));
+
+    assert_eq!(one!(&format!("{max} + 0")), big(&max));
+    assert_eq!(one!(&format!("-{max} - 0")), big(&format!("-{max}")));
+    assert_eq!(one!(&format!("{max} * 1")), big(&max));
+    assert_eq!(
+        one!(&format!("{below} * 9")),
+        big(&format!("9{}", "0".repeat(Integer::MAX_DIGITS - 2)))
+    );
+    assert_eq!(one!(&format!("xs:integer('{max}')")), big(&max));
+    assert_eq!(
+        one!(&format!("{max} idiv 3")),
+        big(&"3".repeat(Integer::MAX_DIGITS))
+    );
+    // 10^10000 - 1 mod 7
+    assert_eq!(one!(&format!("{max} mod 7")), int(3));
+    assert_eq!(err!(&format!("{max} + 1")), "FOAR0002");
+    assert_eq!(err!(&format!("-{max} - 1")), "FOAR0002");
+    assert_eq!(err!(&format!("{max} * 10")), "FOAR0002");
+    assert_eq!(err!(&format!("{max} * {max}")), "FOAR0002");
+    assert_eq!(err!(&format!("sum(({max}, 1))")), "FOAR0002");
+    assert_eq!(err!(&format!("sum((1, {max}, 1, -1))")), "FOAR0002");
+    assert_eq!(err!(&format!("xs:integer('{beyond}')")), "FOCA0003");
+    assert_eq!(
+        err!(&format!("xs:integer(concat(xs:string({max}), '0'))")),
+        "FOCA0003"
+    );
+}
+
+#[test]
+fn integers_and_decimals_are_compared_exactly() {
+    assert_eq!(
+        one!("123456789012345678901234567890 > 12345678901234567890.5"),
+        AtomicValue::from(true)
+    );
+    assert_eq!(
+        one!("9223372036854775807 < 9223372036854775807.5"),
+        AtomicValue::from(true)
+    );
+    assert_eq!(
+        one!("9223372036854775808 = 9223372036854775808.0"),
+        AtomicValue::from(true)
+    );
+    assert_eq!(
+        one!("79228162514264337593543950335 = xs:decimal('79228162514264337593543950335')"),
+        AtomicValue::from(true)
+    );
+    assert_eq!(
+        one!("100000000000000000000000000000000 > xs:decimal('79228162514264337593543950335')"),
+        AtomicValue::from(true)
+    );
+}
+
+#[test]
+fn integers_beyond_a_decimal_calculate_with_integers_only() {
+    assert_eq!(
+        one!("100000000000000000000000000000000 + 1"),
+        big("100000000000000000000000000000001")
+    );
+    assert_eq!(err!("100000000000000000000000000000000 div 3"), "FOAR0002");
+    assert_eq!(err!("100000000000000000000000000000000 + 1.5"), "FOAR0002");
+    assert_eq!(
+        one!("100000000000000000000000000000000 + 1.5e0"),
+        AtomicValue::from(1e32)
+    );
+    assert_eq!(
+        one!("xs:double(100000000000000000000000000000000)"),
+        AtomicValue::from(1e32)
+    );
+    assert_eq!(
+        err!("xs:decimal(100000000000000000000000000000000)"),
+        "FOCA0001"
+    );
 }
 
 #[test]
@@ -757,7 +837,12 @@ fn names(expr: &str) -> Vec<String> {
 }
 
 fn int(i: i64) -> AtomicValue {
-    AtomicValue::Integer(i)
+    AtomicValue::from(i)
+}
+
+/// An `xs:integer` of any size from its digits.
+fn big(digits: &str) -> AtomicValue {
+    AtomicValue::from(digits.parse::<Integer>().expect("valid digits"))
 }
 
 /// `expr` against [`ATTRIBUTES`] with `$v` bound to `values`, or left unbound.
@@ -772,7 +857,7 @@ fn attributes(expr: &str, values: Option<&[AtomicValue]>) -> Result<Vec<AtomicVa
 }
 
 fn text(value: &str) -> AtomicValue {
-    AtomicValue::String(value.into())
+    AtomicValue::from(value.to_owned())
 }
 
 /// The single value of `expr` against [`ATTRIBUTES`].

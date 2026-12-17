@@ -1,5 +1,7 @@
 //! The state of one accumulator instance and the order its errors win in.
 
+use xsd_parser_types::xml::BuiltInType;
+
 use crate::program::{ArithOp, CompareOp, Scalar};
 use crate::value::{AtomicType, AtomicValue, EvalError};
 
@@ -165,9 +167,9 @@ impl Fold {
         match state {
             State::Count { count } => i64::try_from(count)
                 .map_err(|_| EvalError::numeric_overflow())
-                .map(|count| vec![AtomicValue::Integer(count)]),
-            State::Exists { seen } => Ok(vec![AtomicValue::Boolean(seen)]),
-            State::Sum { total } => Ok(vec![total.value.unwrap_or(AtomicValue::Integer(0))]),
+                .map(|count| vec![AtomicValue::from(count)]),
+            State::Exists { seen } => Ok(vec![AtomicValue::from(seen)]),
+            State::Sum { total } => Ok(vec![total.value.unwrap_or(AtomicValue::from(0))]),
             State::Avg { total, count } => total.average(count),
             State::Extreme { extreme } => extreme.finish(),
             State::Distinct { seen, inner } => {
@@ -183,9 +185,7 @@ impl Fold {
 
                 Ok(first.into_iter().collect())
             }
-            State::Decide { every, decided, .. } => {
-                Ok(vec![AtomicValue::Boolean(decided != every)])
-            }
+            State::Decide { every, decided, .. } => Ok(vec![AtomicValue::from(decided != every)]),
         }
     }
 
@@ -366,7 +366,7 @@ impl Extreme {
     /// Keeps the best value of the type of `item`, and remembers a NaN.
     fn add(&mut self, item: &AtomicValue, error: &mut Staged) {
         let value = match item {
-            AtomicValue::UntypedAtomic(_) => match item.cast(AtomicType::Double) {
+            AtomicValue::Untyped(_) => match item.cast(AtomicType::BuiltIn(BuiltInType::Double)) {
                 Ok(value) => value,
                 Err(failure) => return error.record(Stage::Convert, failure),
             },
@@ -396,7 +396,7 @@ impl Extreme {
     /// The extreme of the values seen, nothing for no values.
     fn finish(mut self) -> Scalar {
         if self.nan {
-            self.representatives.push(AtomicValue::Double(f64::NAN));
+            self.representatives.push(AtomicValue::from(f64::NAN));
         }
 
         self.op

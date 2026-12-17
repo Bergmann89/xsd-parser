@@ -3,6 +3,8 @@
 
 use std::collections::HashMap;
 
+use xsd_parser_types::xml::BuiltInType;
+
 use crate::program::{Applies, Key as EntryKey, KeyError, KeyType, KeyedValue, SlotValue};
 use crate::value::{AtomicType, AtomicValue, EvalError};
 
@@ -165,10 +167,13 @@ impl KeyedFold {
     /// Folds into every distinct integer or decimal of the keys.
     fn add_exacts(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
         let mut seen = Vec::new();
-        for value in keys.iter().filter_map(AtomicValue::to_decimal) {
-            if !seen.contains(&value) {
-                seen.push(value);
-                self.fold_into(EntryKey::Decimal(value), outcome);
+        for key in keys
+            .iter()
+            .filter_map(|key| key.number().and_then(EntryKey::exact))
+        {
+            if !seen.contains(&key) {
+                seen.push(key.clone());
+                self.fold_into(key, outcome);
             }
         }
     }
@@ -178,7 +183,10 @@ impl KeyedFold {
     fn add_doubles(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
         let mut before = Vec::new();
         for key in keys {
-            match key.cast(AtomicType::Double).map(|value| value.to_double()) {
+            match key
+                .cast(AtomicType::BuiltIn(BuiltInType::Double))
+                .map(|value| value.to_double())
+            {
                 Ok(Some(value)) => {
                     let Some(bits) = KeyedValue::canonical(value) else {
                         continue;
@@ -205,15 +213,18 @@ impl KeyedFold {
     fn add_booleans(&mut self, keys: &[AtomicValue], outcome: Option<&Outcome>) {
         let mut before = Vec::new();
         for key in keys {
-            match key.cast(AtomicType::Boolean) {
-                Ok(AtomicValue::Boolean(value)) => {
+            match key
+                .cast(AtomicType::BuiltIn(BuiltInType::Boolean))
+                .map(|value| value.boolean())
+            {
+                Ok(Some(value)) => {
                     let key = KeyedValue::boolean_key(value);
                     if !before.contains(&key) {
                         before.push(key);
                         self.fold_into(EntryKey::Boolean(value), outcome);
                     }
                 }
-                Ok(_) => {}
+                Ok(None) => {}
                 Err(error) => {
                     return self.record(KeyError {
                         error,

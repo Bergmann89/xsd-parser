@@ -72,7 +72,7 @@ impl RegexCall {
             RegexFunction::Tokenize if input.is_empty() => Sequence::new(),
             RegexFunction::Tokenize => regex
                 .split(&input)
-                .map(|part| Item::Atomic(AtomicValue::String(part.into())))
+                .map(|part| Item::Atomic(AtomicValue::from(part.to_owned())))
                 .collect(),
         })
     }

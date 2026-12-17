@@ -73,12 +73,14 @@ impl<TNode> Sequence<TNode> {
         match self.0.as_slice() {
             [] => Ok(false),
             [Item::Node(_), ..] => Ok(true),
-            [Item::Atomic(value)] => Ok(match value {
-                AtomicValue::Boolean(value) => *value,
-                AtomicValue::String(text) | AtomicValue::UntypedAtomic(text) => !text.is_empty(),
-                AtomicValue::Integer(value) => *value != 0,
-                AtomicValue::Decimal(value) => !value.is_zero(),
-                AtomicValue::Double(value) => value.abs() > 0.0,
+            [Item::Atomic(value)] => value.effective_boolean().ok_or_else(|| {
+                EvalError::new(
+                    "FORG0006",
+                    format!(
+                        "a value of {} has no effective boolean value",
+                        value.atomic_type()
+                    ),
+                )
             }),
             _ => Err(EvalError::new(
                 "FORG0006",
@@ -104,7 +106,7 @@ impl<TNode> Sequence<TNode> {
         self.0
             .iter()
             .map(|item| match item {
-                Item::Node(node) => AtomicValue::UntypedAtomic(node.string_value()),
+                Item::Node(node) => AtomicValue::Untyped(node.string_value()),
                 Item::Atomic(value) => value.clone(),
             })
             .collect()
@@ -118,7 +120,7 @@ impl<TNode> Sequence<TNode> {
         self.0
             .into_iter()
             .map(|item| match item {
-                Item::Node(node) => AtomicValue::UntypedAtomic(node.string_value()),
+                Item::Node(node) => AtomicValue::Untyped(node.string_value()),
                 Item::Atomic(value) => value,
             })
             .collect()
@@ -160,13 +162,13 @@ impl<TNode> From<AtomicValue> for Sequence<TNode> {
 
 impl<TNode> From<bool> for Sequence<TNode> {
     fn from(value: bool) -> Self {
-        Self::from(AtomicValue::Boolean(value))
+        Self::from(AtomicValue::from(value))
     }
 }
 
 impl<TNode> From<String> for Sequence<TNode> {
     fn from(text: String) -> Self {
-        Self::from(AtomicValue::String(text))
+        Self::from(AtomicValue::from(text))
     }
 }
 

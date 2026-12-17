@@ -813,7 +813,7 @@ impl Splitter {
             form.filter = Some(Box::new(Split {
                 rest: before.unwrap_or_else(|| {
                     Program::from_ir(Ir::Literal {
-                        value: AtomicValue::Boolean(true),
+                        value: AtomicValue::from(true),
                     })
                 }),
                 accumulators: nested.accumulators,
@@ -1129,10 +1129,7 @@ mod tests {
     fn show(ir: &Ir) -> String {
         match ir {
             Ir::Slot { index } => format!("${index}"),
-            Ir::Literal { value } => format!("{value:?}")
-                .trim_start_matches("Integer(")
-                .trim_end_matches(')')
-                .to_owned(),
+            Ir::Literal { value } => value.to_string(),
             Ir::GeneralCompare { left, right, .. } => format!("{} = {}", show(left), show(right)),
             Ir::And { operands } => operands.iter().map(show).collect::<Vec<_>>().join(" and "),
             Ir::Call {

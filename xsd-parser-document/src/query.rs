@@ -47,7 +47,7 @@ use crate::common::EventTarget;
 /// stream.end_element()?;
 ///
 /// let outcomes: Vec<_> = stream.finish()?.into_iter().map(|(_, _, _, outcome)| outcome).collect();
-/// assert_eq!(outcomes, [Ok(vec![AtomicValue::Boolean(false)]), Ok(vec![AtomicValue::Boolean(true)])]);
+/// assert_eq!(outcomes, [Ok(vec![AtomicValue::from(false)]), Ok(vec![AtomicValue::from(true)])]);
 /// # Ok(())
 /// # }
 /// ```

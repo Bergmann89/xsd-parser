@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::slice::from_ref;
 
-use rust_decimal::Decimal;
+use xsd_parser_types::xml::{BuiltInType, Decimal, Integer};
 
-use crate::value::{AtomicType, AtomicValue, EvalError};
+use crate::value::{AtomicType, AtomicValue, EvalError, Number};
 
 use super::CompareOp;
 
@@ -151,32 +151,31 @@ impl KeyedValue {
 
     /// The index `value` reads, or the error comparing it with a key raises.
     fn route(&self, value: &AtomicValue) -> Result<Index, EvalError> {
-        match (self.key_type, value) {
-            (
-                KeyType::Untyped | KeyType::String,
-                AtomicValue::UntypedAtomic(text) | AtomicValue::String(text),
-            ) => Ok(Index::String(text.clone())),
-            (KeyType::Untyped | KeyType::Boolean, AtomicValue::Boolean(value)) => {
-                Ok(Index::Boolean(*value))
+        let untyped = matches!(value, AtomicValue::Untyped(_));
+
+        match (self.key_type, value.text(), value.boolean(), value.number()) {
+            (KeyType::Untyped | KeyType::String, Some(text), _, _) => {
+                Ok(Index::String(text.to_owned()))
             }
-            (KeyType::Boolean, AtomicValue::UntypedAtomic(_)) => {
-                match value.cast(AtomicType::Boolean)? {
-                    AtomicValue::Boolean(value) => Ok(Index::Boolean(value)),
-                    AtomicValue::String(_)
-                    | AtomicValue::Integer(_)
-                    | AtomicValue::Decimal(_)
-                    | AtomicValue::Double(_)
-                    | AtomicValue::UntypedAtomic(_) => Err(self.mismatch(value)),
+            (KeyType::Untyped | KeyType::Boolean, _, Some(value), _) => Ok(Index::Boolean(value)),
+            (KeyType::Boolean, _, _, _) if untyped => {
+                match value
+                    .cast(AtomicType::BuiltIn(BuiltInType::Boolean))?
+                    .boolean()
+                {
+                    Some(value) => Ok(Index::Boolean(value)),
+                    None => Err(self.mismatch(value)),
                 }
             }
-            (KeyType::Exact, AtomicValue::Integer(_) | AtomicValue::Decimal(_)) => value
-                .to_decimal()
-                .map(Index::Exact)
-                .ok_or_else(|| self.mismatch(value)),
-            (KeyType::Exact | KeyType::Double, AtomicValue::UntypedAtomic(_)) => {
-                Ok(Self::double_index(&value.cast(AtomicType::Double)?))
+            (KeyType::Exact, _, _, Some(number @ (Number::Integer(_) | Number::Decimal(_)))) => {
+                Key::exact(number)
+                    .map(Index::Exact)
+                    .ok_or_else(|| self.mismatch(value))
             }
-            (KeyType::Untyped | KeyType::Exact | KeyType::Double, value) if value.is_numeric() => {
+            (KeyType::Exact | KeyType::Double, _, _, _) if untyped => Ok(Self::double_index(
+                &value.cast(AtomicType::BuiltIn(BuiltInType::Double))?,
+            )),
+            (KeyType::Untyped | KeyType::Exact | KeyType::Double, _, _, Some(_)) => {
                 Ok(Self::double_index(value))
             }
             _ => Err(self.mismatch(value)),
@@ -194,7 +193,7 @@ impl KeyedValue {
             format!(
                 "cannot compare a key of type {:?} with {}",
                 self.key_type,
-                value.atomic_type().name()
+                value.atomic_type()
             ),
         )
     }
@@ -207,10 +206,28 @@ pub(crate) enum Key {
     String(String),
     /// The canonical double, for numeric lookups.
     Double(u64),
-    /// The integer or decimal, for lookups of integer and decimal keys.
+    /// An integer, or a decimal without fraction as the integer of the same value, so integers
+    /// and decimals that are equal have one key.
+    Integer(Integer),
+    /// A decimal with a fraction.
     Decimal(Decimal),
     /// The boolean, for boolean lookups.
     Boolean(bool),
+}
+
+impl Key {
+    /// The key of an integer or a decimal, `None` for a double.
+    pub(crate) fn exact(number: Number<'_>) -> Option<Self> {
+        match number {
+            Number::Integer(value) => Some(Self::Integer(value.clone())),
+            Number::Decimal(value) => Some(
+                value
+                    .to_integer()
+                    .map_or(Self::Decimal(*value), Self::Integer),
+            ),
+            Number::Double(_) => None,
+        }
+    }
 }
 
 /// The type of the keys of a keyed accumulator, which decides how a lookup value is compared
@@ -230,14 +247,16 @@ pub(crate) enum KeyType {
 }
 
 impl KeyType {
-    /// The key type of values of the atomic type `target`.
-    pub(crate) fn of(target: AtomicType) -> Self {
+    /// The key type of values of the atomic type `target`, `None` for a type that is not
+    /// indexed: a lookup by such a value keeps its nodes.
+    pub(crate) fn of(target: AtomicType) -> Option<Self> {
         match target {
-            AtomicType::UntypedAtomic => Self::Untyped,
-            AtomicType::String => Self::String,
-            AtomicType::Boolean => Self::Boolean,
-            AtomicType::Integer | AtomicType::Decimal => Self::Exact,
-            AtomicType::Double => Self::Double,
+            AtomicType::UntypedAtomic => Some(Self::Untyped),
+            AtomicType::BuiltIn(BuiltInType::String) => Some(Self::String),
+            AtomicType::BuiltIn(BuiltInType::Boolean) => Some(Self::Boolean),
+            AtomicType::BuiltIn(BuiltInType::Integer | BuiltInType::Decimal) => Some(Self::Exact),
+            AtomicType::BuiltIn(BuiltInType::Double) => Some(Self::Double),
+            AtomicType::BuiltIn(_) => None,
         }
     }
 }
@@ -295,7 +314,7 @@ enum Index {
     /// Numbers by canonical double, `None` for NaN.
     Double(Option<u64>),
     /// Integers and decimals.
-    Exact(Decimal),
+    Exact(Key),
     /// Booleans.
     Boolean(bool),
 }
@@ -306,7 +325,7 @@ impl Index {
         match self {
             Self::String(text) => Some(Key::String(text)),
             Self::Double(bits) => bits.map(Key::Double),
-            Self::Exact(value) => Some(Key::Decimal(value)),
+            Self::Exact(key) => Some(key),
             Self::Boolean(value) => Some(Key::Boolean(value)),
         }
     }
@@ -318,8 +337,8 @@ mod tests {
 
     #[test]
     fn a_boolean_lookup_reads_the_entry_of_its_key() {
-        let one = Ok(vec![AtomicValue::Integer(1)]);
-        let nothing = Ok(vec![AtomicValue::Integer(0)]);
+        let one = Ok(vec![AtomicValue::from(1)]);
+        let nothing = Ok(vec![AtomicValue::from(0)]);
         let keyed = KeyedValue {
             key_type: KeyType::Boolean,
             entries: HashMap::from([(Key::Boolean(true), one.clone())]),
@@ -334,7 +353,25 @@ mod tests {
         assert_eq!(lookup(&keyed, false), nothing);
     }
 
+    #[test]
+    fn only_the_types_with_an_index_have_a_key_type() {
+        let key_type = |type_| KeyType::of(AtomicType::BuiltIn(type_));
+
+        assert_eq!(
+            KeyType::of(AtomicType::UntypedAtomic),
+            Some(KeyType::Untyped)
+        );
+        assert_eq!(key_type(BuiltInType::String), Some(KeyType::String));
+        assert_eq!(key_type(BuiltInType::Boolean), Some(KeyType::Boolean));
+        assert_eq!(key_type(BuiltInType::Integer), Some(KeyType::Exact));
+        assert_eq!(key_type(BuiltInType::Decimal), Some(KeyType::Exact));
+        assert_eq!(key_type(BuiltInType::Double), Some(KeyType::Double));
+        for type_ in [BuiltInType::Float, BuiltInType::Date, BuiltInType::Int] {
+            assert_eq!(key_type(type_), None, "{type_:?}");
+        }
+    }
+
     fn lookup(keyed: &KeyedValue, value: bool) -> Scalar {
-        keyed.lookup(Ok(vec![AtomicValue::Boolean(value)]))
+        keyed.lookup(Ok(vec![AtomicValue::from(value)]))
     }
 }

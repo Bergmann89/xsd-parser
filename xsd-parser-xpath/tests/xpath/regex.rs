@@ -463,7 +463,7 @@ fn run_with(expr: &str, value: &str) -> Result<Vec<AtomicValue>, String> {
     })?;
     let context = DynamicContext::new(RoxNode::root(&doc)).variable(
         QName::local("v"),
-        Sequence::from(AtomicValue::String(value.into())),
+        Sequence::from(AtomicValue::from(value.to_owned())),
     );
     let sequence = program
         .evaluate(&context)
@@ -499,12 +499,12 @@ impl<'a, TNode> FunctionResolver<'a, TNode> for HostTokenize {
 }
 
 fn boolean(value: bool) -> Vec<AtomicValue> {
-    vec![AtomicValue::Boolean(value)]
+    vec![AtomicValue::from(value)]
 }
 
 fn strings(values: &[&str]) -> Vec<AtomicValue> {
     values
         .iter()
-        .map(|value| AtomicValue::String((*value).into()))
+        .map(|value| AtomicValue::from((*value).to_owned()))
         .collect()
 }

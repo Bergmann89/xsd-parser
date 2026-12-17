@@ -429,7 +429,7 @@ impl FunctionBody {
             let value = match &variable.value {
                 FunctionValue::Select(select) => compiler.parsed_expr(select)?,
                 FunctionValue::Text(text) => Ir::Literal {
-                    value: AtomicValue::String(text.clone()),
+                    value: AtomicValue::from(text.clone()),
                 },
                 FunctionValue::Body(inner) => inner.compile(compiler)?,
             };

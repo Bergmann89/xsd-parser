@@ -16,13 +16,15 @@ use std::collections::BTreeSet;
 use std::mem::replace;
 use std::sync::Arc;
 
+use xsd_parser_types::xml::{BuiltInType, Integer};
+
 use crate::node::{NodeKind, QName, XNode};
 use crate::program::{
     context::DynamicContext,
     ir::{ArithOp, Axis, CompareOp, FunctionRef, Ir, NodeCompareOp, SequenceType, SetOp, Step},
     library::FunctionLibrary,
 };
-use crate::value::{AtomicType, AtomicValue, EvalError, Item, Sequence};
+use crate::value::{AtomicType, AtomicValue, EvalError, Item, Number, Sequence};
 
 use self::axis::NodeExt;
 
@@ -602,7 +604,7 @@ where
             let keep = match result.items() {
                 [Item::Atomic(value)] if value.is_numeric() => {
                     i64::try_from(position).is_ok_and(|position| {
-                        value.numeric_cmp(&AtomicValue::Integer(position)) == Some(Ordering::Equal)
+                        value.numeric_cmp(&AtomicValue::from(position)) == Some(Ordering::Equal)
                     })
                 }
                 _ => result.effective_boolean_value()?,
@@ -693,33 +695,43 @@ where
             return Ok(Sequence::new());
         }
 
-        let count = i128::from(to) - i128::from(from) + 1;
-        if usize::try_from(count).map_or(true, |count| count > MAX_RANGE_ITEMS) {
+        let one = Integer::from(1);
+        let count = &(&to - &from) + &one;
+        let Some(count) = count
+            .to_i64()
+            .and_then(|count| usize::try_from(count).ok())
+            .filter(|&count| count <= MAX_RANGE_ITEMS)
+        else {
             return Err(EvalError::new(
                 "XPDY0130",
                 format!("a range of {count} items exceeds the limit of {MAX_RANGE_ITEMS}"),
             ));
-        }
+        };
 
-        Ok((from..=to)
-            .map(|value| Item::Atomic(AtomicValue::Integer(value)))
+        let mut next = from;
+
+        Ok((0..count)
+            .map(|_| {
+                let item = AtomicValue::from(next.clone());
+                next = &next + &one;
+
+                Item::Atomic(item)
+            })
             .collect())
     }
 
-    fn integer(&mut self, ir: &Ir, focus: &Focus<TNode>) -> Result<Option<i64>, EvalError> {
+    fn integer(&mut self, ir: &Ir, focus: &Focus<TNode>) -> Result<Option<Integer>, EvalError> {
         let value = match self.atomic(ir, focus)? {
             None => return Ok(None),
-            Some(value @ AtomicValue::UntypedAtomic(_)) => value.cast(AtomicType::Integer)?,
+            Some(value @ AtomicValue::Untyped(_)) => {
+                value.cast(AtomicType::BuiltIn(BuiltInType::Integer))?
+            }
             Some(value) => value,
         };
 
-        match value {
-            AtomicValue::Integer(value) => Ok(Some(value)),
-            AtomicValue::String(_)
-            | AtomicValue::Boolean(_)
-            | AtomicValue::Decimal(_)
-            | AtomicValue::Double(_)
-            | AtomicValue::UntypedAtomic(_) => Err(EvalError::new(
+        match value.number() {
+            Some(Number::Integer(value)) => Ok(Some(value.clone())),
+            Some(Number::Decimal(_) | Number::Double(_)) | None => Err(EvalError::new(
                 "XPTY0004",
                 "the operands of `to` must be integers",
             )),
@@ -925,7 +937,7 @@ mod tests {
         let root = RoxNode::root(&doc);
         let ctx = DynamicContext::new(root).variable(
             QName::local("v"),
-            Sequence::from(AtomicValue::String("x".into())),
+            Sequence::from(AtomicValue::from("x".to_owned())),
         );
         let items: Vec<_> = root
             .children()
@@ -938,13 +950,13 @@ mod tests {
         let path = Ir::Path {
             steps: vec![Ir::ContextItem, attribute()],
         };
-        let atomic = [Item::Atomic(AtomicValue::Integer(1))];
+        let atomic = [Item::Atomic(AtomicValue::from(1))];
         let ne = compare(CompareOp::Ne, attribute(), string());
 
         assert_eq!(taken(&ctx, &items, &equals(string()))?, Some(1));
         assert_eq!(taken(&ctx, &items, &equals(var))?, Some(1));
         assert_eq!(
-            taken(&ctx, &items, &equals(literal(AtomicValue::Integer(1))))?,
+            taken(&ctx, &items, &equals(literal(AtomicValue::from(1))))?,
             None
         );
         assert_eq!(taken(&ctx, &items, &ne)?, None);
@@ -958,7 +970,7 @@ mod tests {
     }
 
     fn string() -> Ir {
-        literal(AtomicValue::String("x".into()))
+        literal(AtomicValue::from("x".to_owned()))
     }
 
     fn equals(right: Ir) -> Ir {

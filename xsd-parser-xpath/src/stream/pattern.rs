@@ -470,12 +470,7 @@ impl Ir {
         };
 
         matches!(args.as_slice(), [arg] if arg.is_child_elements())
-            && matches!(
-                zero,
-                Ir::Literal {
-                    value: AtomicValue::Integer(0)
-                }
-            )
+            && matches!(zero, Ir::Literal { value } if *value == AtomicValue::from(0))
     }
 
     /// Whether `self` selects every child element of the context element: a child step with a

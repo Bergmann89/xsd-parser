@@ -1,4 +1,5 @@
-use xsd_parser_xpath::{FunctionBody, FunctionDefinition, FunctionResult, QName};
+use xsd_parser_types::xml::SimpleValue;
+use xsd_parser_xpath::{AtomicValue, FunctionBody, FunctionDefinition, FunctionResult, QName};
 
 pub(crate) use crate::corpus::{corpus, factur_x_context, DocumentFunction, RAM, RSM};
 
@@ -25,6 +26,28 @@ pub(crate) fn function(
             },
         },
         namespaces: Vec::new(),
+    }
+}
+
+/// The text of an `xs:string` value, `None` for a value of any other type.
+pub(crate) fn as_string(value: &AtomicValue) -> Option<String> {
+    match value {
+        AtomicValue::Typed(typed) => match typed.value() {
+            SimpleValue::String(text) => Some(text.clone()),
+            _ => None,
+        },
+        AtomicValue::Untyped(_) => None,
+    }
+}
+
+/// The value of an `xs:boolean`, `None` for a value of any other type.
+pub(crate) fn as_boolean(value: &AtomicValue) -> Option<bool> {
+    match value {
+        AtomicValue::Typed(typed) => match typed.value() {
+            SimpleValue::Boolean(boolean) => Some(*boolean),
+            _ => None,
+        },
+        AtomicValue::Untyped(_) => None,
     }
 }
 
@@ -91,22 +114,20 @@ macro_rules! one {
 
 /// The string result of `$expr`.
 macro_rules! string {
-    ($expr:expr) => {
-        match $crate::utils::one!($expr) {
-            xsd_parser_xpath::AtomicValue::String(s) => s,
-            other => panic!("{}: {other:?}", $expr),
-        }
-    };
+    ($expr:expr) => {{
+        let value = $crate::utils::one!($expr);
+
+        $crate::utils::as_string(&value).unwrap_or_else(|| panic!("{}: {value:?}", $expr))
+    }};
 }
 
 /// The boolean result of `$expr`.
 macro_rules! boolean {
-    ($expr:expr) => {
-        match $crate::utils::one!($expr) {
-            xsd_parser_xpath::AtomicValue::Boolean(b) => b,
-            other => panic!("{}: {other:?}", $expr),
-        }
-    };
+    ($expr:expr) => {{
+        let value = $crate::utils::one!($expr);
+
+        $crate::utils::as_boolean(&value).unwrap_or_else(|| panic!("{}: {value:?}", $expr))
+    }};
 }
 
 /// The error code `$expr` fails with on the `XML` constant of the calling module.
@@ -119,8 +140,8 @@ macro_rules! err {
 /// An `xs:decimal` value from its lexical form.
 macro_rules! dec {
     ($text:expr) => {
-        xsd_parser_xpath::AtomicValue::Decimal(
-            <rust_decimal::Decimal as std::str::FromStr>::from_str($text).unwrap(),
+        xsd_parser_xpath::AtomicValue::from(
+            <xsd_parser_types::xml::Decimal as std::str::FromStr>::from_str($text).unwrap(),
         )
     };
 }

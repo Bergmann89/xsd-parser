@@ -346,7 +346,7 @@ fn a_function_body_may_map() -> Result<(), Box<dyn Error>> {
     assert_eq!(expected.len(), 3 * 5);
     assert!(expected
         .iter()
-        .any(|row| row.3 == Ok(vec![AtomicValue::String("3".into())])));
+        .any(|row| row.3 == Ok(vec![AtomicValue::from("3".to_owned())])));
     for accumulators in [false, true] {
         let mut store = TestStore::new(&doc);
         let plan = VARIABLES.plan(SPECS, accumulators)?;
@@ -490,10 +490,42 @@ fn a_boolean_key_reads_the_entry_of_its_lookup_value() -> Result<(), Box<dyn Err
     assert_eq!(
         found,
         [
-            Ok(vec![AtomicValue::Boolean(true)]),
-            Ok(vec![AtomicValue::Boolean(true)])
+            Ok(vec![AtomicValue::from(true)]),
+            Ok(vec![AtomicValue::from(true)])
         ]
     );
+    assert_eq!(rows.rows, reference(specs, &doc)?);
+
+    Ok(())
+}
+
+#[test]
+fn an_exact_key_reads_the_entry_of_its_lookup_value() -> Result<(), Box<dyn Error>> {
+    let doc = Document::parse(concat!(
+        "<r><l><k>100000000000000000000000000000000</k><d>7.50</d><v>1</v></l>",
+        "<l><k>7</k><d>7</d><v>10</v></l><l><k>100000000000000000000000000000000</k><d>0.5</d><v>100</v></l></r>",
+    ))?;
+    let specs = &[Spec::new(
+        Some("/r"),
+        &[],
+        &[],
+        &[
+            "some $w in 100000000000000000000000000000000 satisfies sum(l[xs:integer(k) = $w]/xs:integer(v)) = 101",
+            "some $w in 7.0 satisfies sum(l[xs:integer(k) = $w]/xs:integer(v)) = 10",
+            "some $w in 7 satisfies sum(l[xs:decimal(d) = $w]/xs:integer(v)) = 10",
+            "some $w in 7.5 satisfies sum(l[xs:decimal(d) = $w]/xs:integer(v)) = 1",
+            "some $w in 8 satisfies sum(l[xs:integer(k) = $w]/xs:integer(v)) = 0",
+        ],
+    )];
+    let plan = plan(specs, true)?;
+    let mut store = TestStore::new(&doc);
+    let rows = run(&plan, &doc, &mut store, None);
+    let found: Vec<_> = rows.rows.iter().map(|row| row.3.clone()).collect();
+
+    for expression in 0..5 {
+        assert_eq!(plan.is_streamed(QueryId(0), expression), Some(true));
+    }
+    assert_eq!(found, vec![Ok(vec![AtomicValue::from(true)]); 5]);
     assert_eq!(rows.rows, reference(specs, &doc)?);
 
     Ok(())
@@ -539,7 +571,7 @@ fn a_losing_candidate_releases_its_pin_at_its_own_decision() -> Result<(), Box<d
             0,
             0,
             b.node().id(),
-            Ok(vec![AtomicValue::String("1".into())])
+            Ok(vec![AtomicValue::from("1".to_owned())])
         )]
     );
     assert!(store.balanced());
@@ -558,9 +590,9 @@ fn a_store_that_loses_the_context_node_yields_xpdy0002() -> Result<(), Box<dyn E
     assert_eq!(
         outcomes,
         [
-            Ok(vec![AtomicValue::String(String::new())]),
+            Ok(vec![AtomicValue::from(String::new())]),
             Err("XPDY0002"),
-            Ok(vec![AtomicValue::String("2".into())]),
+            Ok(vec![AtomicValue::from("2".to_owned())]),
         ]
     );
 
@@ -832,8 +864,8 @@ fn api_edge_cases() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         run(&plan, &doc, &mut store, None).rows,
         [
-            (0, 0, b.id(), Ok(vec![AtomicValue::String("b".into())])),
-            (1, 0, doc.root().id(), Ok(vec![AtomicValue::Integer(3)])),
+            (0, 0, b.id(), Ok(vec![AtomicValue::from("b".to_owned())])),
+            (1, 0, doc.root().id(), Ok(vec![AtomicValue::from(3)])),
         ]
     );
     assert_eq!(plan.is_streamed(QueryId(0), 0), Some(false));
@@ -924,7 +956,7 @@ fn a_failing_document_variable_fails_its_readers() -> Result<(), Box<dyn Error>>
         assert_eq!(query_outcomes(&rows, 3), []);
         assert_eq!(
             query_outcomes(&rows, 4),
-            vec![Ok(vec![AtomicValue::Integer(2)]); 2],
+            vec![Ok(vec![AtomicValue::from(2)]); 2],
             "{accumulators}"
         );
     }
@@ -966,12 +998,12 @@ fn a_failing_document_variable_fails_only_the_expressions_reading_it() -> Result
         );
         assert_eq!(
             expression_outcomes(&rows, 1),
-            vec![Ok(vec![AtomicValue::Integer(4)]); 2],
+            vec![Ok(vec![AtomicValue::from(4)]); 2],
             "{accumulators}"
         );
         assert_eq!(
             expression_outcomes(&rows, 2),
-            vec![Ok(vec![AtomicValue::Integer(2)]); 2],
+            vec![Ok(vec![AtomicValue::from(2)]); 2],
             "{accumulators}"
         );
     }
@@ -2058,7 +2090,7 @@ fn ok_rows(rows: &[Row]) -> Vec<Row> {
 }
 
 fn integer(number: i64) -> Sequence<RoxNode<'static, 'static>> {
-    Sequence::from(AtomicValue::Integer(number))
+    Sequence::from(AtomicValue::from(number))
 }
 
 /// The rows of `plan` on `doc`.

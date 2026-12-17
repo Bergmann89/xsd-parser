@@ -1,52 +1,41 @@
 //! Atomic types and values and the casts between them.
 
 use std::fmt::{Display, Formatter, Result as FmtResult};
-use std::num::FpCategory;
-use std::str::FromStr;
 
-use rust_decimal::{
-    prelude::{FromPrimitive, ToPrimitive},
-    Decimal,
+use xsd_parser_types::xml::{
+    BuiltInType, DataTypeError, Decimal, Integer, SimpleValue, TypedValue,
 };
 
 use crate::node::{QName, XS_NAMESPACE};
 
-use super::{exact_decimal, DecimalError, EvalError};
+use super::number::Number;
+use super::EvalError;
 
 /// The characters XML treats as whitespace.
 pub(crate) const XML_WHITESPACE: [char; 4] = [' ', '\t', '\r', '\n'];
 
-/// Atomic types supported by the evaluator.
+/// The built-in types the evaluator constructs, casts to and calculates with.
+const SUPPORTED: [BuiltInType; 5] = [
+    BuiltInType::String,
+    BuiltInType::Boolean,
+    BuiltInType::Integer,
+    BuiltInType::Decimal,
+    BuiltInType::Double,
+];
+
+/// An atomic type: a built-in type of XSD or `xs:untypedAtomic`, the type of node values.
+///
+/// The evaluator knows `xs:string`, `xs:boolean`, `xs:integer`, `xs:decimal`, `xs:double` and
+/// `xs:untypedAtomic`. A cast to any other built-in type fails with `XPST0051`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicType {
-    /// `xs:string`
-    String,
-    /// `xs:boolean`
-    Boolean,
-    /// `xs:integer`
-    Integer,
-    /// `xs:decimal`
-    Decimal,
-    /// `xs:double`
-    Double,
+    /// A built-in type of XSD.
+    BuiltIn(BuiltInType),
     /// `xs:untypedAtomic`
     UntypedAtomic,
 }
 
 impl AtomicType {
-    /// The prefixed name of the type, e.g. `xs:string`.
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::String => "xs:string",
-            Self::Boolean => "xs:boolean",
-            Self::Integer => "xs:integer",
-            Self::Decimal => "xs:decimal",
-            Self::Double => "xs:double",
-            Self::UntypedAtomic => "xs:untypedAtomic",
-        }
-    }
-
     /// The atomic type named `name` in the XML Schema namespace.
     pub(crate) fn from_qname(name: &QName) -> Option<Self> {
         if name.namespace.as_deref() != Some(XS_NAMESPACE) {
@@ -54,42 +43,51 @@ impl AtomicType {
         }
 
         match name.local.as_str() {
-            "string" => Some(Self::String),
-            "boolean" => Some(Self::Boolean),
-            "integer" => Some(Self::Integer),
-            "decimal" => Some(Self::Decimal),
-            "double" => Some(Self::Double),
             "untypedAtomic" => Some(Self::UntypedAtomic),
-            _ => None,
+            local => BuiltInType::from_name(local)
+                .filter(|built_in| SUPPORTED.contains(built_in))
+                .map(Self::BuiltIn),
+        }
+    }
+
+    /// Whether the type is `other` or derived from it: `xs:integer` is derived from
+    /// `xs:decimal`.
+    pub(crate) fn is_derived_from(self, other: Self) -> bool {
+        match (self, other) {
+            (Self::BuiltIn(l), Self::BuiltIn(r)) => l.is_derived_from(r),
+            (Self::UntypedAtomic, Self::UntypedAtomic) => true,
+            (Self::BuiltIn(_), Self::UntypedAtomic) | (Self::UntypedAtomic, Self::BuiltIn(_)) => {
+                false
+            }
         }
     }
 
     /// The `FORG0001` error for the text `text`, which is no lexical form of the type.
     fn invalid(self, text: &str) -> EvalError {
-        EvalError::new(
-            "FORG0001",
-            format!("`{text}` is not a valid {}", self.name()),
-        )
+        EvalError::new("FORG0001", format!("`{text}` is not a valid {self}"))
     }
 }
 
-/// An atomic value.
-#[derive(Debug, Clone, PartialEq)]
+impl Display for AtomicType {
+    /// Writes the prefixed name of the type, e.g. `xs:string`.
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        match self {
+            Self::BuiltIn(built_in) => write!(f, "xs:{}", built_in.name()),
+            Self::UntypedAtomic => f.write_str("xs:untypedAtomic"),
+        }
+    }
+}
+
+/// An atomic value: a [`TypedValue`] or an `xs:untypedAtomic` text.
+///
+/// `==` means the same type and an equal value, so `2` as `xs:integer` is not `2` as
+/// `xs:decimal`. `NaN` equals `NaN`, as for [`TypedValue`].
+#[derive(Debug, Clone)]
 pub enum AtomicValue {
-    /// `xs:string`
-    String(String),
-    /// `xs:boolean`
-    Boolean(bool),
-    /// `xs:integer`
-    Integer(i64),
-    /// `xs:decimal` in the range of [`Decimal`]: at most 28 fraction digits and 28-29
-    /// significant digits in total. Arithmetic that exceeds the range fails with `FOAR0002`, a
-    /// cast or literal with more digits fails with `FOCA0006` or is a parse error.
-    Decimal(Decimal),
-    /// `xs:double`
-    Double(f64),
+    /// A value of a built-in type.
+    Typed(TypedValue),
     /// `xs:untypedAtomic`, the type of node values.
-    UntypedAtomic(String),
+    Untyped(String),
 }
 
 impl AtomicValue {
@@ -97,19 +95,15 @@ impl AtomicValue {
     #[must_use]
     pub fn atomic_type(&self) -> AtomicType {
         match self {
-            Self::String(_) => AtomicType::String,
-            Self::Boolean(_) => AtomicType::Boolean,
-            Self::Integer(_) => AtomicType::Integer,
-            Self::Decimal(_) => AtomicType::Decimal,
-            Self::Double(_) => AtomicType::Double,
-            Self::UntypedAtomic(_) => AtomicType::UntypedAtomic,
+            Self::Typed(value) => AtomicType::BuiltIn(value.type_()),
+            Self::Untyped(_) => AtomicType::UntypedAtomic,
         }
     }
 
     /// Whether the value is an integer, decimal or double.
     #[must_use]
     pub fn is_numeric(&self) -> bool {
-        matches!(self, Self::Integer(_) | Self::Decimal(_) | Self::Double(_))
+        self.number().is_some()
     }
 
     /// Casts the value to `target`.
@@ -119,133 +113,218 @@ impl AtomicValue {
     /// # Errors
     ///
     /// Fails with `FORG0001` for an invalid lexical form, `FOCA0002` and `FOCA0003` for values
-    /// that do not fit the target type and `FOAR0002` for a decimal out of range.
+    /// that do not fit the target type, `FOCA0001` for a number out of range for a decimal,
+    /// `FOCA0006` and `FOAR0002` for a text of one, and `XPST0051` or `XPTY0004` for a type the
+    /// evaluator does not know.
     pub fn cast(&self, target: AtomicType) -> Result<AtomicValue, EvalError> {
-        match (self, target) {
-            (_, AtomicType::String) => Ok(Self::String(self.to_string())),
-            (_, AtomicType::UntypedAtomic) => Ok(Self::UntypedAtomic(self.to_string())),
-            (value, target) if value.atomic_type() == target => Ok(value.clone()),
-            (Self::String(text) | Self::UntypedAtomic(text), target) => {
-                Self::from_lexical(text, target)
-            }
-            (Self::Boolean(value), target) => Self::Integer(i64::from(*value)).cast(target),
-            (Self::Integer(value), target) => Ok(Self::from_integer(*value, target)),
-            (Self::Decimal(value), target) => Self::from_decimal(*value, target),
-            (Self::Double(value), target) => Self::from_double(*value, target),
+        match target {
+            AtomicType::UntypedAtomic => Ok(Self::Untyped(self.to_string())),
+            AtomicType::BuiltIn(BuiltInType::String) => Ok(Self::from(self.to_string())),
+            AtomicType::BuiltIn(_) if self.atomic_type() == target => Ok(self.clone()),
+            AtomicType::BuiltIn(built_in) => self.convert(built_in),
         }
+    }
+
+    /// The value as the number it is, `None` for any other type.
+    pub(crate) fn number(&self) -> Option<Number<'_>> {
+        let Self::Typed(value) = self else {
+            return None;
+        };
+
+        match value.value() {
+            SimpleValue::Integer(value) => Some(Number::Integer(value)),
+            SimpleValue::Decimal(value) => Some(Number::Decimal(value)),
+            SimpleValue::Double(value) => Some(Number::Double(*value)),
+            SimpleValue::String(_)
+            | SimpleValue::AnyUri(_)
+            | SimpleValue::Boolean(_)
+            | SimpleValue::Float(_)
+            | SimpleValue::DateTime(_)
+            | SimpleValue::Duration(_)
+            | SimpleValue::HexBinary(_)
+            | SimpleValue::Base64Binary(_)
+            | SimpleValue::QName(_)
+            | SimpleValue::Notation(_)
+            | SimpleValue::List(_) => None,
+        }
+    }
+
+    /// The text of an `xs:string`, `None` for any other type.
+    pub(crate) fn string(&self) -> Option<&str> {
+        match self {
+            Self::Typed(value) => match value.value() {
+                SimpleValue::String(text) => Some(text),
+                _ => None,
+            },
+            Self::Untyped(_) => None,
+        }
+    }
+
+    /// The text of a value that compares as a string against untyped values: an `xs:string` or
+    /// an untyped value.
+    pub(crate) fn text(&self) -> Option<&str> {
+        match self {
+            Self::Untyped(text) => Some(text),
+            Self::Typed(_) => self.string(),
+        }
+    }
+
+    /// The value of an `xs:boolean`, `None` for any other type.
+    pub(crate) fn boolean(&self) -> Option<bool> {
+        match self {
+            Self::Typed(value) => match value.value() {
+                SimpleValue::Boolean(value) => Some(*value),
+                _ => None,
+            },
+            Self::Untyped(_) => None,
+        }
+    }
+
+    /// The effective boolean value of a single value, `None` for a type that has none.
+    pub(crate) fn effective_boolean(&self) -> Option<bool> {
+        self.text()
+            .map(|text| !text.is_empty())
+            .or_else(|| self.boolean())
+            .or_else(|| self.number().map(Number::is_true))
     }
 
     /// `self` as an item of `target`, as far as the function conversion rules reach.
     pub(crate) fn promote(self, target: AtomicType) -> Result<AtomicValue, EvalError> {
         match (&self, target) {
-            (Self::UntypedAtomic(_), target) if target != AtomicType::UntypedAtomic => {
-                self.cast(target)
-            }
-            (Self::Integer(_) | Self::Decimal(_), AtomicType::Double) => self.cast(target),
+            (Self::Untyped(_), target) if target != AtomicType::UntypedAtomic => self.cast(target),
+            (_, AtomicType::BuiltIn(BuiltInType::Double)) if self.is_numeric() => self.cast(target),
             _ => Ok(self),
+        }
+    }
+
+    /// Converts the value to the type `target`, which is neither `xs:string` nor the type of the
+    /// value.
+    fn convert(&self, target: BuiltInType) -> Result<AtomicValue, EvalError> {
+        match self {
+            Self::Untyped(text) => Self::from_lexical(text, target),
+            Self::Typed(value) => match value.value() {
+                SimpleValue::String(text) => Self::from_lexical(text, target),
+                SimpleValue::Boolean(value) => {
+                    Self::from(i64::from(*value)).cast(AtomicType::BuiltIn(target))
+                }
+                SimpleValue::Integer(value) => Self::from_integer(value, target),
+                SimpleValue::Decimal(value) => Self::from_decimal(value, target),
+                SimpleValue::Double(value) => Self::from_double(*value, target),
+                SimpleValue::AnyUri(_)
+                | SimpleValue::Float(_)
+                | SimpleValue::DateTime(_)
+                | SimpleValue::Duration(_)
+                | SimpleValue::HexBinary(_)
+                | SimpleValue::Base64Binary(_)
+                | SimpleValue::QName(_)
+                | SimpleValue::Notation(_)
+                | SimpleValue::List(_) => Err(EvalError::new(
+                    "XPTY0004",
+                    format!(
+                        "a value of {} cannot be cast to xs:{}",
+                        self.atomic_type(),
+                        target.name()
+                    ),
+                )),
+            },
         }
     }
 
     /// Casts the lexical form `text` to `target`. Whitespace around it is trimmed, a form that is
     /// not valid for the type is `FORG0001`.
-    fn from_lexical(text: &str, target: AtomicType) -> Result<Self, EvalError> {
+    fn from_lexical(text: &str, target: BuiltInType) -> Result<Self, EvalError> {
+        if !SUPPORTED.contains(&target) {
+            return Err(Self::unsupported(target));
+        }
+
+        TypedValue::parse(target, text, |_| None)
+            .map(Self::Typed)
+            .map_err(|error| match error {
+                DataTypeError::NotSupported => Self::limit_error(text, target),
+                DataTypeError::Invalid | DataTypeError::UnknownPrefix => {
+                    AtomicType::BuiltIn(target).invalid(text)
+                }
+            })
+    }
+
+    /// The error for a valid text beyond a limit: a decimal whose integer part is out of range
+    /// is `FOAR0002`, one that has more digits than it keeps is `FOCA0006`, and an integer has
+    /// too many digits.
+    fn limit_error(text: &str, target: BuiltInType) -> EvalError {
         let trimmed = text.trim_matches(XML_WHITESPACE);
-        match target {
-            AtomicType::Integer => {
-                let digits = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
-                if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
-                    return Err(target.invalid(text));
-                }
+        let integer = trimmed
+            .split_once('.')
+            .map_or(trimmed, |(integer, _)| integer);
 
-                i64::from_str(trimmed)
-                    .map(Self::Integer)
-                    .map_err(|_| EvalError::new("FOCA0003", format!("`{text}` is out of range")))
-            }
-            AtomicType::Decimal => {
-                let normalized = normalize_decimal(trimmed).ok_or_else(|| target.invalid(text))?;
-
-                exact_decimal(&normalized)
-                    .map(Self::Decimal)
-                    .map_err(|err| match err {
-                        DecimalError::Range => {
-                            EvalError::new("FOAR0002", format!("`{text}` is out of range"))
-                        }
-                        DecimalError::Precision => EvalError::new(
-                            "FOCA0006",
-                            format!(
-                                "`{text}` has more significant digits than xs:decimal can hold"
-                            ),
-                        ),
-                    })
-            }
-            AtomicType::Double => {
-                if !is_double_lexical(trimmed) {
-                    return Err(target.invalid(text));
-                }
-
-                match trimmed {
-                    "INF" => Ok(Self::Double(f64::INFINITY)),
-                    "-INF" => Ok(Self::Double(f64::NEG_INFINITY)),
-                    "NaN" => Ok(Self::Double(f64::NAN)),
-                    _ => f64::from_str(trimmed)
-                        .map(Self::Double)
-                        .map_err(|_| target.invalid(text)),
-                }
-            }
-            AtomicType::Boolean => match trimmed {
-                "true" | "1" => Ok(Self::Boolean(true)),
-                "false" | "0" => Ok(Self::Boolean(false)),
-                _ => Err(target.invalid(text)),
-            },
-            AtomicType::String | AtomicType::UntypedAtomic => Ok(Self::String(text.to_owned())),
+        if target != BuiltInType::Decimal {
+            EvalError::new("FOCA0003", format!("`{text}` is out of range"))
+        } else if format!("{integer}.0").parse::<Decimal>().is_ok() {
+            EvalError::new(
+                "FOCA0006",
+                format!("`{text}` has more significant digits than xs:decimal can hold"),
+            )
+        } else {
+            EvalError::new("FOAR0002", format!("`{text}` is out of range"))
         }
     }
 
-    fn from_integer(value: i64, target: AtomicType) -> Self {
+    fn from_integer(value: &Integer, target: BuiltInType) -> Result<Self, EvalError> {
         match target {
-            AtomicType::Decimal => Self::Decimal(Decimal::from(value)),
-            AtomicType::Double => Self::Double(integer_to_double(value)),
-            AtomicType::Boolean => Self::Boolean(value != 0),
-            AtomicType::Integer | AtomicType::String | AtomicType::UntypedAtomic => {
-                Self::Integer(value)
-            }
+            BuiltInType::Decimal => Decimal::try_from(value)
+                .map(Self::from)
+                .map_err(|_| EvalError::new("FOCA0001", "integer is out of range for xs:decimal")),
+            BuiltInType::Double => Ok(Self::from(value.to_f64())),
+            BuiltInType::Boolean => Ok(Self::from(!value.is_zero())),
+            _ => Err(Self::unsupported(target)),
         }
     }
 
-    fn from_decimal(value: Decimal, target: AtomicType) -> Result<Self, EvalError> {
+    fn from_decimal(value: &Decimal, target: BuiltInType) -> Result<Self, EvalError> {
         match target {
-            AtomicType::Integer => value.trunc().to_i64().map(Self::Integer).ok_or_else(|| {
-                EvalError::new("FOCA0003", "decimal is out of range for xs:integer")
-            }),
-            AtomicType::Double => value.to_f64().map(Self::Double).ok_or_else(|| {
-                EvalError::new("FOCA0002", "decimal cannot be converted to xs:double")
-            }),
-            AtomicType::Boolean => Ok(Self::Boolean(!value.is_zero())),
-            AtomicType::Decimal | AtomicType::String | AtomicType::UntypedAtomic => {
-                Ok(Self::Decimal(value))
-            }
+            BuiltInType::Integer => Ok(Self::from(value.truncate())),
+            BuiltInType::Double => Ok(Self::from(value.to_f64())),
+            BuiltInType::Boolean => Ok(Self::from(!value.is_zero())),
+            _ => Err(Self::unsupported(target)),
         }
     }
 
-    fn from_double(value: f64, target: AtomicType) -> Result<Self, EvalError> {
+    fn from_double(value: f64, target: BuiltInType) -> Result<Self, EvalError> {
         match target {
-            AtomicType::Integer => double_to_integer(value).map(Self::Integer),
-            AtomicType::Decimal => {
-                if !value.is_finite() {
-                    return Err(EvalError::new(
-                        "FOCA0002",
-                        "NaN and infinity cannot be converted to xs:decimal",
-                    ));
-                }
+            BuiltInType::Integer | BuiltInType::Decimal if !value.is_finite() => {
+                Err(EvalError::new(
+                    "FOCA0002",
+                    format!(
+                        "NaN and infinity cannot be converted to xs:{}",
+                        target.name()
+                    ),
+                ))
+            }
+            BuiltInType::Integer => Integer::try_from(value)
+                .map(Self::from)
+                .map_err(|_| EvalError::new("FOCA0003", "double is out of range for xs:integer")),
+            BuiltInType::Decimal => Decimal::try_from(value)
+                .map(Self::from)
+                .map_err(|_| EvalError::new("FOCA0001", "double is out of range for xs:decimal")),
+            BuiltInType::Boolean => Ok(Self::from(value.abs() > 0.0)),
+            _ => Err(Self::unsupported(target)),
+        }
+    }
 
-                Decimal::from_f64(value).map(Self::Decimal).ok_or_else(|| {
-                    EvalError::new("FOAR0002", "double is out of range for xs:decimal")
-                })
-            }
-            AtomicType::Boolean => Ok(Self::Boolean(value.abs() > 0.0)),
-            AtomicType::Double | AtomicType::String | AtomicType::UntypedAtomic => {
-                Ok(Self::Double(value))
-            }
+    /// `XPST0051`: the evaluator does not know the type `target` yet.
+    fn unsupported(target: BuiltInType) -> EvalError {
+        EvalError::new(
+            "XPST0051",
+            format!("the type xs:{} is not supported", target.name()),
+        )
+    }
+}
+
+impl PartialEq for AtomicValue {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Typed(l), Self::Typed(r)) => l.type_() == r.type_() && l == r,
+            (Self::Untyped(l), Self::Untyped(r)) => l == r,
+            (Self::Typed(_), Self::Untyped(_)) | (Self::Untyped(_), Self::Typed(_)) => false,
         }
     }
 }
@@ -253,117 +332,51 @@ impl AtomicValue {
 impl Display for AtomicValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
-            Self::String(text) | Self::UntypedAtomic(text) => f.write_str(text),
-            Self::Boolean(value) => write!(f, "{value}"),
-            Self::Integer(value) => write!(f, "{value}"),
-            Self::Decimal(value) if value.is_zero() => f.write_str("0"),
-            Self::Decimal(value) => write!(f, "{}", value.normalize()),
-            Self::Double(value) => fmt_double(*value, f),
+            Self::Typed(value) => value.fmt(f),
+            Self::Untyped(text) => f.write_str(text),
         }
     }
 }
 
-/// Writes a double in the lexical form of `xs:double`: `NaN`, `INF` and `-INF` by name, an absolute
-/// value from 1e-6 up to 1e6 plain and any other value in scientific notation.
-fn fmt_double(value: f64, f: &mut Formatter<'_>) -> FmtResult {
-    if value.is_nan() {
-        return f.write_str("NaN");
-    }
-
-    if value.is_infinite() {
-        return f.write_str(if value > 0.0 { "INF" } else { "-INF" });
-    }
-
-    if value.classify() == FpCategory::Zero {
-        return f.write_str(if value.is_sign_negative() { "-0" } else { "0" });
-    }
-
-    if (1e-6..1e6).contains(&value.abs()) {
-        return write!(f, "{value}");
-    }
-
-    let text = format!("{value:E}");
-    let (mantissa, exponent) = text.split_once('E').unwrap_or((&text, "0"));
-    if mantissa.contains('.') {
-        write!(f, "{mantissa}E{exponent}")
-    } else {
-        write!(f, "{mantissa}.0E{exponent}")
+impl From<TypedValue> for AtomicValue {
+    fn from(value: TypedValue) -> Self {
+        Self::Typed(value)
     }
 }
 
-/// Rewrites a decimal lexical form (optional sign, digits, optional point) to one that
-/// `Decimal::from_str` accepts: `.5` becomes `0.5`, `1.` becomes `1.0`, `+` is dropped.
-fn normalize_decimal(text: &str) -> Option<String> {
-    let (sign, body) = match text.strip_prefix('-') {
-        Some(body) => ("-", body),
-        None => ("", text.strip_prefix('+').unwrap_or(text)),
-    };
-
-    let (int, frac) = body.split_once('.').unwrap_or((body, ""));
-    let all_digits = int
-        .bytes()
-        .chain(frac.bytes())
-        .all(|byte| byte.is_ascii_digit());
-    if (int.is_empty() && frac.is_empty()) || !all_digits {
-        return None;
+impl From<Integer> for AtomicValue {
+    fn from(value: Integer) -> Self {
+        Self::Typed(TypedValue::from(value))
     }
-
-    Some(format!(
-        "{sign}{}.{}",
-        if int.is_empty() { "0" } else { int },
-        if frac.is_empty() { "0" } else { frac },
-    ))
 }
 
-/// `INF`, `-INF`, `NaN` or a decimal form with an optional exponent. Rust also accepts `inf`,
-/// `infinity` and `nan`, which are not valid `xs:double` lexical forms.
-fn is_double_lexical(text: &str) -> bool {
-    if matches!(text, "INF" | "-INF" | "NaN") {
-        return true;
+impl From<Decimal> for AtomicValue {
+    fn from(value: Decimal) -> Self {
+        Self::Typed(TypedValue::from(value))
     }
-
-    let (mantissa, exponent) = match text.split_once(['e', 'E']) {
-        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
-        None => (text, None),
-    };
-
-    let exponent_ok = exponent.is_none_or(|exponent| {
-        let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
-
-        !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
-    });
-
-    exponent_ok && normalize_decimal(mantissa).is_some()
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "XPath converts integers to the nearest double"
-)]
-fn integer_to_double(value: i64) -> f64 {
-    value as f64
+impl From<i64> for AtomicValue {
+    /// An `xs:integer`, the type of every integer the evaluator calculates.
+    fn from(value: i64) -> Self {
+        Self::from(Integer::from(value))
+    }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    reason = "the value is range checked against the i64 bounds before the cast"
-)]
-fn double_to_integer(value: f64) -> Result<i64, EvalError> {
-    if !value.is_finite() {
-        return Err(EvalError::new(
-            "FOCA0002",
-            "NaN and infinity cannot be converted to xs:integer",
-        ));
+impl From<f64> for AtomicValue {
+    fn from(value: f64) -> Self {
+        Self::Typed(TypedValue::from(value))
     }
+}
 
-    let truncated = value.trunc();
-    if truncated < i64::MIN as f64 || truncated >= i64::MAX as f64 {
-        return Err(EvalError::new(
-            "FOCA0003",
-            "double is out of range for xs:integer",
-        ));
+impl From<bool> for AtomicValue {
+    fn from(value: bool) -> Self {
+        Self::Typed(TypedValue::from(value))
     }
+}
 
-    Ok(truncated as i64)
+impl From<String> for AtomicValue {
+    fn from(value: String) -> Self {
+        Self::Typed(TypedValue::from(value))
+    }
 }

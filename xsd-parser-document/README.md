@@ -37,7 +37,7 @@ loop {
 
 let results = stream.finish()?;
 let values: Vec<_> = results.into_iter().map(|(_, _, _, outcome)| outcome).collect();
-assert_eq!(values, [Ok(vec![AtomicValue::Integer(2)])]);
+assert_eq!(values, [Ok(vec![AtomicValue::from(2)])]);
 # Ok(())
 # }
 # #[cfg(not(feature = "quick-xml"))]

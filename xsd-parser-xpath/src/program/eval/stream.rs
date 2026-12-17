@@ -55,7 +55,7 @@ mod tests {
         let doc = Document::parse("<r/>")?;
         let error = EvalError::new("FORG0001", "bad");
         let slots = vec![
-            SlotValue::Scalar(Ok(vec![AtomicValue::Integer(3)])),
+            SlotValue::Scalar(Ok(vec![AtomicValue::from(3)])),
             SlotValue::Scalar(Err(error.clone())),
         ];
         let ctx = DynamicContext::new(RoxNode::root(&doc)).slots(slots);
@@ -65,7 +65,7 @@ mod tests {
         };
 
         let read = Program::from_ir(slot(0)).evaluate(&ctx)?;
-        assert_eq!(read.atomize(), [AtomicValue::Integer(3)]);
+        assert_eq!(read.atomize(), [AtomicValue::from(3)]);
         let masked = Program::from_ir(Ir::And {
             operands: vec![no, slot(1)],
         });

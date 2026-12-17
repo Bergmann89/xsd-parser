@@ -2,6 +2,7 @@ use std::error::Error;
 use std::thread::Builder;
 
 use roxmltree::Document;
+use xsd_parser_types::xml::{SimpleValue, TypedValue};
 use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
     FunctionError, FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures,
@@ -17,14 +18,14 @@ fn aggregates() {
     assert_eq!(one!("count(/r/d)"), int(3));
     assert_eq!(one!("sum((1, 2, 3))"), int(6));
     assert_eq!(one!("sum(())"), int(0));
-    assert_eq!(one!("sum(/r/d[position() < 3])"), AtomicValue::Double(30.0));
+    assert_eq!(one!("sum(/r/d[position() < 3])"), AtomicValue::from(30.0));
     assert_eq!(one!("sum((1, 2.5))"), dec!("3.5"));
     assert_eq!(err!("sum(('a'))"), "FORG0006");
     assert_eq!(one!("avg((1, 2))"), dec!("1.5"));
     assert!(value!("avg(())").is_empty());
     assert_eq!(one!("min((3, 1, 2))"), int(1));
-    assert_eq!(one!("max(('a', 'b'))"), AtomicValue::String("b".into()));
-    assert_eq!(one!("max(/r/d[position() < 3])"), AtomicValue::Double(20.0));
+    assert_eq!(one!("max(('a', 'b'))"), AtomicValue::from("b".to_owned()));
+    assert_eq!(one!("max(/r/d[position() < 3])"), AtomicValue::from(20.0));
     assert!(value!("min(())").is_empty());
     assert_eq!(err!("max((1, 'a'))"), "FORG0006");
 }
@@ -33,17 +34,17 @@ fn aggregates() {
 fn numeric_functions() {
     assert_eq!(one!("abs(-2)"), int(2));
     assert_eq!(one!("abs(-1.5)"), dec!("1.5"));
-    assert_eq!(one!("abs(/r/d[1])"), AtomicValue::Double(10.0));
+    assert_eq!(one!("abs(/r/d[1])"), AtomicValue::from(10.0));
     assert_eq!(one!("round(2.5)"), dec!("3"));
     assert_eq!(one!("round(-2.5)"), dec!("-2"));
-    assert_eq!(one!("round(-2.5e0)"), AtomicValue::Double(-2.0));
+    assert_eq!(one!("round(-2.5e0)"), AtomicValue::from(-2.0));
     assert_eq!(one!("round(2.4999)"), dec!("2"));
     assert_eq!(one!("round(1)"), int(1));
     assert_eq!(string!("string(round(-0.5e0))"), "-0");
     assert!(value!("round(())").is_empty());
     assert_eq!(one!("floor(-1.5)"), dec!("-2"));
     assert_eq!(one!("ceiling(1.2)"), dec!("2"));
-    assert_eq!(one!("floor(1.5e0)"), AtomicValue::Double(1.0));
+    assert_eq!(one!("floor(1.5e0)"), AtomicValue::from(1.0));
     assert_eq!(err!("abs('1')"), "XPTY0004");
     assert_eq!(err!("round((1, 2))"), "XPTY0004");
 }
@@ -98,7 +99,7 @@ fn conversions() {
     assert_eq!(string!("string(0.1e0)"), "0.1");
     assert_eq!(string!("string(/r/a[2])"), "yz");
     assert_eq!(string!("/r/a[1]/string()"), "x");
-    assert_eq!(one!("number('12')"), AtomicValue::Double(12.0));
+    assert_eq!(one!("number('12')"), AtomicValue::from(12.0));
     assert_eq!(string!("string(number('abc'))"), "NaN");
     assert_eq!(string!("string(number(()))"), "NaN");
     assert!(!boolean!("boolean('')"));
@@ -115,17 +116,14 @@ fn node_functions() {
     assert_eq!(string!("local-name(/r/p:c)"), "c");
     assert_eq!(
         one!("namespace-uri(/r/p:c)"),
-        AtomicValue::String("urn:p".into())
+        AtomicValue::from("urn:p".to_owned())
     );
     assert_eq!(string!("name(/r/a[1]/@id)"), "id");
     assert_eq!(string!("name(())"), "");
     assert_eq!(string!("/r/a[1]/name()"), "a");
     assert_eq!(err!("name(1)"), "XPTY0004");
     assert!(boolean!("root(/r/a[1]) is /"));
-    assert_eq!(
-        one!("data(/r/d[1])"),
-        AtomicValue::UntypedAtomic("10".into())
-    );
+    assert_eq!(one!("data(/r/d[1])"), AtomicValue::Untyped("10".to_owned()));
     assert_eq!(one!("count(/r/a[position() = last()])"), int(1));
 }
 
@@ -133,11 +131,11 @@ fn node_functions() {
 fn distinct_values() {
     assert_eq!(
         value!("distinct-values((1, 1.0, '1', 2))"),
-        [int(1), AtomicValue::String("1".into()), int(2)]
+        [int(1), AtomicValue::from("1".to_owned()), int(2)]
     );
     assert_eq!(
         value!("distinct-values((/r/d[1], '10'))"),
-        [AtomicValue::UntypedAtomic("10".into())]
+        [AtomicValue::Untyped("10".to_owned())]
     );
     assert_eq!(
         value!("count(distinct-values((0e0 div 0, 0e0 div 0)))"),
@@ -150,11 +148,11 @@ fn constructors() {
     assert_eq!(one!("xs:integer('5')"), int(5));
     assert_eq!(
         one!("xs:untypedAtomic(5)"),
-        AtomicValue::UntypedAtomic("5".into())
+        AtomicValue::Untyped("5".to_owned())
     );
     assert_eq!(one!("xs:decimal('1.50')"), dec!("1.50"));
     assert_eq!(string!("string(xs:decimal('1.50'))"), "1.5");
-    assert_eq!(one!("xs:double('INF')"), AtomicValue::Double(f64::INFINITY));
+    assert_eq!(one!("xs:double('INF')"), AtomicValue::from(f64::INFINITY));
     assert_eq!(err!("xs:double('inf')"), "FORG0001");
     assert!(boolean!("xs:boolean('1')"));
     assert_eq!(string!("xs:string(5)"), "5");
@@ -172,11 +170,11 @@ fn host_functions_and_builtin_precedence() -> Result<(), Box<dyn Error>> {
 
     assert_eq!(
         evaluate_twice(&compile_in(&ctx, "t:twice(21)")?, &doc)?,
-        Sequence::from(AtomicValue::Integer(42))
+        Sequence::from(AtomicValue::from(42))
     );
     assert_eq!(
         evaluate_twice(&compile_in(&ctx, "count((1, 2))")?, &doc)?,
-        Sequence::from(AtomicValue::Integer(2))
+        Sequence::from(AtomicValue::from(2))
     );
     assert_eq!(
         evaluate_twice(&compile_in(&ctx, "t:twice('x')")?, &doc)
@@ -195,6 +193,32 @@ fn host_functions_and_builtin_precedence() -> Result<(), Box<dyn Error>> {
     );
 
     Ok(())
+}
+
+#[test]
+fn values_of_unknown_types_are_distinct_by_equality_and_rejected_elsewhere() {
+    // `xs:float` is no type of the evaluator, a host function can still return one.
+    let table = [
+        (
+            "count(distinct-values((t:f('a'), t:f('a'), t:f('b'))))",
+            Ok("2"),
+        ),
+        ("count(distinct-values((t:f('a'), 1.5e0)))", Ok("2")),
+        ("xs:string(t:f('a'))", Ok("1.5")),
+        ("t:f('a') + 1", Err("XPTY0004")),
+        ("t:f('a') = t:f('a')", Err("XPTY0004")),
+        ("t:f('a') cast as xs:integer", Err("XPTY0004")),
+        ("boolean(t:f('a'))", Err("FORG0006")),
+        ("min((t:f('a'), t:f('b')))", Err("FORG0006")),
+    ];
+
+    for (expr, expected) in table {
+        assert_eq!(
+            evaluate_floats(expr),
+            expected.map(str::to_owned).map_err(str::to_owned),
+            "{expr}"
+        );
+    }
 }
 
 #[test]
@@ -245,9 +269,9 @@ fn round_half_towards_positive_infinity() {
     assert_eq!(one!("round(0.5)"), dec!("1"));
     assert_eq!(one!("round(-1.5)"), dec!("-1"));
     assert_eq!(one!("round(-0.4)"), dec!("0"));
-    assert_eq!(one!("round(2.5e0)"), AtomicValue::Double(3.0));
-    assert_eq!(one!("round(-3.5e0)"), AtomicValue::Double(-3.0));
-    assert_eq!(one!("round(/r/n)"), AtomicValue::Double(10.0));
+    assert_eq!(one!("round(2.5e0)"), AtomicValue::from(3.0));
+    assert_eq!(one!("round(-3.5e0)"), AtomicValue::from(-3.0));
+    assert_eq!(one!("round(/r/n)"), AtomicValue::from(10.0));
 }
 
 #[test]
@@ -264,8 +288,8 @@ fn decimal_overflow_in_aggregates_is_foar0002() {
 
 #[test]
 fn min_and_max_promote_to_the_common_numeric_type() {
-    assert_eq!(one!("max((1, 0.5e0))"), AtomicValue::Double(1.0));
-    assert_eq!(one!("min((2, 0.5e0))"), AtomicValue::Double(0.5));
+    assert_eq!(one!("max((1, 0.5e0))"), AtomicValue::from(1.0));
+    assert_eq!(one!("min((2, 0.5e0))"), AtomicValue::from(0.5));
     assert_eq!(one!("max((1, 0.5))"), dec!("1"));
     assert_eq!(one!("min((1, 2.5, 3))"), dec!("1"));
     assert_eq!(one!("max((1, 2))"), int(2));
@@ -328,14 +352,14 @@ fn typed_params_variables_and_nested_choose() -> Result<(), Box<dyn Error>> {
             vec![classify.clone(), optional.clone()],
             "u:classify(6, 'x')"
         )?,
-        [AtomicValue::String("tx".into())]
+        [AtomicValue::from("tx".to_owned())]
     );
     assert_eq!(
         run(
             vec![classify.clone(), optional.clone()],
             "u:classify(2, 'x')"
         )?,
-        [AtomicValue::String("small".into())]
+        [AtomicValue::from("small".to_owned())]
     );
     assert_eq!(
         run(vec![classify.clone(), optional.clone()], "u:optional(1)")?,
@@ -364,7 +388,7 @@ fn a_text_variable() -> Result<(), Box<dyn Error>> {
 
     assert_eq!(
         run(vec![text], "u:text()")?,
-        [AtomicValue::String("hello".into())]
+        [AtomicValue::from("hello".to_owned())]
     );
 
     Ok(())
@@ -448,9 +472,9 @@ fn recursion() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn mutual_recursion() -> Result<(), Box<dyn Error>> {
-    assert_eq!(run(parities(), "u:even(10)")?, [AtomicValue::Boolean(true)]);
-    assert_eq!(run(parities(), "u:odd(10)")?, [AtomicValue::Boolean(false)]);
-    assert_eq!(run(parities(), "u:odd(11)")?, [AtomicValue::Boolean(true)]);
+    assert_eq!(run(parities(), "u:even(10)")?, [AtomicValue::from(true)]);
+    assert_eq!(run(parities(), "u:odd(10)")?, [AtomicValue::from(false)]);
+    assert_eq!(run(parities(), "u:odd(11)")?, [AtomicValue::from(true)]);
 
     Ok(())
 }
@@ -491,11 +515,11 @@ fn plain_recursions_reach_64_calls() -> Result<(), Box<dyn Error>> {
     );
     assert_eq!(
         on_small_stack(vec![digit_sum], format!("u:f('{digits}')"))?,
-        Ok(vec![AtomicValue::Double(441.0)])
+        Ok(vec![AtomicValue::from(441.0)])
     );
     assert_eq!(
         on_small_stack(vec![mod97], format!("u:f('{number}')"))?,
-        Ok(vec![AtomicValue::Double(f64::from(modulo))])
+        Ok(vec![AtomicValue::from(f64::from(modulo))])
     );
 
     Ok(())
@@ -676,16 +700,72 @@ impl<'a, TNode> FunctionResolver<'a, TNode> for Twice {
         _ctx: &DynamicContext<'a, TNode>,
     ) -> Result<Sequence<TNode>, EvalError> {
         if name.local == "count" {
-            return Ok(Sequence::from(AtomicValue::Integer(-1)));
+            return Ok(Sequence::from(AtomicValue::from(-1)));
         }
 
-        match args[0].items() {
-            [Item::Atomic(AtomicValue::Integer(i))] => {
-                Ok(Sequence::from(AtomicValue::Integer(i * 2)))
-            }
-            _ => Err(EvalError::new("XPTY0004", "integer expected")),
-        }
+        let doubled = match args[0].items() {
+            [Item::Atomic(AtomicValue::Typed(typed))] => match typed.value() {
+                SimpleValue::Integer(i) => i.to_i64().map(|i| i * 2),
+                _ => None,
+            },
+            _ => None,
+        };
+
+        doubled
+            .map(|i| Sequence::from(AtomicValue::from(i)))
+            .ok_or_else(|| EvalError::new("XPTY0004", "integer expected"))
     }
+}
+
+/// `t:f('a')` is `1.5` and `t:f('b')` is `2.5`, both as `xs:float`.
+struct Floats;
+
+impl FunctionSignatures for Floats {
+    fn has_function(&self, name: &QName, arity: usize) -> bool {
+        name.namespace.as_deref() == Some("urn:test") && name.local == "f" && arity == 1
+    }
+}
+
+impl<'a, TNode> FunctionResolver<'a, TNode> for Floats
+where
+    TNode: XNode<'a>,
+{
+    fn call(
+        &'a self,
+        _name: &QName,
+        args: &[Sequence<TNode>],
+        _ctx: &DynamicContext<'a, TNode>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        let value = match args[0]
+            .atomize()
+            .first()
+            .map(ToString::to_string)
+            .as_deref()
+        {
+            Some("a") => 1.5f32,
+            _ => 2.5f32,
+        };
+
+        Ok(Sequence::from(AtomicValue::from(TypedValue::from(value))))
+    }
+}
+
+/// The first value of `expr` as text with the host function of [`Floats`], or the error code.
+fn evaluate_floats(expr: &str) -> Result<String, String> {
+    let doc = Document::parse("<a/>").map_err(|error| error.to_string())?;
+    let ctx = StaticContext::new()
+        .namespace("t", "urn:test")
+        .resolver(&Floats);
+    let program = compile_in(&ctx, expr).map_err(|error| error.to_string())?;
+    let result = program
+        .evaluate(&DynamicContext::new(RoxNode::root(&doc)).resolver(&Floats))
+        .map_err(|error| error.code.to_owned())?;
+
+    Ok(result
+        .atomize()
+        .first()
+        .map(ToString::to_string)
+        .unwrap_or_default())
 }
 
 /// A `document()` like host function: the resolver owns its code list document.
@@ -850,7 +930,7 @@ fn run_bound(
 }
 
 fn int(i: i64) -> AtomicValue {
-    AtomicValue::Integer(i)
+    AtomicValue::from(i)
 }
 
 /// `program` on `doc` with [`Twice`] as host functions.
@@ -901,11 +981,11 @@ impl Case {
             .resolver(&self.resolver)
             .variable(
                 QName::local("codeValue1"),
-                Sequence::from(AtomicValue::String(value.into())),
+                Sequence::from(AtomicValue::from(value.to_owned())),
             )
             .variable(
                 QName::local("country"),
-                Sequence::from(AtomicValue::String(country_value)),
+                Sequence::from(AtomicValue::from(country_value)),
             );
         let result = compile_in(&ctx, expr)?.evaluate(&dynamic)?;
         if result.nodes().next().is_some() {

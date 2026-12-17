@@ -12,9 +12,7 @@ use nom::{
     sequence::{delimited, preceded},
     Err, IResult, Parser,
 };
-use rust_decimal::Decimal;
-
-use crate::value::exact_decimal;
+use xsd_parser_types::xml::{Decimal, Integer};
 
 /// Implementation of [`EQName`](https://www.w3.org/TR/xpath-31/#prod-xpath31-EQName).
 ///
@@ -45,18 +43,16 @@ impl_nom_parser! {
 /// [113] IntegerLiteral ::= Digits
 /// [125] Digits         ::= [0-9]+
 /// ```
+///
+/// The value is `None` for a literal with more digits than an integer may have, so that the
+/// compiler can reject it.
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct IntegerLiteral(pub(crate) u128);
+pub(crate) struct IntegerLiteral(pub(crate) Option<Integer>);
 
 impl_nom_parser! {
     fn IntegerLiteral::nom(input: &[u8]) -> IResult<&[u8], Self> {
         recognize(digit1)
-            .map_res(|b: &[u8]| {
-                let s = from_utf8(b).map_err(|_| ())?;
-                let v = s.parse::<u128>().map_err(|_| ())?;
-
-                Ok::<Self, ()>(Self(v))
-            })
+            .map(|b: &[u8]| Self(from_utf8(b).ok().and_then(|s| s.parse().ok())))
             .parse(input)
     }
 }
@@ -68,9 +64,8 @@ impl_nom_parser! {
 /// [125] Digits         ::= [0-9]+
 /// ```
 ///
-/// The value is exact and keeps its scale (`1.50` stays `1.50`). A literal with more than 28
-/// fraction digits, more than 28-29 significant digits in total, or a value beyond the range of
-/// [`Decimal`] is a parse error.
+/// The value is exact. A literal with more than 28 fraction digits, more than 28-29 significant
+/// digits in total, or a value beyond the range of [`Decimal`] is a parse error.
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(crate) struct DecimalLiteral(pub(crate) Decimal);
 
@@ -83,14 +78,9 @@ impl_nom_parser! {
         .parse(input)?;
         let text = from_utf8(literal)
             .map_err(|_| Err::Error(Error::new(input, ErrorKind::Digit)))?;
-        let text = match (text.strip_prefix('.'), text.strip_suffix('.')) {
-            (Some(fraction), _) => format!("0.{fraction}"),
-            (_, Some(integer)) => format!("{integer}.0"),
-            _ => text.to_owned(),
-        };
 
         // A valid literal that `xs:decimal` cannot hold is final: no other literal matches it.
-        match exact_decimal(&text) {
+        match text.parse::<Decimal>() {
             Ok(value) => Ok((after, Self(value))),
             Err(_) => Err(Err::Failure(Error::new(input, ErrorKind::LengthValue))),
         }

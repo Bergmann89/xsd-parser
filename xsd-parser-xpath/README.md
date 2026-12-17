@@ -65,7 +65,7 @@ let mut store = RoxStore::new(&document);
 let mut sink = Collect(Vec::new());
 evaluate_rox(&plan, RoxNode::root(&document), &mut store, &mut sink, None);
 
-assert_eq!(sink.0, [(0, 0, vec![AtomicValue::Integer(2)])]);
+assert_eq!(sink.0, [(0, 0, vec![AtomicValue::from(2)])]);
 # Ok(())
 # }
 # #[cfg(not(feature = "roxmltree"))]
@@ -78,7 +78,7 @@ assert_eq!(sink.0, [(0, 0, vec![AtomicValue::Integer(2)])]);
 
 ## Limits
 
-- `xs:decimal` is `rust_decimal::Decimal`: at most 28 fraction digits and 28-29 significant digits in total (its 96-bit mantissa). Results beyond the range fail with `FOAR0002`, casts and decimal literals with more digits fail with `FOCA0006` or are parse errors.
+- `xs:integer` is exact up to `Integer::MAX_DIGITS` (10,000) digits of `xsd-parser-types`: a result with more digits fails with `FOAR0002`, a cast of a longer text with `FOCA0003`. `xs:decimal` is its `Decimal`: at most 28 fraction digits and 28-29 significant digits in total. Results beyond the range fail with `FOAR0002`, casts and decimal literals with more digits fail with `FOCA0006` or are parse errors.
 - Expressions are limited by `MAX_NESTING_DEPTH` (16 levels of nesting), compiled programs by `MAX_PROGRAM_DEPTH` (128 levels, a `for`, `let`, `some` or `every` binding counts as one), evaluation by `MAX_EVAL_DEPTH` (256 nested expressions at run time, the calls of user functions included, `FOER0000`; a chain of `let`s costs one level) and `to` ranges by `MAX_RANGE_ITEMS` (10 million items, `XPDY0130`). A predicate that the accumulators run as a program of its own has a budget of its own, so a program close to `MAX_EVAL_DEPTH` can fail in the reference and the projection and pass in the accumulators. All are fixed constants that report an oversized expression as an error instead of overflowing the stack or filling the memory. They are no protection against hostile expressions, which can still take very long to plan: review expressions from untrusted sources before you use them. Operator and path chains and the `when` branches of a function are evaluated in loops, so only real nesting costs stack, not the length of a chain.
 - Nodes of several trees can share one sequence (for example code lists from `document()`). They are ordered by the `Ord` of the node type, which never interleaves two trees. Host functions such as `document()` own the trees they return nodes from.
 - `namespace-uri()` returns `xs:string`, there is no `xs:anyURI`.

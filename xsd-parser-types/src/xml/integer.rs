@@ -4,7 +4,7 @@ use std::ops::{Add, AddAssign, Mul, Neg, Sub};
 use std::str::FromStr;
 
 use num_bigint::{BigInt, Sign};
-use num_traits::ToPrimitive;
+use num_traits::{FromPrimitive, ToPrimitive};
 
 use super::{DataTypeError, OperationError};
 
@@ -274,6 +274,22 @@ impl From<u128> for Integer {
     }
 }
 
+impl TryFrom<f64> for Integer {
+    type Error = OperationError;
+
+    /// Converts a finite double and drops its fraction, so the result is rounded towards zero.
+    /// Every finite double has far fewer digits than [`Integer::MAX_DIGITS`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OperationError::NumberRange`] for `NaN` and the infinities.
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        BigInt::from_f64(value)
+            .map(Self::from_big)
+            .ok_or(OperationError::NumberRange)
+    }
+}
+
 macro_rules! impl_from_narrow {
     ($($type:ty => $wide:ty),*) => {
         $(
@@ -495,6 +511,37 @@ mod tests {
         );
         assert_eq!(Integer::from(-5i8), Integer::from(-5i64));
         assert_eq!(Integer::from(7u32), Integer::from(7u64));
+    }
+
+    #[test]
+    fn converts_from_doubles_towards_zero() {
+        let table = [
+            (2.9, "2"),
+            (-2.9, "-2"),
+            (-0.5, "0"),
+            (0.0, "0"),
+            (9_223_372_036_854_775_808.0, "9223372036854775808"),
+            (1e30, "1000000000000000019884624838656"),
+        ];
+
+        for (value, expected) in table {
+            assert_eq!(
+                Integer::try_from(value).map(|x| x.to_string()),
+                Ok(expected.to_owned()),
+                "{value}"
+            );
+        }
+        assert_eq!(
+            Integer::try_from(f64::MAX).map(|x| x.to_string().len()),
+            Ok(309)
+        );
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                Integer::try_from(value),
+                Err(OperationError::NumberRange),
+                "{value}"
+            );
+        }
     }
 
     #[test]
