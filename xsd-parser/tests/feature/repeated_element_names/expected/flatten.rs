@@ -159,6 +159,41 @@ impl WithDeserializer for MixedType {
     type Deserializer = quick_xml_deserialize::MixedTypeDeserializer;
 }
 pub type Nested = NestedType;
+pub type NestedNumber = NestedNumberType;
+#[derive(Debug)]
+pub struct NestedNumberType {
+    pub a: i32,
+    pub a_2: i32,
+    pub b: i32,
+    pub a_2_2: i32,
+}
+impl WithSerializer for NestedNumberType {
+    type Serializer<'x> = quick_xml_serialize::NestedNumberTypeSerializer<'x>;
+    fn serializer<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        WithSerializer::serializer_with_namespace(self, name, ElementNamespace::Unknown, is_root)
+    }
+    fn serializer_with_namespace<'ser>(
+        &'ser self,
+        name: Option<&'ser str>,
+        namespace: ElementNamespace,
+        is_root: bool,
+    ) -> Result<Self::Serializer<'ser>, Error> {
+        Ok(quick_xml_serialize::NestedNumberTypeSerializer {
+            value: self,
+            state: Box::new(quick_xml_serialize::NestedNumberTypeSerializerState::Init__),
+            name: name.unwrap_or("tns:NestedNumberType"),
+            namespace,
+            is_root,
+        })
+    }
+}
+impl WithDeserializer for NestedNumberType {
+    type Deserializer = quick_xml_deserialize::NestedNumberTypeDeserializer;
+}
 #[derive(Debug)]
 pub struct NestedType {
     pub content: Vec<NestedTypeContent>,
@@ -1516,6 +1551,421 @@ pub mod quick_xml_deserialize {
                 text_after_b: self.text_after_b,
                 a_2: helper.finish_element("a", self.a_2)?,
                 text_after_a_2: self.text_after_a_2,
+            })
+        }
+    }
+    #[derive(Debug)]
+    pub struct NestedNumberTypeDeserializer {
+        a: Option<i32>,
+        a_2: Option<i32>,
+        b: Option<i32>,
+        a_2_2: Option<i32>,
+        state__: Box<NestedNumberTypeDeserializerState>,
+    }
+    #[derive(Debug)]
+    enum NestedNumberTypeDeserializerState {
+        Init__,
+        A(Option<<i32 as WithDeserializer>::Deserializer>),
+        A2(Option<<i32 as WithDeserializer>::Deserializer>),
+        B(Option<<i32 as WithDeserializer>::Deserializer>),
+        A2_2(Option<<i32 as WithDeserializer>::Deserializer>),
+        Done__,
+        Unknown__,
+    }
+    impl NestedNumberTypeDeserializer {
+        fn from_bytes_start(
+            helper: &mut DeserializeHelper,
+            bytes_start: &BytesStart<'_>,
+        ) -> Result<Self, Error> {
+            for attrib in helper.filter_xmlns_attributes(bytes_start) {
+                let attrib = attrib?;
+                helper.raise_unexpected_attrib_checked(&attrib)?;
+            }
+            Ok(Self {
+                a: None,
+                a_2: None,
+                b: None,
+                a_2_2: None,
+                state__: Box::new(NestedNumberTypeDeserializerState::Init__),
+            })
+        }
+        fn finish_state(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            state: NestedNumberTypeDeserializerState,
+        ) -> Result<(), Error> {
+            use NestedNumberTypeDeserializerState as S;
+            match state {
+                S::A(Some(deserializer)) => self.store_a(deserializer.finish(helper)?)?,
+                S::A2(Some(deserializer)) => self.store_a_2(deserializer.finish(helper)?)?,
+                S::B(Some(deserializer)) => self.store_b(deserializer.finish(helper)?)?,
+                S::A2_2(Some(deserializer)) => self.store_a_2_2(deserializer.finish(helper)?)?,
+                _ => (),
+            }
+            Ok(())
+        }
+        fn store_a(&mut self, value: i32) -> Result<(), Error> {
+            if self.a.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"a")))?;
+            }
+            self.a = Some(value);
+            Ok(())
+        }
+        fn store_a_2(&mut self, value: i32) -> Result<(), Error> {
+            if self.a_2.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"a")))?;
+            }
+            self.a_2 = Some(value);
+            Ok(())
+        }
+        fn store_b(&mut self, value: i32) -> Result<(), Error> {
+            if self.b.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"b")))?;
+            }
+            self.b = Some(value);
+            Ok(())
+        }
+        fn store_a_2_2(&mut self, value: i32) -> Result<(), Error> {
+            if self.a_2_2.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"a_2")))?;
+            }
+            self.a_2_2 = Some(value);
+            Ok(())
+        }
+        fn handle_a<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<NestedNumberTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use NestedNumberTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::A(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_a(data)?;
+                    *self.state__ = S::A2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::A(Some(deserializer)));
+                    *self.state__ = S::A2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_a_2<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<NestedNumberTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use NestedNumberTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::A2(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_a_2(data)?;
+                    *self.state__ = S::B(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::A2(Some(deserializer)));
+                    *self.state__ = S::B(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_b<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<NestedNumberTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use NestedNumberTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::B(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_b(data)?;
+                    *self.state__ = S::A2_2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::B(Some(deserializer)));
+                    *self.state__ = S::A2_2(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_a_2_2<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, i32>,
+            fallback: &mut Option<NestedNumberTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use NestedNumberTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                fallback.get_or_insert(S::A2_2(None));
+                if matches!(&fallback, Some(S::Init__)) {
+                    return Ok(ElementHandlerOutput::break_(event, allow_any));
+                } else {
+                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                }
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_a_2_2(data)?;
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::A2_2(Some(deserializer)));
+                    *self.state__ = S::Done__;
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+    }
+    impl<'de> Deserializer<'de, super::NestedNumberType> for NestedNumberTypeDeserializer {
+        fn init(
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::NestedNumberType> {
+            helper.init_deserializer_from_start_event(event, Self::from_bytes_start)
+        }
+        fn next(
+            mut self,
+            helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, super::NestedNumberType> {
+            use NestedNumberTypeDeserializerState as S;
+            let mut event = event;
+            let mut fallback = None;
+            let mut allow_any_element = false;
+            let (event, allow_any) = loop {
+                let state = replace(&mut *self.state__, S::Unknown__);
+                event = match (state, event) {
+                    (S::Unknown__, _) => unreachable!(),
+                    (S::A(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_a(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::A2(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_a_2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::B(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_b(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::A2_2(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_a_2_2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
+                        return Ok(DeserializerOutput {
+                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
+                            event: DeserializerEvent::None,
+                            allow_any: false,
+                        });
+                    }
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::A(None);
+                        event
+                    }
+                    (S::A(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"a",
+                            false,
+                        )?;
+                        match self.handle_a(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::A2(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"a",
+                            false,
+                        )?;
+                        match self.handle_a_2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::B(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"b",
+                            false,
+                        )?;
+                        match self.handle_b(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::A2_2(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_TNS),
+                            b"a_2",
+                            false,
+                        )?;
+                        match self.handle_a_2_2(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
+                    }
+                }
+            };
+            let event = event.into_break();
+            if let Some(fallback) = fallback {
+                *self.state__ = fallback;
+            }
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::Deserializer(self),
+                event,
+                allow_any,
+            })
+        }
+        fn finish(
+            mut self,
+            helper: &mut DeserializeHelper,
+        ) -> Result<super::NestedNumberType, Error> {
+            let state = replace(
+                &mut *self.state__,
+                NestedNumberTypeDeserializerState::Unknown__,
+            );
+            self.finish_state(helper, state)?;
+            Ok(super::NestedNumberType {
+                a: helper.finish_element("a", self.a)?,
+                a_2: helper.finish_element("a", self.a_2)?,
+                b: helper.finish_element("b", self.b)?,
+                a_2_2: helper.finish_element("a_2", self.a_2_2)?,
             })
         }
     }
@@ -5062,6 +5512,128 @@ pub mod quick_xml_serialize {
                 Ok(None) => None,
                 Err(error) => {
                     *self.state = MixedTypeSerializerState::Done__;
+                    Some(Err(error))
+                }
+            }
+        }
+    }
+    #[derive(Debug)]
+    pub struct NestedNumberTypeSerializer<'ser> {
+        pub(super) value: &'ser super::NestedNumberType,
+        pub(super) state: Box<NestedNumberTypeSerializerState<'ser>>,
+        pub(super) name: &'ser str,
+        pub(super) namespace: ElementNamespace,
+        pub(super) is_root: bool,
+    }
+    #[derive(Debug)]
+    pub(super) enum NestedNumberTypeSerializerState<'ser> {
+        Init__,
+        A(<i32 as WithSerializer>::Serializer<'ser>),
+        A2(<i32 as WithSerializer>::Serializer<'ser>),
+        B(<i32 as WithSerializer>::Serializer<'ser>),
+        A2_2(<i32 as WithSerializer>::Serializer<'ser>),
+        End__,
+        Done__,
+        Phantom__(&'ser ()),
+    }
+    impl<'ser> NestedNumberTypeSerializer<'ser> {
+        fn next_event(
+            &mut self,
+            helper: &mut SerializeHelper,
+        ) -> Result<Option<Event<'ser>>, Error> {
+            loop {
+                match &mut *self.state {
+                    NestedNumberTypeSerializerState::Init__ => {
+                        *self.state = NestedNumberTypeSerializerState::A(
+                            WithSerializer::serializer_with_namespace(
+                                &self.value.a,
+                                Some("tns:a"),
+                                ElementNamespace::Namespace(super::NS_TNS),
+                                false,
+                            )?,
+                        );
+                        let namespace = if self.is_root {
+                            ElementNamespace::Namespace(super::NS_TNS)
+                        } else {
+                            self.namespace.clone()
+                        };
+                        self.name = helper.element_name(self.name, &namespace);
+                        let mut bytes = BytesStart::new(self.name);
+                        helper.begin_ns_scope();
+                        helper.write_xmlns_for_element(&mut bytes, self.name, &namespace);
+                        if self.is_root {
+                            helper.write_default_namespace(&mut bytes, self.name, &namespace);
+                        }
+                        if self.is_root {
+                            helper.write_xmlns_unless_default(
+                                &mut bytes,
+                                Some(&super::PREFIX_TNS),
+                                &super::NS_TNS,
+                            );
+                        }
+                        return Ok(Some(Event::Start(bytes)));
+                    }
+                    NestedNumberTypeSerializerState::A(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = NestedNumberTypeSerializerState::A2(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.a_2,
+                                    Some("tns:a"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    NestedNumberTypeSerializerState::A2(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = NestedNumberTypeSerializerState::B(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.b,
+                                    Some("tns:b"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    NestedNumberTypeSerializerState::B(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => {
+                            *self.state = NestedNumberTypeSerializerState::A2_2(
+                                WithSerializer::serializer_with_namespace(
+                                    &self.value.a_2_2,
+                                    Some("tns:a_2"),
+                                    ElementNamespace::Namespace(super::NS_TNS),
+                                    false,
+                                )?,
+                            )
+                        }
+                    },
+                    NestedNumberTypeSerializerState::A2_2(x) => match x.next(helper).transpose()? {
+                        Some(event) => return Ok(Some(event)),
+                        None => *self.state = NestedNumberTypeSerializerState::End__,
+                    },
+                    NestedNumberTypeSerializerState::End__ => {
+                        *self.state = NestedNumberTypeSerializerState::Done__;
+                        helper.end_ns_scope();
+                        return Ok(Some(Event::End(BytesEnd::new(self.name))));
+                    }
+                    NestedNumberTypeSerializerState::Done__ => return Ok(None),
+                    NestedNumberTypeSerializerState::Phantom__(_) => unreachable!(),
+                }
+            }
+        }
+    }
+    impl<'ser> Serializer<'ser> for NestedNumberTypeSerializer<'ser> {
+        fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
+            match self.next_event(helper) {
+                Ok(Some(event)) => Some(Ok(event)),
+                Ok(None) => None,
+                Err(error) => {
+                    *self.state = NestedNumberTypeSerializerState::Done__;
                     Some(Err(error))
                 }
             }

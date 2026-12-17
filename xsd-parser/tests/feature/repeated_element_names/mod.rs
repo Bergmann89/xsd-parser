@@ -63,6 +63,7 @@ mod read_write {
     #[test]
     fn repeated_names_flattened() {
         check_children::<flatten::Repeat>("Repeat", &["a b a"], &["a b"]);
+        check_children::<flatten::NestedNumber>("NestedNumber", &["a a b a_2"], &["a a b"]);
         check_children::<flatten::Mixed>("Mixed", &["a b a"], &["a b"]);
 
         // The flattened content is a list of variants, so only the number of
