@@ -23538,7 +23538,8 @@ pub mod onix {
     #[derive(Debug)]
     pub struct RubyContent62 {
         pub rbc: RbcElementType,
-        pub rtc: Option<RtcElementType>,
+        pub rtc: RtcElementType,
+        pub rtc_2: Option<RtcElementType>,
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28133,6 +28134,7 @@ pub mod onix {
     pub struct RubyContent61 {
         pub rp: RpElementType,
         pub rt: Box<RtElementType>,
+        pub rp_2: RpElementType,
     }
     #[derive(Debug)]
     pub enum NameIdTypeRefname {

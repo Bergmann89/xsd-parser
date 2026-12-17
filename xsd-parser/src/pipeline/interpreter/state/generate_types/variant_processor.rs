@@ -795,6 +795,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
     fn apply_element_ref(&mut self, ty: &'schema ElementType) -> Result<(), Error> {
         use crate::models::schema::xs::ElementTypeContent as C;
 
+        let is_sequence = matches!(&self.variant, None | Some(MetaTypeVariant::Sequence(_)));
+
         let element = match ty {
             ElementType {
                 ref_: Some(ref_),
@@ -808,7 +810,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 let ident = ElementIdent::new(name).with_ns(type_.ns);
 
                 let ci = get_or_init_type!(self, Sequence);
-                let element = ci.elements.find_or_insert(ident, |ident| {
+                let element = ci.elements.push_or_merge(is_sequence, ident, |ident| {
                     ElementMeta::new(ident, type_, ElementMode::Element, form)
                 });
                 crate::assert!(matches!(
@@ -837,9 +839,11 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                     .unwrap_or_else(|| self.owner.current_schema().element_form_default);
 
                 let ci = get_or_init_type!(self, Sequence);
-                let element = ci.elements.find_or_insert(field_ident, |ident| {
-                    ElementMeta::new(ident, type_, ElementMode::Element, form)
-                });
+                let element = ci
+                    .elements
+                    .push_or_merge(is_sequence, field_ident, |ident| {
+                        ElementMeta::new(ident, type_, ElementMode::Element, form)
+                    });
 
                 crate::assert!(matches!(
                     element.variant,
@@ -1902,6 +1906,25 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
 /* ElementsMeta */
 
 impl ElementsMeta {
+    /// Adds an element to the list. A sequence may contain the same element
+    /// more than once. Inside of `xs:choice` and `xs:all` this is not allowed
+    /// by XSD, so equal elements are merged there.
+    fn push_or_merge<F>(&mut self, is_sequence: bool, ident: ElementIdent, f: F) -> &mut ElementMeta
+    where
+        F: FnOnce(ElementIdent) -> ElementMeta,
+    {
+        let vec = &mut **self;
+
+        let existing = vec.iter().position(|x| !is_sequence && x.ident == ident);
+        let index = existing.unwrap_or_else(|| {
+            vec.push(f(ident));
+
+            vec.len() - 1
+        });
+
+        &mut vec[index]
+    }
+
     fn insert_checked<F>(&mut self, ident: ElementIdent, f: F) -> &mut ElementMeta
     where
         F: FnOnce(ElementIdent) -> ElementMeta,

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://example.com"
+           targetNamespace="http://example.com" elementFormDefault="qualified">
+    <xs:complexType name="RepeatType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="b" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="RepeatOptionalType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="b" type="xs:int"/>
+            <xs:element name="a" type="xs:int" minOccurs="0" maxOccurs="2"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="TwiceType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="TripleType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="NestedType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:sequence>
+                <xs:element name="b" type="xs:int"/>
+                <xs:element name="a" type="xs:int"/>
+            </xs:sequence>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="RepeatExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:TwiceType">
+                <xs:sequence>
+                    <xs:element name="b" type="xs:int"/>
+                    <xs:element name="a" type="xs:int"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <!-- `a_2` and `a2` are the same variant name -->
+    <xs:complexType name="NumberedType">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="a2" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="RefType">
+        <xs:sequence>
+            <xs:element ref="tns:r"/>
+            <xs:element name="b" type="xs:int"/>
+            <xs:element ref="tns:r"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="MixedType" mixed="true">
+        <xs:sequence>
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="b" type="xs:int"/>
+            <xs:element name="a" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:element name="r" type="xs:int"/>
+    <xs:element name="Repeat" type="tns:RepeatType"/>
+    <xs:element name="RepeatOptional" type="tns:RepeatOptionalType"/>
+    <xs:element name="Twice" type="tns:TwiceType"/>
+    <xs:element name="Triple" type="tns:TripleType"/>
+    <xs:element name="Nested" type="tns:NestedType"/>
+    <xs:element name="RepeatExtended" type="tns:RepeatExtendedType"/>
+    <xs:element name="Numbered" type="tns:NumberedType"/>
+    <xs:element name="Ref" type="tns:RefType"/>
+    <xs:element name="Mixed" type="tns:MixedType"/>
+</xs:schema>
