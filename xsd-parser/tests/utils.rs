@@ -17,8 +17,8 @@ use xsd_parser::{
     models::{code::Module, data::DataTypes, meta::MetaTypes, schema::Schemas},
 };
 use xsd_parser_types::quick_xml::{
-    DeserializeAsync, DeserializeSync, ErrorReader, Event, IoReader, SerializeHelper, Serializer,
-    WithSerializer, Writer, XmlReader,
+    DeserializeAsync, DeserializeSync, ErrorReader, Event, IoReader, SerializeHelper,
+    SerializeSync, Serializer, SliceReader, WithDeserializer, WithSerializer, Writer, XmlReader,
 };
 
 pub trait ConfigEx {
@@ -298,6 +298,58 @@ where
     println!("=== content: {content}");
 
     panic!("Unexpected event")
+}
+
+/// Reads documents that only differ in the names of their child elements.
+/// The valid ones are also written and compared with the input.
+#[track_caller]
+pub fn check_children<T>(root: &str, valid: &[&str], invalid: &[&str])
+where
+    T: WithDeserializer + WithSerializer,
+{
+    for children in valid {
+        let value = match read_children::<T>(root, children) {
+            Ok(value) => value,
+            Err(err) => panic!("`{children}` was rejected: {err}"),
+        };
+
+        let mut writer = Writer::new(Vec::new());
+        value.serialize(root, &mut writer).unwrap();
+        let written = String::from_utf8(writer.into_inner()).unwrap();
+
+        assert_eq!(child_names(&written), *children, "written: {written}");
+    }
+
+    for children in invalid {
+        assert!(
+            read_children::<T>(root, children).is_err(),
+            "`{children}` was accepted"
+        );
+    }
+}
+
+fn read_children<T>(root: &str, children: &str) -> Result<T, String>
+where
+    T: WithDeserializer,
+{
+    let children = children
+        .split_whitespace()
+        .flat_map(|name| ["<", name, ">1</", name, ">"])
+        .collect::<String>();
+    let xml = format!(r#"<{root} xmlns="http://example.com">{children}</{root}>"#);
+
+    T::deserialize(&mut SliceReader::new(&xml)).map_err(|err| err.to_string())
+}
+
+/// Returns the local names of all elements below the root.
+fn child_names(xml: &str) -> String {
+    xml.split('<')
+        .skip(2)
+        .filter(|tag| !tag.starts_with('/'))
+        .filter_map(|tag| tag.split(['>', ' ', '/']).next())
+        .map(|name| name.rsplit(':').next().unwrap_or(name))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 pub fn serde_quick_xml_read_test<T, P>(path: P) -> T

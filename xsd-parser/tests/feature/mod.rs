@@ -28,6 +28,7 @@ mod custom_type;
 mod default_namespace_runtime;
 mod defaultable_content;
 mod derive;
+mod derived_content_model;
 mod deserialize_default_namespace;
 mod deserialize_document;
 mod documentation;

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://example.com"
+           targetNamespace="http://example.com" elementFormDefault="qualified">
+    <!-- Base with a choice -->
+    <xs:complexType name="ChoiceBaseType">
+        <xs:choice>
+            <xs:element name="A" type="xs:string"/>
+            <xs:element name="B" type="xs:string"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="ChoiceExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:ChoiceBaseType">
+                <xs:sequence>
+                    <xs:element name="C" type="xs:string"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ChoiceTwiceType">
+        <xs:complexContent>
+            <xs:extension base="tns:ChoiceExtendedType">
+                <xs:sequence>
+                    <xs:element name="D" type="xs:string"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ChoiceChoiceType">
+        <xs:complexContent>
+            <xs:extension base="tns:ChoiceBaseType">
+                <xs:choice>
+                    <xs:element name="C" type="xs:string"/>
+                    <xs:element name="D" type="xs:string"/>
+                </xs:choice>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ChoiceEmptyType">
+        <xs:complexContent>
+            <xs:extension base="tns:ChoiceBaseType">
+                <xs:sequence/>
+                <xs:attribute name="id" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ChoiceRestrictedType">
+        <xs:complexContent>
+            <xs:restriction base="tns:ChoiceBaseType">
+                <xs:choice>
+                    <xs:element name="A" type="xs:string"/>
+                </xs:choice>
+            </xs:restriction>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Base with a sequence -->
+    <xs:complexType name="SequenceBaseType">
+        <xs:sequence>
+            <xs:element name="x" type="xs:int"/>
+            <xs:element name="y" type="xs:int" minOccurs="0"/>
+            <xs:element name="z" type="xs:int" maxOccurs="5"/>
+        </xs:sequence>
+        <xs:attribute name="id" type="xs:string"/>
+    </xs:complexType>
+    <xs:complexType name="SequenceExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:SequenceBaseType">
+                <xs:sequence minOccurs="0" maxOccurs="3">
+                    <xs:element name="e" type="xs:int"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="SequenceRestrictedType">
+        <xs:complexContent>
+            <xs:restriction base="tns:SequenceBaseType">
+                <xs:sequence>
+                    <xs:element name="x" type="xs:int"/>
+                    <xs:sequence>
+                        <xs:element name="z" type="xs:int"/>
+                    </xs:sequence>
+                </xs:sequence>
+            </xs:restriction>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="SequenceRestrictedEmptyType">
+        <xs:complexContent>
+            <xs:restriction base="tns:SequenceBaseType"/>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Base with a sequence that repeats -->
+    <xs:complexType name="RepeatBaseType">
+        <xs:sequence minOccurs="0" maxOccurs="2">
+            <xs:element name="a" type="xs:int"/>
+            <xs:element name="b" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="RepeatExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:RepeatBaseType">
+                <xs:sequence>
+                    <xs:element name="c" type="xs:int"/>
+                </xs:sequence>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- Groups as content -->
+    <xs:group name="ChoiceGroup">
+        <xs:choice>
+            <xs:element name="A" type="xs:string"/>
+            <xs:element name="B" type="xs:string"/>
+        </xs:choice>
+    </xs:group>
+    <xs:group name="SequenceGroup">
+        <xs:sequence>
+            <xs:element name="C" type="xs:string"/>
+            <xs:element name="D" type="xs:string"/>
+        </xs:sequence>
+    </xs:group>
+    <xs:complexType name="GroupBaseType">
+        <xs:group ref="tns:ChoiceGroup"/>
+    </xs:complexType>
+    <xs:complexType name="GroupExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:GroupBaseType">
+                <xs:group ref="tns:SequenceGroup" minOccurs="0"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- `xs:all` extended by `xs:all` (XSD 1.1) -->
+    <xs:complexType name="AllBaseType">
+        <xs:all>
+            <xs:element name="x" type="xs:int"/>
+            <xs:element name="y" type="xs:int" minOccurs="0"/>
+        </xs:all>
+    </xs:complexType>
+    <xs:complexType name="AllExtendedType">
+        <xs:complexContent>
+            <xs:extension base="tns:AllBaseType">
+                <xs:all>
+                    <xs:element name="z" type="xs:int"/>
+                </xs:all>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:element name="ChoiceExtended" type="tns:ChoiceExtendedType"/>
+    <xs:element name="ChoiceTwice" type="tns:ChoiceTwiceType"/>
+    <xs:element name="ChoiceChoice" type="tns:ChoiceChoiceType"/>
+    <xs:element name="ChoiceEmpty" type="tns:ChoiceEmptyType"/>
+    <xs:element name="ChoiceRestricted" type="tns:ChoiceRestrictedType"/>
+    <xs:element name="SequenceExtended" type="tns:SequenceExtendedType"/>
+    <xs:element name="SequenceRestricted" type="tns:SequenceRestrictedType"/>
+    <xs:element name="SequenceRestrictedEmpty" type="tns:SequenceRestrictedEmptyType"/>
+    <xs:element name="RepeatExtended" type="tns:RepeatExtendedType"/>
+    <xs:element name="GroupExtended" type="tns:GroupExtendedType"/>
+    <xs:element name="AllExtended" type="tns:AllExtendedType"/>
+</xs:schema>
