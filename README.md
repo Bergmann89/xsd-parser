@@ -165,9 +165,13 @@ Below you can find a short list of the most important changes for each released 
 - **Facet Checks in `xsd-parser-types`**
   `ValidateError`, `total_digits` and `fraction_digits` live in `xsd-parser-types` and are re-exported as `xsd_parser_runtime::facets`, so generated `serde` code needs the features `serde` and `xml` of the runtime but not `quick-xml`. The checks work on the text without `regex`, and they count the digits of the value as XSD defines them: leading zeros and trailing zeros of the fraction do not count (`1.50` has one fraction digit), `+1`, `.5` and `1.` are valid, and `totalDigits` also limits the fraction digits (`0.05` needs `totalDigits="2"`).
 
+- **Comparing `QName`, `HexString` and `Base64String`**
+  `QName` compares namespace and local name, and a name in a namespace is no longer equal to the same text without one. `HexString` compares, orders and hashes without case and without white space around the text (`0a` equals `0A`). `Base64String` keeps the case, but ignores white space anywhere in the text. `len()` of both does not count that white space, and `is_empty()` is true if `len()` is zero.
+
 - **Breaking Changes**
   - Generated code names `::xsd_parser_runtime::facets::ValidateError`, `total_digits` and `fraction_digits` instead of the items of `xsd_parser_runtime::quick_xml`, which are gone. Regenerate the code, and change the paths in code that names them by hand.
   - The deserializer accepts values that it rejected before, because the digits are counted as described above.
+  - `==` and `Hash` of `QName`, `HexString` and `Base64String`, and the order of `HexString` and `Base64String`, follow the rules above. `len()` and `is_empty()` of `HexString` and `Base64String` ignore white space.
 
 ## Version 1.8.0
 

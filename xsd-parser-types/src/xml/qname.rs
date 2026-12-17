@@ -135,10 +135,10 @@ impl Eq for QName {}
 
 impl PartialEq for QName {
     fn eq(&self, other: &Self) -> bool {
-        if let (Some(ns1), Some(ns2)) = (&self.ns, &other.ns) {
-            ns1 == ns2 && self.local_name() == other.local_name()
-        } else {
-            self.raw == other.raw
+        match (&self.ns, &other.ns) {
+            (Some(ns1), Some(ns2)) => ns1 == ns2 && self.local_name() == other.local_name(),
+            (None, None) => self.raw == other.raw,
+            _ => false,
         }
     }
 }
@@ -151,5 +151,62 @@ impl Hash for QName {
         } else {
             self.raw.hash(state);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+
+    use crate::misc::Namespace;
+
+    use super::QName;
+
+    #[test]
+    fn compares_namespace_and_local_name() {
+        let ns = Namespace::new(&b"urn:x"[..]);
+        let name = |raw: &'static [u8]| QName::from_bytes(raw);
+        // left, right, equal
+        let table = [
+            (
+                name(b"p:a").with_namespace(ns.clone()),
+                name(b"q:a").with_namespace(ns.clone()),
+                true,
+            ),
+            (
+                name(b"a").with_namespace(ns.clone()),
+                name(b"q:a").with_namespace(ns.clone()),
+                true,
+            ),
+            (
+                name(b"p:a").with_namespace(ns.clone()),
+                name(b"p:b").with_namespace(ns.clone()),
+                false,
+            ),
+            (
+                name(b"a").with_namespace(ns.clone()),
+                name(b"a").with_namespace(Namespace::new(&b"urn:y"[..])),
+                false,
+            ),
+            (name(b"a").with_namespace(ns.clone()), name(b"a"), false),
+            (name(b"a"), name(b"a").with_namespace(ns.clone()), false),
+            (name(b"a"), name(b"a"), true),
+            (name(b"p:a"), name(b"q:a"), false),
+        ];
+
+        for (left, right, equal) in table {
+            assert_eq!(left == right, equal, "{left:?} == {right:?}");
+            assert_eq!(right == left, equal, "{right:?} == {left:?}");
+            if equal {
+                assert_eq!(hash_of(&left), hash_of(&right), "{left:?} and {right:?}");
+            }
+        }
+    }
+
+    fn hash_of(name: &QName) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        name.hash(&mut hasher);
+
+        hasher.finish()
     }
 }
