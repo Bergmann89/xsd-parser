@@ -102,6 +102,7 @@ mod override_;
 mod polymorphic_from;
 mod redefine;
 mod ref_to_attribute;
+mod repeated_element_names;
 mod schema_display_name;
 mod schema_no_prefix;
 mod sequence;

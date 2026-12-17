@@ -65975,7 +65975,8 @@ pub mod onix {
     #[derive(Debug)]
     pub struct RubyContent62 {
         pub rbc: RbcElementType,
-        pub rtc: Option<RtcElementType>,
+        pub rtc: RtcElementType,
+        pub rtc_2: Option<RtcElementType>,
     }
     impl WithSerializer for RubyContent62 {
         type Serializer<'x> = quick_xml_serialize::RubyContent62Serializer<'x>;
@@ -84446,6 +84447,7 @@ pub mod onix {
     pub struct RubyContent61 {
         pub rp: RpElementType,
         pub rt: Box<RtElementType>,
+        pub rp_2: RpElementType,
     }
     impl WithSerializer for RubyContent61 {
         type Serializer<'x> = quick_xml_serialize::RubyContent61Serializer<'x>;
@@ -252953,6 +252955,7 @@ pub mod onix {
         pub struct RubyContent62Deserializer {
             rbc: Option<super::RbcElementType>,
             rtc: Option<super::RtcElementType>,
+            rtc_2: Option<super::RtcElementType>,
             state__: Box<RubyContent62DeserializerState>,
         }
         #[derive(Debug)]
@@ -252960,6 +252963,7 @@ pub mod onix {
             Init__,
             Rbc(Option<<super::RbcElementType as WithDeserializer>::Deserializer>),
             Rtc(Option<<super::RtcElementType as WithDeserializer>::Deserializer>),
+            Rtc2(Option<<super::RtcElementType as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -252973,6 +252977,9 @@ pub mod onix {
                 match state {
                     S::Rbc(Some(deserializer)) => self.store_rbc(deserializer.finish(helper)?)?,
                     S::Rtc(Some(deserializer)) => self.store_rtc(deserializer.finish(helper)?)?,
+                    S::Rtc2(Some(deserializer)) => {
+                        self.store_rtc_2(deserializer.finish(helper)?)?
+                    }
                     _ => (),
                 }
                 Ok(())
@@ -252989,6 +252996,13 @@ pub mod onix {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"rtc")))?;
                 }
                 self.rtc = Some(value);
+                Ok(())
+            }
+            fn store_rtc_2(&mut self, value: super::RtcElementType) -> Result<(), Error> {
+                if self.rtc_2.is_some() {
+                    Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"rtc")))?;
+                }
+                self.rtc_2 = Some(value);
                 Ok(())
             }
             fn handle_rbc<'de>(
@@ -253041,6 +253055,43 @@ pub mod onix {
                     allow_any,
                 } = output;
                 if artifact.is_none() {
+                    fallback.get_or_insert(S::Rtc(None));
+                    if matches!(&fallback, Some(S::Init__)) {
+                        return Ok(ElementHandlerOutput::break_(event, allow_any));
+                    } else {
+                        return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                    }
+                }
+                if let Some(fallback) = fallback.take() {
+                    self.finish_state(helper, fallback)?;
+                }
+                match artifact {
+                    DeserializerArtifact::None => unreachable!(),
+                    DeserializerArtifact::Data(data) => {
+                        self.store_rtc(data)?;
+                        *self.state__ = S::Rtc2(None);
+                        Ok(ElementHandlerOutput::from_event(event, allow_any))
+                    }
+                    DeserializerArtifact::Deserializer(deserializer) => {
+                        fallback.get_or_insert(S::Rtc(Some(deserializer)));
+                        *self.state__ = S::Rtc2(None);
+                        Ok(ElementHandlerOutput::from_event(event, allow_any))
+                    }
+                }
+            }
+            fn handle_rtc_2<'de>(
+                &mut self,
+                helper: &mut DeserializeHelper,
+                output: DeserializerOutput<'de, super::RtcElementType>,
+                fallback: &mut Option<RubyContent62DeserializerState>,
+            ) -> Result<ElementHandlerOutput<'de>, Error> {
+                use RubyContent62DeserializerState as S;
+                let DeserializerOutput {
+                    artifact,
+                    event,
+                    allow_any,
+                } = output;
+                if artifact.is_none() {
                     *self.state__ = S::Done__;
                     return Ok(ElementHandlerOutput::from_event(event, allow_any));
                 }
@@ -253050,12 +253101,12 @@ pub mod onix {
                 match artifact {
                     DeserializerArtifact::None => unreachable!(),
                     DeserializerArtifact::Data(data) => {
-                        self.store_rtc(data)?;
+                        self.store_rtc_2(data)?;
                         *self.state__ = S::Done__;
                         Ok(ElementHandlerOutput::from_event(event, allow_any))
                     }
                     DeserializerArtifact::Deserializer(deserializer) => {
-                        fallback.get_or_insert(S::Rtc(Some(deserializer)));
+                        fallback.get_or_insert(S::Rtc2(Some(deserializer)));
                         *self.state__ = S::Done__;
                         Ok(ElementHandlerOutput::from_event(event, allow_any))
                     }
@@ -253070,6 +253121,7 @@ pub mod onix {
                 let deserializer = Self {
                     rbc: None,
                     rtc: None,
+                    rtc_2: None,
                     state__: Box::new(RubyContent62DeserializerState::Init__),
                 };
                 let mut output = deserializer.next(helper, event)?;
@@ -253111,6 +253163,18 @@ pub mod onix {
                         (S::Rtc(Some(deserializer)), event) => {
                             let output = deserializer.next(helper, event)?;
                             match self.handle_rtc(helper, output, &mut fallback)? {
+                                ElementHandlerOutput::Continue { event, allow_any } => {
+                                    allow_any_element = allow_any_element || allow_any;
+                                    event
+                                }
+                                ElementHandlerOutput::Break { event, allow_any } => {
+                                    break (event, allow_any)
+                                }
+                            }
+                        }
+                        (S::Rtc2(Some(deserializer)), event) => {
+                            let output = deserializer.next(helper, event)?;
+                            match self.handle_rtc_2(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
@@ -253169,6 +253233,23 @@ pub mod onix {
                                 }
                             }
                         }
+                        (S::Rtc2(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                            let output = helper.init_start_tag_deserializer(
+                                event,
+                                Some(&super::super::NS_ONIX),
+                                b"rtc",
+                                false,
+                            )?;
+                            match self.handle_rtc_2(helper, output, &mut fallback)? {
+                                ElementHandlerOutput::Continue { event, allow_any } => {
+                                    allow_any_element = allow_any_element || allow_any;
+                                    event
+                                }
+                                ElementHandlerOutput::Break { event, allow_any } => {
+                                    break (event, allow_any)
+                                }
+                            }
+                        }
                         (S::Done__, event) => {
                             *self.state__ = S::Done__;
                             break (DeserializerEvent::Continue(event), allow_any_element);
@@ -253199,7 +253280,8 @@ pub mod onix {
                 self.finish_state(helper, state)?;
                 Ok(super::RubyContent62 {
                     rbc: helper.finish_element("rbc", self.rbc)?,
-                    rtc: self.rtc,
+                    rtc: helper.finish_element("rtc", self.rtc)?,
+                    rtc_2: self.rtc_2,
                 })
             }
         }
@@ -286363,6 +286445,7 @@ pub mod onix {
         pub struct RubyContent61Deserializer {
             rp: Option<super::RpElementType>,
             rt: Option<super::RtElementType>,
+            rp_2: Option<super::RpElementType>,
             state__: Box<RubyContent61DeserializerState>,
         }
         #[derive(Debug)]
@@ -286370,6 +286453,7 @@ pub mod onix {
             Init__,
             Rp(Option<<super::RpElementType as WithDeserializer>::Deserializer>),
             Rt(Option<<super::RtElementType as WithDeserializer>::Deserializer>),
+            Rp2(Option<<super::RpElementType as WithDeserializer>::Deserializer>),
             Done__,
             Unknown__,
         }
@@ -286383,6 +286467,7 @@ pub mod onix {
                 match state {
                     S::Rp(Some(deserializer)) => self.store_rp(deserializer.finish(helper)?)?,
                     S::Rt(Some(deserializer)) => self.store_rt(deserializer.finish(helper)?)?,
+                    S::Rp2(Some(deserializer)) => self.store_rp_2(deserializer.finish(helper)?)?,
                     _ => (),
                 }
                 Ok(())
@@ -286399,6 +286484,13 @@ pub mod onix {
                     Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"rt")))?;
                 }
                 self.rt = Some(value);
+                Ok(())
+            }
+            fn store_rp_2(&mut self, value: super::RpElementType) -> Result<(), Error> {
+                if self.rp_2.is_some() {
+                    Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"rp")))?;
+                }
+                self.rp_2 = Some(value);
                 Ok(())
             }
             fn handle_rp<'de>(
@@ -286465,11 +286557,48 @@ pub mod onix {
                     DeserializerArtifact::None => unreachable!(),
                     DeserializerArtifact::Data(data) => {
                         self.store_rt(data)?;
-                        *self.state__ = S::Done__;
+                        *self.state__ = S::Rp2(None);
                         Ok(ElementHandlerOutput::from_event(event, allow_any))
                     }
                     DeserializerArtifact::Deserializer(deserializer) => {
                         fallback.get_or_insert(S::Rt(Some(deserializer)));
+                        *self.state__ = S::Rp2(None);
+                        Ok(ElementHandlerOutput::from_event(event, allow_any))
+                    }
+                }
+            }
+            fn handle_rp_2<'de>(
+                &mut self,
+                helper: &mut DeserializeHelper,
+                output: DeserializerOutput<'de, super::RpElementType>,
+                fallback: &mut Option<RubyContent61DeserializerState>,
+            ) -> Result<ElementHandlerOutput<'de>, Error> {
+                use RubyContent61DeserializerState as S;
+                let DeserializerOutput {
+                    artifact,
+                    event,
+                    allow_any,
+                } = output;
+                if artifact.is_none() {
+                    fallback.get_or_insert(S::Rp2(None));
+                    if matches!(&fallback, Some(S::Init__)) {
+                        return Ok(ElementHandlerOutput::break_(event, allow_any));
+                    } else {
+                        return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
+                    }
+                }
+                if let Some(fallback) = fallback.take() {
+                    self.finish_state(helper, fallback)?;
+                }
+                match artifact {
+                    DeserializerArtifact::None => unreachable!(),
+                    DeserializerArtifact::Data(data) => {
+                        self.store_rp_2(data)?;
+                        *self.state__ = S::Done__;
+                        Ok(ElementHandlerOutput::from_event(event, allow_any))
+                    }
+                    DeserializerArtifact::Deserializer(deserializer) => {
+                        fallback.get_or_insert(S::Rp2(Some(deserializer)));
                         *self.state__ = S::Done__;
                         Ok(ElementHandlerOutput::from_event(event, allow_any))
                     }
@@ -286484,6 +286613,7 @@ pub mod onix {
                 let deserializer = Self {
                     rp: None,
                     rt: None,
+                    rp_2: None,
                     state__: Box::new(RubyContent61DeserializerState::Init__),
                 };
                 let mut output = deserializer.next(helper, event)?;
@@ -286525,6 +286655,18 @@ pub mod onix {
                         (S::Rt(Some(deserializer)), event) => {
                             let output = deserializer.next(helper, event)?;
                             match self.handle_rt(helper, output, &mut fallback)? {
+                                ElementHandlerOutput::Continue { event, allow_any } => {
+                                    allow_any_element = allow_any_element || allow_any;
+                                    event
+                                }
+                                ElementHandlerOutput::Break { event, allow_any } => {
+                                    break (event, allow_any)
+                                }
+                            }
+                        }
+                        (S::Rp2(Some(deserializer)), event) => {
+                            let output = deserializer.next(helper, event)?;
+                            match self.handle_rp_2(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
@@ -286583,6 +286725,23 @@ pub mod onix {
                                 }
                             }
                         }
+                        (S::Rp2(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                            let output = helper.init_start_tag_deserializer(
+                                event,
+                                Some(&super::super::NS_ONIX),
+                                b"rp",
+                                false,
+                            )?;
+                            match self.handle_rp_2(helper, output, &mut fallback)? {
+                                ElementHandlerOutput::Continue { event, allow_any } => {
+                                    allow_any_element = allow_any_element || allow_any;
+                                    event
+                                }
+                                ElementHandlerOutput::Break { event, allow_any } => {
+                                    break (event, allow_any)
+                                }
+                            }
+                        }
                         (S::Done__, event) => {
                             *self.state__ = S::Done__;
                             break (DeserializerEvent::Continue(event), allow_any_element);
@@ -286614,6 +286773,7 @@ pub mod onix {
                 Ok(super::RubyContent61 {
                     rp: helper.finish_element("rp", self.rp)?,
                     rt: Box::new(helper.finish_element("rt", self.rt)?),
+                    rp_2: helper.finish_element("rp", self.rp_2)?,
                 })
             }
         }
@@ -352247,7 +352407,8 @@ pub mod onix {
         pub(super) enum RubyContent62SerializerState<'ser> {
             Init__,
             Rbc(<super::RbcElementType as WithSerializer>::Serializer<'ser>),
-            Rtc(IterSerializer<'ser, Option<&'ser super::RtcElementType>, super::RtcElementType>),
+            Rtc(<super::RtcElementType as WithSerializer>::Serializer<'ser>),
+            Rtc2(IterSerializer<'ser, Option<&'ser super::RtcElementType>, super::RtcElementType>),
             Done__,
             Phantom__(&'ser ()),
         }
@@ -352272,8 +352433,21 @@ pub mod onix {
                             Some(event) => return Ok(Some(event)),
                             None => {
                                 *self.state = RubyContent62SerializerState::Rtc(
+                                    WithSerializer::serializer_with_namespace(
+                                        &self.value.rtc,
+                                        Some("rtc"),
+                                        ElementNamespace::Namespace(super::super::NS_ONIX),
+                                        false,
+                                    )?,
+                                )
+                            }
+                        },
+                        RubyContent62SerializerState::Rtc(x) => match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state = RubyContent62SerializerState::Rtc2(
                                     IterSerializer::new(
-                                        self.value.rtc.as_ref(),
+                                        self.value.rtc_2.as_ref(),
                                         Some("rtc"),
                                         false,
                                     )
@@ -352283,10 +352457,12 @@ pub mod onix {
                                 )
                             }
                         },
-                        RubyContent62SerializerState::Rtc(x) => match x.next(helper).transpose()? {
-                            Some(event) => return Ok(Some(event)),
-                            None => *self.state = RubyContent62SerializerState::Done__,
-                        },
+                        RubyContent62SerializerState::Rtc2(x) => {
+                            match x.next(helper).transpose()? {
+                                Some(event) => return Ok(Some(event)),
+                                None => *self.state = RubyContent62SerializerState::Done__,
+                            }
+                        }
                         RubyContent62SerializerState::Done__ => return Ok(None),
                         RubyContent62SerializerState::Phantom__(_) => unreachable!(),
                     }
@@ -365376,6 +365552,7 @@ pub mod onix {
             Init__,
             Rp(<super::RpElementType as WithSerializer>::Serializer<'ser>),
             Rt(<super::RtElementType as WithSerializer>::Serializer<'ser>),
+            Rp2(<super::RpElementType as WithSerializer>::Serializer<'ser>),
             Done__,
             Phantom__(&'ser ()),
         }
@@ -365410,6 +365587,19 @@ pub mod onix {
                             }
                         },
                         RubyContent61SerializerState::Rt(x) => match x.next(helper).transpose()? {
+                            Some(event) => return Ok(Some(event)),
+                            None => {
+                                *self.state = RubyContent61SerializerState::Rp2(
+                                    WithSerializer::serializer_with_namespace(
+                                        &self.value.rp_2,
+                                        Some("rp"),
+                                        ElementNamespace::Namespace(super::super::NS_ONIX),
+                                        false,
+                                    )?,
+                                )
+                            }
+                        },
+                        RubyContent61SerializerState::Rp2(x) => match x.next(helper).transpose()? {
                             Some(event) => return Ok(Some(event)),
                             None => *self.state = RubyContent61SerializerState::Done__,
                         },

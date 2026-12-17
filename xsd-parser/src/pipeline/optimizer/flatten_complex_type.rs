@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::mem::take;
 
 use crate::models::{
     meta::{
@@ -234,7 +235,9 @@ impl<'types> Builder<'types> {
         }
     }
 
-    fn into_mixed(mut self) -> Self {
+    /// Switches to a choice that accepts the elements in any order. Such a
+    /// choice contains every element only once.
+    fn make_mixed(&mut self) -> Result<(), Error> {
         let meta_new = self.meta_new.get_or_insert_with(|| self.meta_old.clone());
 
         self.mode_new = match self.mode_new {
@@ -271,7 +274,14 @@ impl<'types> Builder<'types> {
             mode => mode,
         };
 
-        self
+        for element in take(&mut *meta_new.elements) {
+            match meta_new.elements.iter().find(|x| x.ident == element.ident) {
+                Some(existing) => check_same_variant(existing, &element)?,
+                None => meta_new.elements.push(element),
+            }
+        }
+
+        Ok(())
     }
 
     fn into_meta(self) -> (Mode, GroupMeta) {
@@ -319,6 +329,17 @@ impl<'types> Builder<'types> {
         update_occurs: bool,
         element: Cow<'_, ElementMeta>,
     ) -> Result<(), Error> {
+        let Some(meta_new) = &self.meta_new else {
+            return Ok(());
+        };
+
+        // Merging a repeated element of a sequence would lose the order of the elements.
+        if matches!(self.mode_new, Mode::Sequence)
+            && meta_new.elements.iter().any(|x| x.ident == element.ident)
+        {
+            self.make_mixed()?;
+        }
+
         let Some(meta_new) = &mut self.meta_new else {
             return Ok(());
         };
@@ -328,19 +349,7 @@ impl<'types> Builder<'types> {
             .iter_mut()
             .find(|x| x.ident == element.ident);
         if let Some(existing) = existing {
-            match (&existing.variant, &element.variant) {
-                (ElementMetaVariant::Text, ElementMetaVariant::Text)
-                | (ElementMetaVariant::Any { .. }, ElementMetaVariant::Any { .. }) => (),
-                (
-                    ElementMetaVariant::Type { type_: a, .. },
-                    ElementMetaVariant::Type { type_: b, .. },
-                ) if a == b => (),
-                (a, b) => {
-                    return Err(Error::Custom(format!(
-                        "Mismatching element variants: {a:?} != {b:?}"
-                    )))
-                }
-            }
+            check_same_variant(existing, &element)?;
 
             if update_occurs {
                 if let Mode::Mixed(occurs) = &mut self.mode_new {
@@ -383,8 +392,8 @@ impl<'types> Builder<'types> {
             (Mode::Choice, Mode::Choice) if el.max_occurs <= MaxOccurs::Bounded(1) => (),
             (Mode::Sequence, Mode::Sequence) if el.max_occurs <= MaxOccurs::Bounded(1) => (),
             (_, _) => {
-                self = self.into_mixed();
-                other = other.into_mixed();
+                self.make_mixed()?;
+                other.make_mixed()?;
             }
         }
 
@@ -443,6 +452,22 @@ impl ElementMeta {
     fn reset_occurs(&mut self) {
         self.min_occurs = 1;
         self.max_occurs = MaxOccurs::Bounded(1);
+    }
+}
+
+/// Elements with the same identifier can only be merged if they have the same type.
+fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
+    match (&a.variant, &b.variant) {
+        (ElementMetaVariant::Text, ElementMetaVariant::Text)
+        | (ElementMetaVariant::Any { .. }, ElementMetaVariant::Any { .. }) => Ok(()),
+        (ElementMetaVariant::Type { type_: a, .. }, ElementMetaVariant::Type { type_: b, .. })
+            if a == b =>
+        {
+            Ok(())
+        }
+        (a, b) => Err(Error::Custom(format!(
+            "Mismatching element variants: {a:?} != {b:?}"
+        ))),
     }
 }
 
@@ -859,6 +884,118 @@ mod tests {
         assert_element!(it, "baz", 1, 1);
         assert_element!(it, "fizz", 1, 1);
         assert_element!(it, "buzz", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("seq0", "seq0", Group {}),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("b", "b", Element {}),
+                element_info!("a", "a", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 3);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(3));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_after_group_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("seq0", "seq0", Group {}),
+                element_info!("a", "a", Element { min: 0, max: 2 }),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 2);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(4));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_before_optional_choice_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+                element_info!("a", "a", Element {}),
+                element_info!("ch0", "ch0", Group { min: 0 }),
+            }
+        );
+        make_type!(
+            types,
+            "ch0",
+            Choice {
+                element_info!("c", "c", Element {}),
+                element_info!("d", "d", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 3);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(4));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+        assert_element!(it, "c", 1, 1);
+        assert_element!(it, "d", 1, 1);
 
         assert!(it.next().is_none());
     }
