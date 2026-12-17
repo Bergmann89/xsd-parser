@@ -69,15 +69,24 @@ pub enum ValidateError {
 
 /// Helper method the get the total number of digits for a decimal string value.
 ///
+/// Leading zeros and trailing zeros of the fraction do not count, so `007` has one digit and
+/// `1.50` has two. The fraction digits count as well, so `0.05` has two digits.
+///
 /// # Errors
 ///
 /// Returns [`ValidateError::InvalidDecimalValue`] if the passed string is
 /// not a valid decimal value, or [`ValidateError::TotalDigits`] if it exceeds
 /// the `expected` amount or total digits.
 pub fn total_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
-    let (integer, fraction) = decimal_digits(s).ok_or(ValidateError::InvalidDecimalValue)?;
+    let (integer, fraction) = split_decimal(s).ok_or(ValidateError::InvalidDecimalValue)?;
+    let integer = integer.trim_start_matches('0');
+    let significant = if integer.is_empty() {
+        fraction.trim_start_matches('0').len()
+    } else {
+        integer.len() + fraction.len()
+    };
 
-    if integer + fraction <= expected {
+    if significant.max(fraction.len()) <= expected {
         Ok(())
     } else {
         Err(ValidateError::TotalDigits(expected))
@@ -86,30 +95,34 @@ pub fn total_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
 
 /// Helper method the get the number of fraction digits for a decimal string value.
 ///
+/// Trailing zeros of the fraction do not count, so `1.50` has one fraction digit.
+///
 /// # Errors
 ///
 /// Returns [`ValidateError::InvalidDecimalValue`] if the passed string is
 /// not a valid decimal value, or [`ValidateError::FractionDigits`] if it exceeds
 /// the `expected` amount or fraction digits.
 pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
-    let (_, fraction) = decimal_digits(s).ok_or(ValidateError::InvalidDecimalValue)?;
+    let (_, fraction) = split_decimal(s).ok_or(ValidateError::InvalidDecimalValue)?;
 
-    if fraction <= expected {
+    if fraction.len() <= expected {
         Ok(())
     } else {
         Err(ValidateError::FractionDigits(expected))
     }
 }
 
-/// Returns the number of digits before and after the point, or `None` if `s` is
-/// not a decimal: an optional `-`, digits, and optionally a point with more digits.
-fn decimal_digits(s: &str) -> Option<(usize, usize)> {
-    let s = s.strip_prefix('-').unwrap_or(s);
+/// Splits a decimal into the digits before the point and the digits after it, without the
+/// trailing zeros of the fraction, or returns `None` if `s` is not a decimal: an optional
+/// sign, digits, and optionally a point with more digits, where one of the two parts may
+/// be empty but not both.
+fn split_decimal(s: &str) -> Option<(&str, &str)> {
+    let s = s.strip_prefix(['+', '-']).unwrap_or(s);
     let (integer, fraction) = s.split_once('.').unwrap_or((s, ""));
     let all_digits = |x: &str| x.bytes().all(|b| b.is_ascii_digit());
 
-    (!integer.is_empty() && all_digits(integer) && all_digits(fraction))
-        .then_some((integer.len(), fraction.len()))
+    (!(integer.is_empty() && fraction.is_empty()) && all_digits(integer) && all_digits(fraction))
+        .then_some((integer, fraction.trim_end_matches('0')))
 }
 
 #[cfg(test)]
@@ -135,8 +148,48 @@ mod tests {
     }
 
     #[test]
+    fn counts_the_digits_of_the_value() {
+        // text, fewest total digits, fewest fraction digits
+        let table = [
+            ("100", 3, 0),
+            ("0", 0, 0),
+            ("0.05", 2, 2),
+            ("1.50", 2, 1),
+            ("007", 1, 0),
+            ("+1", 1, 0),
+            (".5", 1, 1),
+            ("1.", 1, 0),
+        ];
+
+        for (text, total, fraction) in table {
+            assert!(
+                total_digits(text, total).is_ok(),
+                "total_digits({text}, {total})"
+            );
+            assert!(
+                fraction_digits(text, fraction).is_ok(),
+                "fraction_digits({text}, {fraction})"
+            );
+            if total > 0 {
+                assert!(
+                    total_digits(text, total - 1).is_err(),
+                    "total_digits({text}, {})",
+                    total - 1
+                );
+            }
+            if fraction > 0 {
+                assert!(
+                    fraction_digits(text, fraction - 1).is_err(),
+                    "fraction_digits({text}, {})",
+                    fraction - 1
+                );
+            }
+        }
+    }
+
+    #[test]
     fn rejects_text_that_is_no_decimal() {
-        for text in ["", "-", "abc", "1e5", "1.2.3", "--1", "1 "] {
+        for text in ["", "-", "+", ".", "abc", "1e5", "1.2.3", "--1", "+-1", "1 "] {
             assert!(
                 matches!(
                     total_digits(text, 9),

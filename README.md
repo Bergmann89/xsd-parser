@@ -163,10 +163,11 @@ Below you can find a short list of the most important changes for each released 
 ## Unreleased
 
 - **Facet Checks in `xsd-parser-types`**
-  `ValidateError`, `total_digits` and `fraction_digits` live in `xsd-parser-types` and are re-exported as `xsd_parser_runtime::facets`, so generated `serde` code needs the features `serde` and `xml` of the runtime but not `quick-xml`. The checks work on the text without `regex`.
+  `ValidateError`, `total_digits` and `fraction_digits` live in `xsd-parser-types` and are re-exported as `xsd_parser_runtime::facets`, so generated `serde` code needs the features `serde` and `xml` of the runtime but not `quick-xml`. The checks work on the text without `regex`, and they count the digits of the value as XSD defines them: leading zeros and trailing zeros of the fraction do not count (`1.50` has one fraction digit), `+1`, `.5` and `1.` are valid, and `totalDigits` also limits the fraction digits (`0.05` needs `totalDigits="2"`).
 
 - **Breaking Changes**
   - Generated code names `::xsd_parser_runtime::facets::ValidateError`, `total_digits` and `fraction_digits` instead of the items of `xsd_parser_runtime::quick_xml`, which are gone. Regenerate the code, and change the paths in code that names them by hand.
+  - The deserializer accepts values that it rejected before, because the digits are counted as described above.
 
 ## Version 1.8.0
 
