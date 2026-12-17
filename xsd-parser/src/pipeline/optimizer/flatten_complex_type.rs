@@ -9,6 +9,7 @@ use crate::models::{
     schema::{MaxOccurs, MinOccurs},
     TypeIdent,
 };
+use crate::traits::Naming;
 
 use super::{Error, Optimizer};
 
@@ -99,6 +100,7 @@ impl Optimizer {
             | MetaTypeVariant::Sequence(gi) = &mut variant
             {
                 gi.group = group;
+                make_names_unique(&*self.types.naming, &mut gi.elements);
             }
 
             let type_ = MetaType::new(variant);
@@ -455,6 +457,45 @@ impl ElementMeta {
     }
 }
 
+/// The names of the elements are only unique inside of the group they come from.
+/// This adds a number to the names that are already used by another group.
+fn make_names_unique(naming: &dyn Naming, elements: &mut [ElementMeta]) {
+    // Different names may be equal after they were formatted, e.g. `a2` and `a_2`.
+    let format = |name: &str| {
+        (
+            naming.format_element_field_name(name),
+            naming.format_variant_name(name),
+        )
+    };
+    let is_used = |used: &[(String, String)], (field, variant): &(String, String)| {
+        used.iter().any(|(f, v)| f == field || v == variant)
+    };
+
+    let mut names = elements
+        .iter()
+        .map(|x| format(x.display_name.as_deref().unwrap_or(x.ident.name.as_str())))
+        .collect::<Vec<_>>();
+
+    for (i, element) in elements.iter_mut().enumerate() {
+        if !is_used(&names[..i], &names[i]) {
+            continue;
+        }
+
+        let mut index = 2;
+        let display_name = loop {
+            let name = format!("{}_{index}", element.ident.name);
+            if !is_used(&names, &format(&name)) {
+                break name;
+            }
+
+            index += 1;
+        };
+
+        names[i] = format(&display_name);
+        element.display_name = Some(display_name);
+    }
+}
+
 /// Elements with the same identifier can only be merged if they have the same type.
 fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
     match (&a.variant, &b.variant) {
@@ -475,7 +516,7 @@ fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
 mod tests {
     use crate::models::{
         meta::{ElementMeta, ElementMode, ElementsMeta, MetaType, MetaTypeVariant, MetaTypes},
-        schema::{xs::FormChoiceType, MaxOccurs},
+        schema::{xs::FormChoiceType, MaxOccurs, NamespaceId},
         ElementIdent, TypeIdent,
     };
     use crate::Optimizer;
@@ -998,5 +1039,49 @@ mod tests {
         assert_element!(it, "d", 1, 1);
 
         assert!(it.next().is_none());
+    }
+    #[test]
+    fn equal_names_of_different_groups_expect_unique_names() {
+        let mut foreign = element_info!("a", "foreign", Element {});
+        foreign.ident.ns = NamespaceId(2);
+
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+                element_info!("seq0", "seq0", Group {}),
+                element_info!("seq1", "seq1", Group {}),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("c", "c", Element {}),
+                foreign,
+            }
+        );
+        make_type!(
+            types,
+            "seq1",
+            Sequence {
+                element_info!("a2", "a2", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (_, content) = assert_type!(types, "main", Sequence("content"));
+        let names = content
+            .elements
+            .iter()
+            .map(|e| e.display_name.as_deref().unwrap_or(e.ident.name.as_str()))
+            .collect::<Vec<_>>();
+
+        assert_eq!(names, ["a", "b", "c", "a_3", "a2"]);
     }
 }
