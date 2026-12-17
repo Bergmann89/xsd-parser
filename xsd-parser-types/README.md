@@ -30,8 +30,8 @@ Generated code does not name this crate. It uses
 [`xsd-parser-runtime`](https://crates.io/crates/xsd-parser-runtime), which
 re-exports these types at the same place (`facets`, `misc`, `traits`, `xml`) and adds the
 `quick-xml` serializers and deserializers for them. Depend on this crate only if
-you need the types without the serializers. Users of the runtime enable `num` and
-`base64` on the runtime, not on this crate.
+you need the types without the serializers. Users of the runtime enable `base64` on the
+runtime, not on this crate.
 
 ## Features
 
@@ -45,7 +45,6 @@ Available features:
   - `xml` - enables the unstructured XML types and the data types (this brings `base64`, `const-hex`, `jiff`, `num-bigint`, `num-traits` and `rust_decimal`)
   - `quick-xml` - uses the `quick-xml` types in the XML types and enables the conversions from them (implies `xml`)
   - `base64` - enables the decoding type for `xs:base64Binary`
-  - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`
   - `serde` - implements `Serialize` and `Deserialize` for `Text`, `HexString`, `HexBinary`, `Base64String` and, with `base64`, `Base64Binary`
 
 ## License

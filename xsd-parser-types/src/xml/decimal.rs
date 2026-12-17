@@ -7,8 +7,7 @@ use rust_decimal::Decimal as Inner;
 
 use crate::facets::split_decimal;
 
-use super::integer::Integer;
-use super::{DataTypeError, OperationError};
+use super::{DataTypeError, Integer, OperationError};
 
 /// An `xs:decimal` with a fixed number of digits.
 ///

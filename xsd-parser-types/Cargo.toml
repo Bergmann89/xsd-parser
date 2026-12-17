@@ -25,9 +25,6 @@ xml = ["dep:base64", "dep:const-hex", "dep:indexmap", "dep:jiff", "dep:num-bigin
 # Enable the `quick-xml` types in the dynamic xml types and the conversions from them
 quick-xml = ["xml", "dep:encoding_rs", "dep:quick-xml"]
 
-# Enable exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType`
-num = ["dep:num"]
-
 # Enable `serde` support for the types
 serde = ["dep:serde", "dep:const-hex"]
 
@@ -37,7 +34,6 @@ const-hex = { workspace = true, optional = true }
 encoding_rs = { workspace = true, optional = true }
 indexmap = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
-num = { workspace = true, optional = true }
 num-bigint = { workspace = true, optional = true }
 num-traits = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true, features = ["encoding"] }

@@ -1304,7 +1304,7 @@ impl SerializeHelper {
     }
 
     /// Returns `true` if `prefix` is currently bound to `namespace`.
-    fn is_bound(&self, prefix: Option<&NamespacePrefix>, namespace: &Namespace) -> bool {
+    pub(crate) fn is_bound(&self, prefix: Option<&NamespacePrefix>, namespace: &Namespace) -> bool {
         let entry = self
             .namespaces
             .iter()
@@ -1443,6 +1443,7 @@ mod tests {
     use quick_xml::Writer;
 
     use crate::misc::{Namespace, NamespacePrefix};
+    use crate::xml::TypedValue;
     use crate::xml::{AnySimpleType, Element, Nillable, QName};
 
     use super::{
@@ -1601,7 +1602,7 @@ mod tests {
     #[test]
     fn any_simple_type_ends_its_scope() {
         let mut helper = SerializeHelper::default();
-        let value = AnySimpleType::String("a".into());
+        let value = AnySimpleType::from(TypedValue::from(String::from("a")));
 
         for _ in 0..2 {
             let serializer = value.serializer(Some("v"), false).unwrap();
@@ -1879,7 +1880,7 @@ mod tests {
     #[test]
     fn any_simple_type_undeclares_default_namespace() {
         let mut helper = helper(true);
-        let value = AnySimpleType::String("a".into());
+        let value = AnySimpleType::from(TypedValue::from(String::from("a")));
 
         let serializer = value
             .serializer_with_namespace(Some("v"), ElementNamespace::None, false)
@@ -2159,7 +2160,7 @@ mod tests {
     #[test]
     fn any_simple_type_strips_prefix_and_ends_with_same_name() {
         let mut helper = SerializeHelper::default().with_default_namespace(NS_X);
-        let value = AnySimpleType::String("a".into());
+        let value = AnySimpleType::from(TypedValue::from(String::from("a")));
 
         let serializer = value
             .serializer_with_namespace(Some("a:v"), ElementNamespace::Namespace(NS_X), false)

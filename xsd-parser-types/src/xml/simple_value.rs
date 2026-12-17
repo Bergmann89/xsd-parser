@@ -9,9 +9,7 @@ use crate::facets::{is_language, is_name, is_nc_name, is_nm_token, split_decimal
 use crate::misc::Namespace;
 use crate::xml::{Base64Binary, HexBinary, QName};
 
-use super::decimal::Decimal;
-use super::integer::Integer;
-use super::{BuiltInType, DataTypeError, DateTime, DateTimeKind, Duration};
+use super::{BuiltInType, DataTypeError, DateTime, DateTimeKind, Decimal, Duration, Integer};
 
 /// The value of a built-in type, by primitive type.
 ///

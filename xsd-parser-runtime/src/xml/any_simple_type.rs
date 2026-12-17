@@ -15,9 +15,11 @@ use crate::{
     },
 };
 
-use super::{AnySimpleType, QName};
+use super::{AnySimpleType, BuiltInType, DataTypeError, QName, SimpleValue, TypedValue};
 
-/// The value declares the namespaces of its `xsi:type` when it is serialized.
+/// Declares nothing in advance: an element declares the namespaces of its `xsi:type` and of a
+/// name it holds when it is written. A name in a namespace that is not declared where it is
+/// written as an attribute is an error, and never a wrong document.
 impl CollectNamespaces for AnySimpleType {
     fn collect_namespaces(&self, _: &mut SerializeHelper, _: &mut BytesStart<'_>) {}
 }
@@ -58,7 +60,13 @@ impl WithDeserializer for AnySimpleType {
 
 impl SerializeBytes for AnySimpleType {
     fn serialize_bytes(&self, helper: &mut SerializeHelper) -> Result<Option<Cow<'_, str>>, Error> {
-        let _helper = helper;
+        if let Self::Typed(value) = self {
+            if let SimpleValue::QName(name) | SimpleValue::Notation(name) = value.value() {
+                check_not_in_default_namespace(helper, name)?;
+
+                return name.serialize_bytes(helper);
+            }
+        }
 
         Ok(Some(self.to_str()))
     }
@@ -96,7 +104,6 @@ pub enum AnySimpleTypeSerializer<'ser> {
 }
 
 impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
-    #[allow(clippy::too_many_lines)]
     fn next(&mut self, helper: &mut SerializeHelper) -> Option<Result<Event<'ser>, Error>> {
         use core::mem::replace;
         use quick_xml::{
@@ -104,117 +111,29 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
             events::{BytesEnd, BytesText},
         };
 
-        let mut fixed_ns = false;
-
         match replace(self, Self::Done) {
             Self::Begin {
                 name,
                 namespace,
                 value,
             } => {
-                use AnySimpleType as S;
+                let (type_, mut content, qname) = match value {
+                    AnySimpleType::Typed(value) => {
+                        let type_ =
+                            QName::from_bytes(format!("xs:{}", value.type_().name()).into_bytes())
+                                .with_namespace(Namespace::XS);
+                        let qname = match value.value() {
+                            SimpleValue::QName(x) | SimpleValue::Notation(x) => Some((**x).clone()),
+                            _ => None,
+                        };
 
-                let (type_, content): (Option<QName>, String) = match value {
-                    S::String(x) => (Some(QName::from_bytes(b"xs:string")), x.clone()),
-                    S::Boolean(x) => (Some(QName::from_bytes(b"xs:boolean")), x.to_string()),
-
-                    S::Float(x) => (Some(QName::from_bytes(b"xs:float")), x.to_string()),
-                    S::Double(x) => (Some(QName::from_bytes(b"xs:double")), x.to_string()),
-                    S::Decimal(x) => (Some(QName::from_bytes(b"xs:decimal")), x.to_string()),
-
-                    S::Duration(x) => (Some(QName::from_bytes(b"xs:duration")), x.clone()),
-                    S::DateTime(x) => (Some(QName::from_bytes(b"xs:dateTime")), x.clone()),
-                    S::Time(x) => (Some(QName::from_bytes(b"xs:time")), x.clone()),
-                    S::Date(x) => (Some(QName::from_bytes(b"xs:date")), x.clone()),
-                    S::GYearMonth(x) => (Some(QName::from_bytes(b"xs:gYearMonth")), x.clone()),
-                    S::GYear(x) => (Some(QName::from_bytes(b"xs:gYear")), x.clone()),
-                    S::GMonthDay(x) => (Some(QName::from_bytes(b"xs:gMonthDay")), x.clone()),
-                    S::GMonth(x) => (Some(QName::from_bytes(b"xs:gMonth")), x.clone()),
-                    S::GDay(x) => (Some(QName::from_bytes(b"xs:gDay")), x.clone()),
-
-                    S::HexBinary(_) => (
-                        Some(QName::from_bytes(b"xs:hexBinary")),
-                        value.to_str().into_owned(),
-                    ),
-                    S::Base64Binary(_) => (
-                        Some(QName::from_bytes(b"xs:base64Binary")),
-                        value.to_str().into_owned(),
-                    ),
-
-                    S::AnyURI(x) => (Some(QName::from_bytes(b"xs:anyURI")), x.clone()),
-                    S::QName(x) => (Some(QName::from_bytes(b"xs:QName")), x.to_string()),
-                    S::Notation(x) => (Some(QName::from_bytes(b"xs:NOTATION")), x.clone()),
-
-                    S::Integer(x) => (Some(QName::from_bytes(b"xs:integer")), x.to_string()),
-                    S::PositiveInteger(x) => (
-                        Some(QName::from_bytes(b"xs:positiveInteger")),
-                        x.to_string(),
-                    ),
-                    S::NegativeInteger(x) => (
-                        Some(QName::from_bytes(b"xs:negativeInteger")),
-                        x.to_string(),
-                    ),
-                    S::NonNegativeInteger(x) => (
-                        Some(QName::from_bytes(b"xs:nonNegativeInteger")),
-                        x.to_string(),
-                    ),
-                    S::NonPositiveInteger(x) => (
-                        Some(QName::from_bytes(b"xs:nonPositiveInteger")),
-                        x.to_string(),
-                    ),
-
-                    S::Long(x) => (Some(QName::from_bytes(b"xs:long")), x.to_string()),
-                    S::Int(x) => (Some(QName::from_bytes(b"xs:int")), x.to_string()),
-                    S::Short(x) => (Some(QName::from_bytes(b"xs:short")), x.to_string()),
-                    S::Byte(x) => (Some(QName::from_bytes(b"xs:byte")), x.to_string()),
-
-                    S::UnsignedLong(x) => {
-                        (Some(QName::from_bytes(b"xs:unsignedLong")), x.to_string())
+                        (Some(type_), value.to_string(), qname)
                     }
-                    S::UnsignedInt(x) => {
-                        (Some(QName::from_bytes(b"xs:unsignedInt")), x.to_string())
-                    }
-                    S::UnsignedShort(x) => {
-                        (Some(QName::from_bytes(b"xs:unsignedShort")), x.to_string())
-                    }
-                    S::UnsignedByte(x) => {
-                        (Some(QName::from_bytes(b"xs:unsignedByte")), x.to_string())
-                    }
-
-                    S::NormalizedString(x) => {
-                        (Some(QName::from_bytes(b"xs:normalizedString")), x.clone())
-                    }
-                    S::Token(x) => (Some(QName::from_bytes(b"xs:token")), x.clone()),
-                    S::Language(x) => (Some(QName::from_bytes(b"xs:language")), x.clone()),
-                    S::NmToken(x) => (Some(QName::from_bytes(b"xs:NMTOKEN")), x.clone()),
-                    S::Name(x) => (Some(QName::from_bytes(b"xs:Name")), x.clone()),
-                    S::NcName(x) => (Some(QName::from_bytes(b"xs:NCName")), x.clone()),
-                    S::Id(x) => (Some(QName::from_bytes(b"xs:ID")), x.clone()),
-                    S::IdRef(x) => (Some(QName::from_bytes(b"xs:IDREF")), x.clone()),
-                    S::Entity(x) => (Some(QName::from_bytes(b"xs:ENTITY")), x.clone()),
-
-                    S::NmTokens(_) => (
-                        Some(QName::from_bytes(b"xs:NMTOKENS")),
-                        value.to_str().into_owned(),
-                    ),
-                    S::IdRefs(_) => (
-                        Some(QName::from_bytes(b"xs:IDREFS")),
-                        value.to_str().into_owned(),
-                    ),
-                    S::Entities(_) => (
-                        Some(QName::from_bytes(b"xs:ENTITIES")),
-                        value.to_str().into_owned(),
-                    ),
-
-                    S::Unknown {
+                    AnySimpleType::Unknown {
                         type_,
                         content,
                         namespaces: _,
-                    } => {
-                        fixed_ns = true;
-
-                        (type_.clone(), content.clone())
-                    }
+                    } => (type_.clone(), content.clone(), None),
                 };
 
                 let name = helper.element_name(name, &namespace);
@@ -223,11 +142,7 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
                 helper.begin_ns_scope();
                 helper.write_xmlns_for_element(&mut bytes, name, &namespace);
 
-                if let Some(mut type_) = type_ {
-                    if !fixed_ns && type_.namespace().is_none() {
-                        type_ = type_.with_namespace(Namespace::XS);
-                    }
-
+                if let Some(type_) = type_ {
                     // Declare `xsi` first, so the type can not take the prefix.
                     helper.write_xmlns(&mut bytes, Some(&NamespacePrefix::XSI), &Namespace::XSI);
 
@@ -237,6 +152,18 @@ impl<'ser> Serializer<'ser> for AnySimpleTypeSerializer<'ser> {
                         Err(err) => return Some(Err(err.into())),
                     };
                     bytes.push_attribute(("xsi:type", type_));
+                }
+
+                if let Some(qname) = qname {
+                    if let Err(err) = check_not_in_default_namespace(helper, &qname) {
+                        return Some(Err(err));
+                    }
+
+                    let qname = helper.add_qname_namespace(&mut bytes, qname);
+                    content = match from_utf8(qname.as_ref()) {
+                        Ok(qname) => qname.to_owned(),
+                        Err(err) => return Some(Err(err.into())),
+                    };
                 }
 
                 *self = Self::Content { name, content };
@@ -298,87 +225,41 @@ impl AnySimpleTypeDeserializer {
         type_: Option<&str>,
         content: String,
     ) -> Result<AnySimpleType, Error> {
-        use AnySimpleType as S;
-
-        let type_ = type_
+        let type_ = type_.map(|name| helper.resolve_qname(name.as_bytes().trim_ascii()));
+        let built_in = type_
             .as_ref()
-            .map(|name| helper.resolve_qname(name.as_bytes()));
-        let x = type_.as_ref().map(QName::local_name);
+            .filter(|name| name.namespace() == Some(&Namespace::XS))
+            .and_then(|name| from_utf8(name.local_name()).ok())
+            .and_then(BuiltInType::from_name);
+        let namespaces = helper.namespaces();
 
-        macro_rules! map_err {
-            ($x:expr) => {
-                $x.map_err(|_| ErrorKind::InvalidData(content.into_bytes().into()))?
-            };
-        }
-
-        match x {
-            Some(b"string") => Ok(S::String(content)),
-            Some(b"boolean") => Ok(S::Boolean(map_err!(content.parse()))),
-
-            Some(b"float") => Ok(S::Float(map_err!(content.parse()))),
-            Some(b"double") => Ok(S::Double(map_err!(content.parse()))),
-            Some(b"decimal") => Ok(S::Decimal(map_err!(content.parse()))),
-
-            Some(b"duration") => Ok(S::Duration(content)),
-            Some(b"dateTime") => Ok(S::DateTime(content)),
-            Some(b"time") => Ok(S::Time(content)),
-            Some(b"date") => Ok(S::Date(content)),
-            Some(b"gYearMonth") => Ok(S::GYearMonth(content)),
-            Some(b"gYear") => Ok(S::GYear(content)),
-            Some(b"gMonthDay") => Ok(S::GMonthDay(content)),
-            Some(b"gMonth") => Ok(S::GMonth(content)),
-            Some(b"gDay") => Ok(S::GDay(content)),
-
-            Some(b"hexBinary") => {
-                let bytes = (0..content.len())
-                    .step_by(2)
-                    .map(|i| u8::from_str_radix(&content[i..i + 2], 16))
-                    .collect::<Result<Vec<_>, _>>();
-
-                Ok(S::HexBinary(map_err!(bytes)))
-            }
-            Some(b"base64Binary") => AnySimpleType::from_base64_str(&content)
-                .ok_or_else(|| ErrorKind::InvalidData(content.as_bytes().to_vec().into()).into()),
-
-            Some(b"anyURI") => Ok(S::AnyURI(content)),
-            Some(b"QName") => Ok(S::QName(helper.resolve_qname(content.as_bytes()))),
-            Some(b"NOTATION") => Ok(S::Notation(content)),
-
-            Some(b"integer") => Ok(S::Integer(map_err!(content.parse()))),
-            Some(b"positiveInteger") => Ok(S::PositiveInteger(map_err!(content.parse()))),
-            Some(b"negativeInteger") => Ok(S::NegativeInteger(map_err!(content.parse()))),
-            Some(b"nonNegativeInteger") => Ok(S::NonNegativeInteger(map_err!(content.parse()))),
-            Some(b"nonPositiveInteger") => Ok(S::NonPositiveInteger(map_err!(content.parse()))),
-
-            Some(b"long") => Ok(S::Long(map_err!(content.parse()))),
-            Some(b"int") => Ok(S::Int(map_err!(content.parse()))),
-            Some(b"short") => Ok(S::Short(map_err!(content.parse()))),
-            Some(b"byte") => Ok(S::Byte(map_err!(content.parse()))),
-
-            Some(b"unsignedLong") => Ok(S::UnsignedLong(map_err!(content.parse()))),
-            Some(b"unsignedInt") => Ok(S::UnsignedInt(map_err!(content.parse()))),
-            Some(b"unsignedShort") => Ok(S::UnsignedShort(map_err!(content.parse()))),
-            Some(b"unsignedByte") => Ok(S::UnsignedByte(map_err!(content.parse()))),
-
-            Some(b"normalizedString") => Ok(S::NormalizedString(content)),
-            Some(b"token") => Ok(S::Token(content)),
-            Some(b"language") => Ok(S::Language(content)),
-            Some(b"NMTOKEN") => Ok(S::NmToken(content)),
-            Some(b"Name") => Ok(S::Name(content)),
-            Some(b"NCName") => Ok(S::NcName(content)),
-            Some(b"ID") => Ok(S::Id(content)),
-            Some(b"IDREF") => Ok(S::IdRef(content)),
-            Some(b"ENTITY") => Ok(S::Entity(content)),
-
-            Some(b"NMTOKENS") => Ok(S::NmTokens(parse_vec(&content))),
-            Some(b"IDREFS") => Ok(S::IdRefs(parse_vec(&content))),
-            Some(b"ENTITIES") => Ok(S::Entities(parse_vec(&content))),
-
-            _ => Ok(S::Unknown {
+        let Some(built_in) = built_in else {
+            return Ok(AnySimpleType::Unknown {
                 type_,
                 content,
-                namespaces: helper.namespaces(),
-            }),
+                namespaces,
+            });
+        };
+
+        let names = |prefix: &str| {
+            if prefix == "xml" {
+                return Some(Namespace::XML);
+            }
+
+            namespaces
+                .get(prefix.as_bytes())
+                .filter(|namespace| !namespace.is_empty())
+                .map(|namespace| Namespace::new(namespace.0.to_vec()))
+        };
+
+        match TypedValue::parse(built_in, &content, names) {
+            Ok(value) => Ok(AnySimpleType::Typed(value)),
+            Err(DataTypeError::Invalid | DataTypeError::UnknownPrefix) => {
+                Err(ErrorKind::InvalidData(content.into_bytes().into()).into())
+            }
+            Err(DataTypeError::NotSupported) => {
+                Err(ErrorKind::ValueNotSupported(content.into_bytes().into()).into())
+            }
         }
     }
 }
@@ -433,9 +314,14 @@ impl<'de> Deserializer<'de, AnySimpleType> for AnySimpleTypeDeserializer {
     }
 }
 
-fn parse_vec(content: &str) -> Vec<String> {
-    content
-        .split_whitespace()
-        .map(ToString::to_string)
-        .collect()
+/// A name without namespace and prefix is read in the default namespace, so it can not be
+/// written where one is declared.
+fn check_not_in_default_namespace(helper: &SerializeHelper, name: &QName) -> Result<(), Error> {
+    let unqualified = name.namespace().is_none() && name.prefix().is_none_or(<[u8]>::is_empty);
+
+    if unqualified && !helper.is_bound(None, &Namespace::EMPTY) {
+        Err(ErrorKind::InvalidData(name.as_bytes().to_vec().into()).into())
+    } else {
+        Ok(())
+    }
 }

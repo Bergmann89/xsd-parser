@@ -21,8 +21,8 @@ async = ["dep:futures", "dep:tokio", "quick-xml/async-tokio"]
 # Enable support for base64 encoding/decoding
 base64 = ["xsd-parser-types/base64", "dep:base64"]
 
-# Enable support for exact numbers in the dynamic xml types
-num = ["xsd-parser-types/num", "dep:num"]
+# Implement the `quick-xml` traits for `num::BigInt` and `num::BigUint`
+num = ["dep:num"]
 
 # Enable `serde` support for the types
 serde = ["xsd-parser-types/serde"]

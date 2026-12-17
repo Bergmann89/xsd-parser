@@ -49,7 +49,7 @@ Available features:
 
   - `xml` - enables the unstructured XML types and the data types
   - `base64` - enables the decoding type for `xs:base64Binary`
-  - `num` - uses exact numbers for `xs:decimal` and `xs:integer` in `AnySimpleType` and implements the `quick-xml` traits for them
+  - `num` - implements the `quick-xml` traits for `num::BigInt` and `num::BigUint`
   - `serde` - implements `Serialize` and `Deserialize` for `Text`, `HexString`, `HexBinary`, `Base64String` and, with `base64`, `Base64Binary`
   - `async` - adds async deserializer reader support
   - `quick-xml` - enables serialization/deserialization support

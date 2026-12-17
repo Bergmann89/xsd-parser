@@ -114,6 +114,13 @@ pub enum Kind {
     #[error("Invalid data: `{0}`")]
     InvalidData(RawByteStr),
 
+    /// Value beyond a limit.
+    ///
+    /// The data is a valid value of its type, but it has more digits, or a year or duration
+    /// further out, than the data types of `xsd-parser-types` keep.
+    #[error("Value beyond the supported limits: `{0}`")]
+    ValueNotSupported(RawByteStr),
+
     /// Invalid value.
     #[error("Invalid value `{0}`: {1}")]
     InvalidValue(RawByteStr, ValidateError),

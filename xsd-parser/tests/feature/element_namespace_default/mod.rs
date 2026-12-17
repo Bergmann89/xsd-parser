@@ -27,7 +27,7 @@ fn config(mode: NamespaceSerialization, default_namespace: Option<Namespace>) ->
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_obj {
     ($module:ident, $obj:expr) => {{
-        use xsd_parser_runtime::xml::AnySimpleType;
+        use xsd_parser_runtime::xml::{AnySimpleType, TypedValue};
         use $module::CircleType;
 
         let obj = $obj;
@@ -38,7 +38,10 @@ macro_rules! check_obj {
         let circle = obj.shape.0.as_any().downcast_ref::<CircleType>().unwrap();
         assert_eq!(circle.radius, 1);
         assert!(obj.n.is_nil());
-        assert!(matches!(&obj.any_value, AnySimpleType::String(x) if x == "s"));
+        assert_eq!(
+            obj.any_value,
+            AnySimpleType::from(TypedValue::from(String::from("s")))
+        );
         assert_eq!(obj.node.name, "a");
         let inner = obj.node.node.as_ref().unwrap();
         assert_eq!(inner.name, "b");
@@ -53,7 +56,7 @@ macro_rules! test_obj {
     ($module:ident) => {{
         use xsd_parser_runtime::{
             quick_xml::BytesText,
-            xml::{AnySimpleType, Element, Nillable, Value},
+            xml::{AnySimpleType, Element, Nillable, TypedValue, Value},
         };
         use $module::{ChildType, CircleType, FooType, NodeType, Shape};
 
@@ -63,7 +66,7 @@ macro_rules! test_obj {
             ref_: "r".into(),
             shape: Shape::new(CircleType { radius: 1 }),
             n: Nillable::nil(),
-            any_value: AnySimpleType::String("s".into()),
+            any_value: AnySimpleType::from(TypedValue::from(String::from("s"))),
             node: NodeType {
                 name: "a".into(),
                 node: Some(Box::new(NodeType {

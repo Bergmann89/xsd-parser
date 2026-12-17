@@ -101,29 +101,35 @@ fn generate_quick_xml_custom_type() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_custom_type() {
     use quick_xml_custom_type::Foo;
-    use xsd_parser_runtime::xml::{AnySimpleType, Integer};
+    use xsd_parser_runtime::xml::{AnySimpleType, TypedValue};
 
     let obj = crate::utils::quick_xml_read_test::<Foo, _>(
         "tests/feature/any_simple_type/example/custom.xml",
     );
 
     assert_eq!(2, obj.value.len());
-    assert!(matches!(&obj.value[0], AnySimpleType::String(x) if x == "Test"));
-    assert!(matches!(&obj.value[1], AnySimpleType::Integer(x) if *x == Integer::from(12345678)));
+    assert_eq!(
+        obj.value[0],
+        AnySimpleType::from(TypedValue::from(String::from("Test")))
+    );
+    assert_eq!(
+        obj.value[1],
+        AnySimpleType::from(TypedValue::from(12_345_678_isize))
+    );
 }
 
 #[test]
 #[cfg(not(feature = "update-expectations"))]
 fn write_quick_xml_custom_type() {
     use quick_xml_custom_type::Foo;
-    use xsd_parser_runtime::xml::AnySimpleType;
+    use xsd_parser_runtime::xml::{AnySimpleType, TypedValue};
 
     let obj = Foo {
         value: vec![
-            AnySimpleType::String(String::from("Test")),
-            AnySimpleType::Integer(12345678.into()),
+            AnySimpleType::from(TypedValue::from(String::from("Test"))),
+            AnySimpleType::from(TypedValue::from(12_345_678_isize)),
         ],
-        test_attrib: Some(AnySimpleType::Integer(87654321.into())),
+        test_attrib: Some(AnySimpleType::from(TypedValue::from(87_654_321_isize))),
     };
 
     crate::utils::quick_xml_write_test(

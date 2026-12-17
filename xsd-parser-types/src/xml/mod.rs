@@ -36,14 +36,12 @@ mod attributes;
 mod base64;
 mod built_in;
 mod date_time;
-/// The exact number of `xs:decimal`.
-pub mod decimal;
+mod decimal;
 mod duration;
 mod element;
 mod error;
 mod hex;
-/// The exact number of `xs:integer`.
-pub mod integer;
+mod integer;
 mod mixed;
 mod namespace_scope;
 mod namespaces;
@@ -59,15 +57,17 @@ mod attribute_error;
 pub use self::base64::{Base64Binary, Base64String};
 pub use self::hex::{HexBinary, HexString};
 
-pub use self::any_simple_type::{AnySimpleType, Decimal, Integer, Unsigned};
+pub use self::any_simple_type::AnySimpleType;
 pub use self::attributes::{
     AnyAttributes, Attributes, Key as AttributeKey, Value as AttributeValue,
 };
 pub use self::built_in::{BuiltInType, WhiteSpace};
 pub use self::date_time::{DateTime, DateTimeKind};
+pub use self::decimal::Decimal;
 pub use self::duration::Duration;
 pub use self::element::{AnyElement, AnyElements, Element, Elements};
 pub use self::error::{DataTypeError, OperationError};
+pub use self::integer::Integer;
 pub use self::mixed::Mixed;
 pub use self::namespace_scope::NamespaceScope;
 pub use self::namespaces::{
