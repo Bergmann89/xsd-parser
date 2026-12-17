@@ -14,7 +14,7 @@ use xsd_parser_xpath::{EvalError, NodeKind, RoxNode, XNode};
 use crate::utils::validator::{
     backend::{check_snapshot, Backend, Documents},
     schematron::{load_schematron, schema, SchRule},
-    {eval_on, OracleFile, RESOLVER},
+    {eval_on, OracleFile, Streamed, RESOLVER},
 };
 
 const FACTUR_X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/factur_x");
@@ -223,6 +223,39 @@ fn every_factur_x_rule_is_bounded() -> Result<(), Box<dyn Error>> {
 
     assert_eq!(unbounded, Vec::<String>::new());
     assert_eq!(totals, [263, 1821, 366, 2094, 872]);
+
+    Ok(())
+}
+
+#[test]
+fn the_factur_x_profiles_stream_their_indexes() -> Result<(), Box<dyn Error>> {
+    let mut streamed = Vec::new();
+    for profile in &PROFILES {
+        let set = profile.schematron()?.rule_set(&*RESOLVER, true, None)?;
+        let Streamed {
+            indexes,
+            expressions,
+        } = Streamed::of(&set);
+        streamed.push((profile.name, indexes, expressions));
+    }
+
+    let expected = [
+        ("MINIMUM", 0, 36),
+        ("BASICWL", 1, 182),
+        ("BASIC", 10, 258),
+        ("EN16931", 10, 291),
+        ("EXTENDED", 102, 528),
+    ];
+    assert_eq!(streamed, expected);
+
+    let plain = EN16931.schematron()?.rule_set(&*RESOLVER, false, None)?;
+    assert_eq!(
+        Streamed::of(&plain),
+        Streamed {
+            indexes: 0,
+            expressions: 0
+        }
+    );
 
     Ok(())
 }

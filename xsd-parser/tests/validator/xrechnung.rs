@@ -9,7 +9,7 @@ use xsd_parser::models::meta::SchematronMeta;
 use crate::utils::validator::{
     backend::{check_findings_snapshot, Documents, BACKENDS},
     schematron::load_schematron,
-    {peak_nodes, RESOLVER},
+    {peak_nodes, Streamed, RESOLVER},
 };
 
 const XRECHNUNG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/xrechnung/2.6.0");
@@ -82,6 +82,23 @@ fn check_iban_fails_until_big_integers() -> Result<(), Box<dyn Error>> {
             assert_eq!(outcome, &Err("FOCA0003".to_owned()), "{backend:?}");
         }
     }
+
+    Ok(())
+}
+
+#[test]
+fn the_xrechnung_rules_stream_their_indexes() -> Result<(), Box<dyn Error>> {
+    let mut streamed = Vec::new();
+    for syntax in &SYNTAXES {
+        let set = syntax.meta()?.rule_set(&*RESOLVER, true, None)?;
+        let Streamed {
+            indexes,
+            expressions,
+        } = Streamed::of(&set);
+        streamed.push((syntax.name, indexes, expressions));
+    }
+
+    assert_eq!(streamed, [("cii", 0, 20), ("ubl", 0, 22)]);
 
     Ok(())
 }

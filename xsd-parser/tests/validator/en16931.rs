@@ -17,7 +17,7 @@ use xsd_parser_xpath::{
 use crate::utils::validator::{
     backend::{check_no_findings, findings, Documents},
     schematron::load_schematron,
-    RESOLVER,
+    Streamed, RESOLVER,
 };
 
 const CEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schema/en16931/1.3.17");
@@ -102,6 +102,25 @@ fn cen_examples_have_no_findings() -> Result<(), Box<dyn Error>> {
             check_no_findings(&meta, &read_to_string(&file)?, &name, documents)?;
         }
     }
+
+    Ok(())
+}
+
+/// The UBL rules are planned with the stand-in for `xs:date`.
+#[test]
+fn the_cen_rules_stream_their_indexes() -> Result<(), Box<dyn Error>> {
+    let mut streamed = Vec::new();
+    for syntax in ["cii", "ubl"] {
+        let meta = load_schematron(&schema_path(syntax, false))?;
+        let set = meta.rule_set(&CenResolver, true, None)?;
+        let Streamed {
+            indexes,
+            expressions,
+        } = Streamed::of(&set);
+        streamed.push((syntax, indexes, expressions));
+    }
+
+    assert_eq!(streamed, [("cii", 10, 666), ("ubl", 1, 663)]);
 
     Ok(())
 }

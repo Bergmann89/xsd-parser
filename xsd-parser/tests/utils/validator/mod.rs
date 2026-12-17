@@ -37,6 +37,32 @@ pub(crate) fn program(source: &str, ctx: &StaticContext<'_>) -> Result<Program, 
     Ok(Program::compile(&Expr::parse(source)?, ctx)?)
 }
 
+/// What a rule set streams: the keyed accumulators (indexes) and the expressions that have
+/// streamed parts. Read from the `Debug` output of the set, which names no private item.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Streamed {
+    pub(crate) indexes: usize,
+    pub(crate) expressions: usize,
+}
+
+impl Streamed {
+    /// Counts the streamed parts of `set`, which has to be planned with accumulators.
+    pub(crate) fn of(set: &RuleSet) -> Self {
+        let text = format!("{set:#?}");
+        let mut expressions = 0;
+        let mut previous = "";
+        for line in text.lines().map(str::trim) {
+            expressions += usize::from(previous.starts_with("pin:") && line == "slots: [");
+            previous = line;
+        }
+
+        Self {
+            indexes: text.matches("key: Some(").count(),
+            expressions,
+        }
+    }
+}
+
 /// Evaluates `source` with `root` as the context node and `resolver` as host functions, and
 /// returns the atomized items as text.
 pub(crate) fn eval_on<'a, TNode, TResolver>(
