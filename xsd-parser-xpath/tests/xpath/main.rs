@@ -1,5 +1,6 @@
 //! Integration tests of `xsd-parser-xpath`.
 
+mod builtin;
 mod compile;
 mod corpus;
 mod depth;

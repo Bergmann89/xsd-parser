@@ -6,31 +6,9 @@ use roxmltree::Document;
 use xsd_parser_types::xml::{DateTime, DateTimeKind, OperationError};
 use xsd_parser_xpath::{CompileError, DynamicContext, Expr, Program, RoxNode, StaticContext};
 
-use crate::utils::{everywhere, unset_clock, Runs};
+use crate::utils::{ok, text, texts, unset_clock, Runs};
 
 const XML: &str = r#"<r><a d="2024-03-01" n="1">x</a><a d="2024-03-05" n="2">y</a><a d="2024-02-01+01:00" n="3">z</a><a d=" 2024-03-01 " n="4">x</a><t>10:00:00</t><t>09:30:00</t><p>P1D</p><p>PT36H</p><p>PT24H</p></r>"#;
-
-/// The values of `$expr` as text, or its error code.
-macro_rules! texts {
-    ($expr:expr) => {
-        everywhere!(XML, $expr)
-            .map(|values| values.iter().map(ToString::to_string).collect::<Vec<_>>())
-    };
-}
-
-/// The one value of `$expr` as text.
-macro_rules! text {
-    ($expr:expr) => {
-        texts!($expr).map(|mut values| values.remove(0))
-    };
-}
-
-/// A successful `texts!` of one value.
-macro_rules! ok {
-    ($text:expr) => {
-        Result::<String, &'static str>::Ok($text.to_owned())
-    };
-}
 
 #[test]
 fn the_implicit_time_zone_is_utc_unless_configured() {

@@ -2,14 +2,15 @@ use std::error::Error;
 use std::thread::Builder;
 
 use roxmltree::Document;
-use xsd_parser_types::xml::{SimpleValue, TypedValue};
+use xsd_parser_types::misc::Namespace;
+use xsd_parser_types::xml::{BuiltInType, SimpleValue, TypedValue};
 use xsd_parser_xpath::{
     AtomicValue, CompileError, DynamicContext, EvalError, Expr, FunctionBody, FunctionDefinition,
     FunctionError, FunctionLibrary, FunctionResolver, FunctionResult, FunctionSignatures,
     FunctionValue, FunctionVariable, Item, Program, QName, RoxNode, Sequence, StaticContext, XNode,
 };
 
-use crate::utils::{boolean, dec, err, eval, one, string, value, DocumentFunction};
+use crate::utils::{boolean, dec, err, eval, everywhere, one, string, value, DocumentFunction};
 
 const XML: &str = r#"<r xmlns:p="urn:p"><a id="1">x</a><a id="2"><b>y</b><b>z</b></a><p:c n=" 12.50 ">3</p:c><d>10</d><d>20</d><d>abc</d><u>&#228;&#246;&#252;</u></r>"#;
 
@@ -197,14 +198,14 @@ fn host_functions_and_builtin_precedence() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn values_of_unknown_types_are_distinct_by_equality_and_rejected_elsewhere() {
-    // `xs:float` is no type of the evaluator, a host function can still return one.
+    // `xs:NOTATION` is no type of the evaluator, a host function can still return one.
     let table = [
         (
             "count(distinct-values((t:f('a'), t:f('a'), t:f('b'))))",
             Ok("2"),
         ),
         ("count(distinct-values((t:f('a'), 1.5e0)))", Ok("2")),
-        ("xs:string(t:f('a'))", Ok("1.5")),
+        ("xs:string(t:f('a'))", Ok("t:a")),
         ("t:f('a') + 1", Err("XPTY0004")),
         ("t:f('a') = t:f('a')", Err("XPTY0004")),
         ("t:f('a') cast as xs:integer", Err("XPTY0004")),
@@ -214,7 +215,7 @@ fn values_of_unknown_types_are_distinct_by_equality_and_rejected_elsewhere() {
 
     for (expr, expected) in table {
         assert_eq!(
-            evaluate_floats(expr),
+            evaluate_notations(expr),
             expected.map(str::to_owned).map_err(str::to_owned),
             "{expr}"
         );
@@ -293,6 +294,36 @@ fn min_and_max_promote_to_the_common_numeric_type() {
     assert_eq!(one!("max((1, 0.5))"), dec!("1"));
     assert_eq!(one!("min((1, 2.5, 3))"), dec!("1"));
     assert_eq!(one!("max((1, 2))"), int(2));
+}
+
+#[test]
+fn min_and_max_of_a_nan_are_a_nan_of_the_promoted_type() {
+    const XML: &str = "<r><f>1</f><f>NaN</f><f>3</f></r>";
+
+    let table = [
+        ("min(/r/f/xs:float(.))", AtomicValue::from(f32::NAN)),
+        ("max(/r/f/xs:float(.))", AtomicValue::from(f32::NAN)),
+        ("min((/r/f/xs:float(.), 1))", AtomicValue::from(f32::NAN)),
+        ("min(/r/f/xs:double(.))", AtomicValue::from(f64::NAN)),
+        ("max((/r/f/xs:float(.), 1e0))", AtomicValue::from(f64::NAN)),
+    ];
+
+    for (expr, expected) in table {
+        assert_eq!(everywhere!(XML, expr), Ok(vec![expected]), "{expr}");
+    }
+}
+
+#[test]
+fn rounding_a_derived_integer_gives_an_integer() {
+    for expr in [
+        "abs(xs:int(5))",
+        "abs(xs:int(-5))",
+        "round(xs:byte(5))",
+        "floor(xs:byte(5))",
+        "ceiling(xs:unsignedShort(5))",
+    ] {
+        assert_eq!(one!(expr), int(5), "{expr}");
+    }
 }
 
 #[test]
@@ -604,6 +635,38 @@ fn failing_conversions() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn parameters_and_results_take_the_new_types() {
+    let typed = |name: &str, param: &str| FunctionDefinition {
+        params: vec![(QName::local("n"), Some(param.into()))],
+        result: Some(param.into()),
+        ..definition(name, select("$n"))
+    };
+    let definitions = vec![
+        typed("int", "xs:int"),
+        typed("float", "xs:float"),
+        typed("string", "xs:string"),
+        typed("double", "xs:double"),
+    ];
+
+    for (expr, expected) in [
+        ("u:int(xs:byte(5))", Ok("5")),
+        ("u:int(5)", Err("XPTY0004")),
+        ("u:float(5)", Ok("5")),
+        ("u:float(xs:decimal('1.5'))", Ok("1.5")),
+        ("u:float(1e0)", Err("XPTY0004")),
+        ("u:string(xs:anyURI('a'))", Ok("a")),
+        ("u:string(xs:token('a'))", Ok("a")),
+        ("u:double(xs:float('1.5'))", Ok("1.5")),
+        ("u:double(xs:anyURI('a'))", Err("XPTY0004")),
+    ] {
+        let result = run(definitions.clone(), expr)
+            .map(|values| values[0].to_string())
+            .map_err(|error| error.code);
+        assert_eq!(result.as_deref().map_err(|code| *code), expected, "{expr}");
+    }
+}
+
+#[test]
 fn compile_rejects_bodies_nested_beyond_the_limit() {
     assert_eq!(compile_body(nested(100)), Ok(()));
     assert_eq!(compile_body(variables(100)), Ok(()));
@@ -717,16 +780,16 @@ impl<'a, TNode> FunctionResolver<'a, TNode> for Twice {
     }
 }
 
-/// `t:f('a')` is `1.5` and `t:f('b')` is `2.5`, both as `xs:float`.
-struct Floats;
+/// `t:f('a')` is `t:a` and `t:f('b')` is `t:b`, both as `xs:NOTATION`.
+struct Notations;
 
-impl FunctionSignatures for Floats {
+impl FunctionSignatures for Notations {
     fn has_function(&self, name: &QName, arity: usize) -> bool {
         name.namespace.as_deref() == Some("urn:test") && name.local == "f" && arity == 1
     }
 }
 
-impl<'a, TNode> FunctionResolver<'a, TNode> for Floats
+impl<'a, TNode> FunctionResolver<'a, TNode> for Notations
 where
     TNode: XNode<'a>,
 {
@@ -736,29 +799,33 @@ where
         args: &[Sequence<TNode>],
         _ctx: &DynamicContext<'a, TNode>,
     ) -> Result<Sequence<TNode>, EvalError> {
-        let value = match args[0]
+        let name = match args[0]
             .atomize()
             .first()
             .map(ToString::to_string)
             .as_deref()
         {
-            Some("a") => 1.5f32,
-            _ => 2.5f32,
+            Some("a") => "t:a",
+            _ => "t:b",
         };
+        let value = TypedValue::parse(BuiltInType::Notation, name, |_| {
+            Some(Namespace::new(&b"urn:test"[..]))
+        })
+        .map_err(|error| EvalError::new("FORG0001", error.to_string()))?;
 
-        Ok(Sequence::from(AtomicValue::from(TypedValue::from(value))))
+        Ok(Sequence::from(AtomicValue::from(value)))
     }
 }
 
-/// The first value of `expr` as text with the host function of [`Floats`], or the error code.
-fn evaluate_floats(expr: &str) -> Result<String, String> {
+/// The first value of `expr` as text with the host function of [`Notations`], or the error code.
+fn evaluate_notations(expr: &str) -> Result<String, String> {
     let doc = Document::parse("<a/>").map_err(|error| error.to_string())?;
     let ctx = StaticContext::new()
         .namespace("t", "urn:test")
-        .resolver(&Floats);
+        .resolver(&Notations);
     let program = compile_in(&ctx, expr).map_err(|error| error.to_string())?;
     let result = program
-        .evaluate(&DynamicContext::new(RoxNode::root(&doc)).resolver(&Floats))
+        .evaluate(&DynamicContext::new(RoxNode::root(&doc)).resolver(&Notations))
         .map_err(|error| error.code.to_owned())?;
 
     Ok(result

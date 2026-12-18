@@ -96,7 +96,10 @@ impl Runs {
 
     fn run(xml: &str, expr: &str, configured: bool) -> Self {
         let doc = Document::parse(xml).unwrap();
-        let program = Program::compile(&Expr::parse(expr).unwrap(), &StaticContext::new())
+        let ctx = StaticContext::new()
+            .namespace("p", "urn:p")
+            .namespace("q", "urn:p");
+        let program = Program::compile(&Expr::parse(expr).unwrap(), &ctx)
             .unwrap_or_else(|error| panic!("{expr}: {error}"));
         let mut ctx = DynamicContext::new(RoxNode::root(&doc));
         if configured {
@@ -217,6 +220,28 @@ macro_rules! everywhere {
     }};
 }
 
+/// The values of `$expr` on the `XML` constant of the calling module as text, or its error code.
+macro_rules! texts {
+    ($expr:expr) => {
+        $crate::utils::everywhere!(XML, $expr)
+            .map(|values| values.iter().map(ToString::to_string).collect::<Vec<_>>())
+    };
+}
+
+/// The one value of `$expr` as text.
+macro_rules! text {
+    ($expr:expr) => {
+        $crate::utils::texts!($expr).map(|mut values| values.remove(0))
+    };
+}
+
+/// A successful `texts!` of one value.
+macro_rules! ok {
+    ($text:expr) => {
+        Result::<String, &'static str>::Ok($text.to_owned())
+    };
+}
+
 /// Evaluates `$expr` against the document `$xml`. `$configure` builds the dynamic context from
 /// the default one, which it sees as `$ctx`. Yields `Result<Vec<AtomicValue>, EvalError>`; a node
 /// in the result fails the calling test, node results are checked with the tests' own `names`.
@@ -313,4 +338,4 @@ macro_rules! dec {
 }
 
 pub(crate) use dec;
-pub(crate) use {boolean, err, eval, eval_with, everywhere, one, string, value};
+pub(crate) use {boolean, err, eval, eval_with, everywhere, ok, one, string, text, texts, value};

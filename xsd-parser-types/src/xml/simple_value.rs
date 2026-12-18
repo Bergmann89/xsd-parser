@@ -59,7 +59,8 @@ pub enum SimpleValue {
 /// The fields are private, so the value always fits its type: it comes from
 /// [`TypedValue::parse`] or from a `From` of a Rust type. `i8` to `i64` and `u8` to `u64` give
 /// `xs:byte` to `xs:unsignedLong`, the larger and the machine-sized integers and an
-/// [`Integer`] give `xs:integer`, a [`Decimal`] gives `xs:decimal`, `String` gives `xs:string`.
+/// [`Integer`] give `xs:integer`, a [`Decimal`] gives `xs:decimal`, `String` gives `xs:string`, and
+/// [`HexBinary`] and [`Base64Binary`] give the types of their names.
 ///
 /// `==`, [`Hash`] and [`compare`](Self::compare) are those of the [`SimpleValue`], the type does
 /// not count: 5 as `xs:int` equals 5 as `xs:long`.
@@ -519,6 +520,18 @@ impl From<bool> for TypedValue {
     }
 }
 
+impl From<HexBinary> for TypedValue {
+    fn from(value: HexBinary) -> Self {
+        Self::new(BuiltInType::HexBinary, SimpleValue::HexBinary(value))
+    }
+}
+
+impl From<Base64Binary> for TypedValue {
+    fn from(value: Base64Binary) -> Self {
+        Self::new(BuiltInType::Base64Binary, SimpleValue::Base64Binary(value))
+    }
+}
+
 impl From<DateTime> for TypedValue {
     /// The value of the type of its kind.
     fn from(value: DateTime) -> Self {
@@ -618,6 +631,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     use crate::misc::Namespace;
+
+    use crate::xml::{Base64Binary, HexBinary};
 
     use super::{BuiltInType, DataTypeError, Decimal, Integer, SimpleValue, TypedValue};
 
@@ -958,6 +973,19 @@ mod tests {
                 "{text} as {type_:?}"
             );
         }
+    }
+
+    #[test]
+    fn binary_values_have_the_type_of_their_name() {
+        let hex = TypedValue::from(HexBinary(vec![1, 2, 255]));
+        let base64 = TypedValue::from(Base64Binary(vec![1, 2, 255]));
+
+        assert_eq!(hex.type_(), T::HexBinary);
+        assert_eq!(hex.to_string(), "0102FF");
+        assert_eq!(hex, parse(T::HexBinary, "0102ff"));
+        assert_eq!(base64.type_(), T::Base64Binary);
+        assert_eq!(base64.to_string(), "AQL/");
+        assert_eq!(base64, parse(T::Base64Binary, "AQL/"));
     }
 
     fn parse(type_: BuiltInType, text: &str) -> TypedValue {

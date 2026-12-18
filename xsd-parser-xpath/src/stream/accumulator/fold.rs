@@ -342,15 +342,15 @@ impl Total {
     }
 }
 
-/// The best value of every atomic type seen by `min` or `max`, and whether there was a NaN.
+/// The best value of every atomic type seen by `min` or `max`, and a NaN if there was one.
 #[derive(Debug)]
 struct Extreme {
     /// `Lt` for the minimum, `Gt` for the maximum.
     op: CompareOp,
     /// One representative per type, in the order the types appeared.
     representatives: Vec<AtomicValue>,
-    /// Whether a NaN was seen.
-    nan: bool,
+    /// A NaN seen, a double one if there was one.
+    nan: Option<AtomicValue>,
 }
 
 impl Extreme {
@@ -359,7 +359,7 @@ impl Extreme {
         Self {
             op,
             representatives: Vec::new(),
-            nan: false,
+            nan: None,
         }
     }
 
@@ -374,7 +374,14 @@ impl Extreme {
         };
 
         if value.is_nan() {
-            self.nan = true;
+            let double = AtomicType::BuiltIn(BuiltInType::Double);
+            if self
+                .nan
+                .as_ref()
+                .is_none_or(|nan| nan.atomic_type() != double)
+            {
+                self.nan = Some(value);
+            }
 
             return;
         }
@@ -395,9 +402,7 @@ impl Extreme {
 
     /// The extreme of the values seen, nothing for no values.
     fn finish(mut self, pass: &Pass) -> Scalar {
-        if self.nan {
-            self.representatives.push(AtomicValue::from(f64::NAN));
-        }
+        self.representatives.extend(self.nan.take());
 
         self.op
             .extreme(self.representatives, pass)

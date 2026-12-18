@@ -69,11 +69,10 @@ impl CompareOp {
             ));
         }
 
-        if numeric && values.iter().any(AtomicValue::is_nan) {
-            return Ok(Some(AtomicValue::from(f64::NAN)));
-        }
-
         let values = promote_numeric(values)?;
+        if let Some(nan) = values.iter().find(|x| x.is_nan()) {
+            return Ok(Some(nan.clone()));
+        }
 
         let mut values = values.into_iter();
         let Some(mut best) = values.next() else {
@@ -199,6 +198,9 @@ impl ArithOp {
             (Number::Double(_), _) | (_, Number::Double(_)) => {
                 self.doubles(l.to_double(), r.to_double())
             }
+            (Number::Float(_), _) | (_, Number::Float(_)) => {
+                self.floats(l.to_float(), r.to_float())
+            }
             _ => match (l.to_decimal(), r.to_decimal()) {
                 (Some(l), Some(r)) => self.decimals(l, r),
                 _ => Err(EvalError::arithmetic_overflow(
@@ -266,6 +268,34 @@ impl ArithOp {
             .map_err(|_| EvalError::arithmetic_overflow("decimal overflow"))
     }
 
+    /// Applies the operator to two floats, like [`doubles`](Self::doubles).
+    fn floats(self, left: f32, right: f32) -> Result<AtomicValue, EvalError> {
+        Ok(AtomicValue::from(match self {
+            ArithOp::Add => left + right,
+            ArithOp::Sub => left - right,
+            ArithOp::Mul => left * right,
+            ArithOp::Div => left / right,
+            ArithOp::Mod => left % right,
+            ArithOp::IDiv => {
+                if right == 0.0 {
+                    return Err(EvalError::division_by_zero());
+                }
+
+                if !left.is_finite() || right.is_nan() {
+                    return Err(EvalError::arithmetic_overflow(
+                        "integer division of NaN or infinity",
+                    ));
+                }
+
+                return AtomicValue::from(left / right)
+                    .cast(AtomicType::BuiltIn(BuiltInType::Integer))
+                    .map_err(|_| {
+                        EvalError::arithmetic_overflow("integer division result is out of range")
+                    });
+            }
+        }))
+    }
+
     /// Applies the operator to two doubles. Only `idiv` by zero is an error, the other operators follow
     /// IEEE 754.
     fn doubles(self, left: f64, right: f64) -> Result<AtomicValue, EvalError> {
@@ -312,6 +342,7 @@ impl AtomicValue {
         match self.numeric_operand()?.number() {
             Some(Number::Integer(value)) => Ok(AtomicValue::from(-value)),
             Some(Number::Decimal(value)) => Ok(AtomicValue::from(-*value)),
+            Some(Number::Float(value)) => Ok(AtomicValue::from(-value)),
             Some(Number::Double(value)) => Ok(AtomicValue::from(-value)),
             None => Err(EvalError::not_numeric()),
         }
@@ -414,6 +445,12 @@ impl Relation {
             }));
         }
 
+        if let (Some(l), Some(r)) = (left.name_or_binary(), right.name_or_binary()) {
+            return Ok(
+                (left.atomic_type() == right.atomic_type()).then_some(Self::Equality(l == r))
+            );
+        }
+
         let (Some(l), Some(r)) = (left.duration(), right.duration()) else {
             return Ok(None);
         };
@@ -477,14 +514,17 @@ fn is_ordered_family(values: &[AtomicValue]) -> bool {
             .is_some_and(|first| values.iter().all(|value| ordered(value) == Some(first)))
 }
 
-/// Converts numbers to their common type: `xs:double` if any is one, else `xs:decimal` if any is
-/// one. Strings are returned unchanged.
+/// Converts numbers to their common type: `xs:double` if any is one, else `xs:float`, else
+/// `xs:decimal` if any is one. Strings are returned unchanged.
 fn promote_numeric(values: Vec<AtomicValue>) -> Result<Vec<AtomicValue>, EvalError> {
-    let Some(target) = [BuiltInType::Double, BuiltInType::Decimal]
-        .into_iter()
-        .map(AtomicType::BuiltIn)
-        .find(|&target| values.iter().any(|value| value.atomic_type() == target))
-    else {
+    let Some(target) = [
+        BuiltInType::Double,
+        BuiltInType::Float,
+        BuiltInType::Decimal,
+    ]
+    .into_iter()
+    .map(AtomicType::BuiltIn)
+    .find(|&target| values.iter().any(|value| value.atomic_type() == target)) else {
         return Ok(values);
     };
 

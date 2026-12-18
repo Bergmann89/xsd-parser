@@ -144,7 +144,11 @@ fn a_number_beyond_the_digits_of_a_decimal_is_foca0001() {
 
 #[test]
 fn casts_to_types_the_evaluator_does_not_know_fail() {
-    for target in [BuiltInType::Float, BuiltInType::Int] {
+    for (target, expected) in [
+        (BuiltInType::Notation, "XPST0080"),
+        (BuiltInType::AnyAtomicType, "XPST0080"),
+        (BuiltInType::NmTokens, "XPST0051"),
+    ] {
         for value in [
             AtomicValue::from(1),
             string("1"),
@@ -153,7 +157,7 @@ fn casts_to_types_the_evaluator_does_not_know_fail() {
         ] {
             assert_eq!(
                 code(value.cast(AtomicType::BuiltIn(target))),
-                "XPST0051",
+                expected,
                 "{value:?} as {target:?}"
             );
         }

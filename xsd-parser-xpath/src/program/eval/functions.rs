@@ -272,22 +272,33 @@ where
             .unwrap_or_default())
     }
 
-    /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument.
+    /// `abs`, `floor`, `ceiling` and `round`, keeping the numeric type of the argument. A type
+    /// derived from `xs:integer` gives an `xs:integer`.
     fn rounding(function: BuiltIn, value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {
         let Some(value) = Self::numeric_arg(value)? else {
             return Ok(Sequence::new());
         };
 
         let rounded = match value.number() {
-            Some(Number::Integer(number)) if function == B::Abs && number.is_negative() => {
-                Some(AtomicValue::from(-number))
-            }
-            Some(Number::Integer(_)) | None => None,
+            Some(Number::Integer(number)) => Some(AtomicValue::from(
+                if function == B::Abs && number.is_negative() {
+                    -number
+                } else {
+                    number.clone()
+                },
+            )),
+            None => None,
             Some(Number::Decimal(number)) => Some(AtomicValue::from(match function {
                 B::Abs => number.abs(),
                 B::Floor => number.floor(),
                 B::Ceiling => number.ceil(),
                 _ => number.round(),
+            })),
+            Some(Number::Float(number)) => Some(AtomicValue::from(match function {
+                B::Abs => number.abs(),
+                B::Floor => number.floor(),
+                B::Ceiling => number.ceil(),
+                _ => round_float(number),
             })),
             Some(Number::Double(number)) => Some(AtomicValue::from(match function {
                 B::Abs => number.abs(),
@@ -407,6 +418,26 @@ where
     fn arg(args: &[Sequence<TNode>], index: usize) -> Result<&Sequence<TNode>, EvalError> {
         args.get(index)
             .ok_or_else(|| EvalError::new("XPST0017", "missing function argument"))
+    }
+}
+
+/// Rounds half towards positive infinity like [`round_double`].
+fn round_float(value: f32) -> f32 {
+    if !value.is_finite() || value == 0.0 {
+        return value;
+    }
+
+    let floor = value.floor();
+    let rounded = if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    };
+
+    if rounded == 0.0 && value < 0.0 {
+        -0.0
+    } else {
+        rounded
     }
 }
 

@@ -225,7 +225,7 @@ impl Key {
                     .to_integer()
                     .map_or(Self::Decimal(*value), Self::Integer),
             ),
-            Number::Double(_) => None,
+            Number::Float(_) | Number::Double(_) => None,
         }
     }
 }
@@ -248,7 +248,8 @@ pub(crate) enum KeyType {
 
 impl KeyType {
     /// The key type of values of the atomic type `target`, `None` for a type that is not
-    /// indexed: a lookup by such a value keeps its nodes.
+    /// indexed: a lookup by such a value keeps its nodes. A derived type has the key type of
+    /// its base: the values of `xs:int` are integers and those of `xs:token` are strings.
     pub(crate) fn of(target: AtomicType) -> Option<Self> {
         match target {
             AtomicType::UntypedAtomic => Some(Self::Untyped),
@@ -256,7 +257,7 @@ impl KeyType {
             AtomicType::BuiltIn(BuiltInType::Boolean) => Some(Self::Boolean),
             AtomicType::BuiltIn(BuiltInType::Integer | BuiltInType::Decimal) => Some(Self::Exact),
             AtomicType::BuiltIn(BuiltInType::Double) => Some(Self::Double),
-            AtomicType::BuiltIn(_) => None,
+            AtomicType::BuiltIn(built_in) => Self::of(AtomicType::BuiltIn(built_in.base()?)),
         }
     }
 }
@@ -366,9 +367,13 @@ mod tests {
         assert_eq!(key_type(BuiltInType::Integer), Some(KeyType::Exact));
         assert_eq!(key_type(BuiltInType::Decimal), Some(KeyType::Exact));
         assert_eq!(key_type(BuiltInType::Double), Some(KeyType::Double));
-        for type_ in [BuiltInType::Float, BuiltInType::Date, BuiltInType::Int] {
+        for type_ in [BuiltInType::Float, BuiltInType::Date, BuiltInType::AnyUri] {
             assert_eq!(key_type(type_), None, "{type_:?}");
         }
+        assert_eq!(key_type(BuiltInType::Int), Some(KeyType::Exact));
+        assert_eq!(key_type(BuiltInType::UnsignedByte), Some(KeyType::Exact));
+        assert_eq!(key_type(BuiltInType::NcName), Some(KeyType::String));
+        assert_eq!(key_type(BuiltInType::DateTimeStamp), None);
     }
 
     fn lookup(keyed: &KeyedValue, value: bool) -> Scalar {

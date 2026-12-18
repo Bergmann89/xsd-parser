@@ -153,8 +153,8 @@ pub enum CompileError {
     },
 
     /// The construct is outside the supported subset. The message names it, for example
-    /// `namespace axis`, `schema-element test` or `cast target type` (a type other than the five
-    /// atomic ones).
+    /// `namespace axis`, `schema-element test` or `cast target type` (`xs:NOTATION`,
+    /// `xs:anyAtomicType` or a list type).
     #[error("unsupported construct: {construct}")]
     Unsupported {
         /// Name of the unsupported construct.

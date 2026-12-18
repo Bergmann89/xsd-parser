@@ -4,6 +4,11 @@
 //! rejects every construct outside the supported `XPath` 2.0 subset with a
 //! [`CompileError::Unsupported`], so the evaluator never meets a construct it cannot run.
 
+use std::borrow::Cow;
+
+use xsd_parser_types::misc::Namespace;
+use xsd_parser_types::xml::{BuiltInType, TypedValue};
+
 use crate::ast::{
     AdditiveExpr, AndExpr, AxisStep, CastExpr, CastableExpr, Comparison, ComparisonExpr, EQName,
     Expr, ExprSingle, FunctionCall, InstanceOfExpr, IntersectExceptExpr, ItemType, KindTest,
@@ -346,6 +351,9 @@ impl<'c> Compiler<'c> {
         match &expr.type_ {
             Some(type_) => {
                 let (target, optional) = self.single_type(type_)?;
+                if target == AtomicType::BuiltIn(BuiltInType::QName) {
+                    return self.qname_castable(&inner, optional);
+                }
 
                 Ok(Ir::Castable {
                     expr: Box::new(inner),
@@ -363,6 +371,9 @@ impl<'c> Compiler<'c> {
         match &expr.type_ {
             Some(type_) => {
                 let (target, optional) = self.single_type(type_)?;
+                if target == AtomicType::BuiltIn(BuiltInType::QName) {
+                    return self.qname_cast(&inner, optional);
+                }
 
                 Ok(Ir::Cast {
                     expr: Box::new(inner),
@@ -561,6 +572,12 @@ impl<'c> Compiler<'c> {
 
         let arity = args.len();
         if let Some(built_in) = BuiltIn::lookup(&name, arity) {
+            if let (BuiltIn::Constructor(AtomicType::BuiltIn(BuiltInType::QName)), [argument]) =
+                (built_in, args.as_slice())
+            {
+                return self.qname(argument);
+            }
+
             return Ok(Ir::Call {
                 function: FunctionRef::BuiltIn(built_in),
                 args,
@@ -684,6 +701,65 @@ impl<'c> Compiler<'c> {
             namespace: NamespaceTest::from(name.namespace),
             local: Some(name.local),
         })
+    }
+
+    /// `xs:QName(..)`: the name of a string literal with its prefix resolved. A prefix has no
+    /// meaning at run time, so nothing else can be turned into a name.
+    fn qname(&self, argument: &Ir) -> Result<Ir, CompileError> {
+        if let Ir::Literal { value } = argument {
+            if value.atomic_type() == AtomicType::BuiltIn(BuiltInType::QName) {
+                return Ok(argument.clone());
+            }
+        }
+
+        let text = argument.string_literal().ok_or(CompileError::unsupported(
+            "xs:QName of anything but a string literal",
+        ))?;
+
+        self.qname_value(text).map(|value| Ir::Literal { value })
+    }
+
+    /// `'p:x' cast as xs:QName`, which is the same as the constructor function. `()` is the empty
+    /// sequence if the type is optional.
+    fn qname_cast(&self, operand: &Ir, optional: bool) -> Result<Ir, CompileError> {
+        match (operand, optional) {
+            (Ir::Empty, true) => Ok(Ir::Empty),
+            _ => self.qname(operand),
+        }
+    }
+
+    /// `'p:x' castable as xs:QName`: whether the literal is a name whose prefix is bound.
+    fn qname_castable(&self, operand: &Ir, optional: bool) -> Result<Ir, CompileError> {
+        let castable = match operand {
+            Ir::Empty => optional,
+            _ => match self.qname(operand) {
+                Ok(_) => true,
+                Err(_) if operand.string_literal().is_some() => false,
+                Err(error) => return Err(error),
+            },
+        };
+
+        Ok(Ir::Literal {
+            value: AtomicValue::from(castable),
+        })
+    }
+
+    fn qname_value(&self, text: &str) -> Result<AtomicValue, CompileError> {
+        if let Some((prefix, _)) = text.trim().split_once(':') {
+            if self.ctx.resolve_prefix(prefix).is_none() {
+                return Err(CompileError::UnknownPrefix {
+                    prefix: prefix.to_owned(),
+                });
+            }
+        }
+
+        TypedValue::parse(BuiltInType::QName, text, |prefix| {
+            self.ctx
+                .resolve_prefix(prefix)
+                .map(|uri| Namespace(Cow::Owned(uri.as_bytes().to_vec())))
+        })
+        .map(AtomicValue::Typed)
+        .map_err(|_| CompileError::unsupported("xs:QName literal that is no name"))
     }
 
     fn single_type(&self, type_: &SingleType<'_>) -> Result<(AtomicType, bool), CompileError> {

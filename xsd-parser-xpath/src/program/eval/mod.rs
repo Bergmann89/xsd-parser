@@ -733,10 +733,9 @@ where
 
         match value.number() {
             Some(Number::Integer(value)) => Ok(Some(value.clone())),
-            Some(Number::Decimal(_) | Number::Double(_)) | None => Err(EvalError::new(
-                "XPTY0004",
-                "the operands of `to` must be integers",
-            )),
+            Some(Number::Decimal(_) | Number::Float(_) | Number::Double(_)) | None => Err(
+                EvalError::new("XPTY0004", "the operands of `to` must be integers"),
+            ),
         }
     }
 
