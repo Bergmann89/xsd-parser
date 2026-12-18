@@ -7,6 +7,7 @@ pub type OperatingMode = OperatingModeType;
 pub struct OperatingModeType(pub String);
 impl OperatingModeType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]

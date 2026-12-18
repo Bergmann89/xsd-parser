@@ -19,7 +19,8 @@ use quote::{quote, ToTokens};
 use crate::config::RendererFlags;
 use crate::models::{
     code::IdentPath,
-    data::{ConfigValue, ConstrainsData, EnumerationData, SimpleData, UnionData},
+    data::{ConfigValue, ConstrainsData, EnumerationData, Occurs, SimpleData, UnionData},
+    meta::{BuildInMeta, MetaTypeVariant, WhiteSpace},
 };
 
 use super::Context;
@@ -137,6 +138,20 @@ impl SimpleData<'_> {
 
         let validate_str = constrains.render_fn_validate_str(ctx);
         let validate_value = constrains.render_fn_validate_value(ctx, &target_type);
+        let is_single_string = self.is_single_string(ctx, false);
+        let normalize_whitespace = match ctx.data.meta.whitespace {
+            WhiteSpace::Preserve => None,
+            WhiteSpace::Replace => Some("::xsd_parser_types::quick_xml::whitespace_replace"),
+            WhiteSpace::Collapse => Some("::xsd_parser_types::quick_xml::whitespace_collapse"),
+        }
+        .filter(|_| self.is_single_string(ctx, true))
+        .map(|path| {
+            let normalize = ctx.resolve_ident_path(path);
+
+            quote! { let inner = #normalize(&inner); }
+        });
+        let call_validate_str = (validate_str.is_some() && is_single_string)
+            .then(|| quote! { Self::validate_str(&inner)?; });
         let call_validate_value = validate_value
             .as_ref()
             .map(|_| quote! { Self::validate_value(&inner)?; });
@@ -150,6 +165,8 @@ impl SimpleData<'_> {
         let code = quote! {
             impl #type_ident {
                 pub fn new(inner: #target_type) -> #result<Self, #validate_error> {
+                    #normalize_whitespace
+                    #call_validate_str
                     #call_validate_value
 
                     Ok(Self(inner))
@@ -188,6 +205,35 @@ impl SimpleData<'_> {
         };
 
         ctx.current_module().append(code);
+    }
+
+    /// Returns `true` if the value is a single string, so `new` can check the string facets.
+    ///
+    /// `Token` and `NormalizedString` normalize the whitespace by themselves,
+    /// `build_in_only` excludes them.
+    fn is_single_string(&self, ctx: &Context<'_, '_>, build_in_only: bool) -> bool {
+        let base = ctx.types.meta.types.get_resolved_type(&self.meta.base);
+
+        self.occurs == Occurs::Single
+            && match base.map(|x| &x.variant) {
+                Some(MetaTypeVariant::BuildIn(BuildInMeta::String)) => true,
+                Some(MetaTypeVariant::Custom(x)) if !build_in_only => matches!(
+                    x.include(),
+                    Some(
+                        "::xsd_parser_types::xml::Token"
+                            | "::xsd_parser_types::xml::NormalizedString"
+                    )
+                ),
+                _ => false,
+            }
+    }
+
+    /// Returns `true` if `new` normalizes or checks the value.
+    fn new_validates(&self, ctx: &Context<'_, '_>) -> bool {
+        self.constrains.meta.need_value_validation()
+            || (self.constrains.meta.need_string_validation() && self.is_single_string(ctx, false))
+            || (ctx.data.meta.whitespace != WhiteSpace::Preserve
+                && self.is_single_string(ctx, true))
     }
 }
 

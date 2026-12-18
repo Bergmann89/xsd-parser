@@ -5,9 +5,11 @@ use std::sync::LazyLock;
 use xsd_parser_types::quick_xml::ValidateError;
 pub type Voltage = VoltageType;
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "String")]
 pub struct VoltageType(pub String);
 impl VoltageType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]

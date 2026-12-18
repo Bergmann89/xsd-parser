@@ -34,6 +34,7 @@ pub struct MatrixType(pub [RowType; 2usize]);
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
 pub struct StringType(pub String);
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(try_from = "Vec < RowType >")]
 pub struct ListOfRowsType(pub Vec<RowType>);
 impl ListOfRowsType {
     pub fn new(inner: Vec<RowType>) -> Result<Self, ValidateError> {

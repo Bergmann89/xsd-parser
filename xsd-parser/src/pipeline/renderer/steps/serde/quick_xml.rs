@@ -308,10 +308,12 @@ impl SimpleData<'_> {
 
         let derive = get_derive(ctx, []);
         let trait_impls = render_trait_impls(type_ident, trait_impls);
+        let try_from = self.serde_try_from(ctx, target_type.as_ref(), &serde_attribute);
 
         let code = quote! {
             #docs
             #derive
+            #try_from
             #( #[#extra_attributes] )*
             pub struct #type_ident(#serde_attribute pub #target_type);
 

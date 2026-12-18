@@ -7,6 +7,7 @@ pub type Value = DerivedType;
 pub struct DerivedType(pub String);
 impl DerivedType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -62,6 +63,7 @@ pub type Inline = InlineType;
 pub struct InlineType(pub String);
 impl InlineType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -116,6 +118,7 @@ pub struct ExtendedType {
 pub struct BaseType(pub String);
 impl BaseType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -161,6 +164,7 @@ pub struct RestrictedType {
 pub struct RestrictedContent1Type(pub String);
 impl RestrictedContent1Type {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]

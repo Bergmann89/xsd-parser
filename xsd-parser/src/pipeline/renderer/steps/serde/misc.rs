@@ -254,6 +254,19 @@ impl Occurs {
 }
 
 impl SimpleData<'_> {
+    /// Deserialize through `TryFrom` so the facets are checked by `new`.
+    pub(super) fn serde_try_from(
+        &self,
+        ctx: &Context<'_, '_>,
+        target_type: Option<&TokenStream>,
+        serde_attribute: &SerdeAttribute,
+    ) -> Option<TokenStream> {
+        let target_type = target_type?.to_string();
+
+        (self.new_validates(ctx) && serde_attribute.with.is_none())
+            .then(|| quote!(#[serde(try_from = #target_type)]))
+    }
+
     pub(super) fn serde_field(&self) -> SerdeField<'_> {
         SerdeField {
             occurs: self.occurs,

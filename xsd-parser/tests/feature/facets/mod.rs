@@ -13,6 +13,15 @@ fn config() -> Config {
         .with_generate([(IdentType::Element, "tns:Root")])
 }
 
+/// The serde tests also cover the string types that are no build-in types.
+fn serde_config() -> Config {
+    config().with_generate([
+        (IdentType::Element, "tns:Root"),
+        (IdentType::Element, "tns:Code"),
+        (IdentType::Element, "tns:Label"),
+    ])
+}
+
 #[cfg(not(feature = "update-expectations"))]
 macro_rules! check_obj {
     ($module:ident, $obj:expr) => {{
@@ -128,7 +137,7 @@ fn generate_serde_xml_rs() {
     generate_test(
         "tests/feature/facets/schema.xsd",
         "tests/feature/facets/expected/serde_xml_rs.rs",
-        config().with_serde_xml_rs(SerdeXmlRsVersion::Version08AndAbove),
+        serde_config().with_serde_xml_rs(SerdeXmlRsVersion::Version08AndAbove),
     );
 }
 
@@ -142,6 +151,40 @@ fn read_serde_xml_rs() {
     );
 
     check_obj!(serde_xml_rs, obj);
+}
+
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn read_serde_xml_rs_checks_facets() {
+    use serde_xml_rs::{Code, Label, RestrictedStringType};
+
+    let value = ::serde_xml_rs::from_str::<RestrictedStringType>(
+        "<RestrictedString>Abcdefghijkl</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+
+    let value = ::serde_xml_rs::from_str::<RestrictedStringType>(
+        "<RestrictedString>abcdef</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+
+    let value = ::serde_xml_rs::from_str::<Code>("<Code>ABC</Code>");
+
+    assert!(matches!(value, Ok(x) if *x == "ABC"));
+
+    let value = ::serde_xml_rs::from_str::<Code>("<Code>abc</Code>");
+
+    assert!(value.is_err());
+
+    let value = ::serde_xml_rs::from_str::<Label>("<Label>a b</Label>");
+
+    assert!(matches!(value, Ok(x) if *x == "a b"));
+
+    let value = ::serde_xml_rs::from_str::<Label>("<Label>A</Label>");
+
+    assert!(value.is_err());
 }
 
 #[cfg(not(feature = "update-expectations"))]
@@ -158,8 +201,48 @@ fn generate_serde_quick_xml() {
     generate_test(
         "tests/feature/facets/schema.xsd",
         "tests/feature/facets/expected/serde_quick_xml.rs",
-        config().with_serde_quick_xml(),
+        serde_config().with_serde_quick_xml(),
     );
+}
+
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn read_serde_quick_xml_checks_facets() {
+    use serde_quick_xml::{Code, Label, RestrictedStringType};
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>Abcdefghijkl</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>abcdef</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>  Abcdef  </RestrictedString>",
+    );
+
+    assert!(matches!(value, Ok(x) if *x == "Abcdef"));
+
+    let value = ::quick_xml::de::from_str::<Code>("<Code>ABC</Code>");
+
+    assert!(matches!(value, Ok(x) if *x == "ABC"));
+
+    let value = ::quick_xml::de::from_str::<Code>("<Code>abc</Code>");
+
+    assert!(value.is_err());
+
+    let value = ::quick_xml::de::from_str::<Label>("<Label>a b</Label>");
+
+    assert!(matches!(value, Ok(x) if *x == "a b"));
+
+    let value = ::quick_xml::de::from_str::<Label>("<Label>A</Label>");
+
+    assert!(value.is_err());
 }
 
 #[cfg(not(feature = "update-expectations"))]

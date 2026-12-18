@@ -26,6 +26,7 @@ pub mod type_list_of_rows_type {
     use serde::{Deserialize, Serialize};
     use xsd_parser_types::quick_xml::ValidateError;
     #[derive(Debug, Deserialize, PartialEq, Serialize)]
+    #[serde(try_from = "Vec < super :: type_row_type :: RowType >")]
     pub struct ListOfRowsType(pub Vec<super::type_row_type::RowType>);
     impl ListOfRowsType {
         pub fn new(inner: Vec<super::type_row_type::RowType>) -> Result<Self, ValidateError> {

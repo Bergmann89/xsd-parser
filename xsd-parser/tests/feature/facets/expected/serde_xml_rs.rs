@@ -3,8 +3,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 use xsd_parser_types::{
-    quick_xml::{fraction_digits, ValidateError},
-    xml::{Base64String, HexString},
+    quick_xml::{fraction_digits, whitespace_collapse, ValidateError},
+    xml::{Base64String, HexString, NormalizedString, Token},
 };
 pub type Root = RootType;
 #[derive(Debug, Deserialize, Serialize)]
@@ -26,6 +26,7 @@ pub enum RootTypeContent {
     Base64Type(Base64Type),
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "f64")]
 pub struct NegativeDecimalType(pub f64);
 impl NegativeDecimalType {
     pub fn new(inner: f64) -> Result<Self, ValidateError> {
@@ -68,6 +69,7 @@ impl Deref for NegativeDecimalType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "f64")]
 pub struct PositiveDecimalType(pub f64);
 impl PositiveDecimalType {
     pub fn new(inner: f64) -> Result<Self, ValidateError> {
@@ -110,9 +112,12 @@ impl Deref for PositiveDecimalType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "String")]
 pub struct RestrictedStringType(pub String);
 impl RestrictedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        let inner = whitespace_collapse(&inner);
+        Self::validate_str(&inner)?;
         Self::validate_value(&inner)?;
         Ok(Self(inner))
     }
@@ -160,6 +165,7 @@ impl Deref for RestrictedStringType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "HexString")]
 pub struct HexType(pub HexString);
 impl HexType {
     pub fn new(inner: HexString) -> Result<Self, ValidateError> {
@@ -198,6 +204,7 @@ impl Deref for HexType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "Base64String")]
 pub struct Base64Type(pub Base64String);
 impl Base64Type {
     pub fn new(inner: Base64String) -> Result<Self, ValidateError> {
@@ -231,6 +238,84 @@ impl TryFrom<Base64String> for Base64Type {
 }
 impl Deref for Base64Type {
     type Target = Base64String;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+pub type Code = CodeType;
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "Token")]
+pub struct CodeType(pub Token);
+impl CodeType {
+    pub fn new(inner: Token) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
+        Ok(Self(inner))
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Token {
+        self.0
+    }
+    pub fn validate_str(s: &str) -> Result<(), ValidateError> {
+        static PATTERNS: LazyLock<[(&str, Regex); 1usize]> =
+            LazyLock::new(|| [("[A-Z]{3}", Regex::new("^(?:[A-Z]{3})$").unwrap())]);
+        if !PATTERNS.iter().any(|(_, regex)| regex.is_match(s)) {
+            return Err(ValidateError::Pattern(PATTERNS[0usize].0));
+        }
+        Ok(())
+    }
+}
+impl From<CodeType> for Token {
+    fn from(value: CodeType) -> Token {
+        value.0
+    }
+}
+impl TryFrom<Token> for CodeType {
+    type Error = ValidateError;
+    fn try_from(value: Token) -> Result<Self, ValidateError> {
+        Self::new(value)
+    }
+}
+impl Deref for CodeType {
+    type Target = Token;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+pub type Label = LabelType;
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "NormalizedString")]
+pub struct LabelType(pub NormalizedString);
+impl LabelType {
+    pub fn new(inner: NormalizedString) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
+        Ok(Self(inner))
+    }
+    #[must_use]
+    pub fn into_inner(self) -> NormalizedString {
+        self.0
+    }
+    pub fn validate_str(s: &str) -> Result<(), ValidateError> {
+        static PATTERNS: LazyLock<[(&str, Regex); 1usize]> =
+            LazyLock::new(|| [("[a-z ]+", Regex::new("^(?:[a-z ]+)$").unwrap())]);
+        if !PATTERNS.iter().any(|(_, regex)| regex.is_match(s)) {
+            return Err(ValidateError::Pattern(PATTERNS[0usize].0));
+        }
+        Ok(())
+    }
+}
+impl From<LabelType> for NormalizedString {
+    fn from(value: LabelType) -> NormalizedString {
+        value.0
+    }
+}
+impl TryFrom<NormalizedString> for LabelType {
+    type Error = ValidateError;
+    fn try_from(value: NormalizedString) -> Result<Self, ValidateError> {
+        Self::new(value)
+    }
+}
+impl Deref for LabelType {
+    type Target = NormalizedString;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
