@@ -2,7 +2,7 @@ use core::ops::Deref;
 use regex::Regex;
 use std::sync::LazyLock;
 use xsd_parser_types::{
-    quick_xml::{fraction_digits, ValidateError},
+    quick_xml::{fraction_digits, max_length, min_length, ValidateError},
     xml::{Base64Binary, HexBinary},
 };
 pub type Root = RootType;
@@ -126,12 +126,8 @@ impl RestrictedStringType {
         Ok(())
     }
     pub fn validate_value(value: &String) -> Result<(), ValidateError> {
-        if value.len() < 5usize {
-            return Err(ValidateError::MinLength(5usize));
-        }
-        if value.len() > 10usize {
-            return Err(ValidateError::MaxLength(10usize));
-        }
+        min_length(value, 5usize)?;
+        max_length(value, 10usize)?;
         Ok(())
     }
 }
@@ -164,12 +160,8 @@ impl HexType {
         self.0
     }
     pub fn validate_value(value: &HexBinary) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }
@@ -202,12 +194,8 @@ impl Base64Type {
         self.0
     }
     pub fn validate_value(value: &Base64Binary) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }

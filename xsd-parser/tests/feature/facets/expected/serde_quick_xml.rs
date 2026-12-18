@@ -3,7 +3,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 use xsd_parser_types::{
-    quick_xml::{fraction_digits, ValidateError},
+    quick_xml::{fraction_digits, max_length, min_length, ValidateError},
     xml::{Base64String, HexString},
 };
 pub type Root = RootType;
@@ -123,8 +123,8 @@ impl RestrictedStringType {
     pub fn validate_str(s: &str) -> Result<(), ValidateError> {
         static PATTERNS: LazyLock<[(&str, Regex); 1usize]> = LazyLock::new(|| {
             [(
-                "[A-Z][a-z]{4,9}",
-                Regex::new("^(?:[A-Z][a-z]{4,9})$").unwrap(),
+                "\\p{Lu}\\p{Ll}{4,9}",
+                Regex::new("^(?:\\p{Lu}\\p{Ll}{4,9})$").unwrap(),
             )]
         });
         if !PATTERNS.iter().any(|(_, regex)| regex.is_match(s)) {
@@ -133,12 +133,8 @@ impl RestrictedStringType {
         Ok(())
     }
     pub fn validate_value(value: &String) -> Result<(), ValidateError> {
-        if value.len() < 5usize {
-            return Err(ValidateError::MinLength(5usize));
-        }
-        if value.len() > 10usize {
-            return Err(ValidateError::MaxLength(10usize));
-        }
+        min_length(value, 5usize)?;
+        max_length(value, 10usize)?;
         Ok(())
     }
 }
@@ -171,12 +167,8 @@ impl HexType {
         self.0
     }
     pub fn validate_value(value: &HexString) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }
@@ -209,12 +201,8 @@ impl Base64Type {
         self.0
     }
     pub fn validate_value(value: &Base64String) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }

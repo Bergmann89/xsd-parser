@@ -52,11 +52,7 @@ impl TestType {
     pub fn validate_value(
         value: &::std::string::String,
     ) -> ::core::result::Result<(), ::xsd_parser_types::quick_xml::ValidateError> {
-        if !value.is_empty() {
-            return Err(::xsd_parser_types::quick_xml::ValidateError::MaxLength(
-                0usize,
-            ));
-        }
+        ::xsd_parser_types::quick_xml::max_length(value, 0usize)?;
         Ok(())
     }
 }

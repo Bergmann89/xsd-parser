@@ -2,8 +2,8 @@ use core::{ops::Deref, str::from_utf8};
 use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
-        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr,
-        RootNames, ValidateError, WithDeserializer, WithDeserializerFromBytes,
+        min_length, whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind,
+        RawByteStr, RootNames, ValidateError, WithDeserializer, WithDeserializerFromBytes,
     },
     xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
@@ -1024,9 +1024,7 @@ impl NotNamespaceType {
         self.0
     }
     pub fn validate_value(value: &Vec<BasicNamespaceListItemType>) -> Result<(), ValidateError> {
-        if value.is_empty() {
-            return Err(ValidateError::MinLength(1usize));
-        }
+        min_length(value, 1usize)?;
         Ok(())
     }
 }
