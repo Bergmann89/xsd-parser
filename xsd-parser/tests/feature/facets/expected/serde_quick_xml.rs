@@ -26,6 +26,7 @@ pub enum RootTypeContent {
     Base64Type(Base64Type),
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "f64")]
 pub struct NegativeDecimalType(pub f64);
 impl NegativeDecimalType {
     pub fn new(inner: f64) -> Result<Self, ValidateError> {
@@ -68,6 +69,7 @@ impl Deref for NegativeDecimalType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "f64")]
 pub struct PositiveDecimalType(pub f64);
 impl PositiveDecimalType {
     pub fn new(inner: f64) -> Result<Self, ValidateError> {
@@ -110,6 +112,7 @@ impl Deref for PositiveDecimalType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "String")]
 pub struct RestrictedStringType(pub String);
 impl RestrictedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
@@ -160,6 +163,7 @@ impl Deref for RestrictedStringType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "HexString")]
 pub struct HexType(pub HexString);
 impl HexType {
     pub fn new(inner: HexString) -> Result<Self, ValidateError> {
@@ -198,6 +202,7 @@ impl Deref for HexType {
     }
 }
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "Base64String")]
 pub struct Base64Type(pub Base64String);
 impl Base64Type {
     pub fn new(inner: Base64String) -> Result<Self, ValidateError> {

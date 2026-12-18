@@ -144,6 +144,18 @@ fn read_serde_xml_rs() {
     check_obj!(serde_xml_rs, obj);
 }
 
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn read_serde_xml_rs_checks_facets() {
+    use serde_xml_rs::RestrictedStringType;
+
+    let value = ::serde_xml_rs::from_str::<RestrictedStringType>(
+        "<RestrictedString>Abcdefghijkl</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+}
+
 #[cfg(not(feature = "update-expectations"))]
 mod serde_xml_rs {
     #![allow(unused_imports)]
@@ -160,6 +172,18 @@ fn generate_serde_quick_xml() {
         "tests/feature/facets/expected/serde_quick_xml.rs",
         config().with_serde_quick_xml(),
     );
+}
+
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn read_serde_quick_xml_checks_facets() {
+    use serde_quick_xml::RestrictedStringType;
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>Abcdefghijkl</RestrictedString>",
+    );
+
+    assert!(value.is_err());
 }
 
 #[cfg(not(feature = "update-expectations"))]

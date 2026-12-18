@@ -18,6 +18,7 @@ pub struct ListType(pub Vec<StringType>);
 pub type StringType = String;
 pub type ListOfMyStrings = ListOfMyStringsType;
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(try_from = "Vec < MyStringType >")]
 pub struct ListOfMyStringsType(pub Vec<MyStringType>);
 impl ListOfMyStringsType {
     pub fn new(inner: Vec<MyStringType>) -> Result<Self, ValidateError> {
