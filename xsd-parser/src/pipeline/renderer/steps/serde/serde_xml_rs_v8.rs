@@ -244,7 +244,8 @@ impl EnumerationData<'_> {
         let values_ident = format_enum_values_ident(&*ctx.meta.types.naming, ctx.ident);
 
         let docs = ctx.render_type_docs();
-        let derive = get_derive(ctx, []);
+        let (from_into, conversions) = self.serde_string_fallback(ctx, &values_ident).unzip();
+        let derive = get_derive(ctx, from_into.is_some().then_some("Clone"));
         let trait_impls = render_trait_impls(type_ident, trait_impls);
         let extra_attributes = &ctx.data.extra_attributes;
 
@@ -294,12 +295,14 @@ impl EnumerationData<'_> {
             }
 
             #derive
+            #from_into
             #( #[#extra_attributes] )*
             pub enum #values_ident {
                 #( #variants )*
             }
 
             #( #trait_impls )*
+            #conversions
         };
 
         ctx.current_module()

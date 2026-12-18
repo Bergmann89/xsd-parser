@@ -8,9 +8,10 @@ use crate::{
     models::{
         data::{
             ComplexDataAttribute, ComplexDataContent, ComplexDataElement, DataTypeVariant,
-            EnumerationDataVariant, Occurs, PathData, ReferenceData, SimpleData, UnionTypeVariant,
+            EnumerationData, EnumerationDataVariant, Occurs, PathData, ReferenceData, SimpleData,
+            UnionTypeVariant,
         },
-        meta::{AttributeMetaVariant, ElementMetaVariant},
+        meta::{AttributeMetaVariant, BuildInMeta, ElementMetaVariant, MetaTypeVariant},
         TypeIdent,
     },
     pipeline::renderer::Context,
@@ -250,6 +251,76 @@ impl Occurs {
             Self::StaticList(_) => Self::DynamicList,
             x => x,
         }
+    }
+}
+
+impl EnumerationData<'_> {
+    /// Renders the serde attribute and the conversions for an enumeration
+    /// whose variants with a value are all strings. Serde can not derive a
+    /// fallback variant that keeps its value, so it is converted from a string.
+    pub(super) fn serde_string_fallback(
+        &self,
+        ctx: &Context<'_, '_>,
+        enum_ident: &Ident2,
+    ) -> Option<(TokenStream, TokenStream)> {
+        let is_string = |ident: &TypeIdent| {
+            ctx.types
+                .meta
+                .types
+                .get_resolved_type(ident)
+                .is_some_and(|x| matches!(x.variant, MetaTypeVariant::BuildIn(BuildInMeta::String)))
+        };
+        let mut types = self.variants.iter().filter_map(|x| x.meta.type_.as_ref());
+        let fallback = &self
+            .variants
+            .iter()
+            .find(|x| x.meta.type_.is_some())?
+            .variant_ident;
+        if !types.all(is_string) {
+            return None;
+        }
+
+        let from = ctx.resolve_build_in("::core::convert::From");
+        let string = ctx.resolve_build_in("::alloc::string::String");
+
+        let (from_arms, into_arms): (Vec<_>, Vec<_>) = self
+            .variants
+            .iter()
+            .map(|x| {
+                let (name, ident) = (&x.s_name, &x.variant_ident);
+
+                if x.meta.type_.is_some() {
+                    (None, quote!(#enum_ident::#ident(value) => value,))
+                } else {
+                    (
+                        Some(quote!(#name => Self::#ident,)),
+                        quote!(#enum_ident::#ident => #string::from(#name),),
+                    )
+                }
+            })
+            .unzip();
+
+        let code = quote! {
+            impl #from<#string> for #enum_ident {
+                fn from(value: #string) -> Self {
+                    match value.as_str() {
+                        #( #from_arms )*
+                        _ => Self::#fallback(value),
+                    }
+                }
+            }
+
+            impl #from<#enum_ident> for #string {
+                fn from(value: #enum_ident) -> Self {
+                    match value {
+                        #( #into_arms )*
+                    }
+                }
+            }
+        };
+        let string = string.to_string();
+
+        Some((quote!(#[serde(from = #string, into = #string)]), code))
     }
 }
 
