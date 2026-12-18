@@ -109,6 +109,7 @@ mod sequence;
 mod sequence_with_choice;
 mod sequence_with_choice_nested;
 mod serde_empty_text;
+mod serde_enum_union;
 mod serde_large_arrays;
 mod serde_skip;
 mod shadowed_build_in;

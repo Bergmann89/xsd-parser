@@ -221,24 +221,27 @@ impl EnumerationData<'_> {
         } = self;
 
         let docs = ctx.render_type_docs();
-        let derive = get_derive(ctx, []);
+        let (from_into, conversions) = self.serde_string_fallback(ctx, type_ident).unzip();
+        let derive = get_derive(ctx, from_into.is_some().then_some("Clone"));
         let trait_impls = render_trait_impls(type_ident, trait_impls);
         let extra_attributes = &ctx.data.extra_attributes;
 
         let variants = variants
             .iter()
-            .map(|d| d.render_variant_serde_xml_rs_v7(ctx, options))
+            .map(|d| d.render_variant_serde_xml_rs_v7(ctx, options, from_into.is_some()))
             .collect::<Vec<_>>();
 
         let code = quote! {
             #docs
             #derive
+            #from_into
             #( #[#extra_attributes] )*
             pub enum #type_ident {
                 #( #variants )*
             }
 
             #( #trait_impls )*
+            #conversions
         };
 
         ctx.current_module().append(code).export(type_ident);
@@ -252,6 +255,7 @@ impl EnumerationDataVariant<'_> {
         &self,
         ctx: &Context<'_, '_>,
         options: SerdeOptions,
+        string_fallback: bool,
     ) -> TokenStream {
         let serde_attribute = SerdeAttribute::new(&self.extra_attributes).with_field(
             ctx,
@@ -269,10 +273,10 @@ impl EnumerationDataVariant<'_> {
 
         let docs = ctx.render_docs(RendererFlags::RENDER_VARIANT_DOCS, &meta.documentation[..]);
 
-        let serde = if meta.type_.is_some() {
-            quote!(#[serde(other)])
+        let serde = if meta.type_.is_none() {
+            Some(quote!(#[serde(rename = #s_name)]))
         } else {
-            quote!(#[serde(rename = #s_name)])
+            (!string_fallback).then(|| quote!(#[serde(other)]))
         };
 
         let target_type = target_type.as_ref().map(|target_type| {
