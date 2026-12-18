@@ -12,9 +12,10 @@ pub mod onix {
     use std::borrow::Cow;
     use xsd_parser_types::{
         quick_xml::{
-            whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace, Error,
-            ErrorKind, RawByteStr, RootNames, SerializeBytes, SerializeHelper, ValidateError,
-            WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+            min_length, whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace,
+            Error, ErrorKind, RawByteStr, RootNames, SerializeBytes, SerializeHelper,
+            ValidateError, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
+            WithSerializer,
         },
         xml::{Mixed, Text, Token},
     };
@@ -73715,9 +73716,7 @@ pub mod onix {
             self.0
         }
         pub fn validate_value(value: &Vec<List91>) -> Result<(), ValidateError> {
-            if value.is_empty() {
-                return Err(ValidateError::MinLength(1usize));
-            }
+            min_length(value, 1usize)?;
             Ok(())
         }
     }
@@ -73837,9 +73836,7 @@ pub mod onix {
             self.0
         }
         pub fn validate_value(value: &Vec<List49>) -> Result<(), ValidateError> {
-            if value.is_empty() {
-                return Err(ValidateError::MinLength(1usize));
-            }
+            min_length(value, 1usize)?;
             Ok(())
         }
     }

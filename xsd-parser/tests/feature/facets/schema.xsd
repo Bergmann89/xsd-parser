@@ -24,7 +24,7 @@
         <xs:restriction base="xs:string">
             <xs:minLength value="5"/>
             <xs:maxLength value="10"/>
-            <xs:pattern value="[A-Z][a-z]{4,9}"/>
+            <xs:pattern value="\p{Lu}\p{Ll}{4,9}"/>
             <xs:whiteSpace value="collapse"/>
         </xs:restriction>
     </xs:simpleType>

@@ -61,8 +61,8 @@ pub mod tns {
         use core::ops::Deref;
         use std::borrow::Cow;
         use xsd_parser_types::quick_xml::{
-            DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
-            ValidateError, WithDeserializerFromBytes, WithSerializeToBytes,
+            min_length, DeserializeBytes, DeserializeHelper, Error, SerializeBytes,
+            SerializeHelper, ValidateError, WithDeserializerFromBytes, WithSerializeToBytes,
         };
         #[derive(Debug)]
         pub struct LabelType(pub String);
@@ -76,9 +76,7 @@ pub mod tns {
                 self.0
             }
             pub fn validate_value(value: &String) -> Result<(), ValidateError> {
-                if value.is_empty() {
-                    return Err(ValidateError::MinLength(1usize));
-                }
+                min_length(value, 1usize)?;
                 Ok(())
             }
         }

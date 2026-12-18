@@ -1,7 +1,7 @@
 pub mod onix {
     use core::ops::Deref;
     use xsd_parser_types::{
-        quick_xml::ValidateError,
+        quick_xml::{min_length, ValidateError},
         xml::{Mixed, Text, Token},
     };
     ///Root element – the top level container within an ONIX message
@@ -25132,9 +25132,7 @@ pub mod onix {
             self.0
         }
         pub fn validate_value(value: &Vec<List91>) -> Result<(), ValidateError> {
-            if value.is_empty() {
-                return Err(ValidateError::MinLength(1usize));
-            }
+            min_length(value, 1usize)?;
             Ok(())
         }
     }
@@ -25176,9 +25174,7 @@ pub mod onix {
             self.0
         }
         pub fn validate_value(value: &Vec<List49>) -> Result<(), ValidateError> {
-            if value.is_empty() {
-                return Err(ValidateError::MinLength(1usize));
-            }
+            min_length(value, 1usize)?;
             Ok(())
         }
     }

@@ -3,9 +3,9 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
-        SerializeHelper, ValidateError, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+        min_length, DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames,
+        SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
+        WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -95,9 +95,7 @@ impl ListOfMyStringsType {
         self.0
     }
     pub fn validate_value(value: &Vec<MyStringType>) -> Result<(), ValidateError> {
-        if value.is_empty() {
-            return Err(ValidateError::MinLength(1usize));
-        }
+        min_length(value, 1usize)?;
         Ok(())
     }
 }

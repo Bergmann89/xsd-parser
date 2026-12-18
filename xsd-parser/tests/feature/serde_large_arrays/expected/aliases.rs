@@ -1,6 +1,6 @@
 use core::ops::Deref;
 use serde::{Deserialize, Serialize};
-use xsd_parser_types::quick_xml::ValidateError;
+use xsd_parser_types::quick_xml::{min_length, ValidateError};
 pub type Message = MessageType;
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
 pub struct MessageType {
@@ -56,9 +56,7 @@ impl ListOfRowsType {
         self.0
     }
     pub fn validate_value(value: &Vec<RowType>) -> Result<(), ValidateError> {
-        if value.is_empty() {
-            return Err(ValidateError::MinLength(1usize));
-        }
+        min_length(value, 1usize)?;
         Ok(())
     }
 }

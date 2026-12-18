@@ -24,7 +24,10 @@ use regex::Regex;
 
 pub use crate::misc::RawByteStr;
 
-use crate::xml::{collapse_xml_whitespace, replace_xml_whitespace};
+use crate::xml::{
+    collapse_xml_whitespace, replace_xml_whitespace, Base64Binary, Base64String, HexBinary,
+    HexString, NormalizedString, Token,
+};
 
 pub use self::any_root::{AnyRoot, AnyRootDeserializer};
 pub use self::deserialize::{
@@ -119,6 +122,118 @@ pub fn fraction_digits(s: &str, expected: usize) -> Result<(), ValidateError> {
         Ok(())
     } else {
         Err(ValidateError::FractionDigits(expected))
+    }
+}
+
+/// Length of a value in the unit the XSD length facets count: characters for
+/// strings, octets for binary data and items for lists.
+///
+/// The generated code checks the facets with [`min_length`] and [`max_length`],
+/// so custom types that are restricted by `xs:length`, `xs:minLength` or
+/// `xs:maxLength` have to implement it.
+///
+/// # Example
+///
+/// ```rust
+/// use xsd_parser_types::quick_xml::{max_length, FacetLength, ValidateError};
+///
+/// /// Binary data stored as hex text, two characters per octet.
+/// struct MyHex(String);
+///
+/// impl FacetLength for MyHex {
+///     fn facet_length(&self) -> usize {
+///         self.0.len() / 2
+///     }
+/// }
+///
+/// # fn main() -> Result<(), ValidateError> {
+/// assert_eq!("m²".facet_length(), 2);
+/// max_length(&MyHex("a1f3".into()), 2)?;
+/// # Ok(())
+/// # }
+/// ```
+pub trait FacetLength {
+    /// Returns the length of the value.
+    fn facet_length(&self) -> usize;
+}
+
+/// Helper method to check the `xs:minLength` facet of a value.
+///
+/// # Errors
+///
+/// Returns [`ValidateError::MinLength`] if the value is shorter than `min`.
+pub fn min_length<T: FacetLength + ?Sized>(value: &T, min: usize) -> Result<(), ValidateError> {
+    if value.facet_length() < min {
+        Err(ValidateError::MinLength(min))
+    } else {
+        Ok(())
+    }
+}
+
+/// Helper method to check the `xs:maxLength` facet of a value.
+///
+/// # Errors
+///
+/// Returns [`ValidateError::MaxLength`] if the value is longer than `max`.
+pub fn max_length<T: FacetLength + ?Sized>(value: &T, max: usize) -> Result<(), ValidateError> {
+    if value.facet_length() > max {
+        Err(ValidateError::MaxLength(max))
+    } else {
+        Ok(())
+    }
+}
+
+impl FacetLength for str {
+    fn facet_length(&self) -> usize {
+        self.chars().count()
+    }
+}
+
+impl FacetLength for String {
+    fn facet_length(&self) -> usize {
+        self.as_str().facet_length()
+    }
+}
+
+impl FacetLength for Token {
+    fn facet_length(&self) -> usize {
+        self.as_str().facet_length()
+    }
+}
+
+impl FacetLength for NormalizedString {
+    fn facet_length(&self) -> usize {
+        self.as_str().facet_length()
+    }
+}
+
+impl FacetLength for HexString {
+    fn facet_length(&self) -> usize {
+        self.len()
+    }
+}
+
+impl FacetLength for Base64String {
+    fn facet_length(&self) -> usize {
+        self.len()
+    }
+}
+
+impl FacetLength for HexBinary {
+    fn facet_length(&self) -> usize {
+        self.0.len()
+    }
+}
+
+impl FacetLength for Base64Binary {
+    fn facet_length(&self) -> usize {
+        self.0.len()
+    }
+}
+
+impl<T> FacetLength for Vec<T> {
+    fn facet_length(&self) -> usize {
+        self.len()
     }
 }
 

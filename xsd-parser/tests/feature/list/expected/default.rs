@@ -1,5 +1,5 @@
 use core::ops::Deref;
-use xsd_parser_types::quick_xml::ValidateError;
+use xsd_parser_types::quick_xml::{min_length, ValidateError};
 pub type Foo = FooType;
 #[derive(Debug)]
 pub struct FooType {
@@ -21,9 +21,7 @@ impl ListOfMyStringsType {
         self.0
     }
     pub fn validate_value(value: &Vec<MyStringType>) -> Result<(), ValidateError> {
-        if value.is_empty() {
-            return Err(ValidateError::MinLength(1usize));
-        }
+        min_length(value, 1usize)?;
         Ok(())
     }
 }

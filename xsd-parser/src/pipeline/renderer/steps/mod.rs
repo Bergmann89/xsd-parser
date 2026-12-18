@@ -305,43 +305,21 @@ impl ConstrainsData<'_> {
     }
 
     fn render_validate_min_length(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        self.meta.min_length.as_ref().and_then(|x| {
-            if *x == 0 {
-                return None;
+        self.meta.min_length.filter(|x| *x > 0).map(|x| {
+            let min_length = ctx.resolve_ident_path("::xsd_parser_types::quick_xml::min_length");
+
+            quote! {
+                #min_length(value, #x)?;
             }
-
-            let check = if *x == 1 {
-                quote!(value.is_empty())
-            } else {
-                quote!(value.len() < #x)
-            };
-
-            let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
-
-            Some(quote! {
-                if #check {
-                    return Err(#validate_error::MinLength(#x));
-                }
-            })
         })
     }
 
     fn render_validate_max_length(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        self.meta.max_length.as_ref().map(|x| {
-            let check = if *x == 0 {
-                quote!(!value.is_empty())
-            } else {
-                quote!(value.len() > #x)
-            };
-
-            let validate_error =
-                ctx.resolve_ident_path("::xsd_parser_types::quick_xml::ValidateError");
+        self.meta.max_length.map(|x| {
+            let max_length = ctx.resolve_ident_path("::xsd_parser_types::quick_xml::max_length");
 
             quote! {
-                if #check {
-                    return Err(#validate_error::MaxLength(#x));
-                }
+                #max_length(value, #x)?;
             }
         })
     }

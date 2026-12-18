@@ -4,9 +4,10 @@ use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        fraction_digits, whitespace_collapse, DeserializeBytes, DeserializeHelper,
-        ElementNamespace, Error, SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
-        WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+        fraction_digits, max_length, min_length, whitespace_collapse, DeserializeBytes,
+        DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes, SerializeHelper,
+        ValidateError, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
+        WithSerializer,
     },
     xml::{Base64Binary, HexBinary},
 };
@@ -81,6 +82,7 @@ impl WithSerializer for RootTypeContent {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 impl WithDeserializer for RootTypeContent {
     type Deserializer = quick_xml_deserialize::RootTypeContentDeserializer;
@@ -137,6 +139,8 @@ impl WithSerializeToBytes for NegativeDecimalType {}
 impl DeserializeBytes for NegativeDecimalType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = f64::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -195,6 +199,8 @@ impl WithSerializeToBytes for PositiveDecimalType {}
 impl DeserializeBytes for PositiveDecimalType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = f64::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -225,12 +231,8 @@ impl RestrictedStringType {
         Ok(())
     }
     pub fn validate_value(value: &String) -> Result<(), ValidateError> {
-        if value.len() < 5usize {
-            return Err(ValidateError::MinLength(5usize));
-        }
-        if value.len() > 10usize {
-            return Err(ValidateError::MaxLength(10usize));
-        }
+        min_length(value, 5usize)?;
+        max_length(value, 10usize)?;
         Ok(())
     }
 }
@@ -261,7 +263,7 @@ impl DeserializeBytes for RestrictedStringType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
         let buffer = whitespace_collapse(s);
-        let s = buffer.trim();
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = String::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
@@ -280,12 +282,8 @@ impl HexType {
         self.0
     }
     pub fn validate_value(value: &HexBinary) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }
@@ -331,12 +329,8 @@ impl Base64Type {
         self.0
     }
     pub fn validate_value(value: &Base64Binary) -> Result<(), ValidateError> {
-        if value.len() < 16usize {
-            return Err(ValidateError::MinLength(16usize));
-        }
-        if value.len() > 16usize {
-            return Err(ValidateError::MaxLength(16usize));
-        }
+        min_length(value, 16usize)?;
+        max_length(value, 16usize)?;
         Ok(())
     }
 }
