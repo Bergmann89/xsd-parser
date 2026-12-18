@@ -368,7 +368,7 @@ impl SimpleData<'_> {
 
         let derive = get_derive(ctx, []);
         let trait_impls = render_trait_impls(type_ident, trait_impls);
-        let try_from = self.serde_try_from(target_type.as_ref(), &serde_attribute);
+        let try_from = self.serde_try_from(ctx, target_type.as_ref(), &serde_attribute);
 
         let code = quote! {
             #docs

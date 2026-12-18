@@ -1,4 +1,4 @@
-use core::{ops::Deref, str::from_utf8};
+use core::ops::Deref;
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_types::{
@@ -21,6 +21,7 @@ pub type OperatingMode = OperatingModeType;
 pub struct OperatingModeType(pub String);
 impl OperatingModeType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -72,9 +73,7 @@ impl SerializeBytes for OperatingModeType {
 impl WithSerializeToBytes for OperatingModeType {}
 impl DeserializeBytes for OperatingModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }

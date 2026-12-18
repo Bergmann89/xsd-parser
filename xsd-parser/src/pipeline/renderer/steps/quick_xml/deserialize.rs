@@ -1070,7 +1070,12 @@ impl SimpleData<'_> {
             "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
         );
 
-        let validation = self.constrains.render_validation(ctx, false);
+        // `new` already normalizes and checks single string values
+        let validation = if self.is_single_string(ctx) {
+            None
+        } else {
+            self.constrains.render_validation(ctx, false)
+        };
 
         let body = match (validation.is_some(), occurs) {
             (true, Occurs::Single) => {

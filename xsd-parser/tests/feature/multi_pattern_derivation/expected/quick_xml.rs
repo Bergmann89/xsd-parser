@@ -1,4 +1,4 @@
-use core::{ops::Deref, str::from_utf8};
+use core::ops::Deref;
 use regex::Regex;
 use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_types::{
@@ -22,6 +22,7 @@ pub type Value = DerivedType;
 pub struct DerivedType(pub String);
 impl DerivedType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -80,9 +81,7 @@ impl SerializeBytes for DerivedType {
 impl WithSerializeToBytes for DerivedType {}
 impl DeserializeBytes for DerivedType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
@@ -92,6 +91,7 @@ pub type Inline = InlineType;
 pub struct InlineType(pub String);
 impl InlineType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -145,9 +145,7 @@ impl SerializeBytes for InlineType {
 impl WithSerializeToBytes for InlineType {}
 impl DeserializeBytes for InlineType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
@@ -188,6 +186,7 @@ impl WithDeserializer for ExtendedType {
 pub struct BaseType(pub String);
 impl BaseType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -232,9 +231,7 @@ impl SerializeBytes for BaseType {
 impl WithSerializeToBytes for BaseType {}
 impl DeserializeBytes for BaseType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
@@ -275,6 +272,7 @@ impl WithDeserializer for RestrictedType {
 pub struct RestrictedContent1Type(pub String);
 impl RestrictedContent1Type {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]
@@ -328,9 +326,7 @@ impl SerializeBytes for RestrictedContent1Type {
 impl WithSerializeToBytes for RestrictedContent1Type {}
 impl DeserializeBytes for RestrictedContent1Type {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }

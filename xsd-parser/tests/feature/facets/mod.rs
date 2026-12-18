@@ -154,6 +154,12 @@ fn read_serde_xml_rs_checks_facets() {
     );
 
     assert!(value.is_err());
+
+    let value = ::serde_xml_rs::from_str::<RestrictedStringType>(
+        "<RestrictedString>abcdef</RestrictedString>",
+    );
+
+    assert!(value.is_err());
 }
 
 #[cfg(not(feature = "update-expectations"))]
@@ -184,6 +190,18 @@ fn read_serde_quick_xml_checks_facets() {
     );
 
     assert!(value.is_err());
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>abcdef</RestrictedString>",
+    );
+
+    assert!(value.is_err());
+
+    let value = ::quick_xml::de::from_str::<RestrictedStringType>(
+        "<RestrictedString>  Abcdef  </RestrictedString>",
+    );
+
+    assert!(matches!(value, Ok(x) if *x == "Abcdef"));
 }
 
 #[cfg(not(feature = "update-expectations"))]

@@ -7,6 +7,7 @@ pub type Voltage = VoltageType;
 pub struct VoltageType(pub String);
 impl VoltageType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        Self::validate_str(&inner)?;
         Ok(Self(inner))
     }
     #[must_use]

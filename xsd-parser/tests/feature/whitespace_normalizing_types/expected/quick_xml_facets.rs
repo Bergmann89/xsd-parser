@@ -190,6 +190,7 @@ impl WithDeserializerFromBytes for IdrefsType {}
 pub struct ReplacedStringType(pub String);
 impl ReplacedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        let inner = whitespace_replace(&inner);
         Ok(Self(inner))
     }
     #[must_use]
@@ -222,10 +223,7 @@ impl SerializeBytes for ReplacedStringType {
 impl WithSerializeToBytes for ReplacedStringType {}
 impl DeserializeBytes for ReplacedStringType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        let buffer = whitespace_replace(s);
-        let s = buffer.as_str();
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
@@ -234,6 +232,7 @@ impl WithDeserializerFromBytes for ReplacedStringType {}
 pub struct CollapsedStringType(pub String);
 impl CollapsedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        let inner = whitespace_collapse(&inner);
         Ok(Self(inner))
     }
     #[must_use]
@@ -266,10 +265,7 @@ impl SerializeBytes for CollapsedStringType {
 impl WithSerializeToBytes for CollapsedStringType {}
 impl DeserializeBytes for CollapsedStringType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        let buffer = whitespace_collapse(s);
-        let s = buffer.as_str();
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }

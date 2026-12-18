@@ -2,7 +2,7 @@ use core::ops::Deref;
 use regex::Regex;
 use std::sync::LazyLock;
 use xsd_parser_types::{
-    quick_xml::{fraction_digits, ValidateError},
+    quick_xml::{fraction_digits, whitespace_collapse, ValidateError},
     xml::{Base64String, HexString},
 };
 pub type Root = RootType;
@@ -106,6 +106,8 @@ impl Deref for PositiveDecimalType {
 pub struct RestrictedStringType(pub String);
 impl RestrictedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        let inner = whitespace_collapse(&inner);
+        Self::validate_str(&inner)?;
         Self::validate_value(&inner)?;
         Ok(Self(inner))
     }

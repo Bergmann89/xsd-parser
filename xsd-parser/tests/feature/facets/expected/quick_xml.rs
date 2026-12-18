@@ -209,6 +209,8 @@ impl WithDeserializerFromBytes for PositiveDecimalType {}
 pub struct RestrictedStringType(pub String);
 impl RestrictedStringType {
     pub fn new(inner: String) -> Result<Self, ValidateError> {
+        let inner = whitespace_collapse(&inner);
+        Self::validate_str(&inner)?;
         Self::validate_value(&inner)?;
         Ok(Self(inner))
     }
@@ -263,11 +265,7 @@ impl SerializeBytes for RestrictedStringType {
 impl WithSerializeToBytes for RestrictedStringType {}
 impl DeserializeBytes for RestrictedStringType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let s = from_utf8(bytes).map_err(Error::from)?;
-        let buffer = whitespace_collapse(s);
-        let s = buffer.as_str();
-        Self::validate_str(s).map_err(|error| (bytes, error))?;
-        let inner = String::deserialize_str(helper, s)?;
+        let inner = String::deserialize_bytes(helper, bytes)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
