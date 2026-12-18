@@ -5,7 +5,7 @@ mod variant_processor;
 
 use std::collections::HashMap;
 
-use crate::models::TypeIdent;
+use crate::models::{schema::NamespaceId, TypeIdent};
 
 use super::{Error, NodeCacheEntry, State};
 
@@ -46,6 +46,8 @@ impl State<'_> {
 enum StackEntry<'state, 'schema> {
     /// Node currently being processed
     NodeEntry {
+        /// Target namespace of the schema that contains the node
+        ns: NamespaceId,
         entry: &'state NodeCacheEntry<'schema>,
     },
 

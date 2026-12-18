@@ -2709,7 +2709,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"request", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"request", false)?;
                         match self.handle_request(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2722,7 +2722,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"event", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"event", false)?;
                         match self.handle_event(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2748,7 +2748,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"error", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"error", false)?;
                         match self.handle_error(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2774,7 +2774,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"struct", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"struct", false)?;
                         match self.handle_struct_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2787,7 +2787,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"union", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"union", false)?;
                         match self.handle_union_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3822,7 +3822,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3865,7 +3865,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3878,7 +3878,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"reply", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"reply", false)?;
                         match self.handle_reply(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -4577,7 +4577,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5287,7 +5287,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5953,7 +5953,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5966,7 +5966,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -6218,7 +6218,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6595,7 +6595,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6608,7 +6608,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10233,7 +10233,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"bitcase", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"bitcase", false)?;
                         match self.handle_bitcase(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -10285,7 +10285,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -11099,7 +11099,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -11129,7 +11129,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -16489,7 +16489,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -16502,7 +16502,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)

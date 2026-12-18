@@ -402,7 +402,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -419,7 +419,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -436,7 +436,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -453,7 +453,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

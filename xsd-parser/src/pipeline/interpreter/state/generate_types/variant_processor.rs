@@ -4,17 +4,19 @@ use std::ops::Bound;
 use std::str::from_utf8;
 
 use tracing::instrument;
+use xsd_parser_types::misc::Namespace;
 
 use crate::models::meta::{
     AnyAttributeMeta, AnyMeta, AttributeMeta, Base, Constrains, DerivedTypeMeta, DynamicMeta,
     ElementMeta, ElementMetaVariant, ElementMode, ElementsMeta, EnumerationMetaVariant, GroupMeta,
-    MetaType, MetaTypeVariant, ReferenceMeta, SimpleMeta, UnionMetaType, WhiteSpace,
+    MetaType, MetaTypeVariant, NamespaceConstraint, ReferenceMeta, SimpleMeta, UnionMetaType,
+    WhiteSpace, WildcardConstraint,
 };
 use crate::models::schema::xs::{
     Annotation, Any, AnyAttribute, AttributeGroupType, AttributeInnerType, AttributeType,
-    ComplexBaseType, ComplexContent, ElementType, ExtensionType, Facet, FacetType, FormChoiceType,
-    GroupType, List, QNameList, Restriction, RestrictionType, SimpleBaseType, SimpleContent, Union,
-    Use,
+    BasicNamespaceListItemType, ComplexBaseType, ComplexContent, ElementType, ExtensionType, Facet,
+    FacetType, FormChoiceType, GroupType, List, NamespaceListType, NotNamespaceType, QNameList,
+    QnameListItemType, Restriction, RestrictionType, SimpleBaseType, SimpleContent, Union, Use,
 };
 use crate::models::schema::{MaxOccurs, MinOccurs};
 use crate::models::{AttributeIdent, ElementIdent, EnumerationIdent, IdentType, Name, TypeIdent};
@@ -138,7 +140,10 @@ macro_rules! impl_with_node {
         {
             let entry = self.owner.get_node_entry(&ident);
 
-            self.owner.push_stack(StackEntry::NodeEntry { entry });
+            self.owner.push_stack(StackEntry::NodeEntry {
+                ns: ident.ns,
+                entry,
+            });
 
             let Node::$variant(x) = entry.node else {
                 unreachable!("Unexpected node type: {ident} => {:?}", entry.node);
@@ -1018,6 +1023,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             not_q_name: ty.not_q_name.clone(),
             not_namespace: ty.not_namespace.clone(),
             process_contents: ty.process_contents.clone(),
+            constraint: self.resolve_any_constraint(ty),
         };
 
         let mut el = ElementMeta::any(ident, any);
@@ -1028,6 +1034,52 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         si.elements.push_any(el);
 
         Ok(())
+    }
+
+    fn resolve_any_constraint(&self, ty: &Any) -> WildcardConstraint {
+        let mut constraint =
+            self.resolve_wildcard_constraint(ty.namespace.as_ref(), ty.not_namespace.as_ref());
+
+        for item in ty.not_q_name.iter().flat_map(|x| &x.0) {
+            match item {
+                QnameListItemType::QName(x) => constraint.exclude_name(x),
+                QnameListItemType::Defined => constraint.not_defined = true,
+                QnameListItemType::DefinedSibling => constraint.not_defined_sibling = true,
+            }
+        }
+
+        constraint
+    }
+
+    fn resolve_wildcard_constraint(
+        &self,
+        namespace: Option<&NamespaceListType>,
+        not_namespace: Option<&NotNamespaceType>,
+    ) -> WildcardConstraint {
+        let target_namespace = self.owner.current_target_namespace();
+        let resolve = |items: &[BasicNamespaceListItemType]| {
+            items
+                .iter()
+                .map(|item| match item {
+                    BasicNamespaceListItemType::String(x) => {
+                        Some(Namespace::new(x.clone().into_bytes()))
+                    }
+                    BasicNamespaceListItemType::TargetNamespace => target_namespace.cloned(),
+                    BasicNamespaceListItemType::Local => None,
+                })
+                .collect()
+        };
+
+        WildcardConstraint::new(match (namespace, not_namespace) {
+            (Some(NamespaceListType::Other), _) => {
+                NamespaceConstraint::Not([None, target_namespace.cloned()].into())
+            }
+            (Some(NamespaceListType::BasicNamespaceList(x)), _) => {
+                NamespaceConstraint::OneOf(resolve(&x.0))
+            }
+            (_, Some(x)) => NamespaceConstraint::Not(resolve(&x.0)),
+            (_, None) => NamespaceConstraint::Any,
+        })
     }
 
     #[instrument(err, level = "trace", skip(self))]

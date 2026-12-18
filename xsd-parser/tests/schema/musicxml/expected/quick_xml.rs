@@ -20540,7 +20540,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -20565,7 +20565,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -20590,7 +20590,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -21255,7 +21255,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -21280,7 +21280,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -21305,7 +21305,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -22015,7 +22015,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -22036,7 +22036,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -22057,7 +22057,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -22078,7 +22078,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -22103,7 +22103,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -27701,7 +27701,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -27722,7 +27722,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -27743,7 +27743,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -28967,7 +28967,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -28988,7 +28988,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29009,7 +29009,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29030,7 +29030,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29051,7 +29051,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29072,7 +29072,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29093,7 +29093,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29114,7 +29114,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29135,7 +29135,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -29799,7 +29799,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29820,7 +29820,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -29845,7 +29845,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -30789,7 +30789,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -30810,7 +30810,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -30835,7 +30835,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -31312,7 +31312,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -31337,7 +31337,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -33764,7 +33764,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -33785,7 +33785,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -33810,7 +33810,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -36197,7 +36197,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36222,7 +36222,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36247,7 +36247,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36272,7 +36272,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36297,7 +36297,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36322,7 +36322,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36347,7 +36347,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36368,7 +36368,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36393,7 +36393,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -36418,7 +36418,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -37010,7 +37010,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -37035,7 +37035,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -37060,7 +37060,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -38648,7 +38648,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38669,7 +38669,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38690,7 +38690,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38711,7 +38711,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38732,7 +38732,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38753,7 +38753,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38774,7 +38774,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -38795,7 +38795,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -49653,7 +49653,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -49678,7 +49678,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -49699,7 +49699,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -49720,7 +49720,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -49741,7 +49741,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -49762,7 +49762,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -50521,7 +50521,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -50542,7 +50542,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -50563,7 +50563,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -50584,7 +50584,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -51430,7 +51430,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -51455,7 +51455,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -53259,7 +53259,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -53280,7 +53280,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -53301,7 +53301,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -53322,7 +53322,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -53343,7 +53343,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -54082,7 +54082,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54107,7 +54107,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54132,7 +54132,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54157,7 +54157,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -54820,7 +54820,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54841,7 +54841,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54862,7 +54862,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -54883,7 +54883,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -56600,7 +56600,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -57622,7 +57622,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -61007,7 +61007,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -61766,7 +61766,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -61791,7 +61791,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -61816,7 +61816,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -62937,7 +62937,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -62958,7 +62958,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -62979,7 +62979,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -63000,7 +63000,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -63021,7 +63021,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -63046,7 +63046,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -70585,7 +70585,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -74091,7 +74091,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -74116,7 +74116,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -74141,7 +74141,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -74166,7 +74166,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -74191,7 +74191,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -74952,7 +74952,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -74977,7 +74977,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -75002,7 +75002,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -75027,7 +75027,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -76178,7 +76178,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76199,7 +76199,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76220,7 +76220,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76245,7 +76245,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76270,7 +76270,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76291,7 +76291,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76312,7 +76312,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -76333,7 +76333,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -76747,7 +76747,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -84681,7 +84681,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -84706,7 +84706,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -84731,7 +84731,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -85231,7 +85231,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -85256,7 +85256,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -89774,7 +89774,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -89799,7 +89799,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -89824,7 +89824,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -90498,7 +90498,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -90523,7 +90523,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -90548,7 +90548,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -90573,7 +90573,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -91147,7 +91147,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -91168,7 +91168,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -91193,7 +91193,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -92273,7 +92273,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92298,7 +92298,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92323,7 +92323,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92352,7 +92352,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92377,7 +92377,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92402,7 +92402,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92427,7 +92427,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92448,7 +92448,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -92469,7 +92469,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -93008,7 +93008,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -93033,7 +93033,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -94594,7 +94594,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -94615,7 +94615,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -94640,7 +94640,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -94661,7 +94661,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -95330,7 +95330,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -95355,7 +95355,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -97676,7 +97676,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -97697,7 +97697,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -97718,7 +97718,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -99213,7 +99213,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -100371,7 +100371,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100396,7 +100396,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100421,7 +100421,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100446,7 +100446,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100471,7 +100471,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100496,7 +100496,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -100525,7 +100525,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -101212,7 +101212,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -101237,7 +101237,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -101713,7 +101713,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -101738,7 +101738,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -102414,7 +102414,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -102435,7 +102435,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -102855,7 +102855,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -106375,7 +106375,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106400,7 +106400,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106425,7 +106425,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106450,7 +106450,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106471,7 +106471,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106492,7 +106492,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106513,7 +106513,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -106534,7 +106534,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -107539,7 +107539,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107564,7 +107564,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107589,7 +107589,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107614,7 +107614,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107635,7 +107635,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107656,7 +107656,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107677,7 +107677,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -107698,7 +107698,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -108435,7 +108435,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -108456,7 +108456,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -108481,7 +108481,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -110815,7 +110815,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -110840,7 +110840,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -110865,7 +110865,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -110890,7 +110890,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -110911,7 +110911,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -110936,7 +110936,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -111510,7 +111510,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -112232,7 +112232,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -112257,7 +112257,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -112282,7 +112282,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -112957,7 +112957,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -112982,7 +112982,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -115217,7 +115217,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -115242,7 +115242,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -115896,7 +115896,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -115921,7 +115921,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -115946,7 +115946,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -115971,7 +115971,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -116466,7 +116466,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -116491,7 +116491,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -122354,7 +122354,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -122379,7 +122379,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -122404,7 +122404,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -122429,7 +122429,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -123162,7 +123162,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -123183,7 +123183,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -123208,7 +123208,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -123229,7 +123229,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -124000,7 +124000,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -124025,7 +124025,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -124868,7 +124868,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -124893,7 +124893,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -124918,7 +124918,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -125728,7 +125728,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -125753,7 +125753,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -126248,7 +126248,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -126273,7 +126273,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -127391,7 +127391,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -127416,7 +127416,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (
@@ -127437,7 +127437,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -128094,7 +128094,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {
@@ -128570,7 +128570,7 @@ pub mod quick_xml_deserialize {
                             ::xsd_parser_types::quick_xml::ElementHandlerOutput::Break {
                                 event,
                                 allow_any,
-                            } => break (event, allow_any),
+                            } => break (event, allow_any || allow_any_element),
                         }
                     }
                     (S::Done__, event) => {

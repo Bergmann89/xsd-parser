@@ -307,7 +307,7 @@ pub mod tns {
                                 event,
                                 Some(&super::super::NS_TNS),
                                 b"Container",
-                                true,
+                                false,
                             )?;
                             match self.handle_container(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -315,7 +315,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -640,7 +640,11 @@ pub mod tns {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }

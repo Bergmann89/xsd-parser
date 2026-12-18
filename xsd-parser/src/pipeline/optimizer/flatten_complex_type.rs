@@ -277,7 +277,11 @@ impl<'types> Builder<'types> {
         };
 
         for element in take(&mut *meta_new.elements) {
-            match meta_new.elements.iter().find(|x| x.ident == element.ident) {
+            match meta_new
+                .elements
+                .iter()
+                .find(|x| is_same_element(x, &element))
+            {
                 Some(existing) => check_same_variant(existing, &element)?,
                 None => meta_new.elements.push(element),
             }
@@ -337,7 +341,10 @@ impl<'types> Builder<'types> {
 
         // Merging a repeated element of a sequence would lose the order of the elements.
         if matches!(self.mode_new, Mode::Sequence)
-            && meta_new.elements.iter().any(|x| x.ident == element.ident)
+            && meta_new
+                .elements
+                .iter()
+                .any(|x| is_same_element(x, &element))
         {
             self.make_mixed()?;
         }
@@ -349,7 +356,7 @@ impl<'types> Builder<'types> {
         let existing = meta_new
             .elements
             .iter_mut()
-            .find(|x| x.ident == element.ident);
+            .find(|x| is_same_element(x, &element));
         if let Some(existing) = existing {
             check_same_variant(existing, &element)?;
 
@@ -496,6 +503,17 @@ fn make_names_unique(naming: &dyn Naming, elements: &mut [ElementMeta]) {
     }
 }
 
+/// Two `xs:any` from different schemas can share an `id` and with it the
+/// identifier, so they are only the same if they also accept the same names.
+fn is_same_element(a: &ElementMeta, b: &ElementMeta) -> bool {
+    let is_same_wildcard = match (a.as_any(), b.as_any()) {
+        (Some(a), Some(b)) => a.constraint == b.constraint,
+        (_, _) => true,
+    };
+
+    a.ident == b.ident && is_same_wildcard
+}
+
 /// Elements with the same identifier can only be merged if they have the same type.
 fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
     match (&a.variant, &b.variant) {
@@ -514,9 +532,17 @@ fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
+    use xsd_parser_types::misc::Namespace;
+
     use crate::models::{
-        meta::{ElementMeta, ElementMode, ElementsMeta, MetaType, MetaTypeVariant, MetaTypes},
-        schema::{xs::FormChoiceType, MaxOccurs, NamespaceId},
+        meta::{
+            AnyMeta, ElementMeta, ElementMode, ElementsMeta, MetaType, MetaTypeVariant, MetaTypes,
+            NamespaceConstraint, WildcardConstraint,
+        },
+        schema::{
+            xs::{FormChoiceType, ProcessContentsType},
+            MaxOccurs, NamespaceId,
+        },
         ElementIdent, TypeIdent,
     };
     use crate::Optimizer;
@@ -645,6 +671,51 @@ mod tests {
         assert_element!(it, "extra", 1, 1);
 
         assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn wildcards_with_the_same_id() {
+        let any = |ns: Option<Namespace>| {
+            let constraint = WildcardConstraint::new(NamespaceConstraint::OneOf([ns].into()));
+            let meta = AnyMeta {
+                id: None,
+                namespace: None,
+                not_q_name: None,
+                not_namespace: None,
+                process_contents: ProcessContentsType::Lax,
+                constraint,
+            };
+
+            ElementMeta::any(ElementIdent::named("any"), meta)
+        };
+        let other = || Some(Namespace::new_const(b"urn:o"));
+        let flatten = |a: ElementMeta, b: ElementMeta| {
+            let mut types = MetaTypes::default();
+            make_type!(types, "main", ComplexType("content"));
+            make_type!(
+                types,
+                "content",
+                Choice { a, element_info!("inner", "inner", Group {}) }
+            );
+            make_type!(types, "inner", Choice { b });
+
+            Optimizer::new(types).flatten_complex_types().finish()
+        };
+
+        let types = flatten(any(None), any(other()));
+        let (_, content) = assert_type!(types, "main", Choice("content"));
+        let constraints = content
+            .elements
+            .iter()
+            .map(|x| &x.as_any().unwrap().constraint);
+        assert!(constraints.eq([
+            &WildcardConstraint::new(NamespaceConstraint::OneOf([None].into())),
+            &WildcardConstraint::new(NamespaceConstraint::OneOf([other()].into())),
+        ]));
+
+        let types = flatten(any(other()), any(other()));
+        let (_, content) = assert_type!(types, "main", Choice("content"));
+        assert_eq!(content.elements.len(), 1);
     }
 
     #[test]

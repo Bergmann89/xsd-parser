@@ -57,7 +57,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::Token,
     };
@@ -325,7 +325,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Transforms",
-                            true,
+                            false,
                         )?;
                         match self.handle_transforms(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -333,7 +333,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -350,7 +350,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -367,7 +367,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -556,7 +556,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Transform",
-                            true,
+                            false,
                         )?;
                         match self.handle_transform(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -564,7 +564,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -798,6 +798,13 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                    not_names: &[],
+                }],
+            );
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_TNS),
@@ -808,7 +815,7 @@ pub mod quick_xml_deserialize {
                 }
             }
             *self.state__ = TransformTypeContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -854,7 +861,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::XPath(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::XPath(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -1202,7 +1213,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1219,7 +1230,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1415,7 +1426,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

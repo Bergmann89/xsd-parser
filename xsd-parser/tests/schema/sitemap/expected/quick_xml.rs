@@ -129,7 +129,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::Token,
     };
@@ -198,6 +198,7 @@ pub mod quick_xml_deserialize {
                     fallback.get_or_insert(S::Url(None));
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 } else {
+                    fallback.get_or_insert(S::Url(None));
                     *self.state__ = S::Done__;
                     return Ok(ElementHandlerOutput::from_event(event, allow_any));
                 }
@@ -236,6 +237,16 @@ pub mod quick_xml_deserialize {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
@@ -263,7 +274,6 @@ pub mod quick_xml_deserialize {
                         });
                     }
                     (S::Init__, event) => {
-                        allow_any_element = true;
                         fallback.get_or_insert(S::Init__);
                         *self.state__ = S::Url(None);
                         event
@@ -273,7 +283,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"url",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_url(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -281,13 +291,16 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), true);
+                        break (
+                            DeserializerEvent::Continue(event),
+                            allow_any_element || skip_any,
+                        );
                     }
                     (state, event) => {
                         *self.state__ = state;
@@ -453,6 +466,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Lastmod(None));
                 *self.state__ = S::Changefreq(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -486,6 +500,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Changefreq(None));
                 *self.state__ = S::Priority(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -519,6 +534,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Priority(None));
                 *self.state__ = S::Done__;
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -556,6 +572,16 @@ pub mod quick_xml_deserialize {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
@@ -619,7 +645,6 @@ pub mod quick_xml_deserialize {
                         });
                     }
                     (S::Init__, event) => {
-                        allow_any_element = true;
                         fallback.get_or_insert(S::Init__);
                         *self.state__ = S::Loc(None);
                         event
@@ -629,7 +654,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"loc",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_loc(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -637,7 +662,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -646,7 +671,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"lastmod",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_lastmod(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -654,7 +679,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -663,7 +688,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"changefreq",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_changefreq(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -671,7 +696,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -680,7 +705,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"priority",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_priority(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -688,13 +713,16 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), true);
+                        break (
+                            DeserializerEvent::Continue(event),
+                            allow_any_element || skip_any,
+                        );
                     }
                     (state, event) => {
                         *self.state__ = state;

@@ -18,6 +18,7 @@ mod type_;
 mod type_eq;
 mod types;
 mod union;
+mod wildcard;
 
 use std::ops::{Bound, Range};
 
@@ -36,6 +37,7 @@ pub use self::type_::{BuildInMeta, MetaType, MetaTypeVariant};
 pub use self::type_eq::TypeEq;
 pub use self::types::{MetaTypes, ModuleMeta, SchemaMeta};
 pub use self::union::{UnionMeta, UnionMetaType, UnionMetaTypes};
+pub use self::wildcard::{NamespaceConstraint, WildcardConstraint};
 
 /// Constrains defined by the different facets of a type.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]

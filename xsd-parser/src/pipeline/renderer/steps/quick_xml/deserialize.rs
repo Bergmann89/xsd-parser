@@ -1,10 +1,11 @@
 #![allow(clippy::redundant_closure_for_method_calls)]
 
-use std::collections::{hash_map::Entry, BTreeMap, HashMap, HashSet};
+use std::collections::{hash_map::Entry, BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Not;
 
 use proc_macro2::{Ident as Ident2, Literal, TokenStream};
-use quote::{format_ident, quote};
+use quote::{format_ident, quote, ToTokens};
+use xsd_parser_types::misc::Namespace;
 
 use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
@@ -15,8 +16,8 @@ use crate::models::{
         PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
     },
     meta::{
-        ComplexMeta, DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant,
-        ElementMode, MetaTypeVariant, MetaTypes, WhiteSpace,
+        DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant, ElementMode,
+        MetaTypeVariant, MetaTypes, NamespaceConstraint, WhiteSpace, WildcardConstraint,
     },
     schema::{xs::Use, MaxOccurs, NamespaceId},
     IdentType, TypeIdent,
@@ -1267,7 +1268,7 @@ impl ComplexBase<'_> {
 
     /// Whether this element deserializer decides about unknown child elements itself.
     fn skips_unknown_elements(&self, ctx: &Context<'_, '_>) -> bool {
-        skip_unknown_elements(ctx) && self.represents_element() && !self.has_any()
+        skip_unknown_elements(ctx) && self.represents_element() && !self.has_unconstrained_any()
     }
 
     /// Render the decision about a start or empty tag that the state machine
@@ -1505,7 +1506,7 @@ impl ComplexDataEnum<'_> {
         ctx: &Context<'_, '_>,
         type_keyed: bool,
     ) -> TokenStream {
-        let allow_any = self.allow_any;
+        let allow_any = AllowAny::new(ctx, &self.allow_any);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
@@ -1514,7 +1515,7 @@ impl ComplexDataEnum<'_> {
         let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Error");
         let deserialize_helper =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializeHelper");
-        let helper_param = if self.elements.is_empty() {
+        let helper_param = if self.elements.is_empty() && allow_any.decl().is_none() {
             quote!(_)
         } else {
             quote!(helper)
@@ -1539,7 +1540,7 @@ impl ComplexDataEnum<'_> {
         let groups = self
             .elements
             .iter()
-            .filter_map(|x| x.deserializer_enum_variant_init_group(ctx, !allow_any))
+            .filter_map(|x| x.deserializer_enum_variant_init_group(ctx, !allow_any.is_always()))
             .collect::<Vec<_>>();
         let any = self
             .elements
@@ -1555,14 +1556,7 @@ impl ComplexDataEnum<'_> {
 
         let event_decl = (!groups.is_empty() || !any.is_empty() || text.is_some())
             .then(|| quote!(let mut event = event;));
-        let (allow_any_result, allow_any_decl) = if groups.is_empty() || allow_any {
-            (quote!(#allow_any), None)
-        } else {
-            (
-                quote!(allow_any_element),
-                Some(quote!(let mut allow_any_element = false;)),
-            )
-        };
+        let (allow_any_result, allow_any_decl) = allow_any.find_suitable(!groups.is_empty());
 
         let elements_by_type = elements_by_type.is_empty().not().then(|| {
             let body = if let Some(init_default) = self.render_deserializer_init_default(ctx) {
@@ -2188,6 +2182,7 @@ impl ComplexDataStruct<'_> {
             .iter()
             .map(|x| x.deserializer_struct_field_fn_store(ctx))
             .collect::<Vec<_>>();
+        let keep_state = skip_unknown_elements(ctx) || !self.allow_any().is_empty();
         let handle_elements = elements
             .iter()
             .enumerate()
@@ -2201,6 +2196,7 @@ impl ComplexDataStruct<'_> {
                         ctx,
                         next,
                         deserializer_state_ident,
+                        keep_state,
                     )
                 }
             })
@@ -2228,7 +2224,7 @@ impl ComplexDataStruct<'_> {
     }
 
     fn render_deserializer_fn_find_suitable(&self, ctx: &Context<'_, '_>) -> TokenStream {
-        let allow_any = self.allow_any();
+        let allow_any = AllowAny::new(ctx, self.allow_any());
         let deserializer_state_ident = &self.deserializer_state_ident;
 
         let elements = self
@@ -2238,17 +2234,10 @@ impl ComplexDataStruct<'_> {
         let groups = self
             .elements()
             .iter()
-            .filter_map(|x| x.deserializer_struct_field_init_group(ctx, !allow_any))
+            .filter_map(|x| x.deserializer_struct_field_init_group(ctx, !allow_any.is_always()))
             .collect::<Vec<_>>();
 
-        let (allow_any_result, allow_any_decl) = if groups.is_empty() || allow_any {
-            (quote!(#allow_any), None)
-        } else {
-            (
-                quote!(allow_any_element),
-                Some(quote!(let mut allow_any_element = false;)),
-            )
-        };
+        let (allow_any_result, allow_any_decl) = allow_any.find_suitable(!groups.is_empty());
 
         let fallback = self
             .elements()
@@ -2625,7 +2614,7 @@ impl ComplexDataStruct<'_> {
     fn render_deserializer_fn_next(&self, ctx: &Context<'_, '_>) -> TokenStream {
         match &self.mode {
             StructMode::Empty { allow_any } => {
-                self.render_deserializer_fn_next_empty(ctx, *allow_any)
+                self.render_deserializer_fn_next_empty(ctx, &AllowAny::new(ctx, allow_any))
             }
             StructMode::Content { content } => {
                 if content.is_simple() {
@@ -2642,9 +2631,9 @@ impl ComplexDataStruct<'_> {
     fn render_deserializer_fn_next_empty(
         &self,
         ctx: &Context<'_, '_>,
-        allow_any: bool,
+        allow_any: &AllowAny,
     ) -> TokenStream {
-        let _self = self;
+        let allow_any_decl = allow_any.decl();
         let (_, return_end_event) = self.return_end_event(ctx);
 
         let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
@@ -2669,10 +2658,24 @@ impl ComplexDataStruct<'_> {
             }
         });
 
+        // A group has to hand over elements that belong to its parent.
+        let unhandled_event = match allow_any {
+            _ if self.represents_element() => quote!(#deserializer_event::Break(event)),
+            AllowAny::Never => quote!(#deserializer_event::Continue(event)),
+            AllowAny::Always => quote!(#deserializer_event::Break(event)),
+            AllowAny::Matching(_) => quote! {
+                if #allow_any {
+                    #deserializer_event::Break(event)
+                } else {
+                    #deserializer_event::Continue(event)
+                }
+            },
+        };
+
         let unknown_element = self.base.render_deserializer_unknown_element(ctx);
         let fallthrough = match unknown_element {
             Some(unknown_element) => quote! {
-                let event = #deserializer_event::Break(event);
+                let event = #unhandled_event;
                 let allow_any = #allow_any;
                 #unknown_element
 
@@ -2685,13 +2688,15 @@ impl ComplexDataStruct<'_> {
             None => quote! {
                 Ok(#deserializer_output {
                     artifact: #deserializer_artifact::Deserializer(self),
-                    event: #deserializer_event::Break(event),
+                    event: #unhandled_event,
                     allow_any: #allow_any,
                 })
             },
         };
 
         quote! {
+            #allow_any_decl
+
             if let #event::End(_) = &event {
                 Ok(#deserializer_output {
                     artifact: #deserializer_artifact::Data(self.finish(helper)?),
@@ -2984,7 +2989,8 @@ impl ComplexDataStruct<'_> {
     #[allow(clippy::too_many_lines)]
     fn render_deserializer_fn_next_sequence(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let elements = self.elements();
-        let allow_any = self.allow_any();
+        let allow_any = AllowAny::new(ctx, self.allow_any());
+        let allow_any_decl = allow_any.decl();
         let (event_at, return_end_event) = self.return_end_event(ctx);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
@@ -3006,10 +3012,11 @@ impl ComplexDataStruct<'_> {
         let handlers_continue = elements
             .iter()
             .map(|x| x.deserializer_struct_field_fn_next_sequence_continue(ctx));
+        let has_any = self.has_any();
         let handlers_create = elements.iter().enumerate().map(|(i, x)| {
             let next = elements.get(i + 1);
 
-            x.deserializer_struct_field_fn_next_sequence_create(ctx, next, allow_any)
+            x.deserializer_struct_field_fn_next_sequence_create(ctx, next, &allow_any, has_any)
         });
 
         let any_retry = self.has_any().then(|| {
@@ -3021,16 +3028,16 @@ impl ComplexDataStruct<'_> {
 
         let unconsumed_event = self.base.render_deserializer_unconsumed_event(ctx);
 
-        let init_set_any = allow_any.then(|| {
+        let init_set_any = allow_any.is_always().then(|| {
             quote! {
                 allow_any_element = true;
             }
         });
 
-        let done_allow_any = if allow_any {
-            quote!(true)
-        } else {
-            quote!(allow_any_element)
+        let done_allow_any = match &allow_any {
+            AllowAny::Never => quote!(allow_any_element),
+            AllowAny::Always => quote!(true),
+            AllowAny::Matching(_) => quote!(allow_any_element || #allow_any),
         };
 
         let mut handle_done = quote! {
@@ -3076,6 +3083,7 @@ impl ComplexDataStruct<'_> {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            #allow_any_decl
             #any_retry
 
             let (event, allow_any) = loop {
@@ -3673,61 +3681,6 @@ impl ComplexDataElement<'_> {
         format_ident!("handle_{ident}")
     }
 
-    fn target_type_allows_any(&self, types: &MetaTypes) -> bool {
-        fn walk(types: &MetaTypes, visit: &mut HashSet<TypeIdent>, ident: &TypeIdent) -> bool {
-            if !visit.insert(ident.clone()) {
-                return false;
-            }
-
-            match types.get_variant(ident) {
-                Some(MetaTypeVariant::All(si) | MetaTypeVariant::Choice(si)) => {
-                    for element in &*si.elements {
-                        match &element.variant {
-                            ElementMetaVariant::Text => return false,
-                            ElementMetaVariant::Any { .. } => return true,
-                            ElementMetaVariant::Type { type_, .. } => {
-                                if walk(types, visit, type_) {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-
-                    false
-                }
-                Some(MetaTypeVariant::Sequence(si)) => match si.elements.first() {
-                    None => false,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Any { .. },
-                        ..
-                    }) => true,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Text,
-                        ..
-                    }) => false,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Type { type_, .. },
-                        ..
-                    }) => walk(types, visit, type_),
-                },
-                Some(MetaTypeVariant::ComplexType(ComplexMeta {
-                    content: Some(content),
-                    ..
-                })) => walk(types, visit, content),
-                Some(MetaTypeVariant::Custom(x)) => x.allow_any(),
-                _ => false,
-            }
-        }
-
-        let mut visit = HashSet::new();
-
-        match &self.meta().variant {
-            ElementMetaVariant::Any { .. } => true,
-            ElementMetaVariant::Type { type_, .. } => walk(types, &mut visit, type_),
-            ElementMetaVariant::Text => false,
-        }
-    }
-
     fn deserializer_init_element(
         &self,
         ctx: &Context<'_, '_>,
@@ -3778,6 +3731,10 @@ impl ComplexDataElement<'_> {
 
     /// Adds the tags this element contributes to `is_known_start_tag`.
     fn collect_known_start_tags(&self, ctx: &Context<'_, '_>, tags: &mut KnownStartTags) {
+        if let Some(wildcard) = self.render_wildcard(ctx) {
+            tags.add_wildcard(&wildcard);
+        }
+
         if self.treat_as_any() || self.treat_as_text() {
             return;
         }
@@ -3790,6 +3747,15 @@ impl ComplexDataElement<'_> {
         if !self.treat_as_group() {
             tags.add_name(self.meta().ident.ns, &self.b_name);
         }
+    }
+
+    /// Renders the names that are accepted by this element, `None` if it is not
+    /// a `xs:any` or if it accepts every name.
+    fn render_wildcard(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+        self.wildcard
+            .as_ref()
+            .filter(|x| !x.is_unconstrained())
+            .map(|x| render_wildcard(ctx, x))
     }
 
     /// Renders the call of the `init` of the target deserializer. A dynamic
@@ -3972,7 +3938,17 @@ impl ComplexDataElement<'_> {
         let handler_ident = self.handler_ident();
         let call_handler = quote!(self.#handler_ident(helper, #default::default(), None, output));
 
-        Some(self.deserializer_init_group(ctx, false, &call_handler))
+        let init = self.deserializer_init_group(ctx, false, &call_handler);
+
+        Some(if let Some(wildcard) = self.render_wildcard(ctx) {
+            quote! {
+                if helper.is_any_allowed(&event, &[#wildcard]) {
+                    #init
+                }
+            }
+        } else {
+            init
+        })
     }
 
     fn deserializer_enum_variant_init_text(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
@@ -4173,6 +4149,8 @@ impl ComplexDataElement<'_> {
             resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerArtifact");
         let element_handler_output =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::ElementHandlerOutput");
+        let deserializer_event =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
 
         #[allow(clippy::match_bool)]
         let break_or_end = match represents_element {
@@ -4216,9 +4194,14 @@ impl ComplexDataElement<'_> {
                         }
                     });
 
+                    // A fresh state that did not take the event would retry it forever.
                     quote! {
                         let fresh = values.is_none() && fallback.is_none();
-                        *self.state__ = S::#variant_ident(values, None, fallback);
+                        *self.state__ = if fresh && matches!(event, #deserializer_event::Continue(_)) {
+                            S::Init__
+                        } else {
+                            S::#variant_ident(values, None, fallback)
+                        };
 
                         #after_value
                     }
@@ -4393,7 +4376,6 @@ impl ComplexDataElement<'_> {
 
     fn deserializer_enum_variant_fn_next_create(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let name = &self.b_name;
-        let allow_any = self.target_type_allows_any(ctx.types.meta.types);
 
         let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::Event");
 
@@ -4413,7 +4395,7 @@ impl ComplexDataElement<'_> {
             let ns_name = ns_option(ctx, self.meta().ident.ns);
 
             quote! {
-                helper.init_start_tag_deserializer(event, #ns_name, #name, #allow_any)
+                helper.init_start_tag_deserializer(event, #ns_name, #name, false)
             }
         } else {
             ctx.add_quick_xml_deserialize_usings(
@@ -4421,7 +4403,13 @@ impl ComplexDataElement<'_> {
                 ["::xsd_parser_types::quick_xml::Deserializer"],
             );
 
-            self.deserializer_init_call(ctx)
+            if let Some(wildcard) = self.render_wildcard(ctx) {
+                let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
+
+                quote!(helper.init_any_deserializer::<#target_type>(event, &#wildcard))
+            } else {
+                self.deserializer_init_call(ctx)
+            }
         };
 
         self.deserializer_enum_variant_fn_next(ctx, &deserializer_matcher, &event_matcher, &output)
@@ -4742,6 +4730,7 @@ impl ComplexDataElement<'_> {
         ctx: &mut Context<'_, '_>,
         next: Option<&ComplexDataElement<'_>>,
         deserializer_state_ident: &Ident2,
+        keep_state: bool,
     ) -> TokenStream {
         let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
 
@@ -4773,7 +4762,8 @@ impl ComplexDataElement<'_> {
 
         // Remember the skipped state, so it is restored if the event is handed
         // back as unknown element and skipped.
-        let keep_state = skip_unknown_elements(ctx).then(|| {
+        let keep_state = keep_state || self.is_group_with_any(ctx.types.meta.types);
+        let keep_state = keep_state.then(|| {
             quote! {
                 fallback.get_or_insert(S::#variant_ident(None));
             }
@@ -4990,7 +4980,8 @@ impl ComplexDataElement<'_> {
         &self,
         ctx: &Context<'_, '_>,
         next: Option<&ComplexDataElement<'_>>,
-        allow_any: bool,
+        allow_any: &AllowAny,
+        has_any: bool,
     ) -> TokenStream {
         let name = &self.b_name;
         let variant_ident = &self.variant_ident;
@@ -5010,8 +5001,6 @@ impl ComplexDataElement<'_> {
             quote!(S::Done__)
         };
 
-        let allow_any = allow_any || self.target_type_allows_any(ctx.types.meta.types);
-
         let need_name_matcher = !self.target_is_dynamic
             && matches!(
                 &self.meta().variant,
@@ -5022,6 +5011,41 @@ impl ComplexDataElement<'_> {
                     }
             );
 
+        // A pending wildcard may accept what the element did not expect.
+        let retry_any = has_any.then(|| {
+            let deserializer_event =
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_types::quick_xml::DeserializerEvent");
+
+            quote! {
+                #element_handler_output::Break {
+                    event: #deserializer_event::Continue(event) | #deserializer_event::Break(event),
+                    ..
+                } if any_fallback.is_some() => {
+                    is_any_retry = true;
+                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+
+                    event
+                },
+            }
+        });
+
+        // The element may also be accepted by a wildcard that was passed before.
+        let handle_break = match allow_any {
+            AllowAny::Always => quote! {
+                #element_handler_output::Break { event, .. } => break (event, true),
+            },
+            AllowAny::Never => quote! {
+                #element_handler_output::Break { event, allow_any } => {
+                    break (event, allow_any || allow_any_element)
+                },
+            },
+            AllowAny::Matching(_) => quote! {
+                #element_handler_output::Break { event, allow_any } => {
+                    break (event, allow_any || allow_any_element || #allow_any)
+                },
+            },
+        };
+
         let init = self.deserializer_init_call(ctx);
         let mut body = quote! {
             let output = #init?;
@@ -5031,12 +5055,27 @@ impl ComplexDataElement<'_> {
 
                     event
                 },
-                #element_handler_output::Break { event, allow_any } => break (event, allow_any),
+                #retry_any
+                #handle_break
             }
         };
 
         if self.treat_as_any() {
+            let keep_state = skip_unknown_elements(ctx)
+                .then(|| quote!(fallback.get_or_insert(S::#variant_ident(None));));
+            let name_check = self.render_wildcard(ctx).map(|wildcard| {
+                quote! {
+                    if !helper.is_any_allowed(&event, &[#wildcard]) {
+                        #keep_state
+                        *self.state__ = #next_state;
+
+                        event
+                    } else
+                }
+            });
+
             body = quote! {
+                #name_check
                 if is_any_retry {
                     #body
                 } else {
@@ -5058,7 +5097,8 @@ impl ComplexDataElement<'_> {
 
                         event
                     },
-                    #element_handler_output::Break { event, allow_any } => break (event, allow_any),
+                    #retry_any
+                    #handle_break
                 }
             }
         }
@@ -5073,6 +5113,35 @@ impl ComplexDataElement<'_> {
                 #body
             }
         }
+    }
+
+    /// Returns `true` if this is a group that contains a wildcard. It may skip
+    /// any number of elements before its actual content starts.
+    fn is_group_with_any(&self, types: &MetaTypes) -> bool {
+        fn walk<'x>(
+            types: &'x MetaTypes,
+            visited: &mut HashSet<&'x TypeIdent>,
+            element: &'x ElementMeta,
+        ) -> bool {
+            let ElementMetaVariant::Type { type_, mode } = &element.variant else {
+                return element.is_any();
+            };
+
+            if *mode != ElementMode::Group || !visited.insert(type_) {
+                return false;
+            }
+
+            match types.get_variant(type_) {
+                Some(
+                    MetaTypeVariant::All(x)
+                    | MetaTypeVariant::Choice(x)
+                    | MetaTypeVariant::Sequence(x),
+                ) => x.elements.iter().any(|x| walk(types, visited, x)),
+                _ => false,
+            }
+        }
+
+        self.treat_as_group() && walk(types, &mut HashSet::new(), self.meta())
     }
 }
 
@@ -5296,6 +5365,119 @@ fn resolve_ns_const(ctx: &Context<'_, '_>, ns: NamespaceId) -> Option<TokenStrea
     Some(ctx.resolve_type_for_deserialize_module(&path))
 }
 
+/// Renders the `Wildcard` the generated code uses to check the names.
+fn render_wildcard(ctx: &Context<'_, '_>, constraint: &WildcardConstraint) -> TokenStream {
+    let wildcard = ctx.resolve_quick_xml_deserialize_ident_path(WILDCARD);
+    let wildcard_namespaces = ctx.resolve_quick_xml_deserialize_ident_path(WILDCARD_NAMESPACES);
+
+    let namespaces = match &constraint.namespaces {
+        NamespaceConstraint::Any => quote!(Any),
+        NamespaceConstraint::OneOf(x) => {
+            let namespaces = render_namespaces(x);
+
+            quote!(OneOf(&[ #( #namespaces ),* ]))
+        }
+        NamespaceConstraint::Not(x) => {
+            let namespaces = render_namespaces(x);
+
+            quote!(Not(&[ #( #namespaces ),* ]))
+        }
+    };
+    let not_names = constraint.not_names.iter().map(|(ns, name)| {
+        let ns = render_namespace(ns.as_ref());
+        let name = Literal::byte_string(name.as_bytes());
+
+        quote!((#ns, #name))
+    });
+
+    quote! {
+        #wildcard {
+            namespaces: #wildcard_namespaces::#namespaces,
+            not_names: &[ #( #not_names ),* ],
+        }
+    }
+}
+
+fn render_namespaces(
+    namespaces: &BTreeSet<Option<Namespace>>,
+) -> impl Iterator<Item = TokenStream> + '_ {
+    namespaces.iter().map(|ns| render_namespace(ns.as_ref()))
+}
+
+fn render_namespace(ns: Option<&Namespace>) -> TokenStream {
+    if let Some(ns) = ns {
+        let ns = Literal::byte_string(ns.as_ref());
+
+        quote!(Some(#ns))
+    } else {
+        quote!(None)
+    }
+}
+
+/// Elements that are skipped, because the `xs:any` they belong to has no field.
+enum AllowAny {
+    Never,
+    Always,
+
+    /// Only elements that are accepted by one of the rendered wildcards.
+    Matching(Vec<TokenStream>),
+}
+
+impl AllowAny {
+    fn new(ctx: &Context<'_, '_>, wildcards: &[WildcardConstraint]) -> Self {
+        if wildcards.is_empty() {
+            Self::Never
+        } else if wildcards.iter().any(WildcardConstraint::is_unconstrained) {
+            Self::Always
+        } else {
+            Self::Matching(wildcards.iter().map(|x| render_wildcard(ctx, x)).collect())
+        }
+    }
+
+    fn is_always(&self) -> bool {
+        matches!(self, Self::Always)
+    }
+
+    /// Renders the result and the variables of `find_suitable`. With `has_groups`
+    /// the result also depends on the groups that were tried.
+    fn find_suitable(&self, has_groups: bool) -> (TokenStream, Option<TokenStream>) {
+        let decl = self.decl();
+
+        if has_groups && !self.is_always() {
+            let decl = quote! {
+                #decl
+                let mut allow_any_element = #self;
+            };
+
+            (quote!(allow_any_element), Some(decl))
+        } else {
+            (quote!(#self), decl)
+        }
+    }
+
+    /// Renders the variable for the current `event`. It has to be placed
+    /// before the event is moved.
+    fn decl(&self) -> Option<TokenStream> {
+        if let Self::Matching(wildcards) = self {
+            Some(quote! {
+                let skip_any = helper.is_any_allowed(&event, &[ #( #wildcards ),* ]);
+            })
+        } else {
+            None
+        }
+    }
+}
+
+impl ToTokens for AllowAny {
+    fn to_tokens(&self, tokens: &mut TokenStream) {
+        tokens.extend(match self {
+            Self::Never => quote!(false),
+            Self::Always => quote!(true),
+            Self::Matching(_) => quote!(skip_any),
+        });
+    }
+}
+
 /// Collects what the generated `is_known_start_tag` of a deserializer checks.
 #[derive(Default)]
 struct KnownStartTags {
@@ -5321,6 +5503,14 @@ impl KnownStartTags {
 
         self.delegates.push(quote! {
             if <#target_type as #with_deserializer>::Deserializer::is_known_start_tag(helper, x) {
+                return true;
+            }
+        });
+    }
+
+    fn add_wildcard(&mut self, wildcard: &TokenStream) {
+        self.delegates.push(quote! {
+            if helper.matches_wildcard(x.name(), false, &#wildcard) {
                 return true;
             }
         });
@@ -5365,3 +5555,6 @@ impl KnownStartTags {
         }
     }
 }
+
+const WILDCARD: &str = "::xsd_parser_types::quick_xml::Wildcard";
+const WILDCARD_NAMESPACES: &str = "::xsd_parser_types::quick_xml::WildcardNamespaces";

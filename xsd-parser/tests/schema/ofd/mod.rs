@@ -60,8 +60,8 @@ fn read_quick_xml() {
     use quick_xml::{ofd::Ofd, page::Page};
 
     let _obj = crate::utils::quick_xml_read_test::<Ofd, _>("tests/schema/ofd/examples/OFD.xml");
-    let _obj =
-        crate::utils::quick_xml_read_test::<Page, _>("tests/schema/ofd/examples/Content.xml");
+    let obj = crate::utils::quick_xml_read_test::<Page, _>("tests/schema/ofd/examples/Content.xml");
+    assert_eq!(obj.content.unwrap().layer[0].content.len(), 3);
 }
 
 fn generate_test(expected_rs: &str, mut config: Config) {

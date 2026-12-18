@@ -15,7 +15,7 @@ use crate::models::{
     ElementIdent, TypeIdent,
 };
 
-use super::{MetaTypes, TypeEq};
+use super::{MetaTypes, TypeEq, WildcardConstraint};
 
 /// Type information that contains data about a element.
 #[derive(Debug, Clone)]
@@ -106,6 +106,9 @@ pub struct AnyMeta {
     pub not_q_name: Option<QnameListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
+
+    /// Resolved form of `namespace`, `not_q_name` and `not_namespace`.
+    pub constraint: WildcardConstraint,
 }
 
 /// Type information that represents a list of [`ElementMeta`] instances.
