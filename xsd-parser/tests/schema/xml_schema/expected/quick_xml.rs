@@ -1366,7 +1366,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut lang, b"lang", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -2898,7 +2912,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -3111,7 +3139,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -3318,7 +3360,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -4071,7 +4127,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -5097,7 +5167,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -5579,7 +5663,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -5872,7 +5970,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut name, b"name", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -6574,7 +6686,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -8010,7 +8136,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -8939,7 +9079,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -9694,7 +9848,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut target_namespace, b"targetNamespace", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -10699,7 +10867,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut inheritable, b"inheritable", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11007,7 +11189,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut system, b"system", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11211,7 +11407,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut source, b"source", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11694,7 +11904,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut lang, b"lang", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -12197,7 +12421,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut process_contents, b"processContents", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -12401,7 +12639,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -13102,7 +13354,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut item_type, b"itemType", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -13385,7 +13651,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut member_types, b"memberTypes", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -13654,7 +13934,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -14226,7 +14520,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mixed, b"mixed", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -14802,7 +15110,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15100,7 +15422,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut not_q_name, b"notQName", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15325,7 +15661,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15564,7 +15914,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15798,7 +16162,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -16368,7 +16746,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -16732,7 +17124,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut refer, b"refer", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -18491,7 +18897,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -20019,7 +20439,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -21236,7 +21670,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -21450,7 +21898,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut fixed, b"fixed", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {

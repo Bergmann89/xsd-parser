@@ -7,16 +7,17 @@ use tracing::instrument;
 use xsd_parser_types::misc::Namespace;
 
 use crate::models::meta::{
-    AnyAttributeMeta, AnyMeta, AttributeMeta, Base, Constrains, DerivedTypeMeta, DynamicMeta,
-    ElementMeta, ElementMetaVariant, ElementMode, ElementsMeta, EnumerationMetaVariant, GroupMeta,
-    MetaType, MetaTypeVariant, NamespaceConstraint, ReferenceMeta, SimpleMeta, UnionMetaType,
-    WhiteSpace, WildcardConstraint,
+    AnyAttributeMeta, AnyMeta, AttributeMeta, AttributeMetaVariant, Base, Constrains,
+    DerivedTypeMeta, DynamicMeta, ElementMeta, ElementMetaVariant, ElementMode, ElementsMeta,
+    EnumerationMetaVariant, GroupMeta, MetaType, MetaTypeVariant, NamespaceConstraint,
+    ReferenceMeta, SimpleMeta, UnionMetaType, WhiteSpace, WildcardConstraint,
 };
 use crate::models::schema::xs::{
     Annotation, Any, AnyAttribute, AttributeGroupType, AttributeInnerType, AttributeType,
     BasicNamespaceListItemType, ComplexBaseType, ComplexContent, ElementType, ExtensionType, Facet,
     FacetType, FormChoiceType, GroupType, List, NamespaceListType, NotNamespaceType, QNameList,
-    QnameListItemType, Restriction, RestrictionType, SimpleBaseType, SimpleContent, Union, Use,
+    QnameListAItemType, QnameListItemType, Restriction, RestrictionType, SimpleBaseType,
+    SimpleContent, Union, Use,
 };
 use crate::models::schema::{MaxOccurs, MinOccurs};
 use crate::models::{AttributeIdent, ElementIdent, EnumerationIdent, IdentType, Name, TypeIdent};
@@ -633,6 +634,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
     fn apply_extension(&mut self, ty: &'schema ExtensionType) -> Result<(), Error> {
         use crate::models::schema::xs::ExtensionTypeContent as C;
 
+        let inherited = self.take_any_attribute();
+
         for c in &ty.content {
             match c {
                 C::OpenContent(_) | C::Assert(_) => (),
@@ -647,12 +650,29 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             }
         }
 
+        // An extension accepts the attributes of its base and its own ones.
+        if let Some((index, mut attribute)) = inherited {
+            let own = self.take_any_attribute();
+            if let (AttributeMetaVariant::Any(any), Some((_, own))) = (&mut attribute.variant, own)
+            {
+                if let Some(own) = own.as_any() {
+                    any.constraint = any.constraint.union(&own.constraint);
+                }
+            }
+
+            let ci = get_or_init_any!(self, ComplexType);
+            ci.attributes.insert(index, attribute);
+        }
+
         Ok(())
     }
 
     #[instrument(err, level = "trace", skip(self))]
     fn apply_restriction(&mut self, ty: &'schema RestrictionType) -> Result<(), Error> {
         use crate::models::schema::xs::RestrictionTypeContent as C;
+
+        // A restriction only accepts what its own wildcard accepts.
+        self.take_any_attribute();
 
         let mut patterns = Vec::new();
         for c in &ty.content {
@@ -1091,21 +1111,56 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             .or(&ty.id)
             .finish();
         let ident = AttributeIdent::new(name);
+        let constraint = self.resolve_any_attribute_constraint(ty);
 
         let ci = get_or_init_any!(self, ComplexType);
-        ci.attributes.find_or_insert(ident, |ident| {
+        let existing = ci.attributes.iter_mut().find_map(|x| match &mut x.variant {
+            AttributeMetaVariant::Any(x) => Some(x),
+            AttributeMetaVariant::Type(_) => None,
+        });
+
+        // Only attributes that are accepted by every wildcard of a type are allowed.
+        if let Some(existing) = existing {
+            existing.constraint = existing.constraint.intersection(&constraint);
+        } else {
             let any = AnyAttributeMeta {
                 id: ty.id.clone(),
                 namespace: ty.namespace.clone(),
                 not_q_name: ty.not_q_name.clone(),
                 not_namespace: ty.not_namespace.clone(),
                 process_contents: ty.process_contents.clone(),
+                constraint,
             };
 
-            AttributeMeta::any(ident, any)
-        });
+            ci.attributes.push(AttributeMeta::any(ident, any));
+        }
 
         Ok(())
+    }
+
+    fn resolve_any_attribute_constraint(&self, ty: &AnyAttribute) -> WildcardConstraint {
+        let mut constraint =
+            self.resolve_wildcard_constraint(ty.namespace.as_ref(), ty.not_namespace.as_ref());
+
+        for item in ty.not_q_name.iter().flat_map(|x| &x.0) {
+            match item {
+                QnameListAItemType::QName(x) => constraint.exclude_name(x),
+                QnameListAItemType::Defined => constraint.not_defined = true,
+            }
+        }
+
+        constraint
+    }
+
+    /// Removes the `xs:anyAttribute` of the current type and returns it
+    /// together with its position.
+    fn take_any_attribute(&mut self) -> Option<(usize, AttributeMeta)> {
+        let Some(MetaTypeVariant::ComplexType(ci)) = &mut self.variant else {
+            return None;
+        };
+        let index = ci.attributes.iter().position(AttributeMeta::is_any)?;
+
+        Some((index, ci.attributes.remove(index)))
     }
 
     #[instrument(err, level = "trace", skip(self))]

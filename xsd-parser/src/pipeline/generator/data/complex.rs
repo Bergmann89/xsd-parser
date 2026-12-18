@@ -193,7 +193,7 @@ impl<'types> ComplexData<'types> {
         let content_ref = ctx.get_or_create_type_ref_for_value(simple_type, occurs.is_direct())?;
         let target_type = content_ref.path.clone();
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -255,7 +255,7 @@ impl<'types> ComplexData<'types> {
         let mut base = ComplexBase::new(ctx, form, flags)?;
         let occurs = Occurs::from_occurs(min_occurs, max_occurs);
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -323,7 +323,7 @@ impl<'types> ComplexData<'types> {
                 base: content_base,
                 elements: take(&mut elements),
                 allow_any: take(&mut allow_any),
-                allow_any_attribute,
+                allow_any_attribute: allow_any_attribute.clone(),
             };
 
             Box::new(ComplexData::Enum {
@@ -405,7 +405,7 @@ impl<'types> ComplexData<'types> {
         let flatten = occurs == Occurs::Single
             && ctx.check_generator_flags(GeneratorFlags::FLATTEN_STRUCT_CONTENT);
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -506,7 +506,7 @@ impl<'types> ComplexData<'types> {
                 mode,
 
                 attributes: Vec::new(),
-                allow_any_attribute: false,
+                allow_any_attribute: None,
             };
 
             Box::new(ComplexData::Struct {
@@ -859,7 +859,7 @@ impl<'types> ComplexDataAttribute<'types> {
     fn new_field(
         meta: &'types AttributeMeta,
         ctx: &mut Context<'_, 'types>,
-        allow_any_attribute: &mut bool,
+        allow_any_attribute: &mut Option<WildcardConstraint>,
     ) -> Result<Option<Self>, Error> {
         if meta.use_ == Use::Prohibited {
             return Ok(None);
@@ -870,10 +870,13 @@ impl<'types> ComplexDataAttribute<'types> {
             .naming
             .format_attribute_field_ident(&meta.ident.name, meta.display_name.as_deref());
 
+        let mut wildcard = None;
         let (target_type, default_value) = match &meta.variant {
-            AttributeMetaVariant::Any(_) => {
+            AttributeMetaVariant::Any(any) => {
+                let constraint = ctx.resolve_attribute_wildcard(&any.constraint);
+
                 if !ctx.check_generator_flags(GeneratorFlags::ANY_TYPE_SUPPORT) {
-                    *allow_any_attribute = true;
+                    *allow_any_attribute = Some(constraint);
 
                     return Ok(None);
                 }
@@ -881,6 +884,8 @@ impl<'types> ComplexDataAttribute<'types> {
                 let type_ = &ctx.any_attributes_type;
                 let target_type = IdentPath::from_ident(type_.ident().clone());
                 let target_type = PathData::from_path(target_type).with_using(format!("{type_}"));
+
+                wildcard = Some(constraint);
 
                 (target_type, None)
             }
@@ -923,6 +928,7 @@ impl<'types> ComplexDataAttribute<'types> {
             is_option,
             target_type,
             default_value,
+            wildcard,
             extra_attributes: Vec::new(),
         }))
     }
@@ -940,18 +946,23 @@ impl Context<'_, '_> {
         let mut not_names = BTreeSet::new();
 
         if constraint.not_defined {
-            let elements = types
-                .items
-                .keys()
-                .filter(|ident| ident.type_ == IdentType::Element)
-                .map(|ident| (types.namespace(ident.ns).cloned(), ident.name.to_string()));
-
-            not_names.extend(elements);
+            not_names.extend(types.global_names(IdentType::Element));
         }
 
         if constraint.not_defined_sibling {
             types.collect_element_names(siblings, &mut HashSet::new(), &mut not_names);
         }
+
+        constraint.resolve_defined(not_names)
+    }
+
+    /// Replaces `##defined` by the actual names of the attributes.
+    fn resolve_attribute_wildcard(&self, constraint: &WildcardConstraint) -> WildcardConstraint {
+        let not_names = if constraint.not_defined {
+            self.types.global_names(IdentType::Attribute).collect()
+        } else {
+            BTreeSet::new()
+        };
 
         constraint.resolve_defined(not_names)
     }
@@ -996,6 +1007,16 @@ impl Context<'_, '_> {
 impl MetaTypes {
     fn namespace(&self, ns: NamespaceId) -> Option<&Namespace> {
         self.modules.get(&ns)?.namespace.as_ref()
+    }
+
+    fn global_names(
+        &self,
+        type_: IdentType,
+    ) -> impl Iterator<Item = (Option<Namespace>, String)> + '_ {
+        self.items
+            .keys()
+            .filter(move |ident| ident.type_ == type_)
+            .map(|ident| (self.namespace(ident.ns).cloned(), ident.name.to_string()))
     }
 
     fn collect_element_names<'x>(

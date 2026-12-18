@@ -6,7 +6,7 @@ use std::ops::{Deref, DerefMut};
 use xsd_parser_types::xml::NamespacesShared;
 
 use crate::models::{
-    meta::{MetaTypes, TypeEq},
+    meta::{MetaTypes, TypeEq, WildcardConstraint},
     schema::xs::{
         FormChoiceType, NamespaceListType, NotNamespaceType, ProcessContentsType, QnameListAType,
         Use,
@@ -64,6 +64,10 @@ pub struct AnyAttributeMeta {
     pub not_q_name: Option<QnameListAType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
+
+    /// Resolved form of `namespace`, `not_q_name` and `not_namespace`, combined
+    /// with the wildcards of the attribute groups and the base of the type.
+    pub constraint: WildcardConstraint,
 }
 
 /// Type information that represents a list of [`AttributeMeta`] instances.

@@ -107,10 +107,10 @@ pub struct ComplexDataEnum<'types> {
     /// This is only used if no type for `xs:any` element is defined.
     pub allow_any: Vec<WildcardConstraint>,
 
-    /// Whether any kind of attribute is allowed in the enum or not
+    /// Names of additional attributes that are allowed in the enum.
     ///
-    /// This is only true if no type for `xs:anyAttribute` element is defined.
-    pub allow_any_attribute: bool,
+    /// This is only used if no type for `xs:anyAttribute` element is defined.
+    pub allow_any_attribute: Option<WildcardConstraint>,
 }
 
 /// Represents a rust struct.
@@ -127,10 +127,10 @@ pub struct ComplexDataStruct<'types> {
     /// List of `xs:attribute`s contained in this struct.
     pub attributes: Vec<ComplexDataAttribute<'types>>,
 
-    /// Whether any kind of attribute is allowed in the struct or not
+    /// Names of additional attributes that are allowed in the struct.
     ///
-    /// This is only true if no type for `xs:anyAttribute` element is defined.
-    pub allow_any_attribute: bool,
+    /// This is only used if no type for `xs:anyAttribute` element is defined.
+    pub allow_any_attribute: Option<WildcardConstraint>,
 }
 
 /// Content of a rust struct.
@@ -297,6 +297,9 @@ pub struct ComplexDataAttribute<'types> {
 
     /// The default value of the attribute.
     pub default_value: Option<ValueRendererBox>,
+
+    /// Names that are accepted by the attribute, if it is a `xs:anyAttribute`.
+    pub wildcard: Option<WildcardConstraint>,
 
     /// Additional attributes that will be added to the attribute.
     pub extra_attributes: Vec<TokenStream>,

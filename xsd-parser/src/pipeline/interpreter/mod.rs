@@ -387,6 +387,7 @@ impl<'a> Interpreter<'a> {
                 not_q_name: None,
                 not_namespace: None,
                 process_contents: ProcessContentsType::Lax,
+                constraint: WildcardConstraint::any(),
             },
         );
 

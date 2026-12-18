@@ -117,7 +117,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::{AnyAttributes, AnyElement},
     };
@@ -148,7 +148,18 @@ pub mod quick_xml_deserialize {
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
-                any_attribute.push(attrib)?;
+                if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                } else {
+                    any_attribute.push(attrib)?;
+                }
             }
             Ok(Self {
                 any_attribute: any_attribute,
@@ -582,7 +593,18 @@ pub mod quick_xml_deserialize {
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
-                any_attribute.push(attrib)?;
+                if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                } else {
+                    any_attribute.push(attrib)?;
+                }
             }
             Ok(Self {
                 any_attribute: any_attribute,

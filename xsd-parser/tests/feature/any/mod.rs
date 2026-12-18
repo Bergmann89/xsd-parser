@@ -21,7 +21,7 @@ macro_rules! check_obj {
         assert_eq!(1, obj.any_attribute.len());
         assert_eq!(
             b"fuu",
-            obj.any_attribute.get(b"any".as_ref()).unwrap().as_ref()
+            obj.any_attribute.get(b"xml:lang".as_ref()).unwrap().as_ref()
         );
 
         // <xs:any />
@@ -35,7 +35,7 @@ macro_rules! check_obj {
             b"bar",
             obj.choice[0]
                 .any_attribute
-                .get(b"any".as_ref())
+                .get(b"xml:lang".as_ref())
                 .unwrap()
                 .as_ref()
         );
@@ -62,7 +62,7 @@ macro_rules! test_obj {
 
         FooType {
             any_attribute: AnyAttributes::from_iter([(
-                AttributeKey(b"any".into()),
+                AttributeKey(b"xml:lang".into()),
                 AttributeValue(b"fuu".into()),
             )]),
             name: "abc".into(),
@@ -73,7 +73,7 @@ macro_rules! test_obj {
             choice: vec![
                 ChoiceType {
                     any_attribute: AnyAttributes::from_iter([(
-                        AttributeKey(b"any".into()),
+                        AttributeKey(b"xml:lang".into()),
                         AttributeValue(b"bar".into()),
                     )]),
                     content: ChoiceTypeContent::Name("def".into()),

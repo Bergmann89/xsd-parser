@@ -22944,7 +22944,21 @@ pub mod cdf {
                     ) {
                         helper.read_attrib(&mut system, b"system", &attrib.value)?;
                     } else {
-                        any_attribute.push(attrib)?;
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        } else {
+                            any_attribute.push(attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
