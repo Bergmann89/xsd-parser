@@ -8,7 +8,7 @@ use xsd_parser_runtime::document::BuildError;
 use xsd_parser_runtime::quick_xml::validator::{
     RuleGroup, RuleId, RuleResult, RuleSet, RuleStream,
 };
-use xsd_parser_runtime::xml::OperationError;
+use xsd_parser_runtime::xml::{DateTime, DateTimeKind, OperationError};
 use xsd_parser_xpath::stream::ProjectionClass;
 
 use crate::utils::validator::{
@@ -94,6 +94,44 @@ fn the_implicit_time_zone_is_a_setting_of_the_stream() -> Result<(), Box<dyn Err
     assert_eq!(
         stream.implicit_timezone(841).err(),
         Some(OperationError::InvalidTimeZone)
+    );
+
+    Ok(())
+}
+
+#[test]
+fn the_current_time_is_a_setting_of_the_stream() -> Result<(), Box<dyn Error>> {
+    let set = RuleSet::new(vec![RuleGroup::new(vec![rule(
+        "//ram:L",
+        &[
+            "current-date() eq xs:date('2024-03-01-05:00')",
+            "current-dateTime() eq xs:dateTime('2024-03-02T02:30:00Z')",
+        ],
+    )])]);
+    let xml = format!(r#"<rsm:I xmlns:rsm="{RSM}" xmlns:ram="{RAM}"><ram:L/></rsm:I>"#);
+    let now = DateTime::parse(DateTimeKind::DateTime, "2024-03-02T02:30:00Z")?;
+    let mut stream = RuleStream::new(&set, None, Vec::<RuleResult>::new())
+        .implicit_timezone(-300)?
+        .current_date_time(now)?;
+    let mut reader = Reader::from_str(&xml);
+    loop {
+        match reader.read_event()? {
+            Event::Eof => break,
+            event => stream.event(&event)?,
+        }
+    }
+    let outcomes: Vec<_> = stream
+        .finish()?
+        .into_iter()
+        .map(|result| result.3)
+        .collect();
+
+    assert_eq!(outcomes, [Ok(true), Ok(true)]);
+    let date = DateTime::parse(DateTimeKind::Date, "2024-03-01")?;
+    let stream = RuleStream::new(&set, None, Vec::<RuleResult>::new());
+    assert_eq!(
+        stream.current_date_time(date).err(),
+        Some(OperationError::WrongKind)
     );
 
     Ok(())

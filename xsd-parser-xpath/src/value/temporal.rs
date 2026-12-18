@@ -47,6 +47,14 @@ impl AtomicValue {
             .any(|type_| self.atomic_type() == AtomicType::BuiltIn(type_))
     }
 
+    /// The `xs:dayTimeDuration` of a time zone offset in minutes.
+    pub(crate) fn of_offset(minutes: i16) -> Result<Self, EvalError> {
+        Self::of_duration(
+            &Duration::from_minutes(minutes),
+            BuiltInType::DayTimeDuration,
+        )
+    }
+
     /// A value of the duration type `target`, which has the parts of `value` the type has.
     pub(crate) fn of_duration(value: &Duration, target: BuiltInType) -> Result<Self, EvalError> {
         let part = match target {

@@ -14,7 +14,7 @@ pub(crate) use crate::operator::{ArithOp, Axis, CompareOp, NodeCompareOp, SetOp}
 use crate::program::{library::FunctionLibrary, regex::RegexCall};
 use crate::value::{AtomicType, AtomicValue};
 
-pub(crate) use self::builtin::BuiltIn;
+pub(crate) use self::builtin::{BuiltIn, Part, Source};
 
 /// A compiled expression the evaluator walks.
 #[derive(Debug, Clone, PartialEq)]

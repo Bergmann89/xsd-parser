@@ -2,7 +2,7 @@
 
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 
-use xsd_parser_types::xml::OperationError;
+use xsd_parser_types::xml::{DateTime, OperationError};
 use xsd_parser_xpath::{
     stream::{Evaluator, NodeType, Outcome, QueryId, QueryPlan, QuerySink, Resolver},
     AtomicValue, EvalError, XNode,
@@ -93,6 +93,20 @@ where
     /// Fails if the offset is beyond 14 hours.
     pub fn implicit_timezone(mut self, minutes: i16) -> Result<Self, OperationError> {
         self.evaluator = self.evaluator.implicit_timezone(minutes)?;
+
+        Ok(self)
+    }
+
+    /// Sets the date and time `current-dateTime` and its relatives return, for every query of
+    /// the pass, see [`Evaluator::current_date_time`]. Without it the system clock is read when
+    /// an expression first asks for the time, and the value is kept for the whole pass. A value
+    /// without a time zone is in the implicit one.
+    ///
+    /// # Errors
+    ///
+    /// Fails if `value` is no `xs:dateTime`.
+    pub fn current_date_time(mut self, value: DateTime) -> Result<Self, OperationError> {
+        self.evaluator = self.evaluator.current_date_time(value)?;
 
         Ok(self)
     }

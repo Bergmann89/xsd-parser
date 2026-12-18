@@ -5,9 +5,10 @@ use thiserror::Error;
 /// Error raised while casting or evaluating, carrying the W3C error code.
 ///
 /// The crate raises `FOAR0001`, `FOAR0002`, `FOCA0001`, `FOCA0002`, `FOCA0003`, `FOCA0005`,
-/// `FOCA0006`, `FODT0001`, `FODT0002`, `FOER0000`, `FORG0001`, `FORG0006`, `FORX0001`, `FORX0002`,
-/// `FORX0003`, `FORX0004`, `XPDY0002`, `XPDY0050`, `XPDY0130`, `XPST0017`, `XPST0051`, `XPTY0004`,
-/// `XPTY0018`, `XPTY0019` and `XPTY0020`; a host function may raise its own codes.
+/// `FOCA0006`, `FODT0001`, `FODT0002`, `FODT0003`, `FOER0000`, `FORG0001`, `FORG0006`, `FORG0008`,
+/// `FORX0001`, `FORX0002`, `FORX0003`, `FORX0004`, `XPDY0002`, `XPDY0050`, `XPDY0130`, `XPST0017`,
+/// `XPST0051`, `XPTY0004`, `XPTY0018`, `XPTY0019` and `XPTY0020`; a host function may raise its own
+/// codes.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("{code}: {message}")]
 pub struct EvalError {

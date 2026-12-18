@@ -1,5 +1,7 @@
 //! The table of built-in functions.
 
+use xsd_parser_types::xml::DateTimeKind;
+
 use crate::node::{QName, FN_NAMESPACE};
 use crate::value::AtomicType;
 
@@ -86,6 +88,37 @@ pub(crate) enum BuiltIn {
     Root,
     /// The constructor function of an atomic type, e.g. `xs:integer(..)`.
     Constructor(AtomicType),
+    /// `fn:dateTime`
+    DateTimeOf,
+    /// A component extraction function such as `fn:year-from-dateTime`.
+    Component(Part, Source),
+    /// `fn:adjust-dateTime-to-timezone` and its relatives for dates and times.
+    Adjust(DateTimeKind),
+    /// `fn:current-dateTime` and its relatives for dates and times.
+    Current(DateTimeKind),
+    /// `fn:implicit-timezone`
+    ImplicitTimezone,
+}
+
+/// The component a component extraction function returns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Part {
+    Year,
+    Month,
+    Day,
+    Hour,
+    Minute,
+    Second,
+    Timezone,
+}
+
+/// The type a component extraction function takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Source {
+    DateTime,
+    Date,
+    Time,
+    Duration,
 }
 
 impl BuiltIn {
@@ -138,10 +171,48 @@ impl BuiltIn {
             "distinct-values" => (B::DistinctValues, 1, 1),
             "data" => (B::Data, 1, 1),
             "root" => (B::Root, 0, 1),
-            _ => return None,
+            "dateTime" => (B::DateTimeOf, 2, 2),
+            "adjust-dateTime-to-timezone" => (B::Adjust(DateTimeKind::DateTime), 1, 2),
+            "adjust-date-to-timezone" => (B::Adjust(DateTimeKind::Date), 1, 2),
+            "adjust-time-to-timezone" => (B::Adjust(DateTimeKind::Time), 1, 2),
+            "current-dateTime" => (B::Current(DateTimeKind::DateTime), 0, 0),
+            "current-date" => (B::Current(DateTimeKind::Date), 0, 0),
+            "current-time" => (B::Current(DateTimeKind::Time), 0, 0),
+            "implicit-timezone" => (B::ImplicitTimezone, 0, 0),
+            name => return Self::component(name).filter(|_| arity == 1),
         };
 
         (min..=max).contains(&arity).then_some(function)
+    }
+
+    /// The component extraction function `name`, such as `year-from-dateTime`.
+    fn component(name: &str) -> Option<Self> {
+        let (part, source) = match name {
+            "year-from-dateTime" => (Part::Year, Source::DateTime),
+            "month-from-dateTime" => (Part::Month, Source::DateTime),
+            "day-from-dateTime" => (Part::Day, Source::DateTime),
+            "hours-from-dateTime" => (Part::Hour, Source::DateTime),
+            "minutes-from-dateTime" => (Part::Minute, Source::DateTime),
+            "seconds-from-dateTime" => (Part::Second, Source::DateTime),
+            "timezone-from-dateTime" => (Part::Timezone, Source::DateTime),
+            "year-from-date" => (Part::Year, Source::Date),
+            "month-from-date" => (Part::Month, Source::Date),
+            "day-from-date" => (Part::Day, Source::Date),
+            "timezone-from-date" => (Part::Timezone, Source::Date),
+            "hours-from-time" => (Part::Hour, Source::Time),
+            "minutes-from-time" => (Part::Minute, Source::Time),
+            "seconds-from-time" => (Part::Second, Source::Time),
+            "timezone-from-time" => (Part::Timezone, Source::Time),
+            "years-from-duration" => (Part::Year, Source::Duration),
+            "months-from-duration" => (Part::Month, Source::Duration),
+            "days-from-duration" => (Part::Day, Source::Duration),
+            "hours-from-duration" => (Part::Hour, Source::Duration),
+            "minutes-from-duration" => (Part::Minute, Source::Duration),
+            "seconds-from-duration" => (Part::Second, Source::Duration),
+            _ => return None,
+        };
+
+        Some(Self::Component(part, source))
     }
 
     /// Whether the function atomizes its arguments: a node argument counts by its string value.
@@ -160,7 +231,9 @@ impl BuiltIn {
             | B::False
             | B::Position
             | B::Last
-            | B::Root => false,
+            | B::Root
+            | B::Current(_)
+            | B::ImplicitTimezone => false,
             B::Sum
             | B::Avg
             | B::Min
@@ -186,7 +259,10 @@ impl BuiltIn {
             | B::Number
             | B::DistinctValues
             | B::Data
-            | B::Constructor(_) => true,
+            | B::Constructor(_)
+            | B::DateTimeOf
+            | B::Component(..)
+            | B::Adjust(_) => true,
         }
     }
 }

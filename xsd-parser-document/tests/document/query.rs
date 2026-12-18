@@ -9,7 +9,7 @@ use quick_xml::Reader;
 use xsd_parser_document::{
     BuildError, Document, EventTarget, Node, NodeId, ProjectedBuilder, QueryResult, QueryStream,
 };
-use xsd_parser_types::xml::OperationError;
+use xsd_parser_types::xml::{DateTime, DateTimeKind, OperationError};
 use xsd_parser_xpath::stream::{
     NodeType, Outcome as Detailed, Pattern, Query, QueryId, QueryPlan, QuerySink,
 };
@@ -151,6 +151,45 @@ fn the_implicit_time_zone_is_a_setting_of_the_stream() -> Result<(), Box<dyn Err
     assert_eq!(
         stream.implicit_timezone(841).err(),
         Some(OperationError::InvalidTimeZone)
+    );
+
+    Ok(())
+}
+
+#[test]
+fn the_current_time_is_a_setting_of_the_stream() -> Result<(), Box<dyn Error>> {
+    let plan = plan(
+        &[spec(
+            None,
+            &[],
+            &[],
+            &["string(current-dateTime())", "string(current-date())"],
+        )],
+        true,
+    )?;
+    let now = DateTime::parse(DateTimeKind::DateTime, "2024-03-02T02:30:00Z")?;
+    let mut stream = QueryStream::new(&plan, None, Vec::<QueryResult>::new())
+        .implicit_timezone(-300)?
+        .current_date_time(now)?;
+    feed(&mut stream, XML)?;
+    let mut results = stream.finish()?;
+    results.sort_by_key(|(_, expression, ..)| *expression);
+    let values: Vec<_> = results.into_iter().map(|(.., outcome)| outcome).collect();
+
+    assert_eq!(
+        values,
+        [
+            Ok(vec![AtomicValue::from(
+                "2024-03-01T21:30:00-05:00".to_owned()
+            )]),
+            Ok(vec![AtomicValue::from("2024-03-01-05:00".to_owned())]),
+        ]
+    );
+    let date = DateTime::parse(DateTimeKind::Date, "2024-03-01")?;
+    let stream = QueryStream::new(&plan, None, Vec::<QueryResult>::new());
+    assert_eq!(
+        stream.current_date_time(date).err(),
+        Some(OperationError::WrongKind)
     );
 
     Ok(())

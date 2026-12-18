@@ -11,6 +11,7 @@ use crate::program::Pass;
 use crate::value::{AtomicType, AtomicValue, EvalError, Item, Number, Sequence, XML_WHITESPACE};
 
 use super::axis::NodeExt;
+use super::temporal::{self, Zone};
 use super::Focus;
 
 impl BuiltIn {
@@ -122,7 +123,40 @@ where
                 Some(value) => value.cast(target).map(Sequence::from),
                 None => Ok(Sequence::new()),
             },
+            B::DateTimeOf => Self::optional(temporal::combine(
+                Self::arg(args, 0)?.single_atomic()?,
+                Self::arg(args, 1)?.single_atomic()?,
+            )),
+            B::Component(part, source) => Self::optional(temporal::component(
+                part,
+                source,
+                Self::arg(args, 0)?.single_atomic()?,
+            )),
+            B::Adjust(kind) => {
+                let zone = match args.get(1).map(Sequence::single_atomic).transpose()? {
+                    None => Zone::Implicit,
+                    Some(None) => Zone::Removed,
+                    Some(Some(zone)) => Zone::Given(zone),
+                };
+
+                Self::optional(temporal::adjust(
+                    kind,
+                    Self::arg(args, 0)?.single_atomic()?,
+                    zone,
+                    pass,
+                ))
+            }
+            B::Current(kind) => temporal::current(kind, pass).map(Sequence::from),
+            B::ImplicitTimezone => {
+                AtomicValue::of_offset(pass.implicit_offset()).map(Sequence::from)
+            }
         }
+    }
+
+    fn optional(
+        value: Result<Option<AtomicValue>, EvalError>,
+    ) -> Result<Sequence<TNode>, EvalError> {
+        Ok(value?.map(Sequence::from).unwrap_or_default())
     }
 
     fn normalize_space(value: &Sequence<TNode>) -> Result<Sequence<TNode>, EvalError> {

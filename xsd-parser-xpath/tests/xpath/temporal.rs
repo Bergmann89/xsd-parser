@@ -2,10 +2,11 @@
 //! each on the tree and while streaming with and without accumulators, with the implicit time
 //! zone -05:00.
 
-use xsd_parser_types::xml::OperationError;
-use xsd_parser_xpath::{DynamicContext, RoxNode};
+use roxmltree::Document;
+use xsd_parser_types::xml::{DateTime, DateTimeKind, OperationError};
+use xsd_parser_xpath::{CompileError, DynamicContext, Expr, Program, RoxNode, StaticContext};
 
-use crate::utils::{everywhere, Runs};
+use crate::utils::{everywhere, unset_clock, Runs};
 
 const XML: &str = r#"<r><a d="2024-03-01" n="1">x</a><a d="2024-03-05" n="2">y</a><a d="2024-02-01+01:00" n="3">z</a><a d=" 2024-03-01 " n="4">x</a><t>10:00:00</t><t>09:30:00</t><p>P1D</p><p>PT36H</p><p>PT24H</p></r>"#;
 
@@ -29,6 +30,39 @@ macro_rules! ok {
     ($text:expr) => {
         Result::<String, &'static str>::Ok($text.to_owned())
     };
+}
+
+#[test]
+fn the_implicit_time_zone_is_utc_unless_configured() {
+    let table = [
+        ("implicit-timezone()", "PT0S"),
+        ("xs:date('2024-03-01') = xs:date('2024-03-01Z')", "true"),
+        (
+            "xs:date('2024-03-01') > xs:date('2024-03-01+01:00')",
+            "true",
+        ),
+        (
+            "xs:date('2024-03-01') = xs:date('2024-03-01+01:00')",
+            "false",
+        ),
+    ];
+
+    for (expr, expected) in table {
+        let runs = Runs::unconfigured(XML, expr);
+        let texts = |values: &crate::utils::Values| {
+            values
+                .clone()
+                .map(|x| x.iter().map(ToString::to_string).collect::<Vec<_>>())
+        };
+
+        assert_eq!(texts(&runs.tree), Ok(vec![expected.to_owned()]), "{expr}");
+        assert_eq!(texts(&runs.stream), texts(&runs.tree), "{expr}: streaming");
+        assert_eq!(
+            texts(&runs.accumulated),
+            texts(&runs.tree),
+            "{expr}: accumulators"
+        );
+    }
 }
 
 #[test]
@@ -950,6 +984,413 @@ fn a_lookup_by_a_calculated_date_has_no_index() {
             runs.tree
                 .map(|values| values.iter().map(ToString::to_string).collect::<Vec<_>>()),
             Ok(vec![expected.to_owned()]),
+            "{expr}"
+        );
+        assert!(!runs.streamed, "{expr}");
+    }
+}
+
+#[test]
+fn a_date_and_a_time_make_a_date_time() {
+    for (expr, expected) in [
+        (
+            "dateTime(xs:date('1999-12-31'), xs:time('12:00:00'))",
+            "1999-12-31T12:00:00",
+        ),
+        (
+            "dateTime(xs:date('1999-12-31'), xs:time('24:00:00'))",
+            "1999-12-31T00:00:00",
+        ),
+        (
+            "dateTime(xs:date('1999-12-31+01:00'), xs:time('12:00:00'))",
+            "1999-12-31T12:00:00+01:00",
+        ),
+        (
+            "dateTime(xs:date('1999-12-31'), xs:time('12:00:00-05:00'))",
+            "1999-12-31T12:00:00-05:00",
+        ),
+        (
+            "dateTime(xs:date('1999-12-31Z'), xs:time('12:00:00.5Z'))",
+            "1999-12-31T12:00:00.5Z",
+        ),
+        ("dateTime(/r/a[1]/@d, /r/t[1])", "2024-03-01T10:00:00"),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+
+    for expr in [
+        "dateTime((), xs:time('12:00:00'))",
+        "dateTime(xs:date('1999-12-31'), ())",
+        "dateTime((), ())",
+    ] {
+        assert_eq!(texts!(expr), Ok(vec![]), "{expr}");
+    }
+
+    for (expr, code) in [
+        (
+            "dateTime(xs:date('1999-12-31+01:00'), xs:time('12:00:00Z'))",
+            "FORG0008",
+        ),
+        ("dateTime('1999-12-31', xs:time('12:00:00'))", "XPTY0004"),
+        (
+            "dateTime(xs:date('1999-12-31'), xs:dateTime('2000-01-01T12:00:00'))",
+            "XPTY0004",
+        ),
+        (
+            "dateTime(xs:dateTime('1999-12-31T00:00:00'), xs:time('12:00:00'))",
+            "XPTY0004",
+        ),
+        ("dateTime(/r/a[3], /r/t[1])", "FORG0001"),
+        ("dateTime(/r/a/@d, /r/t[1])", "XPTY0004"),
+    ] {
+        assert_eq!(texts!(expr), Err(code), "{expr}");
+    }
+}
+
+#[test]
+fn components_are_extracted_from_the_value_as_written() {
+    for (expr, expected) in [
+        ("year-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "1999"),
+        ("year-from-dateTime(xs:dateTime('1999-05-31T21:30:00-05:00'))", "1999"),
+        ("year-from-dateTime(xs:dateTime('1999-12-31T19:20:00'))", "1999"),
+        ("year-from-dateTime(xs:dateTime('1999-12-31T24:00:00'))", "2000"),
+        ("year-from-dateTime(xs:dateTime('-0044-03-15T00:00:00'))", "-44"),
+        ("month-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "5"),
+        ("month-from-dateTime(xs:dateTime('1999-12-31T19:20:00-05:00'))", "12"),
+        (
+            "month-from-dateTime(adjust-dateTime-to-timezone(xs:dateTime('1999-12-31T19:20:00-05:00'), xs:dayTimeDuration('PT0S')))",
+            "1",
+        ),
+        ("day-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "31"),
+        ("day-from-dateTime(xs:dateTime('1999-12-31T20:00:00-05:00'))", "31"),
+        (
+            "day-from-dateTime(adjust-dateTime-to-timezone(xs:dateTime('1999-12-31T19:20:00-05:00'), xs:dayTimeDuration('PT0S')))",
+            "1",
+        ),
+        ("hours-from-dateTime(xs:dateTime('1999-05-31T08:20:00-05:00'))", "8"),
+        ("hours-from-dateTime(xs:dateTime('1999-12-31T21:20:00-05:00'))", "21"),
+        (
+            "hours-from-dateTime(adjust-dateTime-to-timezone(xs:dateTime('1999-12-31T21:20:00-05:00'), xs:dayTimeDuration('PT0S')))",
+            "2",
+        ),
+        ("hours-from-dateTime(xs:dateTime('1999-12-31T12:00:00'))", "12"),
+        ("hours-from-dateTime(xs:dateTime('1999-12-31T24:00:00'))", "0"),
+        ("minutes-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "20"),
+        ("minutes-from-dateTime(xs:dateTime('1999-05-31T13:30:00+05:30'))", "30"),
+        ("seconds-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "0"),
+        ("seconds-from-dateTime(xs:dateTime('1999-05-31T13:20:01.25Z'))", "1.25"),
+        ("timezone-from-dateTime(xs:dateTime('1999-05-31T13:20:00-05:00'))", "-PT5H"),
+        ("timezone-from-dateTime(xs:dateTime('2000-06-12T13:20:00Z'))", "PT0S"),
+        ("timezone-from-dateTime(xs:dateTime('2000-06-12T13:20:00+05:30'))", "PT5H30M"),
+        ("year-from-date(xs:date('1999-05-31'))", "1999"),
+        ("year-from-date(xs:date('2000-01-01+05:00'))", "2000"),
+        ("month-from-date(xs:date('1999-05-31-05:00'))", "5"),
+        ("day-from-date(xs:date('1999-05-31Z'))", "31"),
+        ("timezone-from-date(xs:date('1999-05-31-05:00'))", "-PT5H"),
+        ("hours-from-time(xs:time('11:23:00'))", "11"),
+        ("hours-from-time(xs:time('21:23:00'))", "21"),
+        ("hours-from-time(xs:time('01:23:00+05:00'))", "1"),
+        (
+            "hours-from-time(adjust-time-to-timezone(xs:time('01:23:00+05:00'), xs:dayTimeDuration('PT0S')))",
+            "20",
+        ),
+        ("hours-from-time(xs:time('24:00:00'))", "0"),
+        ("minutes-from-time(xs:time('13:00:00Z'))", "0"),
+        ("minutes-from-time(xs:time('13:59:00+01:00'))", "59"),
+        ("seconds-from-time(xs:time('13:20:10.5'))", "10.5"),
+        ("timezone-from-time(xs:time('13:20:00-05:00'))", "-PT5H"),
+        ("years-from-duration(xs:yearMonthDuration('P20Y15M'))", "21"),
+        ("years-from-duration(xs:yearMonthDuration('-P15M'))", "-1"),
+        ("years-from-duration(xs:dayTimeDuration('-P2DT15H'))", "0"),
+        ("months-from-duration(xs:yearMonthDuration('P20Y15M'))", "3"),
+        ("months-from-duration(xs:yearMonthDuration('-P20Y18M'))", "-6"),
+        ("months-from-duration(xs:dayTimeDuration('-P2DT15H0M0S'))", "0"),
+        ("days-from-duration(xs:dayTimeDuration('P3DT10H'))", "3"),
+        ("days-from-duration(xs:dayTimeDuration('P3DT55H'))", "5"),
+        ("days-from-duration(xs:yearMonthDuration('P3Y5M'))", "0"),
+        ("hours-from-duration(xs:dayTimeDuration('P3DT10H'))", "10"),
+        ("hours-from-duration(xs:dayTimeDuration('P3DT12H32M12S'))", "12"),
+        ("hours-from-duration(xs:dayTimeDuration('PT123H'))", "3"),
+        ("hours-from-duration(xs:dayTimeDuration('-P3DT10H'))", "-10"),
+        ("minutes-from-duration(xs:dayTimeDuration('P3DT10H'))", "0"),
+        ("minutes-from-duration(xs:dayTimeDuration('-P5DT12H30M'))", "-30"),
+        ("seconds-from-duration(xs:dayTimeDuration('P3DT10H12.5S'))", "12.5"),
+        ("seconds-from-duration(xs:dayTimeDuration('-PT256S'))", "-16"),
+        ("seconds-from-duration(xs:yearMonthDuration('P1Y'))", "0"),
+        ("years-from-duration(xs:duration('P1Y13M2DT3H4M5.5S'))", "2"),
+        ("months-from-duration(xs:duration('P1Y13M2DT3H4M5.5S'))", "1"),
+        ("days-from-duration(xs:duration('P1Y13M2DT3H4M5.5S'))", "2"),
+        ("seconds-from-duration(xs:duration('P1Y13M2DT3H4M5.5S'))", "5.5"),
+        ("months-from-duration(/r/p[1]/xs:yearMonthDuration('P25M'))", "1"),
+        ("hours-from-time(/r/t[1])", "10"),
+        ("day-from-date(/r/a[3]/@d)", "1"),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+
+    for expr in [
+        "timezone-from-dateTime(xs:dateTime('1999-12-31T19:20:00'))",
+        "timezone-from-date(xs:date('1999-12-31'))",
+        "timezone-from-time(xs:time('19:20:00'))",
+        "year-from-dateTime(())",
+        "month-from-date(())",
+        "seconds-from-time(())",
+        "years-from-duration(())",
+    ] {
+        assert_eq!(texts!(expr), Ok(vec![]), "{expr}");
+    }
+}
+
+#[test]
+fn components_reject_values_of_other_types() {
+    for (expr, code) in [
+        ("year-from-dateTime(xs:date('1999-05-31'))", "XPTY0004"),
+        (
+            "year-from-date(xs:dateTime('1999-05-31T00:00:00'))",
+            "XPTY0004",
+        ),
+        (
+            "hours-from-time(xs:dateTime('1999-05-31T00:00:00'))",
+            "XPTY0004",
+        ),
+        ("year-from-dateTime('1999-05-31T00:00:00')", "XPTY0004"),
+        ("year-from-date(1999)", "XPTY0004"),
+        ("years-from-duration(xs:date('1999-05-31'))", "XPTY0004"),
+        ("years-from-duration('P1Y')", "XPTY0004"),
+        ("year-from-date(xs:gYear('1999'))", "XPTY0004"),
+        (
+            "day-from-date((xs:date('1999-05-31'), xs:date('1999-05-31')))",
+            "XPTY0004",
+        ),
+        ("year-from-date(/r/a/@d)", "XPTY0004"),
+        ("year-from-date(/r/a[3])", "FORG0001"),
+        ("hours-from-duration(/r/a[3])", "FORG0001"),
+    ] {
+        assert_eq!(texts!(expr), Err(code), "{expr}");
+    }
+}
+
+#[test]
+fn adjusting_a_time_zone_keeps_the_moment() {
+    for (expr, expected) in [
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00'))",
+            "2002-03-07T10:00:00-05:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00-07:00'))",
+            "2002-03-07T12:00:00-05:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00'), xs:dayTimeDuration('-PT10H'))",
+            "2002-03-07T10:00:00-10:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00-07:00'), xs:dayTimeDuration('-PT10H'))",
+            "2002-03-07T07:00:00-10:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00-07:00'), xs:dayTimeDuration('PT10H'))",
+            "2002-03-08T03:00:00+10:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T00:00:00+01:00'), xs:dayTimeDuration('-PT8H'))",
+            "2002-03-06T15:00:00-08:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00'), ())",
+            "2002-03-07T10:00:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00-07:00'), ())",
+            "2002-03-07T10:00:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00Z'), xs:dayTimeDuration('PT14H'))",
+            "2002-03-08T00:00:00+14:00",
+        ),
+        (
+            "adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00Z'), xs:dayTimeDuration('-PT14H'))",
+            "2002-03-06T20:00:00-14:00",
+        ),
+        ("adjust-date-to-timezone(xs:date('2002-03-07'))", "2002-03-07-05:00"),
+        (
+            "adjust-date-to-timezone(xs:date('2002-03-07-07:00'))",
+            "2002-03-07-05:00",
+        ),
+        (
+            "adjust-date-to-timezone(xs:date('2002-03-07'), xs:dayTimeDuration('-PT10H'))",
+            "2002-03-07-10:00",
+        ),
+        (
+            "adjust-date-to-timezone(xs:date('2002-03-07-07:00'), xs:dayTimeDuration('-PT10H'))",
+            "2002-03-06-10:00",
+        ),
+        ("adjust-date-to-timezone(xs:date('2002-03-07'), ())", "2002-03-07"),
+        ("adjust-date-to-timezone(xs:date('2002-03-07-07:00'), ())", "2002-03-07"),
+        ("adjust-time-to-timezone(xs:time('10:00:00'))", "10:00:00-05:00"),
+        ("adjust-time-to-timezone(xs:time('10:00:00-07:00'))", "12:00:00-05:00"),
+        (
+            "adjust-time-to-timezone(xs:time('10:00:00'), xs:dayTimeDuration('-PT10H'))",
+            "10:00:00-10:00",
+        ),
+        (
+            "adjust-time-to-timezone(xs:time('10:00:00-07:00'), xs:dayTimeDuration('PT10H'))",
+            "03:00:00+10:00",
+        ),
+        ("adjust-time-to-timezone(xs:time('10:00:00-07:00'), ())", "10:00:00"),
+        (
+            "adjust-date-to-timezone(/r/a[1]/@d, xs:dayTimeDuration('PT1H30M'))",
+            "2024-03-01+01:30",
+        ),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+
+    for expr in [
+        "adjust-dateTime-to-timezone(())",
+        "adjust-date-to-timezone((), xs:dayTimeDuration('PT1H'))",
+        "adjust-time-to-timezone((), ())",
+    ] {
+        assert_eq!(texts!(expr), Ok(vec![]), "{expr}");
+    }
+
+    for (expr, code) in [
+        ("adjust-dateTime-to-timezone(xs:dateTime('2002-03-07T10:00:00'), xs:dayTimeDuration('PT14H1M'))", "FODT0003"),
+        ("adjust-date-to-timezone(xs:date('2002-03-07'), xs:dayTimeDuration('-PT15H'))", "FODT0003"),
+        ("adjust-time-to-timezone(xs:time('10:00:00'), xs:dayTimeDuration('PT1H0.5S'))", "FODT0003"),
+        ("adjust-time-to-timezone(xs:time('10:00:00'), xs:dayTimeDuration('PT1H30S'))", "FODT0003"),
+        ("adjust-time-to-timezone(xs:time('10:00:00'), xs:dayTimeDuration('P1D'))", "FODT0003"),
+        ("adjust-date-to-timezone(xs:date('2002-03-07'), xs:yearMonthDuration('P1M'))", "XPTY0004"),
+        ("adjust-date-to-timezone(xs:date('2002-03-07'), 'Z')", "XPTY0004"),
+        ("adjust-date-to-timezone(xs:dateTime('2002-03-07T00:00:00'))", "XPTY0004"),
+        ("adjust-dateTime-to-timezone(xs:date('2002-03-07'))", "XPTY0004"),
+        ("adjust-time-to-timezone('10:00:00')", "XPTY0004"),
+        ("adjust-dateTime-to-timezone(xs:dateTime('9999-12-31T23:59:59Z'), xs:dayTimeDuration('PT1H'))", "FODT0001"),
+    ] {
+        assert_eq!(texts!(expr), Err(code), "{expr}");
+    }
+}
+
+#[test]
+fn the_current_time_is_one_value_of_the_pass() {
+    for (expr, expected) in [
+        ("current-dateTime()", "2024-03-01T21:30:00.25-05:00"),
+        ("current-date()", "2024-03-01-05:00"),
+        ("current-time()", "21:30:00.25-05:00"),
+        ("implicit-timezone()", "-PT5H"),
+        ("current-dateTime() = current-dateTime()", "true"),
+        ("current-date() eq xs:date('2024-03-01-05:00')", "true"),
+        ("current-date() = xs:date('2024-03-02Z')", "false"),
+        (
+            "adjust-dateTime-to-timezone(current-dateTime(), xs:dayTimeDuration('PT0S'))",
+            "2024-03-02T02:30:00.25Z",
+        ),
+        ("timezone-from-time(current-time())", "-PT5H"),
+        (
+            "current-dateTime() - xs:dateTime('2024-03-01T00:00:00') ",
+            "PT21H30M0.25S",
+        ),
+        ("string(implicit-timezone())", "-PT5H"),
+    ] {
+        assert_eq!(text!(expr), ok!(expected), "{expr}");
+    }
+}
+
+#[test]
+fn the_current_time_has_to_be_a_date_time() {
+    let doc = Document::parse(XML).unwrap();
+    let ctx = DynamicContext::new(RoxNode::root(&doc));
+    let date = DateTime::parse(DateTimeKind::Date, "2024-03-01").unwrap();
+
+    assert_eq!(
+        ctx.current_date_time(date).err(),
+        Some(OperationError::WrongKind)
+    );
+}
+
+#[test]
+fn two_queries_of_one_pass_see_the_same_clock() {
+    let expressions = [
+        "current-dateTime()",
+        "current-dateTime()",
+        "string(current-time())",
+    ];
+    for accumulators in [false, true] {
+        let results = unset_clock(XML, &expressions, accumulators);
+
+        assert_eq!(results.len(), 3);
+        assert_eq!(results[0], results[1]);
+        assert!(results[0].is_ok());
+    }
+
+    let doc = Document::parse(XML).unwrap();
+    let program = Program::compile(
+        &Expr::parse("(current-dateTime(), current-date())").unwrap(),
+        &StaticContext::new(),
+    )
+    .unwrap();
+    let ctx = DynamicContext::new(RoxNode::root(&doc));
+    let first = program.evaluate(&ctx).unwrap().atomize();
+
+    assert_eq!(program.evaluate(&ctx).unwrap().atomize(), first);
+    assert_eq!(first.len(), 2);
+}
+
+#[test]
+fn a_clock_that_was_not_set_is_the_system_clock() {
+    let results = unset_clock(
+        XML,
+        &["current-dateTime() > xs:dateTime('2024-01-01T00:00:00Z')"],
+        false,
+    );
+
+    assert_eq!(
+        results[0].as_ref().map(|values| values[0].to_string()),
+        Ok("true".to_owned())
+    );
+}
+
+#[test]
+fn the_functions_of_dates_have_the_arities_of_the_specification() {
+    let ctx = StaticContext::new();
+    for source in [
+        "year-from-date()",
+        "year-from-date(xs:date('2024-03-01'), 1)",
+        "dateTime(xs:date('2024-03-01'))",
+        "adjust-date-to-timezone()",
+        "adjust-date-to-timezone(xs:date('2024-03-01'), (), ())",
+        "current-date(1)",
+        "implicit-timezone(1)",
+        "years-from-date(xs:date('2024-03-01'))",
+        "hours-from-date(xs:date('2024-03-01'))",
+        "timezone-from-duration(xs:dayTimeDuration('P1D'))",
+    ] {
+        let program = Program::compile(&Expr::parse(source).unwrap(), &ctx);
+
+        assert!(
+            matches!(program, Err(CompileError::UnknownFunction { .. })),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_lookup_by_the_current_date_has_no_index() {
+    for source in [
+        "current-date()",
+        "adjust-date-to-timezone(current-date(), ())",
+        "xs:date(current-dateTime())",
+    ] {
+        let expr = format!("for $x in {source} return sum(/r/a[@d = $x]/@n)");
+        let runs = Runs::of(LOOKUP_XML, &expr);
+
+        assert_eq!(runs.stream, runs.tree, "{expr}");
+        assert_eq!(runs.accumulated, runs.tree, "{expr}");
+        assert_eq!(
+            runs.tree
+                .map(|values| values.iter().map(ToString::to_string).collect::<Vec<_>>()),
+            Ok(vec!["3".to_owned()]),
             "{expr}"
         );
         assert!(!runs.streamed, "{expr}");

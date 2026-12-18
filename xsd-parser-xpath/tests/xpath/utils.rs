@@ -1,5 +1,5 @@
 use roxmltree::Document;
-use xsd_parser_types::xml::SimpleValue;
+use xsd_parser_types::xml::{DateTime, DateTimeKind, SimpleValue};
 use xsd_parser_xpath::stream::{
     evaluate_rox_with, NodeStore, NodeType, Outcome, Query, QueryId, QueryPlan, QuerySink, RoxStore,
 };
@@ -61,6 +61,10 @@ pub(crate) fn as_boolean(value: &AtomicValue) -> Option<bool> {
 /// The implicit time zone of the date checks, -05:00 like the examples of the specification.
 pub(crate) const ZONE: i16 = -300;
 
+/// The current date and time of the date checks, in UTC. It is the evening of the day before in
+/// [`ZONE`].
+pub(crate) const NOW: &str = "2024-03-02T02:30:00.25Z";
+
 /// The outcome of an expression: its atomized values or the code of its error.
 pub(crate) type Values = Result<Vec<AtomicValue>, &'static str>;
 
@@ -81,12 +85,27 @@ impl Runs {
     /// Evaluates `expr` at the document node of `xml` in all three ways, with the implicit time
     /// zone [`ZONE`].
     pub(crate) fn of(xml: &str, expr: &str) -> Self {
+        Self::run(xml, expr, true)
+    }
+
+    /// Like [`of`](Self::of), but with the implicit time zone and the current time left at what
+    /// an unconfigured context has.
+    pub(crate) fn unconfigured(xml: &str, expr: &str) -> Self {
+        Self::run(xml, expr, false)
+    }
+
+    fn run(xml: &str, expr: &str, configured: bool) -> Self {
         let doc = Document::parse(xml).unwrap();
         let program = Program::compile(&Expr::parse(expr).unwrap(), &StaticContext::new())
             .unwrap_or_else(|error| panic!("{expr}: {error}"));
-        let ctx = DynamicContext::new(RoxNode::root(&doc))
-            .implicit_timezone(ZONE)
-            .unwrap();
+        let mut ctx = DynamicContext::new(RoxNode::root(&doc));
+        if configured {
+            ctx = ctx
+                .implicit_timezone(ZONE)
+                .unwrap()
+                .current_date_time(now())
+                .unwrap();
+        }
         let tree = program
             .evaluate(&ctx)
             .map(|sequence| sequence.atomize())
@@ -97,15 +116,22 @@ impl Runs {
 
         Self {
             tree,
-            stream: Self::stream(&plain, &doc),
-            accumulated: Self::stream(&accumulating, &doc),
+            stream: Self::stream(&plain, &doc, configured),
+            accumulated: Self::stream(&accumulating, &doc, configured),
             streamed: accumulating.is_streamed(QueryId(0), 0) == Some(true),
         }
     }
 
-    fn stream(plan: &QueryPlan, doc: &Document<'_>) -> Values {
+    fn stream(plan: &QueryPlan, doc: &Document<'_>, configured: bool) -> Values {
         let mut sink = Collect(Vec::new());
-        let evaluator = plan.evaluator().implicit_timezone(ZONE).unwrap();
+        let mut evaluator = plan.evaluator();
+        if configured {
+            evaluator = evaluator
+                .implicit_timezone(ZONE)
+                .unwrap()
+                .current_date_time(now())
+                .unwrap();
+        }
 
         evaluate_rox_with(
             evaluator,
@@ -117,6 +143,40 @@ impl Runs {
 
         <[Values; 1]>::try_from(sink.0).map_or(Err("not exactly one result"), |[outcome]| outcome)
     }
+}
+
+/// The outcome of every expression of one streaming pass, in the order of `expressions`, with
+/// the implicit time zone [`ZONE`] and the current time read from the system clock.
+pub(crate) fn unset_clock(xml: &str, expressions: &[&str], accumulators: bool) -> Vec<Values> {
+    let doc = Document::parse(xml).unwrap();
+    let queries = expressions
+        .iter()
+        .map(|expr| {
+            let program = Program::compile(&Expr::parse(expr).unwrap(), &StaticContext::new());
+
+            Query::new().with_expression(program.unwrap())
+        })
+        .collect();
+    let plan = if accumulators {
+        QueryPlan::with_accumulators(queries)
+    } else {
+        QueryPlan::new(queries)
+    };
+    let mut sink = Collect(Vec::new());
+
+    evaluate_rox_with(
+        plan.evaluator().implicit_timezone(ZONE).unwrap(),
+        RoxNode::root(&doc),
+        &mut RoxStore::new(&doc),
+        &mut sink,
+        None,
+    );
+
+    sink.0
+}
+
+fn now() -> DateTime {
+    DateTime::parse(DateTimeKind::DateTime, NOW).unwrap()
 }
 
 /// Collects the outcomes of a query.
