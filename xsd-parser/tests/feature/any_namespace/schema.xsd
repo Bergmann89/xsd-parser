@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://example.com"
+           xmlns:o="urn:o"
+           xmlns:g="urn:g"
+           targetNamespace="http://example.com"
+           elementFormDefault="qualified">
+
+    <xs:import namespace="urn:g" schemaLocation="group.xsd"/>
+    <xs:include schemaLocation="chameleon.xsd"/>
+
+    <xs:complexType name="RootType">
+        <xs:sequence>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="SplitType">
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:any namespace="##other" processContents="lax"/>
+            <xs:any namespace="##local" processContents="lax"/>
+        </xs:choice>
+    </xs:complexType>
+
+    <!-- Repeated wildcards inside of the choice. -->
+    <xs:complexType name="RepeatType">
+        <xs:choice>
+            <xs:any namespace="##other" processContents="lax" maxOccurs="unbounded"/>
+            <xs:any namespace="##local" processContents="lax" maxOccurs="unbounded"/>
+        </xs:choice>
+    </xs:complexType>
+
+    <xs:complexType name="ListType">
+        <xs:sequence>
+            <xs:any namespace="##targetNamespace urn:a" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="NotType">
+        <xs:sequence>
+            <xs:any notNamespace="##targetNamespace urn:a" notQName="o:no" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="DefinedType">
+        <xs:sequence>
+            <xs:any notQName="##defined" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="SiblingType">
+        <xs:sequence>
+            <xs:element name="Name" type="xs:string"/>
+            <xs:any notQName="##definedSibling" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="RequiredType">
+        <xs:sequence>
+            <xs:any namespace="##other" processContents="lax"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- The wildcard of the child says nothing about the content of the parent. -->
+    <xs:complexType name="MidType">
+        <xs:sequence>
+            <xs:element name="Name" type="xs:string"/>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0"/>
+            <xs:element name="Child" type="tns:RootType" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- The second wildcard takes what the first one does not accept. -->
+    <xs:complexType name="TwoType">
+        <xs:sequence>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0"/>
+            <xs:any namespace="##local" processContents="lax" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- `##other` refers to the namespace of the schema that defines the group. -->
+    <xs:complexType name="GroupType">
+        <xs:sequence>
+            <xs:group ref="g:Wildcard"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="Root" type="tns:RootType"/>
+    <xs:element name="Split" type="tns:SplitType"/>
+    <xs:element name="Repeat" type="tns:RepeatType"/>
+    <xs:element name="List" type="tns:ListType"/>
+    <xs:element name="Not" type="tns:NotType"/>
+    <xs:element name="Defined" type="tns:DefinedType"/>
+    <xs:element name="Sibling" type="tns:SiblingType"/>
+    <xs:element name="Required" type="tns:RequiredType"/>
+    <xs:element name="Mid" type="tns:MidType"/>
+    <xs:element name="Two" type="tns:TwoType"/>
+    <xs:element name="Group" type="tns:GroupType"/>
+</xs:schema>

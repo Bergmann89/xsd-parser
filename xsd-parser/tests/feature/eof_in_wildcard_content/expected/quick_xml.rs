@@ -30,7 +30,7 @@ pub mod quick_xml_deserialize {
     use xsd_parser_types::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+        RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
     };
     #[derive(Debug)]
     pub struct RootTypeDeserializer {
@@ -167,7 +167,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Info",
-                            true,
+                            false,
                         )?;
                         match self.handle_info(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -175,7 +175,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -369,6 +369,13 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                    not_names: &[],
+                }],
+            );
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_TNS),
@@ -379,7 +386,7 @@ pub mod quick_xml_deserialize {
                 }
             }
             *self.state__ = InfoTypeContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,

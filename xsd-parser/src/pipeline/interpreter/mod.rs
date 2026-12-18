@@ -37,6 +37,7 @@ use xsd_parser_types::misc::Namespace;
 use crate::models::meta::{
     AnyAttributeMeta, AnyMeta, AttributeMeta, BuildInMeta, ComplexMeta, CustomMeta, ElementMeta,
     GroupMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta, SimpleMeta, WhiteSpace,
+    WildcardConstraint,
 };
 use crate::models::schema::{
     xs::{FormChoiceType, ProcessContentsType},
@@ -355,6 +356,7 @@ impl<'a> Interpreter<'a> {
                 not_q_name: None,
                 not_namespace: None,
                 process_contents: ProcessContentsType::Lax,
+                constraint: WildcardConstraint::any(),
             },
         );
         any.min_occurs = 0;

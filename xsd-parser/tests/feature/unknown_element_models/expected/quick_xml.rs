@@ -683,7 +683,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
             DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-            ErrorKind, Event, QName, RawByteStr, WithDeserializer,
+            ErrorKind, Event, QName, RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::AnyElement,
     };
@@ -889,7 +889,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -906,7 +906,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1149,7 +1149,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1166,7 +1166,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1551,7 +1551,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1568,7 +1568,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1815,21 +1815,53 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
                     (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        if is_any_retry {
+                        if !helper.is_any_allowed(
+                            &event,
+                            &[Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://example.com"),
+                                ]),
+                                not_names: &[],
+                            }],
+                        ) {
+                            fallback.get_or_insert(S::Any(None));
+                            *self.state__ = S::Done__;
+                            event
+                        } else if is_any_retry {
                             let output = <AnyElement as WithDeserializer>::init(helper, event)?;
                             match self.handle_any(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -1854,7 +1886,8 @@ pub mod quick_xml_deserialize {
                     }
                 }
             };
-            let event = event.into_break();
+            let (event, allow_any) =
+                helper.decide_unknown_element::<super::AnyRootType>(event, allow_any)?;
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
@@ -1876,6 +1909,16 @@ pub mod quick_xml_deserialize {
             if matches!(
                 helper.resolve_element_local_name(x.name(), &super::NS_TNS),
                 Some(b"Child")
+            ) {
+                return true;
+            }
+            if helper.matches_wildcard(
+                x.name(),
+                false,
+                &Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                    not_names: &[],
+                },
             ) {
                 return true;
             }
@@ -2027,7 +2070,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -2266,7 +2309,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -2283,7 +2326,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -2881,7 +2924,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::X(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::X(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -2917,7 +2964,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Y(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Y(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -3190,7 +3241,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Pq(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Pq(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -3228,7 +3283,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Y(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Y(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -3571,7 +3630,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3588,7 +3647,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3768,7 +3827,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Animal(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Animal(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -3806,7 +3869,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Y(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Y(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -4078,7 +4145,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Uv(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Uv(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -4116,7 +4187,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Y(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Y(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -4363,7 +4438,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::U(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::U(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -4399,7 +4478,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::V(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::V(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {
@@ -4682,7 +4765,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Shape(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Shape(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -4720,7 +4807,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Y(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Y(values, None, fallback)
+                };
                 return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
             }
             if let Some(deserializer) = fallback {

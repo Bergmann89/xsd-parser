@@ -654,7 +654,8 @@ pub mod er {
             quick_xml::{
                 BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
                 DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
-                Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+                Error, ErrorKind, Event, RawByteStr, Wildcard, WildcardNamespaces,
+                WithDeserializer,
             },
             xml::Token,
         };
@@ -897,6 +898,16 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 event: Event<'de>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
+                let skip_any = helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                        ]),
+                        not_names: &[],
+                    }],
+                );
                 if let Event::Start(x) | Event::Empty(x) = &event {
                     if matches!(
                         helper.resolve_element_local_name(x.name(), &super::super::NS_ER),
@@ -1007,7 +1018,7 @@ pub mod er {
                     }
                 }
                 *self.state__ = CatalogTypeContentDeserializerState::Init__;
-                Ok(ElementHandlerOutput::return_to_parent(event, true))
+                Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
             }
             fn finish_state(
                 helper: &mut DeserializeHelper,
@@ -2030,7 +2041,7 @@ pub mod er {
                                 event,
                                 Some(&super::super::NS_ER),
                                 b"group",
-                                true,
+                                false,
                             )?;
                             match self.handle_group(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -2603,6 +2614,16 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 event: Event<'de>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
+                let skip_any = helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                        ]),
+                        not_names: &[],
+                    }],
+                );
                 if let Event::Start(x) | Event::Empty(x) = &event {
                     if matches!(
                         helper.resolve_element_local_name(x.name(), &super::super::NS_ER),
@@ -2706,7 +2727,7 @@ pub mod er {
                     }
                 }
                 *self.state__ = GroupTypeContentDeserializerState::Init__;
-                Ok(ElementHandlerOutput::return_to_parent(event, true))
+                Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
             }
             fn finish_state(
                 helper: &mut DeserializeHelper,

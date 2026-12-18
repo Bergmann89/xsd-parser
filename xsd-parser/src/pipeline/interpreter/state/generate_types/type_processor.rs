@@ -54,12 +54,14 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
             return Ok(());
         };
 
-        self.push_stack(StackEntry::NodeEntry { entry });
+        let ns = ident.ns;
+        self.push_stack(StackEntry::NodeEntry { ns, entry });
         self.process_node(ident, entry.node)?;
         self.pop_stack();
 
         while let Some((ident, entry, node)) = self.pending_nodes.pop_front() {
-            self.push_stack(StackEntry::NodeEntry { entry });
+            let ns = ident.ns;
+            self.push_stack(StackEntry::NodeEntry { ns, entry });
             self.process_node(ident, node)?;
             self.pop_stack();
         }
@@ -366,6 +368,17 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
         self.current_ident().ns
     }
 
+    /// Target namespace of the schema that contains the current node. Inside of
+    /// a referenced group this is the schema of the group.
+    pub(super) fn current_target_namespace(&self) -> Option<&'schema Namespace> {
+        let ns = self.stack.iter().rev().find_map(|entry| match entry {
+            StackEntry::NodeEntry { ns, .. } => Some(ns),
+            _ => None,
+        })?;
+
+        self.schemas.get_namespace_info(ns)?.namespace.as_ref()
+    }
+
     pub(super) fn current_schema_id(&self) -> SchemaId {
         self.current_ident().schema
     }
@@ -393,7 +406,7 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
             .iter()
             .rev()
             .find_map(|entry| match entry {
-                StackEntry::NodeEntry { entry } => Some(*entry),
+                StackEntry::NodeEntry { entry, .. } => Some(*entry),
                 _ => None,
             })
             .expect("Unable to get current node entry")

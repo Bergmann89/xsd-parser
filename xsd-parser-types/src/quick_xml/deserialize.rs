@@ -6,6 +6,7 @@ use std::num::{
     NonZeroI128, NonZeroI16, NonZeroI32, NonZeroI64, NonZeroI8, NonZeroIsize, NonZeroU128,
     NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU8, NonZeroUsize,
 };
+use std::slice::from_ref;
 use std::str::{from_utf8, FromStr};
 
 use quick_xml::{
@@ -21,7 +22,7 @@ use thiserror::Error;
 
 use crate::xml::{trim_xml_whitespace, NamespacesShared};
 
-use super::{Error, ErrorKind, RawByteStr, XmlReader, XmlReaderSync};
+use super::{Error, ErrorKind, RawByteStr, Wildcard, XmlReader, XmlReaderSync};
 
 /// Trait that defines the [`Deserializer`] for a type.
 pub trait WithDeserializer: Sized {
@@ -1212,6 +1213,64 @@ impl DeserializeHelper {
                 artifact: DeserializerArtifact::None,
                 event: DeserializerEvent::Continue(event),
                 allow_any,
+            })
+        }
+    }
+
+    /// Returns `true` if the element (or attribute) name is accepted by the
+    /// passed `wildcard`.
+    ///
+    /// A name without prefix is only in a namespace if it is an element and a
+    /// default namespace is in scope. A name with an unknown prefix is not
+    /// accepted.
+    #[must_use]
+    pub fn matches_wildcard(&self, name: QName<'_>, attribute: bool, wildcard: &Wildcard) -> bool {
+        let (ns, name) = self.resolve(name, attribute);
+        let ns = match &ns {
+            ResolveResult::Unbound => None,
+            ResolveResult::Bound(ns) => Some(ns.0.as_bytes()),
+            ResolveResult::Unknown(_) => return false,
+        };
+
+        wildcard.matches(ns, name.into_inner().as_bytes())
+    }
+
+    /// Returns `true` if `event` is a start or empty tag that is accepted by
+    /// one of the passed `wildcards`, or if it is any other event.
+    #[must_use]
+    pub fn is_any_allowed(&self, event: &Event<'_>, wildcards: &[Wildcard]) -> bool {
+        let (Event::Start(x) | Event::Empty(x)) = event else {
+            return true;
+        };
+
+        wildcards
+            .iter()
+            .any(|wildcard| self.matches_wildcard(x.name(), false, wildcard))
+    }
+
+    /// Try to initialize a deserializer for a `xs:any` element.
+    ///
+    /// If the tag is not accepted by the `wildcard`, the returned
+    /// `DeserializerResult` will indicate continuation.
+    ///
+    /// # Errors
+    ///
+    /// Raises an error if the deserializer could not be initialized.
+    pub fn init_any_deserializer<'a, T>(
+        &mut self,
+        event: Event<'a>,
+        wildcard: &Wildcard,
+    ) -> DeserializerResult<'a, T>
+    where
+        T: WithDeserializer,
+    {
+        if self.is_any_allowed(&event, from_ref(wildcard)) {
+            T::init(self, event)
+        } else {
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::None,
+                event: DeserializerEvent::Continue(event),
+                allow_any: false,
             })
         }
     }

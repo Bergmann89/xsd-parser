@@ -240,7 +240,7 @@ pub mod annotations {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -435,7 +435,7 @@ pub mod annotations {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1056,7 +1056,7 @@ pub mod annotion {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1465,7 +1465,7 @@ pub mod annotion {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1482,7 +1482,7 @@ pub mod annotion {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1491,7 +1491,7 @@ pub mod annotion {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Appearance",
-                                true,
+                                false,
                             )?;
                             match self.handle_appearance(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -1499,7 +1499,7 @@ pub mod annotion {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1704,7 +1704,7 @@ pub mod annotion {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -2786,7 +2786,7 @@ pub mod attachments {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -3037,7 +3037,7 @@ pub mod attachments {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -3497,7 +3497,7 @@ pub mod custom_tags {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -3755,7 +3755,7 @@ pub mod custom_tags {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -3772,7 +3772,7 @@ pub mod custom_tags {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -5528,7 +5528,7 @@ pub mod definition {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Region",
-                                true,
+                                false,
                             )?;
                             match self.handle_region(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6108,7 +6108,7 @@ pub mod definition {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -6125,7 +6125,7 @@ pub mod definition {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -6142,7 +6142,7 @@ pub mod definition {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -6159,7 +6159,7 @@ pub mod definition {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -6339,7 +6339,7 @@ pub mod definition {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Area",
-                                true,
+                                false,
                             )?;
                             match self.handle_area(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -6347,7 +6347,7 @@ pub mod definition {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -7861,7 +7861,7 @@ pub mod definition {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Close",
-                                true,
+                                false,
                             )?;
                             match self.handle_close(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -10724,7 +10724,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -10983,7 +10983,7 @@ pub mod document {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10991,7 +10991,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11000,7 +11000,7 @@ pub mod document {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"OutlineElem",
-                                true,
+                                false,
                             )?;
                             match self.handle_outline_elem(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -11008,7 +11008,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11619,7 +11619,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11636,7 +11636,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11653,7 +11653,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11670,7 +11670,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11687,7 +11687,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11704,7 +11704,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11721,7 +11721,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -11738,7 +11738,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13574,7 +13574,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13591,7 +13591,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13600,7 +13600,7 @@ pub mod document {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Outlines",
-                                true,
+                                false,
                             )?;
                             match self.handle_outlines(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13608,7 +13608,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13625,7 +13625,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13634,7 +13634,7 @@ pub mod document {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13642,7 +13642,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13659,7 +13659,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13676,7 +13676,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13693,7 +13693,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13710,7 +13710,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13727,7 +13727,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -13744,7 +13744,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14411,7 +14411,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14428,7 +14428,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14445,7 +14445,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14462,7 +14462,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14479,7 +14479,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14496,7 +14496,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14691,7 +14691,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -14875,7 +14875,7 @@ pub mod document {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"OutlineElem",
-                                true,
+                                false,
                             )?;
                             match self.handle_outline_elem(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -14883,7 +14883,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -15072,7 +15072,7 @@ pub mod document {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -17664,7 +17664,7 @@ pub mod extensions {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Data",
-                                true,
+                                false,
                             )?;
                             match self.handle_data(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -17859,7 +17859,7 @@ pub mod extensions {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Extension",
-                                true,
+                                false,
                             )?;
                             match self.handle_extension(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -17867,7 +17867,7 @@ pub mod extensions {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19601,7 +19601,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19618,7 +19618,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19635,7 +19635,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19652,7 +19652,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19669,7 +19669,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19686,7 +19686,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19703,7 +19703,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19720,7 +19720,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19737,7 +19737,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19754,7 +19754,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19771,7 +19771,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19788,7 +19788,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -19805,7 +19805,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20027,7 +20027,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20218,7 +20218,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20409,7 +20409,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20783,7 +20783,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20800,7 +20800,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20817,7 +20817,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20834,7 +20834,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -21025,7 +21025,7 @@ pub mod ofd {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -24725,7 +24725,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Segment",
-                                true,
+                                false,
                             )?;
                             match self.handle_segment(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -24733,7 +24733,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -24948,7 +24948,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -25128,7 +25128,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Area",
-                                true,
+                                false,
                             )?;
                             match self.handle_area(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -25136,7 +25136,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -25832,7 +25832,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Pattern",
-                                true,
+                                false,
                             )?;
                             match self.handle_pattern(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -25849,7 +25849,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"AxialShd",
-                                true,
+                                false,
                             )?;
                             match self.handle_axial_shd(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -25866,7 +25866,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"RadialShd",
-                                true,
+                                false,
                             )?;
                             match self.handle_radial_shd(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -25883,7 +25883,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"GouraudShd",
-                                true,
+                                false,
                             )?;
                             match self.handle_gouraud_shd(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -25900,7 +25900,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"LaGourandShd",
-                                true,
+                                false,
                             )?;
                             match self.handle_la_gourand_shd(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -26253,7 +26253,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -26261,7 +26261,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -26270,7 +26270,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -26278,7 +26278,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -26544,7 +26544,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Point",
-                                true,
+                                false,
                             )?;
                             match self.handle_point(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -26552,7 +26552,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -26561,7 +26561,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"BackColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_back_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -26569,7 +26569,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -26821,7 +26821,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CT_Text",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_text(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -26838,7 +26838,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CtPageBlockTextObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_page_block_text_object(
                                 helper, values, fallback, output,
@@ -26857,7 +26857,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CT_Path",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_path(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -26874,7 +26874,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CtPageBlockPathObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_page_block_path_object(
                                 helper, values, fallback, output,
@@ -26893,7 +26893,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CT_Image",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_image(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -26910,7 +26910,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CtPageBlockImageObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_page_block_image_object(
                                 helper, values, fallback, output,
@@ -26929,7 +26929,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CT_Composite",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_composite(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -26946,7 +26946,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CtPageBlockCompositeObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_ct_page_block_composite_object(
                                 helper, values, fallback, output,
@@ -27807,7 +27807,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -27815,7 +27815,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -27824,7 +27824,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -27832,7 +27832,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28277,7 +28277,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -28285,7 +28285,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28294,7 +28294,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -28302,7 +28302,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28311,7 +28311,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Border",
-                                true,
+                                false,
                             )?;
                             match self.handle_border(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -28319,7 +28319,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28600,7 +28600,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Point",
-                                true,
+                                false,
                             )?;
                             match self.handle_point(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -28608,7 +28608,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28617,7 +28617,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"BackColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_back_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -28625,7 +28625,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29501,7 +29501,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -29509,7 +29509,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29518,7 +29518,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -29526,7 +29526,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29535,7 +29535,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"StrokeColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_stroke_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -29543,7 +29543,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29552,7 +29552,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"FillColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_fill_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -29560,7 +29560,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29577,7 +29577,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -29836,7 +29836,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CellContent",
-                                true,
+                                false,
                             )?;
                             match self.handle_cell_content(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -29844,7 +29844,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30114,7 +30114,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Seqment",
-                                true,
+                                false,
                             )?;
                             match self.handle_seqment(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -30122,7 +30122,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30897,7 +30897,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30914,7 +30914,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30931,7 +30931,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30940,7 +30940,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Content",
-                                true,
+                                false,
                             )?;
                             match self.handle_content(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -30948,7 +30948,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -30957,7 +30957,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -30965,7 +30965,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -31158,7 +31158,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Color",
-                                true,
+                                false,
                             )?;
                             match self.handle_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -31166,7 +31166,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -31618,7 +31618,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Path",
-                                true,
+                                false,
                             )?;
                             match self.handle_path(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -31635,7 +31635,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Text",
-                                true,
+                                false,
                             )?;
                             match self.handle_text(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -31820,7 +31820,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Action",
-                                true,
+                                false,
                             )?;
                             match self.handle_action(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -31828,7 +31828,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -32007,7 +32007,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clip",
-                                true,
+                                false,
                             )?;
                             match self.handle_clip(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -32015,7 +32015,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -32220,7 +32220,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Color",
-                                true,
+                                false,
                             )?;
                             match self.handle_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -32228,7 +32228,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33174,7 +33174,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33182,7 +33182,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33191,7 +33191,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33199,7 +33199,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33208,7 +33208,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"StrokeColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_stroke_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33216,7 +33216,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33225,7 +33225,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"FillColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_fill_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33233,7 +33233,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33250,7 +33250,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33720,7 +33720,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33728,7 +33728,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33737,7 +33737,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33745,7 +33745,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -33754,7 +33754,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Border",
-                                true,
+                                false,
                             )?;
                             match self.handle_border(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -33762,7 +33762,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -34158,7 +34158,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -34166,7 +34166,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -34175,7 +34175,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -34183,7 +34183,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -34429,7 +34429,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"BorderColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_border_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -34437,7 +34437,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -34639,7 +34639,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Color",
-                                true,
+                                false,
                             )?;
                             match self.handle_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -34647,7 +34647,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -35323,7 +35323,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"TextObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_text_object(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -35340,7 +35340,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"PathObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_path_object(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -35357,7 +35357,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"ImageObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_image_object(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -35374,7 +35374,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"CompositeObject",
-                                true,
+                                false,
                             )?;
                             match self.handle_composite_object(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -35391,7 +35391,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"PageBlock",
-                                true,
+                                false,
                             )?;
                             match self.handle_page_block(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -36320,7 +36320,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Actions",
-                                true,
+                                false,
                             )?;
                             match self.handle_actions(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -36337,7 +36337,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Clips",
-                                true,
+                                false,
                             )?;
                             match self.handle_clips(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -36354,7 +36354,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"FillColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_fill_color(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -36371,7 +36371,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"StrokeColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_stroke_color(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -36681,7 +36681,7 @@ pub mod page {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Layer",
-                                true,
+                                false,
                             )?;
                             match self.handle_layer(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -36689,7 +36689,7 @@ pub mod page {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -42290,7 +42290,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -42595,7 +42595,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"FillColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_fill_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -42603,7 +42603,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -42612,7 +42612,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"StrokeColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_stroke_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -42620,7 +42620,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -42869,7 +42869,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -43076,7 +43076,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -43406,7 +43406,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -43423,7 +43423,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -43432,7 +43432,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Content",
-                                true,
+                                false,
                             )?;
                             match self.handle_content(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -43440,7 +43440,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -44157,7 +44157,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"DrawParams",
-                                true,
+                                false,
                             )?;
                             match self.handle_draw_params(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -44396,7 +44396,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -44592,7 +44592,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -44780,7 +44780,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"DrawParam",
-                                true,
+                                false,
                             )?;
                             match self.handle_draw_param(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -44788,7 +44788,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -44973,7 +44973,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -45169,7 +45169,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -45374,7 +45374,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -45608,7 +45608,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -45928,7 +45928,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"FillColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_fill_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -45936,7 +45936,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -45945,7 +45945,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"StrokeColor",
-                                true,
+                                false,
                             )?;
                             match self.handle_stroke_color(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -45953,7 +45953,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -46214,7 +46214,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -46437,7 +46437,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -46782,7 +46782,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -46799,7 +46799,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -46808,7 +46808,7 @@ pub mod res {
                                 event,
                                 Some(&super::super::NS_UNNAMED_5),
                                 b"Content",
-                                true,
+                                false,
                             )?;
                             match self.handle_content(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -46816,7 +46816,7 @@ pub mod res {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49012,7 +49012,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49029,7 +49029,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49515,7 +49515,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49532,7 +49532,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49552,7 +49552,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49569,7 +49569,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49586,7 +49586,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49603,7 +49603,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -49921,7 +49921,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -50224,7 +50224,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -50428,7 +50428,7 @@ pub mod signature {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -51327,7 +51327,7 @@ pub mod signatures {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -51344,7 +51344,7 @@ pub mod signatures {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -52036,7 +52036,7 @@ pub mod version {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -52053,7 +52053,7 @@ pub mod version {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -52252,7 +52252,7 @@ pub mod version {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

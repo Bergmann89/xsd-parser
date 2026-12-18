@@ -5081,7 +5081,8 @@ pub mod cdf {
             quick_xml::{
                 BytesStart, ContentDeserializer, DeserializeHelper, Deserializer,
                 DeserializerArtifact, DeserializerEvent, DeserializerOutput, DeserializerResult,
-                ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, WithDeserializer,
+                ElementHandlerOutput, Error, ErrorKind, Event, RawByteStr, Wildcard,
+                WildcardNamespaces, WithDeserializer,
             },
             xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
         };
@@ -6839,7 +6840,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"dc-status",
-                                true,
+                                false,
                             )?;
                             match self.handle_dc_status(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6873,7 +6874,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"description",
-                                true,
+                                false,
                             )?;
                             match self.handle_description(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6890,7 +6891,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"notice",
-                                true,
+                                false,
                             )?;
                             match self.handle_notice(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6907,7 +6908,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"front-matter",
-                                true,
+                                false,
                             )?;
                             match self.handle_front_matter(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6924,7 +6925,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"rear-matter",
-                                true,
+                                false,
                             )?;
                             match self.handle_rear_matter(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -6941,7 +6942,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"reference",
-                                true,
+                                false,
                             )?;
                             match self.handle_reference(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7028,7 +7029,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7062,7 +7063,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Profile",
-                                true,
+                                false,
                             )?;
                             match self.handle_profile(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7079,7 +7080,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Value",
-                                true,
+                                false,
                             )?;
                             match self.handle_value(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7096,7 +7097,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Group",
-                                true,
+                                false,
                             )?;
                             match self.handle_group(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7113,7 +7114,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Rule",
-                                true,
+                                false,
                             )?;
                             match self.handle_rule(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7130,7 +7131,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"TestResult",
-                                true,
+                                false,
                             )?;
                             match self.handle_test_result(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7147,7 +7148,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -7457,15 +7458,36 @@ pub mod cdf {
                             event
                         }
                         (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                            if is_any_retry {
+                            if !helper.is_any_allowed(
+                                &event,
+                                &[Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://purl.org/dc/elements/1.1/",
+                                    )]),
+                                    not_names: &[],
+                                }],
+                            ) {
+                                *self.state__ = S::Done__;
+                                event
+                            } else if is_any_retry {
                                 let output = <AnyElement as WithDeserializer>::init(helper, event)?;
                                 match self.handle_any(helper, output, &mut fallback)? {
                                     ElementHandlerOutput::Continue { event, allow_any } => {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -8041,13 +8063,34 @@ pub mod cdf {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
                         (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                            if is_any_retry {
+                            if !helper.is_any_allowed(
+                                &event,
+                                &[Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://www.w3.org/1999/xhtml",
+                                    )]),
+                                    not_names: &[],
+                                }],
+                            ) {
+                                *self.state__ = S::Done__;
+                                event
+                            } else if is_any_retry {
                                 let output =
                                     <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
                                 match self.handle_any(helper, output, &mut fallback)? {
@@ -8055,8 +8098,18 @@ pub mod cdf {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -8320,13 +8373,34 @@ pub mod cdf {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
                         (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                            if is_any_retry {
+                            if !helper.is_any_allowed(
+                                &event,
+                                &[Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://purl.org/dc/elements/1.1/",
+                                    )]),
+                                    not_names: &[],
+                                }],
+                            ) {
+                                *self.state__ = S::Done__;
+                                event
+                            } else if is_any_retry {
                                 let output =
                                     <Mixed<AnyElement> as WithDeserializer>::init(helper, event)?;
                                 match self.handle_any(helper, output, &mut fallback)? {
@@ -8334,8 +8408,18 @@ pub mod cdf {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -8884,15 +8968,37 @@ pub mod cdf {
                             event
                         }
                         (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                            if is_any_retry {
+                            if !helper.is_any_allowed(
+                                &event,
+                                &[Wildcard {
+                                    namespaces: WildcardNamespaces::Not(&[
+                                        None,
+                                        Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                                    ]),
+                                    not_names: &[],
+                                }],
+                            ) {
+                                *self.state__ = S::Done__;
+                                event
+                            } else if is_any_retry {
                                 let output = <AnyElement as WithDeserializer>::init(helper, event)?;
                                 match self.handle_any(helper, output, &mut fallback)? {
                                     ElementHandlerOutput::Continue { event, allow_any } => {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -9086,7 +9192,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -10534,7 +10640,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"dc-status",
-                                true,
+                                false,
                             )?;
                             match self.handle_dc_status(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -10585,7 +10691,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"description",
-                                true,
+                                false,
                             )?;
                             match self.handle_description(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -10602,7 +10708,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"reference",
-                                true,
+                                false,
                             )?;
                             match self.handle_reference(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -10721,7 +10827,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -10738,7 +10844,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12606,7 +12712,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"dc-status",
-                                true,
+                                false,
                             )?;
                             match self.handle_dc_status(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12657,7 +12763,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"description",
-                                true,
+                                false,
                             )?;
                             match self.handle_description(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12674,7 +12780,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"warning",
-                                true,
+                                false,
                             )?;
                             match self.handle_warning(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12708,7 +12814,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"reference",
-                                true,
+                                false,
                             )?;
                             match self.handle_reference(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12725,7 +12831,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -12895,7 +13001,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14585,7 +14691,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"dc-status",
-                                true,
+                                false,
                             )?;
                             match self.handle_dc_status(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14636,7 +14742,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"description",
-                                true,
+                                false,
                             )?;
                             match self.handle_description(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14653,7 +14759,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"warning",
-                                true,
+                                false,
                             )?;
                             match self.handle_warning(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14687,7 +14793,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"reference",
-                                true,
+                                false,
                             )?;
                             match self.handle_reference(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14704,7 +14810,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14721,7 +14827,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"rationale",
-                                true,
+                                false,
                             )?;
                             match self.handle_rationale(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14789,7 +14895,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Value",
-                                true,
+                                false,
                             )?;
                             match self.handle_value(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14806,7 +14912,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Group",
-                                true,
+                                false,
                             )?;
                             match self.handle_group(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14823,7 +14929,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"Rule",
-                                true,
+                                false,
                             )?;
                             match self.handle_rule(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -14840,7 +14946,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16863,7 +16969,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"dc-status",
-                                true,
+                                false,
                             )?;
                             match self.handle_dc_status(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16914,7 +17020,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"description",
-                                true,
+                                false,
                             )?;
                             match self.handle_description(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16931,7 +17037,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"warning",
-                                true,
+                                false,
                             )?;
                             match self.handle_warning(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16965,7 +17071,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"reference",
-                                true,
+                                false,
                             )?;
                             match self.handle_reference(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16982,7 +17088,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -16999,7 +17105,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"rationale",
-                                true,
+                                false,
                             )?;
                             match self.handle_rationale(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -17101,7 +17207,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"profile-note",
-                                true,
+                                false,
                             )?;
                             match self.handle_profile_note(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -17118,7 +17224,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"fixtext",
-                                true,
+                                false,
                             )?;
                             match self.handle_fixtext(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -17186,7 +17292,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -17696,15 +17802,26 @@ pub mod cdf {
                             <super::SignatureType as WithDeserializer>::init(helper, event)?;
                         return self.handle_signature(helper, Default::default(), None, output);
                     }
-                    event = {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                        match self.handle_any(helper, Default::default(), None, output)? {
-                            ElementHandlerOutput::Continue { event, .. } => event,
-                            output => {
-                                return Ok(output);
+                    if helper.is_any_allowed(
+                        &event,
+                        &[Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                            ]),
+                            not_names: &[],
+                        }],
+                    ) {
+                        event = {
+                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            match self.handle_any(helper, Default::default(), None, output)? {
+                                ElementHandlerOutput::Continue { event, .. } => event,
+                                output => {
+                                    return Ok(output);
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
                 *self.state__ = TestResultTypeContentDeserializerState::Init__;
                 Ok(ElementHandlerOutput::return_to_parent(event, false))
@@ -19172,7 +19289,16 @@ pub mod cdf {
                             S::Any(values, fallback, None),
                             event @ (Event::Start(_) | Event::Empty(_)),
                         ) => {
-                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            let output = helper.init_any_deserializer::<AnyElement>(
+                                event,
+                                &Wildcard {
+                                    namespaces: WildcardNamespaces::Not(&[
+                                        None,
+                                        Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                                    ]),
+                                    not_names: &[],
+                                },
+                            )?;
                             match self.handle_any(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
                                     break (event, allow_any)
@@ -19239,7 +19365,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"rule-result",
-                                true,
+                                false,
                             )?;
                             match self.handle_rule_result(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -19273,7 +19399,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -19290,7 +19416,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"signature",
-                                true,
+                                false,
                             )?;
                             match self.handle_signature(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -19462,15 +19588,36 @@ pub mod cdf {
                             event
                         }
                         (S::Any(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                            if is_any_retry {
+                            if !helper.is_any_allowed(
+                                &event,
+                                &[Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://www.w3.org/2000/09/xmldsig#",
+                                    )]),
+                                    not_names: &[],
+                                }],
+                            ) {
+                                *self.state__ = S::Done__;
+                                event
+                            } else if is_any_retry {
                                 let output = <AnyElement as WithDeserializer>::init(helper, event)?;
                                 match self.handle_any(helper, output, &mut fallback)? {
                                     ElementHandlerOutput::Continue { event, allow_any } => {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -19642,15 +19789,25 @@ pub mod cdf {
                         let output = <super::SubType as WithDeserializer>::init(helper, event)?;
                         return self.handle_sub(helper, Default::default(), None, output);
                     }
-                    event = {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                        match self.handle_any(helper, Default::default(), None, output)? {
-                            ElementHandlerOutput::Continue { event, .. } => event,
-                            output => {
-                                return Ok(output);
+                    if helper.is_any_allowed(
+                        &event,
+                        &[Wildcard {
+                            namespaces: WildcardNamespaces::OneOf(&[Some(
+                                b"http://www.w3.org/1999/xhtml",
+                            )]),
+                            not_names: &[],
+                        }],
+                    ) {
+                        event = {
+                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            match self.handle_any(helper, Default::default(), None, output)? {
+                                ElementHandlerOutput::Continue { event, .. } => event,
+                                output => {
+                                    return Ok(output);
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
                 event = {
                     let output = <Text as WithDeserializer>::init(helper, event)?;
@@ -19811,7 +19968,11 @@ pub mod cdf {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }
@@ -19934,7 +20095,15 @@ pub mod cdf {
                             S::Any(values, fallback, None),
                             event @ (Event::Start(_) | Event::Empty(_)),
                         ) => {
-                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            let output = helper.init_any_deserializer::<AnyElement>(
+                                event,
+                                &Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://www.w3.org/1999/xhtml",
+                                    )]),
+                                    not_names: &[],
+                                },
+                            )?;
                             match self.handle_any(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
                                     break (event, allow_any)
@@ -20321,7 +20490,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20338,7 +20507,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20632,7 +20801,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -20820,7 +20989,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -21159,7 +21328,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -21380,7 +21549,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -21883,7 +22052,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -23089,15 +23258,25 @@ pub mod cdf {
                         let output = <super::SubType as WithDeserializer>::init(helper, event)?;
                         return self.handle_sub(helper, Default::default(), None, output);
                     }
-                    event = {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                        match self.handle_any(helper, Default::default(), None, output)? {
-                            ElementHandlerOutput::Continue { event, .. } => event,
-                            output => {
-                                return Ok(output);
+                    if helper.is_any_allowed(
+                        &event,
+                        &[Wildcard {
+                            namespaces: WildcardNamespaces::OneOf(&[Some(
+                                b"http://www.w3.org/1999/xhtml",
+                            )]),
+                            not_names: &[],
+                        }],
+                    ) {
+                        event = {
+                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            match self.handle_any(helper, Default::default(), None, output)? {
+                                ElementHandlerOutput::Continue { event, .. } => event,
+                                output => {
+                                    return Ok(output);
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
                 event = {
                     let output = <Text as WithDeserializer>::init(helper, event)?;
@@ -23258,7 +23437,11 @@ pub mod cdf {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }
@@ -23379,7 +23562,15 @@ pub mod cdf {
                             S::Any(values, fallback, None),
                             event @ (Event::Start(_) | Event::Empty(_)),
                         ) => {
-                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            let output = helper.init_any_deserializer::<AnyElement>(
+                                event,
+                                &Wildcard {
+                                    namespaces: WildcardNamespaces::OneOf(&[Some(
+                                        b"http://www.w3.org/1999/xhtml",
+                                    )]),
+                                    not_names: &[],
+                                },
+                            )?;
                             match self.handle_any(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
                                     break (event, allow_any)
@@ -24058,7 +24249,11 @@ pub mod cdf {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }
@@ -24590,7 +24785,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -24607,7 +24802,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -24624,7 +24819,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -24633,7 +24828,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"check-content",
-                                true,
+                                false,
                             )?;
                             match self.handle_check_content(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -24641,7 +24836,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -25630,7 +25825,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -26795,7 +26990,7 @@ pub mod cdf {
                                 event,
                                 Some(&super::super::NS_CDF),
                                 b"metadata",
-                                true,
+                                false,
                             )?;
                             match self.handle_metadata(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -27192,7 +27387,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -27584,8 +27779,18 @@ pub mod cdf {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -27597,8 +27802,18 @@ pub mod cdf {
                                         allow_any_element = allow_any_element || allow_any;
                                         event
                                     }
+                                    ElementHandlerOutput::Break {
+                                        event:
+                                            DeserializerEvent::Continue(event)
+                                            | DeserializerEvent::Break(event),
+                                        ..
+                                    } if any_fallback.is_some() => {
+                                        is_any_retry = true;
+                                        *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                        event
+                                    }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             } else {
@@ -27614,8 +27829,18 @@ pub mod cdf {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28023,15 +28248,26 @@ pub mod cdf {
             ) -> Result<ElementHandlerOutput<'de>, Error> {
                 let mut event = event;
                 if let Event::Start(_) | Event::Empty(_) = &event {
-                    event = {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                        match self.handle_any(helper, Default::default(), None, output)? {
-                            ElementHandlerOutput::Continue { event, .. } => event,
-                            output => {
-                                return Ok(output);
+                    if helper.is_any_allowed(
+                        &event,
+                        &[Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                            ]),
+                            not_names: &[],
+                        }],
+                    ) {
+                        event = {
+                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            match self.handle_any(helper, Default::default(), None, output)? {
+                                ElementHandlerOutput::Continue { event, .. } => event,
+                                output => {
+                                    return Ok(output);
+                                }
                             }
-                        }
-                    };
+                        };
+                    }
                 }
                 event = {
                     let output = <Text as WithDeserializer>::init(helper, event)?;
@@ -28139,7 +28375,11 @@ pub mod cdf {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }
@@ -28236,7 +28476,16 @@ pub mod cdf {
                             S::Any(values, fallback, None),
                             event @ (Event::Start(_) | Event::Empty(_)),
                         ) => {
-                            let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                            let output = helper.init_any_deserializer::<AnyElement>(
+                                event,
+                                &Wildcard {
+                                    namespaces: WildcardNamespaces::Not(&[
+                                        None,
+                                        Some(b"http://checklists.nist.gov/xccdf/1.2"),
+                                    ]),
+                                    not_names: &[],
+                                },
+                            )?;
                             match self.handle_any(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
                                     break (event, allow_any)
@@ -28717,7 +28966,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28734,7 +28983,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -28751,7 +29000,7 @@ pub mod cdf {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -37322,7 +37571,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -37627,7 +37876,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -37644,7 +37893,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -37661,7 +37910,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -38099,7 +38348,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -38116,7 +38365,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -38133,7 +38382,7 @@ pub mod cpe {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

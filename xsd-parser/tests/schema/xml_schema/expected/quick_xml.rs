@@ -1254,7 +1254,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
@@ -2621,7 +2621,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"include",
-                            true,
+                            false,
                         )?;
                         match self.handle_include(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2638,7 +2638,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"import",
-                            true,
+                            false,
                         )?;
                         match self.handle_import(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2655,7 +2655,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"redefine",
-                            true,
+                            false,
                         )?;
                         match self.handle_redefine(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2672,7 +2672,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"override",
-                            true,
+                            false,
                         )?;
                         match self.handle_override_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2689,7 +2689,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2706,7 +2706,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"defaultOpenContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_default_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2723,7 +2723,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2740,7 +2740,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2757,7 +2757,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2774,7 +2774,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2791,7 +2791,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2808,7 +2808,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2825,7 +2825,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"notation",
-                            true,
+                            false,
                         )?;
                         match self.handle_notation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3019,7 +3019,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -3027,7 +3027,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3232,7 +3232,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -3240,7 +3240,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3930,7 +3930,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3947,7 +3947,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3964,7 +3964,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3981,7 +3981,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3998,7 +3998,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4912,7 +4912,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4929,7 +4929,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4946,7 +4946,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4963,7 +4963,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4980,7 +4980,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4997,7 +4997,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5014,7 +5014,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5031,7 +5031,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"notation",
-                            true,
+                            false,
                         )?;
                         match self.handle_notation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5480,7 +5480,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"appinfo",
-                            true,
+                            false,
                         )?;
                         match self.handle_appinfo(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5497,7 +5497,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"documentation",
-                            true,
+                            false,
                         )?;
                         match self.handle_documentation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5761,7 +5761,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -5769,7 +5769,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5778,7 +5778,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -5786,7 +5786,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6411,7 +6411,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6428,7 +6428,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6445,7 +6445,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"list",
-                            true,
+                            false,
                         )?;
                         match self.handle_list(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6462,7 +6462,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"union",
-                            true,
+                            false,
                         )?;
                         match self.handle_union_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7729,7 +7729,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7746,7 +7746,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7763,7 +7763,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7780,7 +7780,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7797,7 +7797,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7814,7 +7814,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7831,7 +7831,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7848,7 +7848,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7865,7 +7865,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7882,7 +7882,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7899,7 +7899,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7916,7 +7916,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8760,7 +8760,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8777,7 +8777,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8794,7 +8794,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8811,7 +8811,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8828,7 +8828,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8845,7 +8845,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8862,7 +8862,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9475,7 +9475,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9492,7 +9492,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9509,7 +9509,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9526,7 +9526,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10469,7 +10469,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10486,7 +10486,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10503,7 +10503,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10520,7 +10520,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"alternative",
-                            true,
+                            false,
                         )?;
                         match self.handle_alternative(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10537,7 +10537,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"unique",
-                            true,
+                            false,
                         )?;
                         match self.handle_unique(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10554,7 +10554,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"key",
-                            true,
+                            false,
                         )?;
                         match self.handle_key(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10571,7 +10571,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"keyref",
-                            true,
+                            false,
                         )?;
                         match self.handle_keyref(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10885,7 +10885,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10893,7 +10893,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10902,7 +10902,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10910,7 +10910,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11129,7 +11129,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -11137,7 +11137,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11386,7 +11386,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11400,7 +11400,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11593,8 +11593,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -11865,7 +11875,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11880,7 +11890,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12074,8 +12084,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -12300,7 +12320,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -12308,7 +12328,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12593,15 +12613,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                 };
-                event = {
-                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                    match self.handle_any(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
-                        output => {
-                            return Ok(output);
+                if helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    }],
+                ) {
+                    event = {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any(helper, Default::default(), None, output)? {
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                            output => {
+                                return Ok(output);
+                            }
                         }
-                    }
-                };
+                    };
+                }
             }
             *self.state__ = RestrictionElementTypeContentDeserializerState::Init__;
             Ok(ElementHandlerOutput::return_to_parent(
@@ -12784,7 +12815,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -12937,7 +12972,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12954,7 +12989,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12984,7 +13019,16 @@ pub mod quick_xml_deserialize {
                         S::Any(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        let output = helper.init_any_deserializer::<AnyElement>(
+                            event,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://www.w3.org/2001/XMLSchema"),
+                                ]),
+                                not_names: &[],
+                            },
+                        )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -13236,7 +13280,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13244,7 +13288,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13253,7 +13297,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13261,7 +13305,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13514,7 +13558,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13522,7 +13566,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13531,7 +13575,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13539,7 +13583,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14075,7 +14119,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14092,7 +14136,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14109,7 +14153,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14649,7 +14693,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14666,7 +14710,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14683,7 +14727,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14932,7 +14976,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -14940,7 +14984,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14949,7 +14993,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -14957,7 +15001,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15182,7 +15226,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15190,7 +15234,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15402,7 +15446,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15410,7 +15454,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15646,7 +15690,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15654,7 +15698,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16209,7 +16253,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16226,7 +16270,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16243,7 +16287,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16554,7 +16598,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16562,7 +16606,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16571,7 +16615,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"selector",
-                            true,
+                            false,
                         )?;
                         match self.handle_selector(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16579,7 +16623,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16588,7 +16632,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"field",
-                            true,
+                            false,
                         )?;
                         match self.handle_field(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16596,7 +16640,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16919,7 +16963,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16927,7 +16971,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16936,7 +16980,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"selector",
-                            true,
+                            false,
                         )?;
                         match self.handle_selector(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16944,7 +16988,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16953,7 +16997,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"field",
-                            true,
+                            false,
                         )?;
                         match self.handle_field(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -16961,7 +17005,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18156,7 +18200,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minExclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_exclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18173,7 +18217,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minInclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_inclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18190,7 +18234,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxExclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_exclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18207,7 +18251,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxInclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_inclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18224,7 +18268,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"totalDigits",
-                            true,
+                            false,
                         )?;
                         match self.handle_total_digits(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18241,7 +18285,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"fractionDigits",
-                            true,
+                            false,
                         )?;
                         match self.handle_fraction_digits(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18258,7 +18302,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"length",
-                            true,
+                            false,
                         )?;
                         match self.handle_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18275,7 +18319,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minLength",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18292,7 +18336,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxLength",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18309,7 +18353,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"enumeration",
-                            true,
+                            false,
                         )?;
                         match self.handle_enumeration(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18326,7 +18370,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"whiteSpace",
-                            true,
+                            false,
                         )?;
                         match self.handle_white_space(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18343,7 +18387,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"pattern",
-                            true,
+                            false,
                         )?;
                         match self.handle_pattern(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18360,7 +18404,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assertion",
-                            true,
+                            false,
                         )?;
                         match self.handle_assertion(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18377,7 +18421,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"explicitTimezone",
-                            true,
+                            false,
                         )?;
                         match self.handle_explicit_timezone(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18766,15 +18810,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                 };
-                event = {
-                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                    match self.handle_any(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
-                        output => {
-                            return Ok(output);
+                if helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    }],
+                ) {
+                    event = {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any(helper, Default::default(), None, output)? {
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                            output => {
+                                return Ok(output);
+                            }
                         }
-                    }
-                };
+                    };
+                }
             }
             *self.state__ = RestrictionTypeContentDeserializerState::Init__;
             Ok(ElementHandlerOutput::return_to_parent(
@@ -19314,7 +19369,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -19679,7 +19738,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19696,7 +19755,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19713,7 +19772,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19730,7 +19789,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19747,7 +19806,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19764,7 +19823,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19781,7 +19840,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19811,7 +19870,16 @@ pub mod quick_xml_deserialize {
                         S::Any(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        let output = helper.init_any_deserializer::<AnyElement>(
+                            event,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://www.w3.org/2001/XMLSchema"),
+                                ]),
+                                not_names: &[],
+                            },
+                        )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -19827,7 +19895,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19844,7 +19912,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19861,7 +19929,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19878,7 +19946,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20931,7 +20999,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20948,7 +21016,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20965,7 +21033,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20982,7 +21050,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20999,7 +21067,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21016,7 +21084,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21033,7 +21101,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21050,7 +21118,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21067,7 +21135,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21084,7 +21152,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -21289,7 +21357,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -21297,7 +21365,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -21503,7 +21571,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -21511,7 +21579,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

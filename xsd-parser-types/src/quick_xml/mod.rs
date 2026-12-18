@@ -7,6 +7,7 @@ mod deserialize;
 mod encoding_writer;
 mod error;
 mod serialize;
+mod wildcard;
 
 use std::sync::LazyLock;
 
@@ -40,6 +41,7 @@ pub use self::serialize::{
     IterSerializer, SerializeBytes, SerializeBytesToString, SerializeHelper, SerializeSync,
     Serializer, WithBoxedSerializer, WithSerializeToBytes, WithSerializer, XsiTypeSerializer,
 };
+pub use self::wildcard::{Wildcard, WildcardNamespaces};
 
 #[cfg(feature = "async")]
 pub use tokio::io::AsyncWrite as XmlWriteAsync;

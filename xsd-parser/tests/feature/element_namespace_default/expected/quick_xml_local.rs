@@ -777,8 +777,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -794,8 +803,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -811,8 +829,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -828,8 +855,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -845,8 +881,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -862,8 +907,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -879,8 +933,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -892,8 +955,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -1088,7 +1161,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1383,7 +1456,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1400,7 +1473,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1578,7 +1651,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://example.com"
+           targetNamespace="http://example.com"
+           elementFormDefault="qualified">
+
+    <xs:group name="Common">
+        <xs:sequence>
+            <xs:element name="Name" type="xs:string"/>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:group>
+
+    <xs:group name="CommonAny">
+        <xs:sequence>
+            <xs:element name="Name" type="xs:string"/>
+            <xs:any processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:group>
+
+    <xs:group name="Extension">
+        <xs:sequence>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:group>
+
+    <xs:group name="Inner">
+        <xs:sequence>
+            <xs:any namespace="urn:a" processContents="lax" minOccurs="0"/>
+            <xs:element name="A" type="xs:int"/>
+        </xs:sequence>
+    </xs:group>
+
+    <xs:complexType name="DetailsType">
+        <xs:sequence>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- The wildcard of the group is followed by a required element. -->
+    <xs:element name="Required">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:group ref="tns:Common"/>
+                <xs:element name="Details" type="tns:DetailsType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="RequiredAny">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:group ref="tns:CommonAny"/>
+                <xs:element name="Details" type="tns:DetailsType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- The group contains nothing but the wildcard. -->
+    <xs:element name="Extended">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="A" type="xs:int"/>
+                <xs:group ref="tns:Extension"/>
+                <xs:element name="B" type="xs:int" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="ExtendedList">
+        <xs:complexType>
+            <xs:sequence maxOccurs="unbounded">
+                <xs:element name="A" type="xs:int"/>
+                <xs:group ref="tns:Extension" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- The wildcard is followed by a group that does not accept the element. -->
+    <xs:element name="Before">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:any namespace="urn:o" processContents="lax" minOccurs="0"/>
+                <xs:group ref="tns:Inner"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Any element, between two known ones. -->
+    <xs:element name="Between">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="A" type="xs:int" minOccurs="0"/>
+                <xs:any processContents="lax" minOccurs="0"/>
+                <xs:element name="B" type="xs:int" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- A choice between a group with a wildcard and an element. -->
+    <xs:element name="Choice">
+        <xs:complexType>
+            <xs:choice>
+                <xs:group ref="tns:Extension"/>
+                <xs:element name="A" type="xs:int"/>
+            </xs:choice>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>
