@@ -5,6 +5,7 @@ mod abstract_dynamic_choice;
 mod advanced_enums;
 mod all;
 mod any;
+mod any_attribute_namespace;
 mod any_namespace;
 mod any_simple_type;
 mod any_type;

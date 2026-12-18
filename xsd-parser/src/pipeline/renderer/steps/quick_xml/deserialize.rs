@@ -1669,11 +1669,12 @@ impl ComplexDataEnum<'_> {
         };
         let self_ctor = ctx.do_box(config.boxed_deserializer, self_ctor);
 
-        let attrib_loop = self.allow_any_attribute.not().then(|| {
+        let check_attrib = render_unexpected_attrib(ctx, self.allow_any_attribute.as_ref());
+        let attrib_loop = check_attrib.map(|check_attrib| {
             quote! {
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
-                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                    #check_attrib
                 }
             }
         });
@@ -2315,11 +2316,9 @@ impl ComplexDataStruct<'_> {
             .map(|x| x.deserializer_struct_field_init(ctx));
 
         let has_normal_attributes = index > 0;
-        let need_default_handler = !self.allow_any_attribute || any_attribute.is_some();
-        let default_attrib_handler = need_default_handler.then(|| {
-            let body = any_attribute
-                .unwrap_or_else(|| quote! { helper.raise_unexpected_attrib_checked(&attrib)?; });
-
+        let default_attrib_handler = any_attribute
+            .or_else(|| render_unexpected_attrib(ctx, self.allow_any_attribute.as_ref()));
+        let default_attrib_handler = default_attrib_handler.map(|body| {
             if has_normal_attributes {
                 quote! {
                     else {
@@ -3574,8 +3573,14 @@ impl ComplexDataAttribute<'_> {
         let else_ = (*index).gt(&0).then(|| quote!(else));
 
         if self.meta.is_any() {
-            *any_attribute = Some(quote! {
-                #field_ident.push(attrib)?;
+            let check = render_unexpected_attrib(ctx, self.wildcard.as_ref())
+                .map(|check| quote!(#check else));
+
+            let push = quote!(#field_ident.push(attrib)?;);
+
+            *any_attribute = Some(match check {
+                Some(check) => quote!(#check { #push }),
+                None => push,
             });
 
             None
@@ -5342,6 +5347,29 @@ fn type_element_name(ctx: &Context<'_, '_>) -> (TokenStream, Literal) {
     let ns_name = ns_option(ctx, ident.ns);
 
     (ns_name, b_name)
+}
+
+/// Renders the error for attributes that are not accepted by the `wildcard`,
+/// `None` if it accepts every name.
+fn render_unexpected_attrib(
+    ctx: &Context<'_, '_>,
+    wildcard: Option<&WildcardConstraint>,
+) -> Option<TokenStream> {
+    let raise = quote!(helper.raise_unexpected_attrib_checked(&attrib)?;);
+
+    match wildcard {
+        None => Some(raise),
+        Some(x) if x.is_unconstrained() => None,
+        Some(x) => {
+            let wildcard = render_wildcard(ctx, x);
+
+            Some(quote! {
+                if !helper.matches_wildcard(attrib.key, true, &#wildcard) {
+                    #raise
+                }
+            })
+        }
+    }
 }
 
 fn skip_unknown_elements(ctx: &Context<'_, '_>) -> bool {
