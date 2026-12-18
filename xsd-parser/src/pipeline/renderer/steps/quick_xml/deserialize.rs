@@ -11,9 +11,9 @@ use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
     data::{
         ComplexBase, ComplexData, ComplexDataAttribute, ComplexDataContent, ComplexDataElement,
-        ComplexDataEnum, ComplexDataStruct, ConstrainsData, DataTypeVariant, DerivedType,
-        DynamicData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue, Occurs,
-        PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
+        ComplexDataEnum, ComplexDataStruct, ConstrainsData, DataTypeVariant, DataTypes,
+        DerivedType, DynamicData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue,
+        Occurs, PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
     },
     meta::{
         DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant, ElementMode,
@@ -102,6 +102,7 @@ impl UnionData<'_> {
             ..
         } = self;
 
+        let root_names = render_root_names(ctx);
         let validation = self.constrains.render_validation(ctx, false);
         let variants = variants
             .iter()
@@ -137,7 +138,9 @@ impl UnionData<'_> {
                     Err(#error::from(#error_kind::InvalidUnion(errors.into())))
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -664,6 +667,7 @@ impl ReferenceData<'_> {
             "xsd_parser_types::quick_xml::WithDeserializerFromBytes"
         );
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
@@ -673,13 +677,16 @@ impl ReferenceData<'_> {
                     #body
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
     }
 
     // No extra boxing needed: with `boxed_deserializer` the wrapped deserializer is boxed already.
+    #[allow(clippy::too_many_lines)]
     fn render_deserializer_delegate(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             type_ident,
@@ -707,9 +714,12 @@ impl ReferenceData<'_> {
         let with_deserializer =
             resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #with_deserializer for #type_ident {
                 type Deserializer = quick_xml_deserialize::#deserializer_ident;
+
+                #root_names
             }
         };
         ctx.current_module().append(code);
@@ -903,6 +913,7 @@ impl EnumerationData<'_> {
             }
         };
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
@@ -915,7 +926,9 @@ impl EnumerationData<'_> {
                     #body
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -1099,6 +1112,7 @@ impl SimpleData<'_> {
             }
         };
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
@@ -1112,7 +1126,9 @@ impl SimpleData<'_> {
                     Ok(Self::new(inner).map_err(|error| (bytes, error))?)
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -1257,9 +1273,15 @@ impl ComplexBase<'_> {
         let with_deserializer =
             resolve_ident!(ctx, "::xsd_parser_types::quick_xml::WithDeserializer");
 
+        let root_names = self
+            .represents_element()
+            .then(|| render_root_names(ctx))
+            .flatten();
         let code = quote! {
             impl #with_deserializer for #type_ident {
                 type Deserializer = #deserializer_type;
+
+                #root_names
             }
         };
 
@@ -5326,6 +5348,128 @@ impl DefaultableCache {
                 }
             }
         }
+    }
+}
+
+/* RootNames */
+
+/// Names of the global elements for each type.
+#[derive(Default)]
+struct RootNames(HashMap<TypeIdent, Vec<(Option<Namespace>, String)>>);
+
+impl ValueKey for RootNames {
+    type Type = Self;
+}
+
+impl RootNames {
+    fn new(types: &DataTypes<'_>) -> Self {
+        let mut names = Self::default();
+        let mut dynamic = Vec::new();
+
+        for ident in types.meta.types.items.keys() {
+            if ident.type_ != IdentType::Element {
+                continue;
+            }
+
+            // Dynamic types are not checked: They also accept the names of the
+            // substitution group members and select the type on their own.
+            let target = resolve_alias(types, ident);
+            let is_dynamic = types.meta.types.is_dynamic(target);
+            let module = types.meta.types.modules.get(&ident.ns);
+            let namespace = module.and_then(|x| x.namespace.clone());
+            let name = (namespace, ident.name.to_string());
+
+            if is_dynamic {
+                dynamic.push((target, name));
+            } else {
+                names.0.entry(target.clone()).or_default().push(name);
+            }
+        }
+
+        // The actual types can be read from the dynamic element as well.
+        for (target, name) in dynamic {
+            for ident in selectable_types(types, target) {
+                let names = names.0.get_mut(resolve_alias(types, ident));
+
+                if let Some(names) = names.filter(|x| !x.contains(&name)) {
+                    names.push(name.clone());
+                }
+            }
+        }
+
+        names
+    }
+}
+
+/// Renders the `ROOT_NAMES` constant for the current type, `None` if there is
+/// no global element for it.
+fn render_root_names(ctx: &mut Context<'_, '_>) -> Option<TokenStream> {
+    let types = ctx.types;
+    let ident = ctx.ident;
+    let names = ctx.get_or_create_with::<RootNames, _>(|| RootNames::new(types));
+    let names = names.0.get(ident)?.iter().map(|(ns, name)| {
+        let ns = render_namespace(ns.as_ref());
+        let name = Literal::byte_string(name.as_bytes());
+
+        quote!((#ns, #name))
+    });
+    let names = quote!(&[ #( #names ),* ]);
+
+    let root_names = ctx.resolve_ident_path("::xsd_parser_types::quick_xml::RootNames");
+
+    Some(quote!(const ROOT_NAMES: #root_names = #names;))
+}
+
+/// Returns the type that is actually rendered for `ident`. An alias has no
+/// implementation on its own.
+fn resolve_alias<'a>(types: &'a DataTypes<'_>, ident: &'a TypeIdent) -> &'a TypeIdent {
+    let mut visited = Vec::new();
+    let mut ident = ident;
+
+    while types.meta.typedef_mode != TypedefMode::NewType && !visited.contains(&ident) {
+        visited.push(ident);
+
+        match types.meta.types.get_variant(ident) {
+            Some(MetaTypeVariant::Reference(x)) if x.is_single() => ident = &x.type_,
+            _ => break,
+        }
+    }
+
+    ident
+}
+
+/// Returns the types an element with the dynamic type `ident` can have: Its own
+/// type and the ones that are selected by `xsi:type`.
+fn selectable_types<'a>(types: &'a DataTypes<'_>, ident: &'a TypeIdent) -> Vec<&'a TypeIdent> {
+    let types = &types.meta.types;
+
+    match types.get_variant(ident) {
+        Some(MetaTypeVariant::Dynamic(x)) => x
+            .derived_types
+            .iter()
+            .filter(|(x, _)| x.type_ == IdentType::Type || *x == ident)
+            .map(|(_, x)| &x.type_)
+            .collect(),
+        Some(MetaTypeVariant::ComplexType(x)) => {
+            let content = x.content.as_ref().and_then(|x| types.get_variant(x));
+            let Some(MetaTypeVariant::Choice(content)) = content else {
+                return Vec::new();
+            };
+
+            content
+                .elements
+                .iter()
+                .filter(|x| {
+                    x.flags.contains(ElementMetaFlags::IDENTIFY_BY_TYPE)
+                        || (x.ident.ns == ident.ns && x.ident.name == ident.name)
+                })
+                .filter_map(|x| match &x.variant {
+                    ElementMetaVariant::Type { type_, .. } => Some(type_),
+                    _ => None,
+                })
+                .collect()
+        }
+        _ => Vec::new(),
     }
 }
 

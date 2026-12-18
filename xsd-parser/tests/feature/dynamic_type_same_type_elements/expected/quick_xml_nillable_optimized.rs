@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
     xml::Nillable,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -42,6 +42,7 @@ impl WithSerializer for BagType {
 }
 impl WithDeserializer for BagType {
     type Deserializer = quick_xml_deserialize::BagTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"bag")];
 }
 pub type Pet = Nillable<AnimalType>;
 #[derive(Debug)]

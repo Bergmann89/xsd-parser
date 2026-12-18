@@ -8,7 +8,9 @@ pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_EXAMPLE: NamespacePrefix = NamespacePrefix::new_const(b"example");
 pub mod example {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::quick_xml::{
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
+    };
     pub type Foo = FooType;
     #[derive(Debug)]
     pub struct FooType {
@@ -48,6 +50,7 @@ pub mod example {
     }
     impl WithDeserializer for FooType {
         type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

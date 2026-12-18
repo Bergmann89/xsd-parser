@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -41,6 +41,7 @@ impl WithSerializer for SimpleType {
 }
 impl WithDeserializer for SimpleType {
     type Deserializer = quick_xml_deserialize::SimpleTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Simple")];
 }
 pub type Sequence = SequenceType;
 #[derive(Debug)]
@@ -105,6 +106,7 @@ impl WithSerializer for SequenceTypeContent {
 }
 impl WithDeserializer for SequenceType {
     type Deserializer = quick_xml_deserialize::SequenceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Sequence")];
 }
 impl WithDeserializer for SequenceTypeContent {
     type Deserializer = quick_xml_deserialize::SequenceTypeContentDeserializer;
@@ -171,6 +173,7 @@ impl WithSerializer for NestedSeqTypeContent {
 }
 impl WithDeserializer for NestedSeqType {
     type Deserializer = quick_xml_deserialize::NestedSeqTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"NestedSeq")];
 }
 impl WithDeserializer for NestedSeqTypeContent {
     type Deserializer = quick_xml_deserialize::NestedSeqTypeContentDeserializer;

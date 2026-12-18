@@ -16,8 +16,8 @@ pub mod cdf {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
@@ -206,6 +206,8 @@ pub mod cdf {
     }
     impl WithDeserializer for BenchmarkElementType {
         type Deserializer = quick_xml_deserialize::BenchmarkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Benchmark")];
     }
     impl WithDeserializer for BenchmarkElementTypeContent {
         type Deserializer = quick_xml_deserialize::BenchmarkElementTypeContentDeserializer;
@@ -248,6 +250,7 @@ pub mod cdf {
     }
     impl WithDeserializer for StatusElementType {
         type Deserializer = quick_xml_deserialize::StatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://checklists.nist.gov/xccdf/1.2"), b"status")];
     }
     ///Data type element for the xccdf:dc-status element, which
     ///holds status information about its parent element using the Dublin Core format,
@@ -700,6 +703,7 @@ pub mod cdf {
     }
     impl WithDeserializer for ModelElementType {
         type Deserializer = quick_xml_deserialize::ModelElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://checklists.nist.gov/xccdf/1.2"), b"model")];
     }
     /// Data type for the xccdf:Profile element, which
     ///holds a specific tailoring of the xccdf:Benchmark. The main part of an
@@ -855,6 +859,8 @@ pub mod cdf {
     }
     impl WithDeserializer for ProfileType {
         type Deserializer = quick_xml_deserialize::ProfileTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Profile")];
     }
     impl WithDeserializer for ProfileTypeContent {
         type Deserializer = quick_xml_deserialize::ProfileTypeContentDeserializer;
@@ -1133,6 +1139,10 @@ pub mod cdf {
     }
     impl WithDeserializer for ValueType {
         type Deserializer = quick_xml_deserialize::ValueTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Value"),
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Item"),
+        ];
     }
     impl WithDeserializer for ValueTypeContent {
         type Deserializer = quick_xml_deserialize::ValueTypeContentDeserializer;
@@ -1361,6 +1371,10 @@ pub mod cdf {
     }
     impl WithDeserializer for GroupType {
         type Deserializer = quick_xml_deserialize::GroupTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Group"),
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Item"),
+        ];
     }
     impl WithDeserializer for GroupTypeContent {
         type Deserializer = quick_xml_deserialize::GroupTypeContentDeserializer;
@@ -1647,6 +1661,10 @@ pub mod cdf {
     }
     impl WithDeserializer for RuleType {
         type Deserializer = quick_xml_deserialize::RuleTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Rule"),
+            (Some(b"http://checklists.nist.gov/xccdf/1.2"), b"Item"),
+        ];
     }
     impl WithDeserializer for RuleTypeContent {
         type Deserializer = quick_xml_deserialize::RuleTypeContentDeserializer;
@@ -1843,6 +1861,8 @@ pub mod cdf {
     }
     impl WithDeserializer for TestResultType {
         type Deserializer = quick_xml_deserialize::TestResultTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://checklists.nist.gov/xccdf/1.2"), b"TestResult")];
     }
     impl WithDeserializer for TestResultTypeContent {
         type Deserializer = quick_xml_deserialize::TestResultTypeContentDeserializer;
@@ -37084,8 +37104,8 @@ pub mod cpe {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::{NormalizedString, Token},
     };
@@ -37126,6 +37146,10 @@ pub mod cpe {
     }
     impl WithDeserializer for PlatformSpecificationType {
         type Deserializer = quick_xml_deserialize::PlatformSpecificationTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://cpe.mitre.org/language/2.0"),
+            b"platform-specification",
+        )];
     }
     #[derive(Debug)]
     pub struct PlatformType {
@@ -37176,6 +37200,7 @@ pub mod cpe {
     }
     impl WithDeserializer for PlatformType {
         type Deserializer = quick_xml_deserialize::PlatformTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://cpe.mitre.org/language/2.0"), b"platform")];
     }
     ///This type allows the xml:lang attribute to associate a specific language
     ///with an element's string content.
@@ -37273,6 +37298,8 @@ pub mod cpe {
     }
     impl WithDeserializer for LogicalTestType {
         type Deserializer = quick_xml_deserialize::LogicalTestTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://cpe.mitre.org/language/2.0"), b"logical-test")];
     }
     ///The OperatorEnumeration simple type defines acceptable operators. Each
     ///operator defines how to evaluate multiple arguments.
@@ -37343,6 +37370,7 @@ pub mod cpe {
     }
     impl WithDeserializer for CpeFactRefType {
         type Deserializer = quick_xml_deserialize::CpeFactRefTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://cpe.mitre.org/language/2.0"), b"fact-ref")];
     }
     ///A reference to a check that always evaluates to a TRUE, FALSE, or ERROR
     ///result.
@@ -37391,6 +37419,10 @@ pub mod cpe {
     }
     impl WithDeserializer for CheckFactRefType {
         type Deserializer = quick_xml_deserialize::CheckFactRefTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://cpe.mitre.org/language/2.0"),
+            b"check-fact-ref",
+        )];
     }
     #[derive(Debug)]
     pub enum NamePatternType {

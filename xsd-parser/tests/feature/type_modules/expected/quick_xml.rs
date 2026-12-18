@@ -878,7 +878,7 @@ pub mod tns {
     }
     pub mod type_list_type {
         use xsd_parser_types::quick_xml::{
-            ElementNamespace, Error, WithDeserializer, WithSerializer,
+            ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
         pub struct ListType {
@@ -915,6 +915,7 @@ pub mod tns {
         }
         impl WithDeserializer for ListType {
             type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
+            const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"list")];
         }
         mod quick_xml_serialize {
             use xsd_parser_types::quick_xml::{

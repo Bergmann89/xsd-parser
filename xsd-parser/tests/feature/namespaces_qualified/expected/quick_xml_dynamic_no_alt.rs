@@ -1,8 +1,8 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BytesStart, CollectNamespaces, ElementNamespace, Error, SerializeHelper, WithDeserializer,
-        WithSerializer,
+        BytesStart, CollectNamespaces, ElementNamespace, Error, RootNames, SerializeHelper,
+        WithDeserializer, WithSerializer,
     },
 };
 pub const PREFIX_XS: NamespacePrefix = NamespacePrefix::new_const(b"xs");
@@ -22,6 +22,7 @@ pub struct FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Foo"), b"Foo")];
 }
 impl CollectNamespaces for FooType {
     fn collect_namespaces(&self, helper: &mut SerializeHelper, bytes: &mut BytesStart<'_>) {
@@ -59,6 +60,7 @@ pub struct Inner1Type {
 }
 impl WithDeserializer for Inner1Type {
     type Deserializer = quick_xml_deserialize::Inner1TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Bar"), b"Inner1")];
 }
 impl CollectNamespaces for Inner1Type {
     fn collect_namespaces(&self, helper: &mut SerializeHelper, bytes: &mut BytesStart<'_>) {
@@ -95,6 +97,7 @@ pub struct Inner2Type {
 }
 impl WithDeserializer for Inner2Type {
     type Deserializer = quick_xml_deserialize::Inner2TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Baz"), b"Inner2")];
 }
 impl CollectNamespaces for Inner2Type {
     fn collect_namespaces(&self, helper: &mut SerializeHelper, bytes: &mut BytesStart<'_>) {

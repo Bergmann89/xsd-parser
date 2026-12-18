@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     AsAny,
@@ -47,6 +47,10 @@ impl WithSerializer for FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://example.com"), b"Foo"),
+        (Some(b"http://example.com"), b"Member"),
+    ];
 }
 pub type Holder = HolderType;
 #[derive(Debug)]
@@ -79,6 +83,7 @@ impl WithSerializer for HolderType {
 }
 impl WithDeserializer for HolderType {
     type Deserializer = quick_xml_deserialize::HolderTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Holder")];
 }
 #[derive(Debug)]
 pub struct Head(pub Box<dyn HeadTrait>);

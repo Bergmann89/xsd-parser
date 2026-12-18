@@ -5,8 +5,8 @@ use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         fraction_digits, whitespace_collapse, DeserializeBytes, DeserializeHelper,
-        ElementNamespace, Error, SerializeBytes, SerializeHelper, ValidateError, WithDeserializer,
-        WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+        ElementNamespace, Error, RootNames, SerializeBytes, SerializeHelper, ValidateError,
+        WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
     },
     xml::{Base64String, HexString},
 };
@@ -81,6 +81,7 @@ impl WithSerializer for RootTypeContent {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 impl WithDeserializer for RootTypeContent {
     type Deserializer = quick_xml_deserialize::RootTypeContentDeserializer;

@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer, XsiTypeSerializer,
     },
     xml::AnyElement,
@@ -48,6 +48,7 @@ impl WithSerializer for HolderType {
 }
 impl WithDeserializer for HolderType {
     type Deserializer = quick_xml_deserialize::HolderTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Holder")];
 }
 pub type TextHolder = TextHolderType;
 #[derive(Debug)]
@@ -81,6 +82,7 @@ impl WithSerializer for TextHolderType {
 }
 impl WithDeserializer for TextHolderType {
     type Deserializer = quick_xml_deserialize::TextHolderTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"TextHolder")];
 }
 #[derive(Debug)]
 pub struct TextType {
@@ -146,6 +148,7 @@ impl WithSerializer for MixedType {
 }
 impl WithDeserializer for MixedType {
     type Deserializer = quick_xml_deserialize::MixedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Mixed")];
 }
 pub type AnyRoot = AnyRootType;
 #[derive(Debug)]
@@ -179,6 +182,7 @@ impl WithSerializer for AnyRootType {
 }
 impl WithDeserializer for AnyRootType {
     type Deserializer = quick_xml_deserialize::AnyRootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"AnyRoot")];
 }
 #[derive(Debug)]
 pub struct ChildType {
@@ -243,6 +247,7 @@ impl WithSerializer for ZooType {
 }
 impl WithDeserializer for ZooType {
     type Deserializer = quick_xml_deserialize::ZooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Zoo")];
 }
 #[derive(Debug)]
 pub struct AnimalType(pub Box<dyn AnimalTypeTrait>);
@@ -409,6 +414,7 @@ impl WithSerializer for ManyTypeContent {
 }
 impl WithDeserializer for ManyType {
     type Deserializer = quick_xml_deserialize::ManyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Many")];
 }
 impl WithDeserializer for ManyTypeContent {
     type Deserializer = quick_xml_deserialize::ManyTypeContentDeserializer;
@@ -445,6 +451,7 @@ impl WithSerializer for GroupPickType {
 }
 impl WithDeserializer for GroupPickType {
     type Deserializer = quick_xml_deserialize::GroupPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"GroupPick")];
 }
 #[derive(Debug)]
 pub struct GroupPickPqType {
@@ -510,6 +517,7 @@ impl WithSerializer for DynPickType {
 }
 impl WithDeserializer for DynPickType {
     type Deserializer = quick_xml_deserialize::DynPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"DynPick")];
 }
 pub type ChoiceGroupPick = ChoiceGroupPickType;
 #[derive(Debug)]
@@ -543,6 +551,7 @@ impl WithSerializer for ChoiceGroupPickType {
 }
 impl WithDeserializer for ChoiceGroupPickType {
     type Deserializer = quick_xml_deserialize::ChoiceGroupPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceGroupPick")];
 }
 #[derive(Debug)]
 pub enum ChoiceGroupPickUvType {
@@ -608,6 +617,7 @@ impl WithSerializer for SubstPickType {
 }
 impl WithDeserializer for SubstPickType {
     type Deserializer = quick_xml_deserialize::SubstPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SubstPick")];
 }
 #[derive(Debug)]
 pub struct Shape(pub Box<dyn ShapeTrait>);
@@ -676,6 +686,7 @@ impl WithSerializer for ShapeType {
 }
 impl WithDeserializer for ShapeType {
     type Deserializer = quick_xml_deserialize::ShapeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Circle")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

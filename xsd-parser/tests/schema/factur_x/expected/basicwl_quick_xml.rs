@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
     xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -55,6 +55,10 @@ impl WithSerializer for CrossIndustryInvoiceType {
 }
 impl WithDeserializer for CrossIndustryInvoiceType {
     type Deserializer = quick_xml_deserialize::CrossIndustryInvoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"),
+        b"CrossIndustryInvoice",
+    )];
 }
 #[derive(Debug)]
 pub struct ExchangedDocumentContextType {
@@ -503,6 +507,10 @@ impl WithSerializer for DateTimeTypeDateTimeStringType {
 }
 impl WithDeserializer for DateTimeTypeDateTimeStringType {
     type Deserializer = quick_xml_deserialize::DateTimeTypeDateTimeStringTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"),
+        b"DateTimeTypeDateTimeString",
+    )];
 }
 #[derive(Debug)]
 pub struct TextType {
@@ -1509,6 +1517,10 @@ impl WithSerializer for FormattedDateTimeTypeDateTimeStringType {
 }
 impl WithDeserializer for FormattedDateTimeTypeDateTimeStringType {
     type Deserializer = quick_xml_deserialize::FormattedDateTimeTypeDateTimeStringTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"urn:un:unece:uncefact:data:standard:QualifiedDataType:100"),
+        b"FormattedDateTimeTypeDateTimeString",
+    )];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

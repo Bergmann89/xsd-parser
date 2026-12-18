@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://example.com"
+           targetNamespace="http://example.com"
+           elementFormDefault="qualified">
+
+    <xs:element name="Order">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="Plain">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Item" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Two elements that share one type. -->
+    <xs:complexType name="SharedType">
+        <xs:sequence>
+            <xs:element name="Item" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:element name="a" type="tns:SharedType"/>
+    <xs:element name="b" type="tns:SharedType"/>
+
+    <xs:complexType name="NilType">
+        <xs:attribute name="Id" type="xs:string"/>
+    </xs:complexType>
+    <xs:element name="Nil" type="tns:NilType" nillable="true"/>
+
+    <xs:element name="Color">
+        <xs:simpleType>
+            <xs:restriction base="xs:string">
+                <xs:enumeration value="red"/>
+                <xs:enumeration value="green"/>
+            </xs:restriction>
+        </xs:simpleType>
+    </xs:element>
+
+    <xs:element name="Title" type="xs:string"/>
+
+    <!-- The content is a choice with its own type. -->
+    <xs:element name="Choice">
+        <xs:complexType>
+            <xs:choice maxOccurs="unbounded">
+                <xs:element name="X" type="xs:string"/>
+                <xs:element name="Y" type="xs:string"/>
+            </xs:choice>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Substitution group: the type is selected by the name of the tag. -->
+    <xs:complexType name="HeadType">
+        <xs:attribute name="Id" type="xs:string"/>
+    </xs:complexType>
+    <xs:complexType name="MemberType">
+        <xs:complexContent>
+            <xs:extension base="tns:HeadType">
+                <xs:attribute name="Extra" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:element name="Head" type="tns:HeadType" abstract="true"/>
+    <xs:element name="Member" type="tns:MemberType" substitutionGroup="tns:Head"/>
+
+    <!-- The head and the member use the same type. -->
+    <xs:complexType name="SameType">
+        <xs:attribute name="Id" type="xs:string"/>
+    </xs:complexType>
+    <xs:element name="SameHead" type="tns:SameType"/>
+    <xs:element name="SameMember" type="tns:SameType" substitutionGroup="tns:SameHead"/>
+
+    <!-- The type is selected by `xsi:type`. -->
+    <xs:complexType name="AbstractType" abstract="true"/>
+    <xs:complexType name="ConcreteType">
+        <xs:complexContent>
+            <xs:extension base="tns:AbstractType"/>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:element name="Abstract" type="tns:AbstractType"/>
+    <xs:element name="Concrete" type="tns:ConcreteType"/>
+
+    <!-- A type without a global element. -->
+    <xs:complexType name="NamedType">
+        <xs:sequence>
+            <xs:element name="Item" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:element name="Parent">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Named" type="tns:NamedType"/>
+                <xs:element name="Shared" type="tns:SharedType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

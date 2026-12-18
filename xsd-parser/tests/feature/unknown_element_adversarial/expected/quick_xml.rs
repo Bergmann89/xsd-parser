@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     AsAny,
@@ -47,6 +47,7 @@ impl WithSerializer for RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 pub type Max = MaxType;
 #[derive(Debug)]
@@ -79,6 +80,7 @@ impl WithSerializer for MaxType {
 }
 impl WithDeserializer for MaxType {
     type Deserializer = quick_xml_deserialize::MaxTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Max")];
 }
 pub type Outer = OuterType;
 #[derive(Debug)]
@@ -112,6 +114,7 @@ impl WithSerializer for OuterType {
 }
 impl WithDeserializer for OuterType {
     type Deserializer = quick_xml_deserialize::OuterTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Outer")];
 }
 #[derive(Debug)]
 pub struct ChildType {
@@ -177,6 +180,7 @@ impl WithSerializer for NodeType {
 }
 impl WithDeserializer for NodeType {
     type Deserializer = quick_xml_deserialize::NodeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Node")];
 }
 pub type GRoot = GRootType;
 #[derive(Debug)]
@@ -209,6 +213,7 @@ impl WithSerializer for GRootType {
 }
 impl WithDeserializer for GRootType {
     type Deserializer = quick_xml_deserialize::GRootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"GRoot")];
 }
 #[derive(Debug)]
 pub struct GRootRecGroupType {
@@ -336,6 +341,7 @@ impl WithSerializer for SceneType {
 }
 impl WithDeserializer for SceneType {
     type Deserializer = quick_xml_deserialize::SceneTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Scene")];
 }
 #[derive(Debug)]
 pub struct Shape(pub Box<dyn ShapeTrait>);
@@ -411,6 +417,10 @@ impl WithSerializer for ShapeType {
 }
 impl WithDeserializer for ShapeType {
     type Deserializer = quick_xml_deserialize::ShapeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://example.com"), b"Circle"),
+        (Some(b"http://example.com"), b"Square"),
+    ];
 }
 pub type Pick = PickType;
 #[derive(Debug)]
@@ -444,6 +454,7 @@ impl WithSerializer for PickType {
 }
 impl WithDeserializer for PickType {
     type Deserializer = quick_xml_deserialize::PickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Pick")];
 }
 pub type Unordered = UnorderedType;
 #[derive(Debug)]
@@ -477,6 +488,7 @@ impl WithSerializer for UnorderedType {
 }
 impl WithDeserializer for UnorderedType {
     type Deserializer = quick_xml_deserialize::UnorderedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Unordered")];
 }
 pub type Nothing = NothingType;
 #[derive(Debug)]
@@ -507,6 +519,7 @@ impl WithSerializer for NothingType {
 }
 impl WithDeserializer for NothingType {
     type Deserializer = quick_xml_deserialize::NothingTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Nothing")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

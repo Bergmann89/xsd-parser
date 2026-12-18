@@ -1,7 +1,8 @@
 use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, WithDeserializer, WithDeserializerFromBytes,
+        DeserializeBytes, DeserializeHelper, Error, RootNames, WithDeserializer,
+        WithDeserializerFromBytes,
     },
     xml::{AnyAttributes, AnyElement, Base64String, HexString, NormalizedString, Token},
 };
@@ -91,6 +92,7 @@ pub struct DefinedType {
 }
 impl WithDeserializer for DefinedType {
     type Deserializer = quick_xml_deserialize::DefinedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Defined")];
 }
 pub type Group = GroupType;
 #[derive(Debug)]
@@ -99,6 +101,7 @@ pub struct GroupType {
 }
 impl WithDeserializer for GroupType {
     type Deserializer = quick_xml_deserialize::GroupTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Group")];
 }
 pub type List = ListType;
 #[derive(Debug)]
@@ -107,6 +110,7 @@ pub struct ListType {
 }
 impl WithDeserializer for ListType {
     type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"List")];
 }
 pub type Mid = MidType;
 #[derive(Debug)]
@@ -117,6 +121,7 @@ pub struct MidType {
 }
 impl WithDeserializer for MidType {
     type Deserializer = quick_xml_deserialize::MidTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Mid")];
 }
 pub type Not = NotType;
 #[derive(Debug)]
@@ -125,6 +130,7 @@ pub struct NotType {
 }
 impl WithDeserializer for NotType {
     type Deserializer = quick_xml_deserialize::NotTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Not")];
 }
 pub type Repeat = RepeatType;
 #[derive(Debug)]
@@ -134,6 +140,7 @@ pub enum RepeatType {
 }
 impl WithDeserializer for RepeatType {
     type Deserializer = quick_xml_deserialize::RepeatTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Repeat")];
 }
 pub type Required = RequiredType;
 #[derive(Debug)]
@@ -142,6 +149,7 @@ pub struct RequiredType {
 }
 impl WithDeserializer for RequiredType {
     type Deserializer = quick_xml_deserialize::RequiredTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Required")];
 }
 pub type Root = RootType;
 #[derive(Debug)]
@@ -150,6 +158,7 @@ pub struct RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 pub type Sibling = SiblingType;
 #[derive(Debug)]
@@ -159,6 +168,7 @@ pub struct SiblingType {
 }
 impl WithDeserializer for SiblingType {
     type Deserializer = quick_xml_deserialize::SiblingTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Sibling")];
 }
 pub type Split = SplitType;
 #[derive(Debug)]
@@ -172,6 +182,7 @@ pub enum SplitTypeContent {
 }
 impl WithDeserializer for SplitType {
     type Deserializer = quick_xml_deserialize::SplitTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Split")];
 }
 impl WithDeserializer for SplitTypeContent {
     type Deserializer = quick_xml_deserialize::SplitTypeContentDeserializer;
@@ -184,6 +195,7 @@ pub struct TwoType {
 }
 impl WithDeserializer for TwoType {
     type Deserializer = quick_xml_deserialize::TwoTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Two")];
 }
 pub type Chameleon = ChameleonType;
 #[derive(Debug)]
@@ -192,6 +204,7 @@ pub struct ChameleonType {
 }
 impl WithDeserializer for ChameleonType {
     type Deserializer = quick_xml_deserialize::ChameleonTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Chameleon")];
 }
 #[derive(Debug)]
 pub struct GroupGWildcardType {

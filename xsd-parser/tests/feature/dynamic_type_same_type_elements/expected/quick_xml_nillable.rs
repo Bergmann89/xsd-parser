@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer, XsiTypeSerializer,
     },
     xml::Nillable,
@@ -47,6 +47,7 @@ impl WithSerializer for BagType {
 }
 impl WithDeserializer for BagType {
     type Deserializer = quick_xml_deserialize::BagTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"bag")];
 }
 pub type Pet = Nillable<AnimalType>;
 #[derive(Debug)]

@@ -1,8 +1,8 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BytesStart, CollectNamespaces, ElementNamespace, Error, SerializeHelper, WithDeserializer,
-        WithSerializer,
+        BytesStart, CollectNamespaces, ElementNamespace, Error, RootNames, SerializeHelper,
+        WithDeserializer, WithSerializer,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -60,11 +60,12 @@ impl WithSerializer for OuterType {
 }
 impl WithDeserializer for OuterType {
     type Deserializer = quick_xml_deserialize::OuterTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Foo"), b"Outer")];
 }
 pub mod bar {
     use xsd_parser_types::quick_xml::{
-        BytesStart, CollectNamespaces, ElementNamespace, Error, SerializeHelper, WithDeserializer,
-        WithSerializer,
+        BytesStart, CollectNamespaces, ElementNamespace, Error, RootNames, SerializeHelper,
+        WithDeserializer, WithSerializer,
     };
     #[derive(Debug)]
     pub struct InnerType {
@@ -107,6 +108,7 @@ pub mod bar {
     }
     impl WithDeserializer for InnerType {
         type Deserializer = quick_xml_deserialize::InnerTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"Bar"), b"Inner")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     AsAny,
@@ -47,6 +47,7 @@ impl WithSerializer for GroupPickType {
 }
 impl WithDeserializer for GroupPickType {
     type Deserializer = quick_xml_deserialize::GroupPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"GroupPick")];
 }
 #[derive(Debug)]
 pub struct GroupPickPqType {
@@ -112,6 +113,7 @@ impl WithSerializer for ChoiceGroupPickType {
 }
 impl WithDeserializer for ChoiceGroupPickType {
     type Deserializer = quick_xml_deserialize::ChoiceGroupPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceGroupPick")];
 }
 #[derive(Debug)]
 pub enum ChoiceGroupPickUvType {
@@ -177,6 +179,7 @@ impl WithSerializer for DynPickType {
 }
 impl WithDeserializer for DynPickType {
     type Deserializer = quick_xml_deserialize::DynPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"DynPick")];
 }
 #[derive(Debug)]
 pub struct AnimalType(pub Box<dyn AnimalTypeTrait>);
@@ -271,6 +274,7 @@ impl WithSerializer for MixedPickType {
 }
 impl WithDeserializer for MixedPickType {
     type Deserializer = quick_xml_deserialize::MixedPickTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"MixedPick")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

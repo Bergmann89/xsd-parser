@@ -9,7 +9,7 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_TNS: NamespacePrefix = NamespacePrefix::new_const(b"tns");
 pub mod tns {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Text,
     };
     pub type Sdl = RootType;
@@ -48,6 +48,7 @@ pub mod tns {
     }
     impl WithDeserializer for RootType {
         type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SDL")];
     }
     #[derive(Debug)]
     pub struct ContainerType {

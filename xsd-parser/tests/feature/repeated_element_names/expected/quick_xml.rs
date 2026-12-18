@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -198,6 +198,7 @@ impl WithSerializer for InlineType {
 }
 impl WithDeserializer for InlineType {
     type Deserializer = quick_xml_deserialize::InlineTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Inline")];
 }
 pub type Mixed = MixedType;
 #[derive(Debug)]
@@ -232,6 +233,7 @@ impl WithSerializer for MixedType {
 }
 impl WithDeserializer for MixedType {
     type Deserializer = quick_xml_deserialize::MixedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Mixed")];
 }
 pub type Nested = NestedType;
 pub type NestedNumber = NestedNumberType;
@@ -267,6 +269,7 @@ impl WithSerializer for NestedNumberType {
 }
 impl WithDeserializer for NestedNumberType {
     type Deserializer = quick_xml_deserialize::NestedNumberTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"NestedNumber")];
 }
 #[derive(Debug)]
 pub struct NestedType {
@@ -299,6 +302,7 @@ impl WithSerializer for NestedType {
 }
 impl WithDeserializer for NestedType {
     type Deserializer = quick_xml_deserialize::NestedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Nested")];
 }
 pub type Numbered = NumberedType;
 #[derive(Debug)]
@@ -333,6 +337,7 @@ impl WithSerializer for NumberedType {
 }
 impl WithDeserializer for NumberedType {
     type Deserializer = quick_xml_deserialize::NumberedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Numbered")];
 }
 pub type Ref = RefType;
 #[derive(Debug)]
@@ -367,6 +372,7 @@ impl WithSerializer for RefType {
 }
 impl WithDeserializer for RefType {
     type Deserializer = quick_xml_deserialize::RefTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Ref")];
 }
 pub type Repeat = RepeatType;
 pub type RepeatExtended = RepeatExtendedType;
@@ -403,6 +409,7 @@ impl WithSerializer for RepeatExtendedType {
 }
 impl WithDeserializer for RepeatExtendedType {
     type Deserializer = quick_xml_deserialize::RepeatExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"RepeatExtended")];
 }
 pub type RepeatOptional = RepeatOptionalType;
 #[derive(Debug)]
@@ -437,6 +444,7 @@ impl WithSerializer for RepeatOptionalType {
 }
 impl WithDeserializer for RepeatOptionalType {
     type Deserializer = quick_xml_deserialize::RepeatOptionalTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"RepeatOptional")];
 }
 #[derive(Debug)]
 pub struct RepeatType {
@@ -470,6 +478,7 @@ impl WithSerializer for RepeatType {
 }
 impl WithDeserializer for RepeatType {
     type Deserializer = quick_xml_deserialize::RepeatTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Repeat")];
 }
 pub type Triple = TripleType;
 #[derive(Debug)]
@@ -504,6 +513,7 @@ impl WithSerializer for TripleType {
 }
 impl WithDeserializer for TripleType {
     type Deserializer = quick_xml_deserialize::TripleTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Triple")];
 }
 pub type Twice = TwiceType;
 #[derive(Debug)]
@@ -537,6 +547,7 @@ impl WithSerializer for TwiceType {
 }
 impl WithDeserializer for TwiceType {
     type Deserializer = quick_xml_deserialize::TwiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Twice")];
 }
 pub type R = i32;
 #[derive(Debug)]
@@ -569,6 +580,7 @@ impl WithSerializer for InlineTypePType {
 }
 impl WithDeserializer for InlineTypePType {
     type Deserializer = quick_xml_deserialize::InlineTypePTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"InlineTypeP")];
 }
 #[derive(Debug)]
 pub struct InlineTypeP2Type {
@@ -600,6 +612,7 @@ impl WithSerializer for InlineTypeP2Type {
 }
 impl WithDeserializer for InlineTypeP2Type {
     type Deserializer = quick_xml_deserialize::InlineTypeP2TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"InlineTypeP2")];
 }
 #[derive(Debug)]
 pub struct InlineTypeP3Type {
@@ -632,6 +645,7 @@ impl WithSerializer for InlineTypeP3Type {
 }
 impl WithDeserializer for InlineTypeP3Type {
     type Deserializer = quick_xml_deserialize::InlineTypeP3TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"InlineTypeP3")];
 }
 #[derive(Debug)]
 pub struct NestedNumberContent13Type {

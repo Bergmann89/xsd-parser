@@ -12,8 +12,8 @@ pub mod er {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -98,6 +98,10 @@ pub mod er {
     }
     impl WithDeserializer for CatalogType {
         type Deserializer = quick_xml_deserialize::CatalogTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"catalog",
+        )];
     }
     impl WithDeserializer for CatalogTypeContent {
         type Deserializer = quick_xml_deserialize::CatalogTypeContentDeserializer;
@@ -140,6 +144,10 @@ pub mod er {
     }
     impl WithDeserializer for DelegatePublicType {
         type Deserializer = quick_xml_deserialize::DelegatePublicTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegatePublic",
+        )];
     }
     pub type DelegatePublic = DelegatePublicType;
     #[derive(Debug)]
@@ -179,6 +187,10 @@ pub mod er {
     }
     impl WithDeserializer for DelegateSystemType {
         type Deserializer = quick_xml_deserialize::DelegateSystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegateSystem",
+        )];
     }
     pub type DelegateSystem = DelegateSystemType;
     #[derive(Debug)]
@@ -218,6 +230,10 @@ pub mod er {
     }
     impl WithDeserializer for DelegateUriType {
         type Deserializer = quick_xml_deserialize::DelegateUriTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegateURI",
+        )];
     }
     pub type DelegateUri = DelegateUriType;
     #[derive(Debug)]
@@ -300,6 +316,10 @@ pub mod er {
     }
     impl WithDeserializer for GroupType {
         type Deserializer = quick_xml_deserialize::GroupTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"group",
+        )];
     }
     impl WithDeserializer for GroupTypeContent {
         type Deserializer = quick_xml_deserialize::GroupTypeContentDeserializer;
@@ -341,6 +361,10 @@ pub mod er {
     }
     impl WithDeserializer for NextCatalogType {
         type Deserializer = quick_xml_deserialize::NextCatalogTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"nextCatalog",
+        )];
     }
     pub type NextCatalog = NextCatalogType;
     pub type PartialPublicIdentifierType = String;
@@ -382,6 +406,10 @@ pub mod er {
     }
     impl WithDeserializer for PublicType {
         type Deserializer = quick_xml_deserialize::PublicTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"public",
+        )];
     }
     pub type Public = PublicType;
     pub type PublicIdentifierType = String;
@@ -422,6 +450,10 @@ pub mod er {
     }
     impl WithDeserializer for RewriteSystemType {
         type Deserializer = quick_xml_deserialize::RewriteSystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"rewriteSystem",
+        )];
     }
     pub type RewriteSystem = RewriteSystemType;
     #[derive(Debug)]
@@ -461,6 +493,10 @@ pub mod er {
     }
     impl WithDeserializer for RewriteUriType {
         type Deserializer = quick_xml_deserialize::RewriteUriTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"rewriteURI",
+        )];
     }
     pub type RewriteUri = RewriteUriType;
     #[derive(Debug)]
@@ -500,6 +536,10 @@ pub mod er {
     }
     impl WithDeserializer for SystemType {
         type Deserializer = quick_xml_deserialize::SystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"system",
+        )];
     }
     pub type System = SystemType;
     #[derive(Debug)]
@@ -568,6 +608,10 @@ pub mod er {
     }
     impl WithDeserializer for SystemSuffixType {
         type Deserializer = quick_xml_deserialize::SystemSuffixTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"systemSuffix",
+        )];
     }
     pub type SystemSuffix = SystemSuffixType;
     #[derive(Debug)]
@@ -607,6 +651,8 @@ pub mod er {
     }
     impl WithDeserializer for UriType {
         type Deserializer = quick_xml_deserialize::UriTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"), b"uri")];
     }
     pub type Uri = UriType;
     #[derive(Debug)]
@@ -646,6 +692,10 @@ pub mod er {
     }
     impl WithDeserializer for UriSuffixType {
         type Deserializer = quick_xml_deserialize::UriSuffixTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"uriSuffix",
+        )];
     }
     pub type UriSuffix = UriSuffixType;
     pub mod quick_xml_deserialize {

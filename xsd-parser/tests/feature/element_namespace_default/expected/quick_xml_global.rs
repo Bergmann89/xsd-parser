@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     xml::{AnyElement, AnySimpleType, Nillable},
@@ -55,6 +55,7 @@ impl WithSerializer for FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Foo")];
 }
 #[derive(Debug)]
 pub struct ChildType {
@@ -186,6 +187,7 @@ impl WithSerializer for CircleType {
 }
 impl WithDeserializer for CircleType {
     type Deserializer = quick_xml_deserialize::CircleTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"O"), b"Circle")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

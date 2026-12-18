@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
     xml::{Base64String, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -47,6 +47,10 @@ impl WithSerializer for DirectoryReqType {
 }
 impl WithDeserializer for DirectoryReqType {
     type Deserializer = quick_xml_deserialize::DirectoryReqTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.idealdesk.com/ideal/messages/mer-acq/3.3.1"),
+        b"DirectoryReq",
+    )];
 }
 #[derive(Debug)]
 pub struct DirectoryReqMerchantType {
@@ -79,6 +83,10 @@ impl WithSerializer for DirectoryReqMerchantType {
 }
 impl WithDeserializer for DirectoryReqMerchantType {
     type Deserializer = quick_xml_deserialize::DirectoryReqMerchantTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.idealdesk.com/ideal/messages/mer-acq/3.3.1"),
+        b"DirectoryReqMerchant",
+    )];
 }
 #[derive(Debug)]
 pub struct SignatureType {
@@ -114,6 +122,7 @@ impl WithSerializer for SignatureType {
 }
 impl WithDeserializer for SignatureType {
     type Deserializer = quick_xml_deserialize::SignatureTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"Signature")];
 }
 #[derive(Debug)]
 pub struct SignedInfoType {
@@ -148,6 +157,7 @@ impl WithSerializer for SignedInfoType {
 }
 impl WithDeserializer for SignedInfoType {
     type Deserializer = quick_xml_deserialize::SignedInfoTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"SignedInfo")];
 }
 #[derive(Debug)]
 pub struct SignatureValueType {
@@ -180,6 +190,10 @@ impl WithSerializer for SignatureValueType {
 }
 impl WithDeserializer for SignatureValueType {
     type Deserializer = quick_xml_deserialize::SignatureValueTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2000/09/xmldsig#"),
+        b"SignatureValue",
+    )];
 }
 #[derive(Debug)]
 pub struct KeyInfoType {
@@ -246,6 +260,7 @@ impl WithSerializer for KeyInfoTypeContent {
 }
 impl WithDeserializer for KeyInfoType {
     type Deserializer = quick_xml_deserialize::KeyInfoTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"KeyInfo")];
 }
 impl WithDeserializer for KeyInfoTypeContent {
     type Deserializer = quick_xml_deserialize::KeyInfoTypeContentDeserializer;
@@ -282,6 +297,7 @@ impl WithSerializer for ObjectType {
 }
 impl WithDeserializer for ObjectType {
     type Deserializer = quick_xml_deserialize::ObjectTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"Object")];
 }
 #[derive(Debug)]
 pub struct CanonicalizationMethodType {
@@ -313,6 +329,10 @@ impl WithSerializer for CanonicalizationMethodType {
 }
 impl WithDeserializer for CanonicalizationMethodType {
     type Deserializer = quick_xml_deserialize::CanonicalizationMethodTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2000/09/xmldsig#"),
+        b"CanonicalizationMethod",
+    )];
 }
 #[derive(Debug)]
 pub struct SignatureMethodType {
@@ -345,6 +365,10 @@ impl WithSerializer for SignatureMethodType {
 }
 impl WithDeserializer for SignatureMethodType {
     type Deserializer = quick_xml_deserialize::SignatureMethodTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2000/09/xmldsig#"),
+        b"SignatureMethod",
+    )];
 }
 #[derive(Debug)]
 pub struct ReferenceType {
@@ -381,6 +405,7 @@ impl WithSerializer for ReferenceType {
 }
 impl WithDeserializer for ReferenceType {
     type Deserializer = quick_xml_deserialize::ReferenceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"Reference")];
 }
 #[derive(Debug)]
 pub struct KeyValueType {
@@ -441,6 +466,7 @@ impl WithSerializer for KeyValueTypeContent {
 }
 impl WithDeserializer for KeyValueType {
     type Deserializer = quick_xml_deserialize::KeyValueTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"KeyValue")];
 }
 impl WithDeserializer for KeyValueTypeContent {
     type Deserializer = quick_xml_deserialize::KeyValueTypeContentDeserializer;
@@ -477,6 +503,10 @@ impl WithSerializer for RetrievalMethodType {
 }
 impl WithDeserializer for RetrievalMethodType {
     type Deserializer = quick_xml_deserialize::RetrievalMethodTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2000/09/xmldsig#"),
+        b"RetrievalMethod",
+    )];
 }
 #[derive(Debug)]
 pub struct X509DataType {
@@ -536,6 +566,7 @@ impl WithSerializer for X509DataTypeContent {
 }
 impl WithDeserializer for X509DataType {
     type Deserializer = quick_xml_deserialize::X509DataTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"X509Data")];
 }
 impl WithDeserializer for X509DataTypeContent {
     type Deserializer = quick_xml_deserialize::X509DataTypeContentDeserializer;
@@ -599,6 +630,7 @@ impl WithSerializer for PgpDataTypeContent {
 }
 impl WithDeserializer for PgpDataType {
     type Deserializer = quick_xml_deserialize::PgpDataTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"PGPData")];
 }
 impl WithDeserializer for PgpDataTypeContent {
     type Deserializer = quick_xml_deserialize::PgpDataTypeContentDeserializer;
@@ -661,6 +693,7 @@ impl WithSerializer for SpkiDataTypeContent {
 }
 impl WithDeserializer for SpkiDataType {
     type Deserializer = quick_xml_deserialize::SpkiDataTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"SPKIData")];
 }
 impl WithDeserializer for SpkiDataTypeContent {
     type Deserializer = quick_xml_deserialize::SpkiDataTypeContentDeserializer;
@@ -695,6 +728,7 @@ impl WithSerializer for TransformsType {
 }
 impl WithDeserializer for TransformsType {
     type Deserializer = quick_xml_deserialize::TransformsTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"Transforms")];
 }
 #[derive(Debug)]
 pub struct DigestMethodType {
@@ -726,6 +760,7 @@ impl WithSerializer for DigestMethodType {
 }
 impl WithDeserializer for DigestMethodType {
     type Deserializer = quick_xml_deserialize::DigestMethodTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"DigestMethod")];
 }
 #[derive(Debug)]
 pub struct DsaKeyValueType {
@@ -761,6 +796,7 @@ impl WithSerializer for DsaKeyValueType {
 }
 impl WithDeserializer for DsaKeyValueType {
     type Deserializer = quick_xml_deserialize::DsaKeyValueTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"DSAKeyValue")];
 }
 #[derive(Debug)]
 pub struct RsaKeyValueType {
@@ -793,6 +829,7 @@ impl WithSerializer for RsaKeyValueType {
 }
 impl WithDeserializer for RsaKeyValueType {
     type Deserializer = quick_xml_deserialize::RsaKeyValueTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"RSAKeyValue")];
 }
 #[derive(Debug)]
 pub struct X509DataContent19Type {
@@ -986,6 +1023,7 @@ impl WithSerializer for TransformTypeContent {
 }
 impl WithDeserializer for TransformType {
     type Deserializer = quick_xml_deserialize::TransformTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2000/09/xmldsig#"), b"Transform")];
 }
 impl WithDeserializer for TransformTypeContent {
     type Deserializer = quick_xml_deserialize::TransformTypeContentDeserializer;

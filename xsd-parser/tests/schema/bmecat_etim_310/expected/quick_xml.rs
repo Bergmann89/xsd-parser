@@ -3,7 +3,7 @@ use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
     xml::Token,
@@ -79,6 +79,10 @@ impl WithSerializer for BmecatElementTypeContent {
 }
 impl WithDeserializer for BmecatElementType {
     type Deserializer = quick_xml_deserialize::BmecatElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BMECAT",
+    )];
 }
 impl WithDeserializer for BmecatElementTypeContent {
     type Deserializer = quick_xml_deserialize::BmecatElementTypeContentDeserializer;
@@ -143,6 +147,10 @@ impl WithSerializer for HeaderElementType {
 }
 impl WithDeserializer for HeaderElementType {
     type Deserializer = quick_xml_deserialize::HeaderElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"HEADER",
+    )];
 }
 #[derive(Debug)]
 pub struct TNewCatalogElementType {
@@ -174,6 +182,10 @@ impl WithSerializer for TNewCatalogElementType {
 }
 impl WithDeserializer for TNewCatalogElementType {
     type Deserializer = quick_xml_deserialize::TNewCatalogElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_NEW_CATALOG",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdateProductsElementType {
@@ -206,6 +218,10 @@ impl WithSerializer for TUpdateProductsElementType {
 }
 impl WithDeserializer for TUpdateProductsElementType {
     type Deserializer = quick_xml_deserialize::TUpdateProductsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UPDATE_PRODUCTS",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdatePricesElementType {
@@ -238,6 +254,10 @@ impl WithSerializer for TUpdatePricesElementType {
 }
 impl WithDeserializer for TUpdatePricesElementType {
     type Deserializer = quick_xml_deserialize::TUpdatePricesElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UPDATE_PRICES",
+    )];
 }
 #[derive(Debug)]
 pub struct CatalogElementType {
@@ -276,6 +296,10 @@ impl WithSerializer for CatalogElementType {
 }
 impl WithDeserializer for CatalogElementType {
     type Deserializer = quick_xml_deserialize::CatalogElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CATALOG",
+    )];
 }
 #[derive(Debug)]
 pub struct BuyerElementType {
@@ -308,6 +332,10 @@ impl WithSerializer for BuyerElementType {
 }
 impl WithDeserializer for BuyerElementType {
     type Deserializer = quick_xml_deserialize::BuyerElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BUYER",
+    )];
 }
 #[derive(Debug)]
 pub struct SupplierElementType {
@@ -342,6 +370,10 @@ impl WithSerializer for SupplierElementType {
 }
 impl WithDeserializer for SupplierElementType {
     type Deserializer = quick_xml_deserialize::SupplierElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SUPPLIER",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxHeader {
@@ -423,6 +455,10 @@ impl WithSerializer for TNewCatalogProductElementType {
 }
 impl WithDeserializer for TNewCatalogProductElementType {
     type Deserializer = quick_xml_deserialize::TNewCatalogProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_NewCatalogProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdateProductsProductElementType {
@@ -467,6 +503,10 @@ impl WithSerializer for TUpdateProductsProductElementType {
 }
 impl WithDeserializer for TUpdateProductsProductElementType {
     type Deserializer = quick_xml_deserialize::TUpdateProductsProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UpdateProductsProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdatePricesProductElementType {
@@ -511,6 +551,10 @@ impl WithSerializer for TUpdatePricesProductElementType {
 }
 impl WithDeserializer for TUpdatePricesProductElementType {
     type Deserializer = quick_xml_deserialize::TUpdatePricesProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UpdatePricesProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct LanguageElementType {
@@ -543,6 +587,10 @@ impl WithSerializer for LanguageElementType {
 }
 impl WithDeserializer for LanguageElementType {
     type Deserializer = quick_xml_deserialize::LanguageElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"LANGUAGE",
+    )];
 }
 #[derive(Debug)]
 pub struct DtMlstring {
@@ -575,6 +623,137 @@ impl WithSerializer for DtMlstring {
 }
 impl WithDeserializer for DtMlstring {
     type Deserializer = quick_xml_deserialize::DtMlstringDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"ADDRESS_REMARKS",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CATALOG_NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CITY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CONTACT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"COUNTRY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DEPARTMENT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DESCRIPTION_LONG",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DESCRIPTION_SHORT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FDESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FNAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FVALUE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FVALUE_DETAILS",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"KEYWORD",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MANUFACTURER_TYPE_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_ALT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_ROOT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_SOURCE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME2",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME3",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"REFERENCE_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"STATE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"STREET",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"SYNONYM",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.ADDITIONAL_FACTOR_INFO",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.DESCRIPTION_VERY_SHORT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.MATERIAL_BASIS_SURCHARGE_TABLE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PACKING_UNIT_NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PRODUCT_SERIES",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PRODUCT_VARIATION",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.TENDER_TEXT",
+        ),
+        (Some(b"http://www.etim-international.com/bmecat/31"), b"ZIP"),
+    ];
 }
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
@@ -609,6 +788,10 @@ impl WithSerializer for CatalogDatetimeElementType {
 }
 impl WithDeserializer for CatalogDatetimeElementType {
     type Deserializer = quick_xml_deserialize::CatalogDatetimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CatalogDatetime",
+    )];
 }
 #[derive(Debug)]
 pub enum DtCurrencies {
@@ -1103,7 +1286,18 @@ impl DeserializeBytes for DtCurrencies {
         }
     }
 }
-impl WithDeserializerFromBytes for DtCurrencies {}
+impl WithDeserializerFromBytes for DtCurrencies {
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CURRENCY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"PRICE_CURRENCY",
+        ),
+    ];
+}
 #[derive(Debug)]
 pub struct TypePartyId {
     pub type_: Option<String>,
@@ -1135,6 +1329,16 @@ impl WithSerializer for TypePartyId {
 }
 impl WithDeserializer for TypePartyId {
     type Deserializer = quick_xml_deserialize::TypePartyIdDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"BUYER_ID",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"SUPPLIER_ID",
+        ),
+    ];
 }
 #[derive(Debug)]
 pub struct SupplierAddressElementType {
@@ -1174,6 +1378,10 @@ impl WithSerializer for SupplierAddressElementType {
 }
 impl WithDeserializer for SupplierAddressElementType {
     type Deserializer = quick_xml_deserialize::SupplierAddressElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SupplierAddress",
+    )];
 }
 #[derive(Debug)]
 pub struct MimeInfoElementType {
@@ -1205,6 +1413,10 @@ impl WithSerializer for MimeInfoElementType {
 }
 impl WithDeserializer for MimeInfoElementType {
     type Deserializer = quick_xml_deserialize::MimeInfoElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME_INFO",
+    )];
 }
 #[derive(Debug)]
 pub enum TNewCatalogProductMode {
@@ -1260,6 +1472,10 @@ impl WithSerializer for SupplierPidElementType {
 }
 impl WithDeserializer for SupplierPidElementType {
     type Deserializer = quick_xml_deserialize::SupplierPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SUPPLIER_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductDetailsElementType {
@@ -1302,6 +1518,10 @@ impl WithSerializer for ProductDetailsElementType {
 }
 impl WithDeserializer for ProductDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductFeaturesElementType {
@@ -1335,6 +1555,10 @@ impl WithSerializer for ProductFeaturesElementType {
 }
 impl WithDeserializer for ProductFeaturesElementType {
     type Deserializer = quick_xml_deserialize::ProductFeaturesElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_FEATURES",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductOrderDetailsElementType {
@@ -1375,6 +1599,10 @@ impl WithSerializer for ProductOrderDetailsElementType {
 }
 impl WithDeserializer for ProductOrderDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductOrderDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_ORDER_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductPriceDetailsElementType {
@@ -1412,6 +1640,10 @@ impl WithSerializer for ProductPriceDetailsElementType {
 }
 impl WithDeserializer for ProductPriceDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_PRICE_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxProduct {
@@ -1463,6 +1695,10 @@ impl WithSerializer for UdxProduct {
 }
 impl WithDeserializer for UdxProduct {
     type Deserializer = quick_xml_deserialize::UdxProductDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"USER_DEFINED_EXTENSIONS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductReferenceElementType {
@@ -1500,6 +1736,10 @@ impl WithSerializer for ProductReferenceElementType {
 }
 impl WithDeserializer for ProductReferenceElementType {
     type Deserializer = quick_xml_deserialize::ProductReferenceElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_REFERENCE",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductLogisticDetailsElementType {
@@ -1537,6 +1777,10 @@ impl WithSerializer for ProductLogisticDetailsElementType {
 }
 impl WithDeserializer for ProductLogisticDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductLogisticDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_LOGISTIC_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub enum TUpdateProductsProductMode {
@@ -3067,6 +3311,10 @@ impl WithSerializer for MimeElementType {
 }
 impl WithDeserializer for MimeElementType {
     type Deserializer = quick_xml_deserialize::MimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME",
+    )];
 }
 #[derive(Debug)]
 pub struct InternationalPidElementType {
@@ -3101,6 +3349,10 @@ impl WithSerializer for InternationalPidElementType {
 }
 impl WithDeserializer for InternationalPidElementType {
     type Deserializer = quick_xml_deserialize::InternationalPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"INTERNATIONAL_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct BuyerPidElementType {
@@ -3133,6 +3385,10 @@ impl WithSerializer for BuyerPidElementType {
 }
 impl WithDeserializer for BuyerPidElementType {
     type Deserializer = quick_xml_deserialize::BuyerPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BUYER_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct SpecialTreatmentClassElementType {
@@ -3169,6 +3425,10 @@ impl WithSerializer for SpecialTreatmentClassElementType {
 }
 impl WithDeserializer for SpecialTreatmentClassElementType {
     type Deserializer = quick_xml_deserialize::SpecialTreatmentClassElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SPECIAL_TREATMENT_CLASS",
+    )];
 }
 #[derive(Debug)]
 pub struct RemarksElementType {
@@ -3202,6 +3462,10 @@ impl WithSerializer for RemarksElementType {
 }
 impl WithDeserializer for RemarksElementType {
     type Deserializer = quick_xml_deserialize::RemarksElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"REMARKS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductStatusElementType {
@@ -3235,6 +3499,10 @@ impl WithSerializer for ProductStatusElementType {
 }
 impl WithDeserializer for ProductStatusElementType {
     type Deserializer = quick_xml_deserialize::ProductStatusElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_STATUS",
+    )];
 }
 #[derive(Debug)]
 pub struct TypeClassificationGroupId {
@@ -3267,6 +3535,10 @@ impl WithSerializer for TypeClassificationGroupId {
 }
 impl WithDeserializer for TypeClassificationGroupId {
     type Deserializer = quick_xml_deserialize::TypeClassificationGroupIdDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"REFERENCE_FEATURE_GROUP_ID",
+    )];
 }
 #[derive(Debug)]
 pub struct FeatureElementType {
@@ -3301,6 +3573,10 @@ impl WithSerializer for FeatureElementType {
 }
 impl WithDeserializer for FeatureElementType {
     type Deserializer = quick_xml_deserialize::FeatureElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"FEATURE",
+    )];
 }
 #[derive(Debug)]
 pub enum DtPunit {
@@ -3429,7 +3705,22 @@ impl DeserializeBytes for DtPunit {
         }
     }
 }
-impl WithDeserializerFromBytes for DtPunit {}
+impl WithDeserializerFromBytes for DtPunit {
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CONTENT_UNIT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"ORDER_UNIT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"PRICE_UNIT",
+        ),
+    ];
+}
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
@@ -3457,6 +3748,10 @@ impl WithSerializer for ProductPriceDetailsDatetimeElementType {
 }
 impl WithDeserializer for ProductPriceDetailsDatetimeElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceDetailsDatetimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"ProductPriceDetailsDatetime",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductPriceElementType {
@@ -3494,6 +3789,10 @@ impl WithSerializer for ProductPriceElementType {
 }
 impl WithDeserializer for ProductPriceElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_PRICE",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfDiscountGroupElementType {
@@ -3555,6 +3854,10 @@ impl WithSerializer for UdxEdxfDiscountGroupElementTypeContent {
 }
 impl WithDeserializer for UdxEdxfDiscountGroupElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfDiscountGroupElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.DISCOUNT_GROUP",
+    )];
 }
 impl WithDeserializer for UdxEdxfDiscountGroupElementTypeContent {
     type Deserializer = quick_xml_deserialize::UdxEdxfDiscountGroupElementTypeContentDeserializer;
@@ -3595,6 +3898,10 @@ impl WithSerializer for UdxEdxfDeclarationElementType {
 }
 impl WithDeserializer for UdxEdxfDeclarationElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfDeclarationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.DECLARATION",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfAdditionalFactorsElementType {
@@ -3631,6 +3938,10 @@ impl WithSerializer for UdxEdxfAdditionalFactorsElementType {
 }
 impl WithDeserializer for UdxEdxfAdditionalFactorsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfAdditionalFactorsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.ADDITIONAL_FACTORS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchNumbersElementType {
@@ -3657,6 +3968,10 @@ impl WithSerializer for UdxEdxfCountryBranchNumbersElementType {
 }
 impl WithDeserializer for UdxEdxfCountryBranchNumbersElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfCountryBranchNumbersElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.COUNTRY_BRANCH_NUMBERS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchSupplierIdsElementType {
@@ -3685,6 +4000,10 @@ impl WithSerializer for UdxEdxfCountryBranchSupplierIdsElementType {
 impl WithDeserializer for UdxEdxfCountryBranchSupplierIdsElementType {
     type Deserializer =
         quick_xml_deserialize::UdxEdxfCountryBranchSupplierIdsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.COUNTRY_BRANCH_SUPPLIER_IDS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfPackingUnitsElementType {
@@ -3720,6 +4039,10 @@ impl WithSerializer for UdxEdxfPackingUnitsElementType {
 }
 impl WithDeserializer for UdxEdxfPackingUnitsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfPackingUnitsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PACKING_UNITS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfProductLogisticDetailsElementType {
@@ -3747,6 +4070,10 @@ impl WithSerializer for UdxEdxfProductLogisticDetailsElementType {
 }
 impl WithDeserializer for UdxEdxfProductLogisticDetailsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfProductLogisticDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PRODUCT_LOGISTIC_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfReachElementType {
@@ -3779,6 +4106,10 @@ impl WithSerializer for UdxEdxfReachElementType {
 }
 impl WithDeserializer for UdxEdxfReachElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfReachElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.REACH",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfSurchargeListElementType {
@@ -3814,6 +4145,10 @@ impl WithSerializer for UdxEdxfSurchargeListElementType {
 }
 impl WithDeserializer for UdxEdxfSurchargeListElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeListElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.SURCHARGE_LIST",
+    )];
 }
 #[derive(Debug)]
 pub enum ProductReferenceType {
@@ -3899,6 +4234,10 @@ impl WithSerializer for CustomsTariffNumberElementType {
 }
 impl WithDeserializer for CustomsTariffNumberElementType {
     type Deserializer = quick_xml_deserialize::CustomsTariffNumberElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CUSTOMS_TARIFF_NUMBER",
+    )];
 }
 #[derive(Debug)]
 pub enum MimePurposeElementType {
@@ -3943,7 +4282,12 @@ impl DeserializeBytes for MimePurposeElementType {
         }
     }
 }
-impl WithDeserializerFromBytes for MimePurposeElementType {}
+impl WithDeserializerFromBytes for MimePurposeElementType {
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME_PURPOSE",
+    )];
+}
 #[derive(Debug)]
 pub enum ProductStatusType {
     Bargain,
@@ -4066,6 +4410,10 @@ impl WithSerializer for UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberEle
 }
 impl WithDeserializer for UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberElementType {
     type Deserializer = quick_xml_deserialize :: UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberElementTypeDeserializer ;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumber",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementType {
@@ -4093,6 +4441,10 @@ impl WithSerializer for UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSuppl
 }
 impl WithDeserializer for UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementType {
     type Deserializer = quick_xml_deserialize :: UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementTypeDeserializer ;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierId",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfPackingUnitElementType {
@@ -4140,6 +4492,10 @@ impl WithSerializer for UdxEdxfPackingUnitElementType {
 }
 impl WithDeserializer for UdxEdxfPackingUnitElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfPackingUnitElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PACKING_UNIT",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfSurchargeElementType {
@@ -4215,6 +4571,10 @@ impl WithSerializer for UdxEdxfSurchargeElementTypeContent {
 }
 impl WithDeserializer for UdxEdxfSurchargeElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.SURCHARGE",
+    )];
 }
 impl WithDeserializer for UdxEdxfSurchargeElementTypeContent {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeElementTypeContentDeserializer;

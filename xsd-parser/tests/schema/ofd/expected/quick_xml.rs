@@ -8,7 +8,7 @@ pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub mod annotations {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Token,
     };
     pub type Annotations = AnnotationsXElementType;
@@ -49,6 +49,7 @@ pub mod annotations {
     }
     impl WithDeserializer for AnnotationsXElementType {
         type Deserializer = quick_xml_deserialize::AnnotationsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Annotations")];
     }
     #[derive(Debug)]
     pub struct AnnotationsPageXElementType {
@@ -88,6 +89,7 @@ pub mod annotations {
     }
     impl WithDeserializer for AnnotationsPageXElementType {
         type Deserializer = quick_xml_deserialize::AnnotationsPageXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"AnnotationsPage")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -646,8 +648,8 @@ pub mod annotion {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -687,6 +689,7 @@ pub mod annotion {
     }
     impl WithDeserializer for PageAnnotXElementType {
         type Deserializer = quick_xml_deserialize::PageAnnotXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"PageAnnot")];
     }
     #[derive(Debug)]
     pub struct PageAnnotAnnotXElementType {
@@ -759,6 +762,7 @@ pub mod annotion {
     }
     impl WithDeserializer for PageAnnotAnnotXElementType {
         type Deserializer = quick_xml_deserialize::PageAnnotAnnotXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"PageAnnotAnnot")];
     }
     #[derive(Debug)]
     pub enum PageAnnotAnnotTypeXType {
@@ -828,6 +832,10 @@ pub mod annotion {
     }
     impl WithDeserializer for PageAnnotAnnotParametersXElementType {
         type Deserializer = quick_xml_deserialize::PageAnnotAnnotParametersXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"PageAnnotAnnotParameters",
+        )];
     }
     #[derive(Debug)]
     pub struct PageAnnotAnnotAppearanceXElementType {
@@ -860,6 +868,10 @@ pub mod annotion {
     }
     impl WithDeserializer for PageAnnotAnnotAppearanceXElementType {
         type Deserializer = quick_xml_deserialize::PageAnnotAnnotAppearanceXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"PageAnnotAnnotAppearance",
+        )];
     }
     #[derive(Debug)]
     pub struct PageAnnotAnnotParametersParameterXElementType {
@@ -893,6 +905,16 @@ pub mod annotion {
     impl WithDeserializer for PageAnnotAnnotParametersParameterXElementType {
         type Deserializer =
             quick_xml_deserialize::PageAnnotAnnotParametersParameterXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (
+                Some(b"http://www.ofdspec.org/2016"),
+                b"PageAnnotAnnotParametersParameter",
+            ),
+            (
+                Some(b"http://www.ofdspec.org/2016"),
+                b"CtDocInfoCustomDatasCustomData",
+            ),
+        ];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -2540,7 +2562,7 @@ pub mod annotion {
 }
 pub mod attachments {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Token,
     };
     pub type Attachments = AttachmentsXElementType;
@@ -2581,6 +2603,7 @@ pub mod attachments {
     }
     impl WithDeserializer for AttachmentsXElementType {
         type Deserializer = quick_xml_deserialize::AttachmentsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Attachments")];
     }
     #[derive(Debug)]
     pub struct CtAttachmentXType {
@@ -3262,7 +3285,7 @@ pub mod attachments {
 }
 pub mod custom_tags {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Token,
     };
     pub type CustomTags = CustomTagsXElementType;
@@ -3301,6 +3324,7 @@ pub mod custom_tags {
     }
     impl WithDeserializer for CustomTagsXElementType {
         type Deserializer = quick_xml_deserialize::CustomTagsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CustomTags")];
     }
     #[derive(Debug)]
     pub struct CustomTagsCustomTagXElementType {
@@ -3343,6 +3367,8 @@ pub mod custom_tags {
     }
     impl WithDeserializer for CustomTagsCustomTagXElementType {
         type Deserializer = quick_xml_deserialize::CustomTagsCustomTagXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CustomTagsCustomTag")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -4012,8 +4038,8 @@ pub mod definition {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::{AnyElement, Token},
     };
@@ -4288,6 +4314,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionGotoXElementType {
         type Deserializer = quick_xml_deserialize::CtActionGotoXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtActionGoto")];
     }
     #[derive(Debug)]
     pub struct CtActionUriXElementType {
@@ -4328,6 +4355,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionUriXElementType {
         type Deserializer = quick_xml_deserialize::CtActionUriXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtActionUri")];
     }
     #[derive(Debug)]
     pub struct CtActionGotoAxElementType {
@@ -4373,6 +4401,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionGotoAxElementType {
         type Deserializer = quick_xml_deserialize::CtActionGotoAxElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtActionGotoA")];
     }
     #[derive(Debug)]
     pub struct CtActionSoundXElementType {
@@ -4414,6 +4443,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionSoundXElementType {
         type Deserializer = quick_xml_deserialize::CtActionSoundXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtActionSound")];
     }
     #[derive(Debug)]
     pub struct CtActionMovieXElementType {
@@ -4459,6 +4489,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionMovieXElementType {
         type Deserializer = quick_xml_deserialize::CtActionMovieXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtActionMovie")];
     }
     #[derive(Debug)]
     pub enum CtDestTypeXType {
@@ -4578,6 +4609,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtRegionAreaXElementType {
         type Deserializer = quick_xml_deserialize::CtRegionAreaXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtRegionArea")];
     }
     impl WithDeserializer for CtRegionAreaXElementTypeContent {
         type Deserializer = quick_xml_deserialize::CtRegionAreaXElementTypeContentDeserializer;
@@ -4611,6 +4643,10 @@ pub mod definition {
     }
     impl WithDeserializer for CtActionGotoBookmarkXElementType {
         type Deserializer = quick_xml_deserialize::CtActionGotoBookmarkXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtActionGotoBookmark",
+        )];
     }
     #[derive(Debug)]
     pub enum CtActionMovieOperatorXType {
@@ -4686,6 +4722,10 @@ pub mod definition {
     }
     impl WithDeserializer for CtRegionAreaLineXElementType {
         type Deserializer = quick_xml_deserialize::CtRegionAreaLineXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://www.ofdspec.org/2016"), b"CtRegionAreaLine"),
+            (Some(b"http://www.ofdspec.org/2016"), b"CtRegionAreaMove"),
+        ];
     }
     #[derive(Debug)]
     pub struct CtRegionAreaOuadraticBezierXElementType {
@@ -4719,6 +4759,10 @@ pub mod definition {
     impl WithDeserializer for CtRegionAreaOuadraticBezierXElementType {
         type Deserializer =
             quick_xml_deserialize::CtRegionAreaOuadraticBezierXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtRegionAreaOuadraticBezier",
+        )];
     }
     #[derive(Debug)]
     pub struct CtRegionAreaCubicBezierXElementType {
@@ -4752,6 +4796,10 @@ pub mod definition {
     }
     impl WithDeserializer for CtRegionAreaCubicBezierXElementType {
         type Deserializer = quick_xml_deserialize::CtRegionAreaCubicBezierXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtRegionAreaCubicBezier",
+        )];
     }
     #[derive(Debug)]
     pub struct CtRegionAreaArcXElementType {
@@ -4794,6 +4842,7 @@ pub mod definition {
     }
     impl WithDeserializer for CtRegionAreaArcXElementType {
         type Deserializer = quick_xml_deserialize::CtRegionAreaArcXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtRegionAreaArc")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -9800,8 +9849,8 @@ pub mod document {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -10058,6 +10107,7 @@ pub mod document {
     }
     impl WithDeserializer for DocumentXElementType {
         type Deserializer = quick_xml_deserialize::DocumentXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Document")];
     }
     #[derive(Debug)]
     pub struct CtPermissionPrintXElementType {
@@ -10105,6 +10155,8 @@ pub mod document {
     }
     impl WithDeserializer for CtPermissionPrintXElementType {
         type Deserializer = quick_xml_deserialize::CtPermissionPrintXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtPermissionPrint")];
     }
     #[derive(Debug)]
     pub struct CtPermissionValidPeriodXElementType {
@@ -10137,6 +10189,10 @@ pub mod document {
     }
     impl WithDeserializer for CtPermissionValidPeriodXElementType {
         type Deserializer = quick_xml_deserialize::CtPermissionValidPeriodXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPermissionValidPeriod",
+        )];
     }
     #[derive(Debug)]
     pub enum CtVPreferencesPageModeXElementType {
@@ -10184,7 +10240,12 @@ pub mod document {
             }
         }
     }
-    impl WithDeserializerFromBytes for CtVPreferencesPageModeXElementType {}
+    impl WithDeserializerFromBytes for CtVPreferencesPageModeXElementType {
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtV_PreferencesPageMode",
+        )];
+    }
     #[derive(Debug)]
     pub enum CtVPreferencesPageLayoutXElementType {
         OnePage,
@@ -10225,7 +10286,12 @@ pub mod document {
             }
         }
     }
-    impl WithDeserializerFromBytes for CtVPreferencesPageLayoutXElementType {}
+    impl WithDeserializerFromBytes for CtVPreferencesPageLayoutXElementType {
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtV_PreferencesPageLayout",
+        )];
+    }
     #[derive(Debug)]
     pub enum CtVPreferencesTabDisplayXElementType {
         DocTitle,
@@ -10254,7 +10320,12 @@ pub mod document {
             }
         }
     }
-    impl WithDeserializerFromBytes for CtVPreferencesTabDisplayXElementType {}
+    impl WithDeserializerFromBytes for CtVPreferencesTabDisplayXElementType {
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtV_PreferencesTabDisplay",
+        )];
+    }
     #[derive(Debug)]
     pub enum CtVPreferencesZoomModeXElementType {
         Default,
@@ -10289,7 +10360,12 @@ pub mod document {
             }
         }
     }
-    impl WithDeserializerFromBytes for CtVPreferencesZoomModeXElementType {}
+    impl WithDeserializerFromBytes for CtVPreferencesZoomModeXElementType {
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtV_PreferencesZoomMode",
+        )];
+    }
     #[derive(Debug)]
     pub struct DocumentCommonDataXElementType {
         pub max_unit_id: u32,
@@ -10334,6 +10410,8 @@ pub mod document {
     }
     impl WithDeserializer for DocumentCommonDataXElementType {
         type Deserializer = quick_xml_deserialize::DocumentCommonDataXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"DocumentCommonData")];
     }
     #[derive(Debug)]
     pub struct DocumentPagesXElementType {
@@ -10372,6 +10450,7 @@ pub mod document {
     }
     impl WithDeserializer for DocumentPagesXElementType {
         type Deserializer = quick_xml_deserialize::DocumentPagesXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"DocumentPages")];
     }
     #[derive(Debug)]
     pub struct DocumentOutlinesXElementType {
@@ -10412,6 +10491,8 @@ pub mod document {
     }
     impl WithDeserializer for DocumentOutlinesXElementType {
         type Deserializer = quick_xml_deserialize::DocumentOutlinesXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"DocumentOutlines")];
     }
     #[derive(Debug)]
     pub struct DocumentBookmarksXElementType {
@@ -10452,6 +10533,8 @@ pub mod document {
     }
     impl WithDeserializer for DocumentBookmarksXElementType {
         type Deserializer = quick_xml_deserialize::DocumentBookmarksXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"DocumentBookmarks")];
     }
     #[derive(Debug)]
     pub struct DocumentCommonDataTemplatePageXElementType {
@@ -10487,6 +10570,10 @@ pub mod document {
     impl WithDeserializer for DocumentCommonDataTemplatePageXElementType {
         type Deserializer =
             quick_xml_deserialize::DocumentCommonDataTemplatePageXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"DocumentCommonDataTemplatePage",
+        )];
     }
     #[derive(Debug)]
     pub struct DocumentPagesPageXElementType {
@@ -10528,6 +10615,8 @@ pub mod document {
     }
     impl WithDeserializer for DocumentPagesPageXElementType {
         type Deserializer = quick_xml_deserialize::DocumentPagesPageXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"DocumentPagesPage")];
     }
     #[derive(Debug)]
     pub enum DocumentCommonDataTemplatePageZOrderXType {
@@ -16958,7 +17047,7 @@ pub mod document {
 }
 pub mod extensions {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::{AnyElement, Token},
     };
     #[derive(Debug)]
@@ -17078,6 +17167,7 @@ pub mod extensions {
     }
     impl WithDeserializer for ExtensionsXElementType {
         type Deserializer = quick_xml_deserialize::ExtensionsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Extensions")];
     }
     #[derive(Debug)]
     pub struct CtExtensionPropertyXElementType {
@@ -17120,6 +17210,8 @@ pub mod extensions {
     }
     impl WithDeserializer for CtExtensionPropertyXElementType {
         type Deserializer = quick_xml_deserialize::CtExtensionPropertyXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtExtensionProperty")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -18406,8 +18498,8 @@ pub mod ofd {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -18497,6 +18589,7 @@ pub mod ofd {
     }
     impl WithDeserializer for OfdXElementType {
         type Deserializer = quick_xml_deserialize::OfdXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"OFD")];
     }
     #[derive(Debug)]
     pub struct CtDocInfoKeywordsXElementType {
@@ -18537,6 +18630,8 @@ pub mod ofd {
     }
     impl WithDeserializer for CtDocInfoKeywordsXElementType {
         type Deserializer = quick_xml_deserialize::CtDocInfoKeywordsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtDocInfoKeywords")];
     }
     #[derive(Debug)]
     pub struct CtDocInfoCustomDatasXElementType {
@@ -18567,6 +18662,10 @@ pub mod ofd {
     }
     impl WithDeserializer for CtDocInfoCustomDatasXElementType {
         type Deserializer = quick_xml_deserialize::CtDocInfoCustomDatasXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtDocInfoCustomDatas",
+        )];
     }
     #[derive(Debug)]
     pub enum OfdDocTypeXType {
@@ -18632,6 +18731,7 @@ pub mod ofd {
     }
     impl WithDeserializer for OfdDocBodyXElementType {
         type Deserializer = quick_xml_deserialize::OfdDocBodyXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"OfdDocBody")];
     }
     #[derive(Debug)]
     pub struct OfdDocBodyVersionsXElementType {
@@ -18672,6 +18772,8 @@ pub mod ofd {
     }
     impl WithDeserializer for OfdDocBodyVersionsXElementType {
         type Deserializer = quick_xml_deserialize::OfdDocBodyVersionsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"OfdDocBodyVersions")];
     }
     #[derive(Debug)]
     pub struct OfdDocBodyVersionsVersionXElementType {
@@ -18713,6 +18815,10 @@ pub mod ofd {
     impl WithDeserializer for OfdDocBodyVersionsVersionXElementType {
         type Deserializer =
             quick_xml_deserialize::OfdDocBodyVersionsVersionXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"OfdDocBodyVersionsVersion",
+        )];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -22038,8 +22144,8 @@ pub mod page {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -23079,6 +23185,7 @@ pub mod page {
     }
     impl WithDeserializer for PageXElementType {
         type Deserializer = quick_xml_deserialize::PageXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Page")];
     }
     #[derive(Debug)]
     pub enum CtAxialShdMapTypeXType {
@@ -23200,6 +23307,10 @@ pub mod page {
     }
     impl WithDeserializer for CtAxialShdSegmentXElementType {
         type Deserializer = quick_xml_deserialize::CtAxialShdSegmentXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://www.ofdspec.org/2016"), b"CtAxialShdSegment"),
+            (Some(b"http://www.ofdspec.org/2016"), b"CtRadialShdSeqment"),
+        ];
     }
     #[derive(Debug)]
     pub struct CtClipAreaXElementType {
@@ -23276,6 +23387,7 @@ pub mod page {
     }
     impl WithDeserializer for CtClipAreaXElementType {
         type Deserializer = quick_xml_deserialize::CtClipAreaXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtClipArea")];
     }
     impl WithDeserializer for CtClipAreaXElementTypeContent {
         type Deserializer = quick_xml_deserialize::CtClipAreaXElementTypeContentDeserializer;
@@ -23373,6 +23485,18 @@ pub mod page {
     }
     impl WithDeserializer for CtGraphicUnitActionsXElementType {
         type Deserializer = quick_xml_deserialize::CtGraphicUnitActionsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (
+                Some(b"http://www.ofdspec.org/2016"),
+                b"CtGraphicUnitActions",
+            ),
+            (Some(b"http://www.ofdspec.org/2016"), b"PageActions"),
+            (
+                Some(b"http://www.ofdspec.org/2016"),
+                b"CtOutlineElemActions",
+            ),
+            (Some(b"http://www.ofdspec.org/2016"), b"DocumentActions"),
+        ];
     }
     #[derive(Debug)]
     pub struct CtGraphicUnitClipsXElementType {
@@ -23413,6 +23537,8 @@ pub mod page {
     }
     impl WithDeserializer for CtGraphicUnitClipsXElementType {
         type Deserializer = quick_xml_deserialize::CtGraphicUnitClipsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtGraphicUnitClips")];
     }
     #[derive(Debug)]
     pub struct CtGouraudShdPointXElementType {
@@ -23456,6 +23582,8 @@ pub mod page {
     }
     impl WithDeserializer for CtGouraudShdPointXElementType {
         type Deserializer = quick_xml_deserialize::CtGouraudShdPointXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtGouraudShdPoint")];
     }
     #[derive(Debug)]
     pub struct CtPageBlockTextObjectXElementType {
@@ -23566,6 +23694,10 @@ pub mod page {
     }
     impl WithDeserializer for CtPageBlockTextObjectXElementType {
         type Deserializer = quick_xml_deserialize::CtPageBlockTextObjectXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPageBlockTextObject",
+        )];
     }
     #[derive(Debug)]
     pub struct CtPageBlockPathObjectXElementType {
@@ -23658,6 +23790,10 @@ pub mod page {
     }
     impl WithDeserializer for CtPageBlockPathObjectXElementType {
         type Deserializer = quick_xml_deserialize::CtPageBlockPathObjectXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPageBlockPathObject",
+        )];
     }
     #[derive(Debug)]
     pub struct CtPageBlockImageObjectXElementType {
@@ -23736,6 +23872,10 @@ pub mod page {
     }
     impl WithDeserializer for CtPageBlockImageObjectXElementType {
         type Deserializer = quick_xml_deserialize::CtPageBlockImageObjectXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPageBlockImageObject",
+        )];
     }
     #[derive(Debug)]
     pub struct CtPageBlockCompositeObjectXElementType {
@@ -23813,6 +23953,10 @@ pub mod page {
     impl WithDeserializer for CtPageBlockCompositeObjectXElementType {
         type Deserializer =
             quick_xml_deserialize::CtPageBlockCompositeObjectXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPageBlockCompositeObject",
+        )];
     }
     #[derive(Debug)]
     pub struct CtImageBorderXElementType {
@@ -23874,6 +24018,7 @@ pub mod page {
     }
     impl WithDeserializer for CtImageBorderXElementType {
         type Deserializer = quick_xml_deserialize::CtImageBorderXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtImageBorder")];
     }
     #[derive(Debug)]
     pub struct CtLaGouraudShdPointXElementType {
@@ -23916,6 +24061,8 @@ pub mod page {
     }
     impl WithDeserializer for CtLaGouraudShdPointXElementType {
         type Deserializer = quick_xml_deserialize::CtLaGouraudShdPointXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtLaGouraudShdPoint")];
     }
     #[derive(Debug)]
     pub enum CtLayerTypeXType {
@@ -23982,6 +24129,10 @@ pub mod page {
     }
     impl WithDeserializer for CtPageBlockPageBlockXElementType {
         type Deserializer = quick_xml_deserialize::CtPageBlockPageBlockXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPageBlockPageBlock",
+        )];
     }
     #[derive(Debug)]
     pub enum CtPageBlockContentXType {
@@ -24148,6 +24299,10 @@ pub mod page {
     }
     impl WithDeserializer for CtPatternCellContentXElementType {
         type Deserializer = quick_xml_deserialize::CtPatternCellContentXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"CtPatternCellContent",
+        )];
     }
     #[derive(Debug)]
     pub enum CtTextWeightXType {
@@ -24280,6 +24435,7 @@ pub mod page {
     }
     impl WithDeserializer for CtTextTextCodeXElementType {
         type Deserializer = quick_xml_deserialize::CtTextTextCodeXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"CtTextTextCode")];
     }
     #[derive(Debug)]
     pub enum CtTextContentXType {
@@ -24366,6 +24522,7 @@ pub mod page {
     }
     impl WithDeserializer for PageTemplateXElementType {
         type Deserializer = quick_xml_deserialize::PageTemplateXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"PageTemplate")];
     }
     #[derive(Debug)]
     pub struct PageContentXElementType {
@@ -24404,6 +24561,7 @@ pub mod page {
     }
     impl WithDeserializer for PageContentXElementType {
         type Deserializer = quick_xml_deserialize::PageContentXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"PageContent")];
     }
     #[derive(Debug)]
     pub enum CtGouraudShdPointEdgeFlagXType {
@@ -24524,6 +24682,8 @@ pub mod page {
     }
     impl WithDeserializer for PageContentLayerXElementType {
         type Deserializer = quick_xml_deserialize::PageContentLayerXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"PageContentLayer")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -41193,8 +41353,8 @@ pub mod res {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -41526,6 +41686,7 @@ pub mod res {
     }
     impl WithDeserializer for ResXElementType {
         type Deserializer = quick_xml_deserialize::ResXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Res")];
     }
     impl WithDeserializer for ResXElementTypeContent {
         type Deserializer = quick_xml_deserialize::ResXElementTypeContentDeserializer;
@@ -41601,6 +41762,8 @@ pub mod res {
     }
     impl WithDeserializer for CtColorSpacePaletteXElementType {
         type Deserializer = quick_xml_deserialize::CtColorSpacePaletteXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"CtColorSpacePalette")];
     }
     #[derive(Debug)]
     pub enum CtFontCharsetXType {
@@ -41715,6 +41878,7 @@ pub mod res {
     }
     impl WithDeserializer for ResColorSpacesXElementType {
         type Deserializer = quick_xml_deserialize::ResColorSpacesXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"ResColorSpaces")];
     }
     #[derive(Debug)]
     pub struct ResDrawParamsXElementType {
@@ -41753,6 +41917,7 @@ pub mod res {
     }
     impl WithDeserializer for ResDrawParamsXElementType {
         type Deserializer = quick_xml_deserialize::ResDrawParamsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"ResDrawParams")];
     }
     #[derive(Debug)]
     pub struct ResFontsXElementType {
@@ -41789,6 +41954,7 @@ pub mod res {
     }
     impl WithDeserializer for ResFontsXElementType {
         type Deserializer = quick_xml_deserialize::ResFontsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"ResFonts")];
     }
     #[derive(Debug)]
     pub struct ResMultiMediasXElementType {
@@ -41827,6 +41993,7 @@ pub mod res {
     }
     impl WithDeserializer for ResMultiMediasXElementType {
         type Deserializer = quick_xml_deserialize::ResMultiMediasXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"ResMultiMedias")];
     }
     #[derive(Debug)]
     pub struct ResCompositeGraphicUnitsXElementType {
@@ -41858,6 +42025,10 @@ pub mod res {
     }
     impl WithDeserializer for ResCompositeGraphicUnitsXElementType {
         type Deserializer = quick_xml_deserialize::ResCompositeGraphicUnitsXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"ResCompositeGraphicUnits",
+        )];
     }
     #[derive(Debug)]
     pub struct ResColorSpacesColorSpaceXElementType {
@@ -41899,6 +42070,10 @@ pub mod res {
     }
     impl WithDeserializer for ResColorSpacesColorSpaceXElementType {
         type Deserializer = quick_xml_deserialize::ResColorSpacesColorSpaceXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"ResColorSpacesColorSpace",
+        )];
     }
     #[derive(Debug)]
     pub struct ResDrawParamsDrawParamXElementType {
@@ -41960,6 +42135,10 @@ pub mod res {
     }
     impl WithDeserializer for ResDrawParamsDrawParamXElementType {
         type Deserializer = quick_xml_deserialize::ResDrawParamsDrawParamXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"ResDrawParamsDrawParam",
+        )];
     }
     #[derive(Debug)]
     pub struct ResFontsFontXElementType {
@@ -42028,6 +42207,7 @@ pub mod res {
     }
     impl WithDeserializer for ResFontsFontXElementType {
         type Deserializer = quick_xml_deserialize::ResFontsFontXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"ResFontsFont")];
     }
     #[derive(Debug)]
     pub struct ResMultiMediasMultiMediaXElementType {
@@ -42062,6 +42242,10 @@ pub mod res {
     }
     impl WithDeserializer for ResMultiMediasMultiMediaXElementType {
         type Deserializer = quick_xml_deserialize::ResMultiMediasMultiMediaXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"ResMultiMediasMultiMedia",
+        )];
     }
     #[derive(Debug)]
     pub struct ResCompositeGraphicUnitsCompositeGraphicUnitXElementType {
@@ -42100,6 +42284,10 @@ pub mod res {
     }
     impl WithDeserializer for ResCompositeGraphicUnitsCompositeGraphicUnitXElementType {
         type Deserializer = quick_xml_deserialize :: ResCompositeGraphicUnitsCompositeGraphicUnitXElementTypeDeserializer ;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"ResCompositeGraphicUnitsCompositeGraphicUnit",
+        )];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -48497,8 +48685,8 @@ pub mod signature {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::{Base64String, Token},
     };
@@ -48539,6 +48727,7 @@ pub mod signature {
     }
     impl WithDeserializer for SianatureXElementType {
         type Deserializer = quick_xml_deserialize::SianatureXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Sianature")];
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoXElementType {
@@ -48584,6 +48773,8 @@ pub mod signature {
     }
     impl WithDeserializer for SianatureSiqnedInfoXElementType {
         type Deserializer = quick_xml_deserialize::SianatureSiqnedInfoXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"SianatureSiqnedInfo")];
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoProviderXElementType {
@@ -48618,6 +48809,10 @@ pub mod signature {
     impl WithDeserializer for SianatureSiqnedInfoProviderXElementType {
         type Deserializer =
             quick_xml_deserialize::SianatureSiqnedInfoProviderXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"SianatureSiqnedInfoProvider",
+        )];
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoReferencesXElementType {
@@ -48657,6 +48852,10 @@ pub mod signature {
     impl WithDeserializer for SianatureSiqnedInfoReferencesXElementType {
         type Deserializer =
             quick_xml_deserialize::SianatureSiqnedInfoReferencesXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"SianatureSiqnedInfoReferences",
+        )];
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoStampAnnotXElementType {
@@ -48692,6 +48891,10 @@ pub mod signature {
     impl WithDeserializer for SianatureSiqnedInfoStampAnnotXElementType {
         type Deserializer =
             quick_xml_deserialize::SianatureSiqnedInfoStampAnnotXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"SianatureSiqnedInfoStampAnnot",
+        )];
     }
     #[derive(Debug)]
     pub struct SianatureSiqnedInfoSealXElementType {
@@ -48723,6 +48926,10 @@ pub mod signature {
     }
     impl WithDeserializer for SianatureSiqnedInfoSealXElementType {
         type Deserializer = quick_xml_deserialize::SianatureSiqnedInfoSealXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"SianatureSiqnedInfoSeal",
+        )];
     }
     #[derive(Debug)]
     pub enum SianatureSiqnedInfoReferencesCheckMethodXType {
@@ -48785,6 +48992,10 @@ pub mod signature {
     impl WithDeserializer for SianatureSiqnedInfoReferencesReferenceXElementType {
         type Deserializer =
             quick_xml_deserialize::SianatureSiqnedInfoReferencesReferenceXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"SianatureSiqnedInfoReferencesReference",
+        )];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -50994,8 +51205,8 @@ pub mod signatures {
     use xsd_parser_types::{
         quick_xml::{
             DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-            SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-            WithSerializeToBytes, WithSerializer,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::Token,
     };
@@ -51036,6 +51247,7 @@ pub mod signatures {
     }
     impl WithDeserializer for SiqnaturesXElementType {
         type Deserializer = quick_xml_deserialize::SiqnaturesXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"Siqnatures")];
     }
     #[derive(Debug)]
     pub struct SiqnaturesSignatureXElementType {
@@ -51084,6 +51296,8 @@ pub mod signatures {
     }
     impl WithDeserializer for SiqnaturesSignatureXElementType {
         type Deserializer = quick_xml_deserialize::SiqnaturesSignatureXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"SiqnaturesSignature")];
     }
     #[derive(Debug)]
     pub enum SiqnaturesSignatureTypeXType {
@@ -51660,7 +51874,7 @@ pub mod signatures {
 }
 pub mod version {
     use xsd_parser_types::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Token,
     };
     pub type DocVersion = DocVersionXElementType;
@@ -51704,6 +51918,7 @@ pub mod version {
     }
     impl WithDeserializer for DocVersionXElementType {
         type Deserializer = quick_xml_deserialize::DocVersionXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://www.ofdspec.org/2016"), b"DocVersion")];
     }
     #[derive(Debug)]
     pub struct DocVersionFileListXElementType {
@@ -51744,6 +51959,8 @@ pub mod version {
     }
     impl WithDeserializer for DocVersionFileListXElementType {
         type Deserializer = quick_xml_deserialize::DocVersionFileListXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://www.ofdspec.org/2016"), b"DocVersionFileList")];
     }
     #[derive(Debug)]
     pub struct DocVersionFileListFileXElementType {
@@ -51775,6 +51992,10 @@ pub mod version {
     }
     impl WithDeserializer for DocVersionFileListFileXElementType {
         type Deserializer = quick_xml_deserialize::DocVersionFileListFileXElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://www.ofdspec.org/2016"),
+            b"DocVersionFileListFile",
+        )];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

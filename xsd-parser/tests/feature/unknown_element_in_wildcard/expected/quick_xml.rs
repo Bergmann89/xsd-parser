@@ -1,4 +1,8 @@
-use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer, xml::Token};
+use xsd_parser_types::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+    xml::Token,
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -12,6 +16,7 @@ pub struct ReferenceType {
 }
 impl WithDeserializer for ReferenceType {
     type Deserializer = quick_xml_deserialize::ReferenceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Reference")];
 }
 #[derive(Debug)]
 pub struct TransformsType {
@@ -43,6 +48,7 @@ pub struct SignatureType {
 }
 impl WithDeserializer for SignatureType {
     type Deserializer = quick_xml_deserialize::SignatureTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Signature")];
 }
 #[derive(Debug)]
 pub struct SignedInfoType {

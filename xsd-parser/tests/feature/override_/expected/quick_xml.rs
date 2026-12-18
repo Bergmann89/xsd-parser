@@ -56,6 +56,8 @@ pub mod tns {
         }
         impl ::xsd_parser_types::quick_xml::WithDeserializer for PersonType {
             type Deserializer = quick_xml_deserialize::PersonTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Person")];
         }
         #[derive(Debug)]
         pub enum GenderType {
@@ -500,6 +502,8 @@ pub mod tns {
         }
         impl ::xsd_parser_types::quick_xml::WithDeserializer for PersonsType {
             type Deserializer = quick_xml_deserialize::PersonsTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Persons")];
         }
         pub mod quick_xml_deserialize {
             use xsd_parser_types::quick_xml::Deserializer as _;
@@ -864,6 +868,8 @@ pub mod tns {
         }
         impl ::xsd_parser_types::quick_xml::WithDeserializer for AdvancedPersonsType {
             type Deserializer = quick_xml_deserialize::AdvancedPersonsTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"AdvancedPersons")];
         }
         #[derive(Debug)]
         pub struct PersonType {
@@ -907,6 +913,8 @@ pub mod tns {
         }
         impl ::xsd_parser_types::quick_xml::WithDeserializer for PersonType {
             type Deserializer = quick_xml_deserialize::PersonTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Person")];
         }
         pub mod quick_xml_deserialize {
             use xsd_parser_types::quick_xml::Deserializer as _;

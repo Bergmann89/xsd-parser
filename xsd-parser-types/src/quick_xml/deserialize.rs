@@ -29,6 +29,12 @@ pub trait WithDeserializer: Sized {
     /// The deserializer to use for this type.
     type Deserializer: for<'de> Deserializer<'de, Self>;
 
+    /// Names of the root elements the type can be read from.
+    ///
+    /// Any other root element is rejected, see [`AnyRoot`](super::AnyRoot) to
+    /// avoid this. The name is not checked if the list is empty.
+    const ROOT_NAMES: RootNames = &[];
+
     /// Initializes a new deserializer for the given `event` using the given `helper`.
     ///
     /// This is a shortcut for `Self::Deserializer::init()`.
@@ -88,6 +94,9 @@ pub trait WithDeserializer: Sized {
         Self::default_deserializer().finish(helper)
     }
 }
+
+/// Names of root elements, as pairs of namespace and local name.
+pub type RootNames = &'static [(Option<&'static [u8]>, &'static [u8])];
 
 /// Trait that defines a deserializer that can be used to construct a type from a
 /// XML [`Event`]s.
@@ -779,13 +788,19 @@ impl DeserializeBytesFromStr for num::BigUint {}
 
 /// Marker trait used to automatically implement [`WithDeserializer`] for any
 /// type that implements [`DeserializeBytes`].
-pub trait WithDeserializerFromBytes: DeserializeBytes {}
+pub trait WithDeserializerFromBytes: DeserializeBytes {
+    /// Names of the root elements the type can be read from, see
+    /// [`WithDeserializer::ROOT_NAMES`].
+    const ROOT_NAMES: RootNames = &[];
+}
 
 impl<X> WithDeserializer for X
 where
     X: WithDeserializerFromBytes + Debug,
 {
     type Deserializer = ContentDeserializer<X>;
+
+    const ROOT_NAMES: RootNames = <X as WithDeserializerFromBytes>::ROOT_NAMES;
 }
 
 impl<X> WithDeserializerFromBytes for X
@@ -1636,7 +1651,11 @@ where
         };
 
         let ret = match self.deserializer.take() {
-            None => T::Deserializer::init(&mut self.helper, event),
+            None => {
+                self.check_root_name(&event)?;
+
+                T::Deserializer::init(&mut self.helper, event)
+            }
             Some(b) => b.next(&mut self.helper, event),
         };
 
@@ -1669,6 +1688,26 @@ where
         }
 
         Ok(data)
+    }
+
+    fn check_root_name(&self, event: &Event<'_>) -> Result<(), Error> {
+        let (Event::Start(x) | Event::Empty(x)) = event else {
+            return Ok(());
+        };
+
+        let names = T::ROOT_NAMES;
+        let is_expected = names.is_empty()
+            || names
+                .iter()
+                .any(|(ns, name)| self.helper.check_start_tag_name(event, *ns, name));
+
+        if is_expected {
+            Ok(())
+        } else {
+            let name = RawByteStr::from_slice(x.name().0.as_bytes());
+
+            Err(ErrorKind::UnexpectedElement(name).into())
+        }
     }
 
     fn handle_skip(&mut self, event: Event<'de>) -> Option<Event<'de>> {

@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -45,6 +45,7 @@ impl WithSerializer for ChameleonType {
 }
 impl WithDeserializer for ChameleonType {
     type Deserializer = quick_xml_deserialize::ChameleonTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Chameleon")];
 }
 #[derive(Debug, Default)]
 pub struct EntitiesType(pub Vec<EntityType>);

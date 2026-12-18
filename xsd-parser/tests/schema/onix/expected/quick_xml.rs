@@ -13,7 +13,7 @@ pub mod onix {
     use xsd_parser_types::{
         quick_xml::{
             whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace, Error,
-            ErrorKind, RawByteStr, SerializeBytes, SerializeHelper, ValidateError,
+            ErrorKind, RawByteStr, RootNames, SerializeBytes, SerializeHelper, ValidateError,
             WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
         },
         xml::{Mixed, Text, Token},
@@ -73,6 +73,10 @@ pub mod onix {
     }
     impl WithDeserializer for OnixMessageElementType {
         type Deserializer = quick_xml_deserialize::OnixMessageElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ONIXMessage",
+        )];
     }
     #[derive(Debug)]
     pub enum OnixMessageRefname {
@@ -311,6 +315,8 @@ pub mod onix {
     }
     impl WithDeserializer for HeaderElementType {
         type Deserializer = quick_xml_deserialize::HeaderElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Header")];
     }
     #[derive(Debug)]
     pub enum ProductOrNoProductChoice {
@@ -459,6 +465,8 @@ pub mod onix {
     }
     impl WithDeserializer for SenderElementType {
         type Deserializer = quick_xml_deserialize::SenderElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Sender")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -510,6 +518,10 @@ pub mod onix {
     }
     impl WithDeserializer for AddresseeElementType {
         type Deserializer = quick_xml_deserialize::AddresseeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Addressee",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -560,6 +572,10 @@ pub mod onix {
     }
     impl WithDeserializer for MessageNumberElementType {
         type Deserializer = quick_xml_deserialize::MessageNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MessageNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -610,6 +626,10 @@ pub mod onix {
     }
     impl WithDeserializer for MessageRepeatElementType {
         type Deserializer = quick_xml_deserialize::MessageRepeatElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MessageRepeat",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -660,6 +680,10 @@ pub mod onix {
     }
     impl WithDeserializer for SentDateTimeElementType {
         type Deserializer = quick_xml_deserialize::SentDateTimeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SentDateTime",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -713,6 +737,10 @@ pub mod onix {
     }
     impl WithDeserializer for MessageNoteElementType {
         type Deserializer = quick_xml_deserialize::MessageNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MessageNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -755,6 +783,10 @@ pub mod onix {
     }
     impl WithDeserializer for DefaultLanguageOfTextElementType {
         type Deserializer = quick_xml_deserialize::DefaultLanguageOfTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DefaultLanguageOfText",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -805,6 +837,10 @@ pub mod onix {
     }
     impl WithDeserializer for DefaultPriceTypeElementType {
         type Deserializer = quick_xml_deserialize::DefaultPriceTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DefaultPriceType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -857,6 +893,10 @@ pub mod onix {
     }
     impl WithDeserializer for DefaultCurrencyCodeElementType {
         type Deserializer = quick_xml_deserialize::DefaultCurrencyCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DefaultCurrencyCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -904,6 +944,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoProductElementType {
         type Deserializer = quick_xml_deserialize::NoProductElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoProduct",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -961,6 +1005,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductElementType {
         type Deserializer = quick_xml_deserialize::ProductElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Product",
+        )];
     }
     #[derive(Debug)]
     pub enum SenderRefname {
@@ -1104,6 +1152,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContactNameElementType {
         type Deserializer = quick_xml_deserialize::ContactNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContactName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -1154,6 +1206,10 @@ pub mod onix {
     }
     impl WithDeserializer for TelephoneNumberElementType {
         type Deserializer = quick_xml_deserialize::TelephoneNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TelephoneNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -1204,6 +1260,10 @@ pub mod onix {
     }
     impl WithDeserializer for EmailAddressElementType {
         type Deserializer = quick_xml_deserialize::EmailAddressElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EmailAddress",
+        )];
     }
     #[derive(Debug)]
     pub enum AddresseeRefname {
@@ -6192,6 +6252,10 @@ pub mod onix {
     }
     impl WithDeserializer for DescriptiveDetailElementType {
         type Deserializer = quick_xml_deserialize::DescriptiveDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DescriptiveDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6243,6 +6307,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollateralDetailElementType {
         type Deserializer = quick_xml_deserialize::CollateralDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollateralDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6293,6 +6361,10 @@ pub mod onix {
     }
     impl WithDeserializer for PromotionDetailElementType {
         type Deserializer = quick_xml_deserialize::PromotionDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PromotionDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6343,6 +6415,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContentDetailElementType {
         type Deserializer = quick_xml_deserialize::ContentDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContentDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6396,6 +6472,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingDetailElementType {
         type Deserializer = quick_xml_deserialize::PublishingDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6447,6 +6527,10 @@ pub mod onix {
     }
     impl WithDeserializer for RelatedMaterialElementType {
         type Deserializer = quick_xml_deserialize::RelatedMaterialElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RelatedMaterial",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6497,6 +6581,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductionDetailElementType {
         type Deserializer = quick_xml_deserialize::ProductionDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductionDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6550,6 +6638,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductSupplyElementType {
         type Deserializer = quick_xml_deserialize::ProductSupplyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductSupply",
+        )];
     }
     #[derive(Debug)]
     pub struct SenderContent303 {
@@ -6635,6 +6727,10 @@ pub mod onix {
     }
     impl WithDeserializer for SenderNameElementType {
         type Deserializer = quick_xml_deserialize::SenderNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SenderName",
+        )];
     }
     #[derive(Debug)]
     pub enum ContactNameRefname {
@@ -6896,6 +6992,10 @@ pub mod onix {
     }
     impl WithDeserializer for AddresseeNameElementType {
         type Deserializer = quick_xml_deserialize::AddresseeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AddresseeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6946,6 +7046,10 @@ pub mod onix {
     }
     impl WithDeserializer for RecordReferenceElementType {
         type Deserializer = quick_xml_deserialize::RecordReferenceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RecordReference",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -6996,6 +7100,10 @@ pub mod onix {
     }
     impl WithDeserializer for NotificationTypeElementType {
         type Deserializer = quick_xml_deserialize::NotificationTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NotificationType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7051,6 +7159,10 @@ pub mod onix {
     }
     impl WithDeserializer for DeletionTextElementType {
         type Deserializer = quick_xml_deserialize::DeletionTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DeletionText",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7101,6 +7213,10 @@ pub mod onix {
     }
     impl WithDeserializer for RecordSourceTypeElementType {
         type Deserializer = quick_xml_deserialize::RecordSourceTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RecordSourceType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7145,6 +7261,10 @@ pub mod onix {
     }
     impl WithDeserializer for RecordSourceIdentifierElementType {
         type Deserializer = quick_xml_deserialize::RecordSourceIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RecordSourceIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7195,6 +7315,10 @@ pub mod onix {
     }
     impl WithDeserializer for RecordSourceNameElementType {
         type Deserializer = quick_xml_deserialize::RecordSourceNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RecordSourceName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7249,6 +7373,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductIdentifierElementType {
         type Deserializer = quick_xml_deserialize::ProductIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -7298,6 +7426,10 @@ pub mod onix {
     }
     impl WithDeserializer for BarcodeElementType {
         type Deserializer = quick_xml_deserialize::BarcodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Barcode",
+        )];
     }
     #[derive(Debug)]
     pub enum DescriptiveDetailRefname {
@@ -8017,6 +8149,10 @@ pub mod onix {
     }
     impl WithDeserializer for PromotionalEventElementType {
         type Deserializer = quick_xml_deserialize::PromotionalEventElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PromotionalEvent",
+        )];
     }
     #[derive(Debug)]
     pub enum ContentDetailRefname {
@@ -8134,6 +8270,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContentItemElementType {
         type Deserializer = quick_xml_deserialize::ContentItemElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContentItem",
+        )];
     }
     #[derive(Debug)]
     pub enum PublishingDetailRefname {
@@ -8410,6 +8550,10 @@ pub mod onix {
     }
     impl WithDeserializer for RelatedWorkElementType {
         type Deserializer = quick_xml_deserialize::RelatedWorkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RelatedWork",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -8462,6 +8606,10 @@ pub mod onix {
     }
     impl WithDeserializer for RelatedProductElementType {
         type Deserializer = quick_xml_deserialize::RelatedProductElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RelatedProduct",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductionDetailRefname {
@@ -8576,6 +8724,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductionManifestElementType {
         type Deserializer = quick_xml_deserialize::ProductionManifestElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductionManifest",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductSupplyRefname {
@@ -8684,6 +8836,10 @@ pub mod onix {
     }
     impl WithDeserializer for MarketReferenceElementType {
         type Deserializer = quick_xml_deserialize::MarketReferenceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketReference",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -8733,6 +8889,8 @@ pub mod onix {
     }
     impl WithDeserializer for MarketElementType {
         type Deserializer = quick_xml_deserialize::MarketElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Market")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -8784,6 +8942,10 @@ pub mod onix {
     }
     impl WithDeserializer for MarketPublishingDetailElementType {
         type Deserializer = quick_xml_deserialize::MarketPublishingDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketPublishingDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -8846,6 +9008,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyDetailElementType {
         type Deserializer = quick_xml_deserialize::SupplyDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -8898,6 +9064,10 @@ pub mod onix {
     }
     impl WithDeserializer for SenderIdentifierElementType {
         type Deserializer = quick_xml_deserialize::SenderIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SenderIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum SenderNameRefname {
@@ -9010,6 +9180,10 @@ pub mod onix {
     }
     impl WithDeserializer for AddresseeIdentifierElementType {
         type Deserializer = quick_xml_deserialize::AddresseeIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AddresseeIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum AddresseeNameRefname {
@@ -9488,6 +9662,10 @@ pub mod onix {
     }
     impl WithDeserializer for RecordSourceIdTypeElementType {
         type Deserializer = quick_xml_deserialize::RecordSourceIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RecordSourceIDType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -9541,6 +9719,10 @@ pub mod onix {
     }
     impl WithDeserializer for IdTypeNameElementType {
         type Deserializer = quick_xml_deserialize::IdTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"IDTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -9589,6 +9771,10 @@ pub mod onix {
     }
     impl WithDeserializer for IdValueElementType {
         type Deserializer = quick_xml_deserialize::IdValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"IDValue",
+        )];
     }
     #[derive(Debug)]
     pub enum RecordSourceNameRefname {
@@ -9755,6 +9941,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductIdTypeElementType {
         type Deserializer = quick_xml_deserialize::ProductIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum BarcodeRefname {
@@ -9861,6 +10051,10 @@ pub mod onix {
     }
     impl WithDeserializer for BarcodeTypeElementType {
         type Deserializer = quick_xml_deserialize::BarcodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BarcodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -9913,6 +10107,10 @@ pub mod onix {
     }
     impl WithDeserializer for PositionOnProductElementType {
         type Deserializer = quick_xml_deserialize::PositionOnProductElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PositionOnProduct",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -9965,6 +10163,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductCompositionElementType {
         type Deserializer = quick_xml_deserialize::ProductCompositionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductComposition",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10013,6 +10215,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormElementType {
         type Deserializer = quick_xml_deserialize::ProductFormElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductForm",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10065,6 +10271,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormDetailElementType {
         type Deserializer = quick_xml_deserialize::ProductFormDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10119,6 +10329,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormFeatureElementType {
         type Deserializer = quick_xml_deserialize::ProductFormFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormFeature",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10169,6 +10383,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductPackagingElementType {
         type Deserializer = quick_xml_deserialize::ProductPackagingElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductPackaging",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10216,6 +10434,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormDescriptionElementType {
         type Deserializer = quick_xml_deserialize::ProductFormDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10266,6 +10488,10 @@ pub mod onix {
     }
     impl WithDeserializer for TradeCategoryElementType {
         type Deserializer = quick_xml_deserialize::TradeCategoryElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TradeCategory",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10318,6 +10544,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrimaryContentTypeElementType {
         type Deserializer = quick_xml_deserialize::PrimaryContentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrimaryContentType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10370,6 +10600,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContentTypeElementType {
         type Deserializer = quick_xml_deserialize::ProductContentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContentType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10420,6 +10654,10 @@ pub mod onix {
     }
     impl WithDeserializer for MeasureElementType {
         type Deserializer = quick_xml_deserialize::MeasureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Measure",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10472,6 +10710,10 @@ pub mod onix {
     }
     impl WithDeserializer for CountryOfManufactureElementType {
         type Deserializer = quick_xml_deserialize::CountryOfManufactureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CountryOfManufacture",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10514,6 +10756,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubTechnicalProtectionElementType {
         type Deserializer = quick_xml_deserialize::EpubTechnicalProtectionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubTechnicalProtection",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10568,6 +10814,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubUsageConstraintElementType {
         type Deserializer = quick_xml_deserialize::EpubUsageConstraintElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubUsageConstraint",
+        )];
     }
     ///Details of an end user license agreement for a digital product
     ///
@@ -10666,6 +10916,10 @@ pub mod onix {
     }
     impl WithDeserializer for MapScaleElementType {
         type Deserializer = quick_xml_deserialize::MapScaleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MapScale",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10711,6 +10965,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductClassificationElementType {
         type Deserializer = quick_xml_deserialize::ProductClassificationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductClassification",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -10769,6 +11027,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductPartElementType {
         type Deserializer = quick_xml_deserialize::ProductPartElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductPart",
+        )];
     }
     #[derive(Debug)]
     pub enum DescriptiveDetailContent153 {
@@ -10858,6 +11120,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleDetailElementType {
         type Deserializer = quick_xml_deserialize::TitleDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleDetail",
+        )];
     }
     #[derive(Debug)]
     pub struct DescriptiveDetailContent154 {
@@ -10984,6 +11250,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoContributorElementType {
         type Deserializer = quick_xml_deserialize::NoContributorElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoContributor",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11040,6 +11310,8 @@ pub mod onix {
     }
     impl WithDeserializer for EventElementType {
         type Deserializer = quick_xml_deserialize::EventElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Event")];
     }
     #[derive(Debug)]
     pub enum DescriptiveDetailContent156 {
@@ -11174,6 +11446,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReligiousTextElementType {
         type Deserializer = quick_xml_deserialize::ReligiousTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousText",
+        )];
     }
     impl WithDeserializer for ReligiousTextElementTypeContent {
         type Deserializer = quick_xml_deserialize::ReligiousTextElementTypeContentDeserializer;
@@ -11229,6 +11505,10 @@ pub mod onix {
     }
     impl WithDeserializer for LanguageElementType {
         type Deserializer = quick_xml_deserialize::LanguageElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Language",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11279,6 +11559,8 @@ pub mod onix {
     }
     impl WithDeserializer for ExtentElementType {
         type Deserializer = quick_xml_deserialize::ExtentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Extent")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11327,6 +11609,10 @@ pub mod onix {
     }
     impl WithDeserializer for IllustratedElementType {
         type Deserializer = quick_xml_deserialize::IllustratedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Illustrated",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11369,6 +11655,10 @@ pub mod onix {
     }
     impl WithDeserializer for NumberOfIllustrationsElementType {
         type Deserializer = quick_xml_deserialize::NumberOfIllustrationsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NumberOfIllustrations",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11429,6 +11719,10 @@ pub mod onix {
     }
     impl WithDeserializer for IllustrationsNoteElementType {
         type Deserializer = quick_xml_deserialize::IllustrationsNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"IllustrationsNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11481,6 +11775,10 @@ pub mod onix {
     }
     impl WithDeserializer for AncillaryContentElementType {
         type Deserializer = quick_xml_deserialize::AncillaryContentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AncillaryContent",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11533,6 +11831,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectElementType {
         type Deserializer = quick_xml_deserialize::SubjectElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Subject",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11587,6 +11889,10 @@ pub mod onix {
     }
     impl WithDeserializer for NameAsSubjectElementType {
         type Deserializer = quick_xml_deserialize::NameAsSubjectElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NameAsSubject",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11638,6 +11944,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceElementType {
         type Deserializer = quick_xml_deserialize::AudienceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Audience",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11691,6 +12001,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceRangeElementType {
         type Deserializer = quick_xml_deserialize::AudienceRangeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceRange",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11751,6 +12065,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceDescriptionElementType {
         type Deserializer = quick_xml_deserialize::AudienceDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11800,6 +12118,10 @@ pub mod onix {
     }
     impl WithDeserializer for ComplexityElementType {
         type Deserializer = quick_xml_deserialize::ComplexityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Complexity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11861,6 +12183,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextContentElementType {
         type Deserializer = quick_xml_deserialize::TextContentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextContent",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11919,6 +12245,10 @@ pub mod onix {
     }
     impl WithDeserializer for CitedContentElementType {
         type Deserializer = quick_xml_deserialize::CitedContentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CitedContent",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -11977,6 +12307,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupportingResourceElementType {
         type Deserializer = quick_xml_deserialize::SupportingResourceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupportingResource",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12034,6 +12368,8 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeElementType {
         type Deserializer = quick_xml_deserialize::PrizeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Prize")];
     }
     #[derive(Debug)]
     pub enum PromotionalEventRefname {
@@ -12144,6 +12480,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventIdentifierElementType {
         type Deserializer = quick_xml_deserialize::EventIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12192,6 +12532,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventTypeElementType {
         type Deserializer = quick_xml_deserialize::EventTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12240,6 +12584,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventStatusElementType {
         type Deserializer = quick_xml_deserialize::EventStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventStatus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12290,6 +12638,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContentAudienceElementType {
         type Deserializer = quick_xml_deserialize::ContentAudienceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContentAudience",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12343,6 +12695,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventNameElementType {
         type Deserializer = quick_xml_deserialize::EventNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventName",
+        )];
     }
     #[derive(Debug)]
     pub enum PromotionalEventContent256 {
@@ -12440,6 +12796,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventDescriptionElementType {
         type Deserializer = quick_xml_deserialize::EventDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12497,6 +12857,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventOccurrenceElementType {
         type Deserializer = quick_xml_deserialize::EventOccurrenceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventOccurrence",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -12593,6 +12957,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventSponsorElementType {
         type Deserializer = quick_xml_deserialize::EventSponsorElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventSponsor",
+        )];
     }
     impl WithDeserializer for EventSponsorElementTypeContent {
         type Deserializer = quick_xml_deserialize::EventSponsorElementTypeContentDeserializer;
@@ -12646,6 +13014,10 @@ pub mod onix {
     }
     impl WithDeserializer for WebsiteElementType {
         type Deserializer = quick_xml_deserialize::WebsiteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Website",
+        )];
     }
     #[derive(Debug)]
     pub enum ContentItemRefname {
@@ -12756,6 +13128,10 @@ pub mod onix {
     }
     impl WithDeserializer for LevelSequenceNumberElementType {
         type Deserializer = quick_xml_deserialize::LevelSequenceNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LevelSequenceNumber",
+        )];
     }
     #[derive(Debug)]
     pub enum ContentItemContent118 {
@@ -12920,6 +13296,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublisherElementType {
         type Deserializer = quick_xml_deserialize::PublisherElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Publisher",
+        )];
     }
     #[derive(Debug)]
     pub struct ContentItemContent123 {
@@ -13090,6 +13470,10 @@ pub mod onix {
     }
     impl WithDeserializer for CityOfPublicationElementType {
         type Deserializer = quick_xml_deserialize::CityOfPublicationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CityOfPublication",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13142,6 +13526,10 @@ pub mod onix {
     }
     impl WithDeserializer for CountryOfPublicationElementType {
         type Deserializer = quick_xml_deserialize::CountryOfPublicationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CountryOfPublication",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13198,6 +13586,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContactElementType {
         type Deserializer = quick_xml_deserialize::ProductContactElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContact",
+        )];
     }
     #[derive(Debug)]
     pub struct PublishingDetailContent273 {
@@ -13288,6 +13680,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingDateElementType {
         type Deserializer = quick_xml_deserialize::PublishingDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13340,6 +13736,10 @@ pub mod onix {
     }
     impl WithDeserializer for LatestReprintNumberElementType {
         type Deserializer = quick_xml_deserialize::LatestReprintNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LatestReprintNumber",
+        )];
     }
     #[derive(Debug)]
     pub struct PublishingDetailContent275 {
@@ -13487,6 +13887,10 @@ pub mod onix {
     }
     impl WithDeserializer for WorkRelationCodeElementType {
         type Deserializer = quick_xml_deserialize::WorkRelationCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WorkRelationCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13539,6 +13943,10 @@ pub mod onix {
     }
     impl WithDeserializer for WorkIdentifierElementType {
         type Deserializer = quick_xml_deserialize::WorkIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WorkIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum RelatedProductRefname {
@@ -13649,6 +14057,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductRelationCodeElementType {
         type Deserializer = quick_xml_deserialize::ProductRelationCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductRelationCode",
+        )];
     }
     #[derive(Debug)]
     pub struct RelatedProductContent279 {
@@ -13797,6 +14209,10 @@ pub mod onix {
     }
     impl WithDeserializer for CoverManifestElementType {
         type Deserializer = quick_xml_deserialize::CoverManifestElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CoverManifest",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13848,6 +14264,10 @@ pub mod onix {
     }
     impl WithDeserializer for BodyManifestElementType {
         type Deserializer = quick_xml_deserialize::BodyManifestElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BodyManifest",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13900,6 +14320,10 @@ pub mod onix {
     }
     impl WithDeserializer for InsertManifestElementType {
         type Deserializer = quick_xml_deserialize::InsertManifestElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InsertManifest",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -13954,6 +14378,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplementManifestElementType {
         type Deserializer = quick_xml_deserialize::SupplementManifestElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplementManifest",
+        )];
     }
     #[derive(Debug)]
     pub enum MarketReferenceRefname {
@@ -14161,6 +14589,10 @@ pub mod onix {
     }
     impl WithDeserializer for TerritoryElementType {
         type Deserializer = quick_xml_deserialize::TerritoryElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Territory",
+        )];
     }
     impl WithDeserializer for TerritoryElementTypeContent {
         type Deserializer = quick_xml_deserialize::TerritoryElementTypeContentDeserializer;
@@ -14218,6 +14650,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesRestrictionElementType {
         type Deserializer = quick_xml_deserialize::SalesRestrictionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesRestriction",
+        )];
     }
     #[derive(Debug)]
     pub enum MarketPublishingDetailRefname {
@@ -14323,6 +14759,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublisherRepresentativeElementType {
         type Deserializer = quick_xml_deserialize::PublisherRepresentativeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublisherRepresentative",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14365,6 +14805,10 @@ pub mod onix {
     }
     impl WithDeserializer for MarketPublishingStatusElementType {
         type Deserializer = quick_xml_deserialize::MarketPublishingStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketPublishingStatus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14417,6 +14861,10 @@ pub mod onix {
     impl WithDeserializer for MarketPublishingStatusNoteElementType {
         type Deserializer =
             quick_xml_deserialize::MarketPublishingStatusNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketPublishingStatusNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14466,6 +14914,10 @@ pub mod onix {
     }
     impl WithDeserializer for MarketDateElementType {
         type Deserializer = quick_xml_deserialize::MarketDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14526,6 +14978,10 @@ pub mod onix {
     }
     impl WithDeserializer for PromotionCampaignElementType {
         type Deserializer = quick_xml_deserialize::PromotionCampaignElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PromotionCampaign",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14584,6 +15040,10 @@ pub mod onix {
     }
     impl WithDeserializer for InitialPrintRunElementType {
         type Deserializer = quick_xml_deserialize::InitialPrintRunElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InitialPrintRun",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14642,6 +15102,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReprintDetailElementType {
         type Deserializer = quick_xml_deserialize::ReprintDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReprintDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14698,6 +15162,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopiesSoldElementType {
         type Deserializer = quick_xml_deserialize::CopiesSoldElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopiesSold",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14756,6 +15224,10 @@ pub mod onix {
     }
     impl WithDeserializer for BookClubAdoptionElementType {
         type Deserializer = quick_xml_deserialize::BookClubAdoptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BookClubAdoption",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplyDetailRefname {
@@ -14867,6 +15339,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierElementType {
         type Deserializer = quick_xml_deserialize::SupplierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Supplier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14923,6 +15399,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyContactElementType {
         type Deserializer = quick_xml_deserialize::SupplyContactElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyContact",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -14977,6 +15457,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierOwnCodingElementType {
         type Deserializer = quick_xml_deserialize::SupplierOwnCodingElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierOwnCoding",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15032,6 +15516,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReturnsConditionsElementType {
         type Deserializer = quick_xml_deserialize::ReturnsConditionsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReturnsConditions",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15084,6 +15572,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductAvailabilityElementType {
         type Deserializer = quick_xml_deserialize::ProductAvailabilityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductAvailability",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15133,6 +15625,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyDateElementType {
         type Deserializer = quick_xml_deserialize::SupplyDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15181,6 +15677,10 @@ pub mod onix {
     }
     impl WithDeserializer for OrderTimeElementType {
         type Deserializer = quick_xml_deserialize::OrderTimeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OrderTime",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15233,6 +15733,10 @@ pub mod onix {
     }
     impl WithDeserializer for NewSupplierElementType {
         type Deserializer = quick_xml_deserialize::NewSupplierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NewSupplier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15285,6 +15789,8 @@ pub mod onix {
     }
     impl WithDeserializer for StockElementType {
         type Deserializer = quick_xml_deserialize::StockElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Stock")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15335,6 +15841,10 @@ pub mod onix {
     }
     impl WithDeserializer for PackQuantityElementType {
         type Deserializer = quick_xml_deserialize::PackQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PackQuantity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -15385,6 +15895,10 @@ pub mod onix {
     }
     impl WithDeserializer for PalletQuantityElementType {
         type Deserializer = quick_xml_deserialize::PalletQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PalletQuantity",
+        )];
     }
     #[derive(Debug)]
     pub struct SupplyDetailContent333 {
@@ -15567,6 +16081,10 @@ pub mod onix {
     }
     impl WithDeserializer for SenderIdTypeElementType {
         type Deserializer = quick_xml_deserialize::SenderIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SenderIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum AddresseeIdentifierRefname {
@@ -15675,6 +16193,10 @@ pub mod onix {
     }
     impl WithDeserializer for AddresseeIdTypeElementType {
         type Deserializer = quick_xml_deserialize::AddresseeIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AddresseeIDType",
+        )];
     }
     ///Name identifier type
     #[derive(Debug)]
@@ -19963,6 +20485,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormFeatureTypeElementType {
         type Deserializer = quick_xml_deserialize::ProductFormFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormFeatureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -20005,6 +20531,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductFormFeatureValueElementType {
         type Deserializer = quick_xml_deserialize::ProductFormFeatureValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormFeatureValue",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -20054,6 +20584,10 @@ pub mod onix {
     impl WithDeserializer for ProductFormFeatureDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::ProductFormFeatureDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductFormFeatureDescription",
+        )];
     }
     ///Product packaging type
     #[derive(Debug)]
@@ -21084,6 +21618,10 @@ pub mod onix {
     }
     impl WithDeserializer for MeasureTypeElementType {
         type Deserializer = quick_xml_deserialize::MeasureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MeasureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -21132,6 +21670,10 @@ pub mod onix {
     }
     impl WithDeserializer for MeasurementElementType {
         type Deserializer = quick_xml_deserialize::MeasurementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Measurement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -21182,6 +21724,10 @@ pub mod onix {
     }
     impl WithDeserializer for MeasureUnitCodeElementType {
         type Deserializer = quick_xml_deserialize::MeasureUnitCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MeasureUnitCode",
+        )];
     }
     ///Country – based on ISO 3166-1
     #[derive(Debug)]
@@ -22524,6 +23070,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubUsageTypeElementType {
         type Deserializer = quick_xml_deserialize::EpubUsageTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubUsageType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -22574,6 +23124,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubUsageStatusElementType {
         type Deserializer = quick_xml_deserialize::EpubUsageStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubUsageStatus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -22625,6 +23179,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubUsageLimitElementType {
         type Deserializer = quick_xml_deserialize::EpubUsageLimitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubUsageLimit",
+        )];
     }
     #[derive(Debug)]
     pub enum EpubLicenseTypeRefname {
@@ -22738,6 +23296,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseNameElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -22782,6 +23344,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseExpressionElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseExpressionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseExpression",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -22833,6 +23399,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseDateElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseDate",
+        )];
     }
     #[derive(Debug)]
     pub enum MapScaleRefname {
@@ -22992,6 +23562,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductClassificationTypeElementType {
         type Deserializer = quick_xml_deserialize::ProductClassificationTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductClassificationType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23041,6 +23615,10 @@ pub mod onix {
     impl WithDeserializer for ProductClassificationTypeNameElementType {
         type Deserializer =
             quick_xml_deserialize::ProductClassificationTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductClassificationTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23084,6 +23662,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductClassificationCodeElementType {
         type Deserializer = quick_xml_deserialize::ProductClassificationCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductClassificationCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23132,6 +23714,10 @@ pub mod onix {
     }
     impl WithDeserializer for PercentElementType {
         type Deserializer = quick_xml_deserialize::PercentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Percent",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductPartRefname {
@@ -23237,6 +23823,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrimaryPartElementType {
         type Deserializer = quick_xml_deserialize::PrimaryPartElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrimaryPart",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductPartContent249 {
@@ -23328,6 +23918,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionElementType {
         type Deserializer = quick_xml_deserialize::CollectionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Collection",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23377,6 +23971,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoCollectionElementType {
         type Deserializer = quick_xml_deserialize::NoCollectionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoCollection",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleDetailRefname {
@@ -23483,6 +24081,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleTypeElementType {
         type Deserializer = quick_xml_deserialize::TitleTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23536,6 +24138,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleElementElementType {
         type Deserializer = quick_xml_deserialize::TitleElementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleElement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23594,6 +24200,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleStatementElementType {
         type Deserializer = quick_xml_deserialize::TitleStatementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleStatement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23642,6 +24252,10 @@ pub mod onix {
     }
     impl WithDeserializer for ThesisTypeElementType {
         type Deserializer = quick_xml_deserialize::ThesisTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ThesisType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23699,6 +24313,10 @@ pub mod onix {
     }
     impl WithDeserializer for ThesisPresentedToElementType {
         type Deserializer = quick_xml_deserialize::ThesisPresentedToElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ThesisPresentedTo",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23752,6 +24370,10 @@ pub mod onix {
     }
     impl WithDeserializer for ThesisYearElementType {
         type Deserializer = quick_xml_deserialize::ThesisYearElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ThesisYear",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23813,6 +24435,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorElementType {
         type Deserializer = quick_xml_deserialize::ContributorElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Contributor",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -23873,6 +24499,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorStatementElementType {
         type Deserializer = quick_xml_deserialize::ContributorStatementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorStatement",
+        )];
     }
     #[derive(Debug)]
     pub enum NoContributorRefname {
@@ -24037,6 +24667,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventRoleElementType {
         type Deserializer = quick_xml_deserialize::EventRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24092,6 +24726,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventAcronymElementType {
         type Deserializer = quick_xml_deserialize::EventAcronymElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventAcronym",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24140,6 +24778,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventNumberElementType {
         type Deserializer = quick_xml_deserialize::EventNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24193,6 +24835,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventThemeElementType {
         type Deserializer = quick_xml_deserialize::EventThemeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventTheme",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24246,6 +24892,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventDateElementType {
         type Deserializer = quick_xml_deserialize::EventDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24299,6 +24949,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventPlaceElementType {
         type Deserializer = quick_xml_deserialize::EventPlaceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventPlace",
+        )];
     }
     #[derive(Debug)]
     pub struct DescriptiveDetailContent157 {
@@ -24386,6 +25040,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoEditionElementType {
         type Deserializer = quick_xml_deserialize::NoEditionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoEdition",
+        )];
     }
     #[derive(Debug)]
     pub enum ReligiousTextRefname {
@@ -24498,6 +25156,8 @@ pub mod onix {
     }
     impl WithDeserializer for BibleElementType {
         type Deserializer = quick_xml_deserialize::BibleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Bible")];
     }
     #[derive(Debug)]
     pub struct ReligiousTextContent282 {
@@ -24645,6 +25305,10 @@ pub mod onix {
     }
     impl WithDeserializer for LanguageRoleElementType {
         type Deserializer = quick_xml_deserialize::LanguageRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LanguageRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24695,6 +25359,10 @@ pub mod onix {
     }
     impl WithDeserializer for LanguageCodeElementType {
         type Deserializer = quick_xml_deserialize::LanguageCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LanguageCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24743,6 +25411,10 @@ pub mod onix {
     }
     impl WithDeserializer for CountryCodeElementType {
         type Deserializer = quick_xml_deserialize::CountryCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CountryCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24791,6 +25463,10 @@ pub mod onix {
     }
     impl WithDeserializer for RegionCodeElementType {
         type Deserializer = quick_xml_deserialize::RegionCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RegionCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -24839,6 +25515,10 @@ pub mod onix {
     }
     impl WithDeserializer for ScriptCodeElementType {
         type Deserializer = quick_xml_deserialize::ScriptCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ScriptCode",
+        )];
     }
     #[derive(Debug)]
     pub enum ExtentRefname {
@@ -24945,6 +25625,10 @@ pub mod onix {
     }
     impl WithDeserializer for ExtentTypeElementType {
         type Deserializer = quick_xml_deserialize::ExtentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ExtentType",
+        )];
     }
     #[derive(Debug)]
     pub enum ExtentContent182 {
@@ -25030,6 +25714,10 @@ pub mod onix {
     }
     impl WithDeserializer for ExtentUnitElementType {
         type Deserializer = quick_xml_deserialize::ExtentUnitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ExtentUnit",
+        )];
     }
     ///Illustrated / not illustrated
     #[derive(Debug)]
@@ -25551,6 +26239,10 @@ pub mod onix {
     }
     impl WithDeserializer for AncillaryContentTypeElementType {
         type Deserializer = quick_xml_deserialize::AncillaryContentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AncillaryContentType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -25603,6 +26295,10 @@ pub mod onix {
     impl WithDeserializer for AncillaryContentDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::AncillaryContentDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AncillaryContentDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -25651,6 +26347,8 @@ pub mod onix {
     }
     impl WithDeserializer for NumberElementType {
         type Deserializer = quick_xml_deserialize::NumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Number")];
     }
     #[derive(Debug)]
     pub enum SubjectRefname {
@@ -25756,6 +26454,10 @@ pub mod onix {
     }
     impl WithDeserializer for MainSubjectElementType {
         type Deserializer = quick_xml_deserialize::MainSubjectElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MainSubject",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -25798,6 +26500,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectSchemeIdentifierElementType {
         type Deserializer = quick_xml_deserialize::SubjectSchemeIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectSchemeIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -25855,6 +26561,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectSchemeNameElementType {
         type Deserializer = quick_xml_deserialize::SubjectSchemeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectSchemeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -25907,6 +26617,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectSchemeVersionElementType {
         type Deserializer = quick_xml_deserialize::SubjectSchemeVersionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectSchemeVersion",
+        )];
     }
     #[derive(Debug)]
     pub enum SubjectContent315 {
@@ -26050,6 +26764,10 @@ pub mod onix {
     }
     impl WithDeserializer for NameTypeElementType {
         type Deserializer = quick_xml_deserialize::NameTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NameType",
+        )];
     }
     #[derive(Debug)]
     pub enum NameAsSubjectContent205 {
@@ -26142,6 +26860,10 @@ pub mod onix {
     }
     impl WithDeserializer for AlternativeNameElementType {
         type Deserializer = quick_xml_deserialize::AlternativeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AlternativeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26191,6 +26913,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectDateElementType {
         type Deserializer = quick_xml_deserialize::SubjectDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26273,6 +26999,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProfessionalAffiliationElementType {
         type Deserializer = quick_xml_deserialize::ProfessionalAffiliationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProfessionalAffiliation",
+        )];
     }
     impl WithDeserializer for ProfessionalAffiliationElementTypeContent {
         type Deserializer =
@@ -26384,6 +27114,10 @@ pub mod onix {
     }
     impl WithDeserializer for MainAudienceElementType {
         type Deserializer = quick_xml_deserialize::MainAudienceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MainAudience",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26434,6 +27168,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::AudienceCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26491,6 +27229,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::AudienceCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceCodeTypeName",
+        )];
     }
     #[derive(Debug)]
     pub enum AudienceContent87 {
@@ -26628,6 +27370,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceRangeQualifierElementType {
         type Deserializer = quick_xml_deserialize::AudienceRangeQualifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceRangeQualifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26670,6 +27416,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceRangePrecisionElementType {
         type Deserializer = quick_xml_deserialize::AudienceRangePrecisionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceRangePrecision",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26722,6 +27472,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceRangeValueElementType {
         type Deserializer = quick_xml_deserialize::AudienceRangeValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceRangeValue",
+        )];
     }
     #[derive(Debug)]
     pub struct AudienceRangeContent91 {
@@ -26919,6 +27673,10 @@ pub mod onix {
     impl WithDeserializer for ComplexitySchemeIdentifierElementType {
         type Deserializer =
             quick_xml_deserialize::ComplexitySchemeIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ComplexitySchemeIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -26969,6 +27727,10 @@ pub mod onix {
     }
     impl WithDeserializer for ComplexityCodeElementType {
         type Deserializer = quick_xml_deserialize::ComplexityCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ComplexityCode",
+        )];
     }
     #[derive(Debug)]
     pub enum TextContentRefname {
@@ -27077,6 +27839,10 @@ pub mod onix {
     }
     impl WithDeserializer for SequenceNumberElementType {
         type Deserializer = quick_xml_deserialize::SequenceNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SequenceNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27125,6 +27891,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextTypeElementType {
         type Deserializer = quick_xml_deserialize::TextTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27181,6 +27951,8 @@ pub mod onix {
     }
     impl WithDeserializer for TextElementType {
         type Deserializer = quick_xml_deserialize::TextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Text")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27233,6 +28005,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReviewRatingElementType {
         type Deserializer = quick_xml_deserialize::ReviewRatingElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReviewRating",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27286,6 +28062,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextAuthorElementType {
         type Deserializer = quick_xml_deserialize::TextAuthorElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextAuthor",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27343,6 +28123,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextSourceCorporateElementType {
         type Deserializer = quick_xml_deserialize::TextSourceCorporateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextSourceCorporate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27393,6 +28177,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextSourceDescriptionElementType {
         type Deserializer = quick_xml_deserialize::TextSourceDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextSourceDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27446,6 +28234,10 @@ pub mod onix {
     }
     impl WithDeserializer for SourceTitleElementType {
         type Deserializer = quick_xml_deserialize::SourceTitleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SourceTitle",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27501,6 +28293,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextSourceLinkElementType {
         type Deserializer = quick_xml_deserialize::TextSourceLinkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextSourceLink",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27550,6 +28346,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContentDateElementType {
         type Deserializer = quick_xml_deserialize::ContentDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContentDate",
+        )];
     }
     #[derive(Debug)]
     pub enum CitedContentRefname {
@@ -27658,6 +28458,10 @@ pub mod onix {
     }
     impl WithDeserializer for CitedContentTypeElementType {
         type Deserializer = quick_xml_deserialize::CitedContentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CitedContentType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27706,6 +28510,10 @@ pub mod onix {
     }
     impl WithDeserializer for SourceTypeElementType {
         type Deserializer = quick_xml_deserialize::SourceTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SourceType",
+        )];
     }
     #[derive(Debug)]
     pub enum CitedContent103 {
@@ -27802,6 +28610,10 @@ pub mod onix {
     }
     impl WithDeserializer for CitationNoteElementType {
         type Deserializer = quick_xml_deserialize::CitationNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CitationNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -27857,6 +28669,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceLinkElementType {
         type Deserializer = quick_xml_deserialize::ResourceLinkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceLink",
+        )];
     }
     #[derive(Debug)]
     pub enum SupportingResourceRefname {
@@ -27967,6 +28783,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceContentTypeElementType {
         type Deserializer = quick_xml_deserialize::ResourceContentTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceContentType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28017,6 +28837,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceModeElementType {
         type Deserializer = quick_xml_deserialize::ResourceModeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceMode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28069,6 +28893,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFeatureElementType {
         type Deserializer = quick_xml_deserialize::ResourceFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFeature",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28124,6 +28952,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceVersionElementType {
         type Deserializer = quick_xml_deserialize::ResourceVersionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceVersion",
+        )];
     }
     #[derive(Debug)]
     pub enum PrizeRefname {
@@ -28234,6 +29066,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeIdentifierElementType {
         type Deserializer = quick_xml_deserialize::PrizeIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28287,6 +29123,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeNameElementType {
         type Deserializer = quick_xml_deserialize::PrizeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28335,6 +29175,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeYearElementType {
         type Deserializer = quick_xml_deserialize::PrizeYearElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeYear",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28395,6 +29239,10 @@ pub mod onix {
     }
     impl WithDeserializer for AwardingBodyElementType {
         type Deserializer = quick_xml_deserialize::AwardingBodyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AwardingBody",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28445,6 +29293,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeCountryElementType {
         type Deserializer = quick_xml_deserialize::PrizeCountryElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeCountry",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28493,6 +29345,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeRegionElementType {
         type Deserializer = quick_xml_deserialize::PrizeRegionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeRegion",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28541,6 +29397,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeCodeElementType {
         type Deserializer = quick_xml_deserialize::PrizeCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28599,6 +29459,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeStatementElementType {
         type Deserializer = quick_xml_deserialize::PrizeStatementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeStatement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -28655,6 +29519,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeJuryElementType {
         type Deserializer = quick_xml_deserialize::PrizeJuryElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeJury",
+        )];
     }
     #[derive(Debug)]
     pub enum EventIdentifierRefname {
@@ -28761,6 +29629,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventIdTypeElementType {
         type Deserializer = quick_xml_deserialize::EventIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventIDType",
+        )];
     }
     ///Event type
     #[derive(Debug)]
@@ -29351,6 +30223,10 @@ pub mod onix {
     }
     impl WithDeserializer for OccurrenceDateElementType {
         type Deserializer = quick_xml_deserialize::OccurrenceDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OccurrenceDate",
+        )];
     }
     #[derive(Debug)]
     pub struct EventOccurrenceContent173 {
@@ -29551,6 +30427,10 @@ pub mod onix {
     }
     impl WithDeserializer for PersonNameElementType {
         type Deserializer = quick_xml_deserialize::PersonNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PersonName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -29616,6 +30496,10 @@ pub mod onix {
     }
     impl WithDeserializer for CorporateNameElementType {
         type Deserializer = quick_xml_deserialize::CorporateNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CorporateName",
+        )];
     }
     #[derive(Debug)]
     pub enum WebsiteRefname {
@@ -29722,6 +30606,10 @@ pub mod onix {
     }
     impl WithDeserializer for WebsiteRoleElementType {
         type Deserializer = quick_xml_deserialize::WebsiteRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WebsiteRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -29782,6 +30670,10 @@ pub mod onix {
     }
     impl WithDeserializer for WebsiteDescriptionElementType {
         type Deserializer = quick_xml_deserialize::WebsiteDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WebsiteDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -29835,6 +30727,10 @@ pub mod onix {
     }
     impl WithDeserializer for WebsiteLinkElementType {
         type Deserializer = quick_xml_deserialize::WebsiteLinkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WebsiteLink",
+        )];
     }
     #[derive(Debug)]
     pub enum LevelSequenceNumberRefname {
@@ -29944,6 +30840,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextItemElementType {
         type Deserializer = quick_xml_deserialize::TextItemElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextItem",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -29995,6 +30895,8 @@ pub mod onix {
     }
     impl WithDeserializer for AvItemElementType {
         type Deserializer = quick_xml_deserialize::AvItemElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"AVItem")];
     }
     #[derive(Debug)]
     pub struct ContentItemContent120 {
@@ -30178,6 +31080,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingRoleElementType {
         type Deserializer = quick_xml_deserialize::PublishingRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingRole",
+        )];
     }
     #[derive(Debug)]
     pub enum PublisherContent263 {
@@ -30263,6 +31169,10 @@ pub mod onix {
     }
     impl WithDeserializer for FundingElementType {
         type Deserializer = quick_xml_deserialize::FundingElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Funding",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -30316,6 +31226,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightStatementElementType {
         type Deserializer = quick_xml_deserialize::CopyrightStatementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightStatement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -30366,6 +31280,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightStatementTextElementType {
         type Deserializer = quick_xml_deserialize::CopyrightStatementTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightStatementText",
+        )];
     }
     #[derive(Debug)]
     pub struct PublishingDetailContent272 {
@@ -30631,6 +31549,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContactRoleElementType {
         type Deserializer = quick_xml_deserialize::ProductContactRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContactRole",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductContactContent240 {
@@ -30718,6 +31640,10 @@ pub mod onix {
     }
     impl WithDeserializer for FaxNumberElementType {
         type Deserializer = quick_xml_deserialize::FaxNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FaxNumber",
+        )];
     }
     #[derive(Debug)]
     pub struct ProductContactContent242 {
@@ -30810,6 +31736,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingStatusElementType {
         type Deserializer = quick_xml_deserialize::PublishingStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingStatus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -30870,6 +31800,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingStatusNoteElementType {
         type Deserializer = quick_xml_deserialize::PublishingStatusNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingStatusNote",
+        )];
     }
     #[derive(Debug)]
     pub enum PublishingDateRefname {
@@ -30980,6 +31914,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublishingDateRoleElementType {
         type Deserializer = quick_xml_deserialize::PublishingDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublishingDateRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -31033,6 +31971,8 @@ pub mod onix {
     }
     impl WithDeserializer for DateElementType {
         type Deserializer = quick_xml_deserialize::DateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Date")];
     }
     #[derive(Debug)]
     pub enum LatestReprintNumberRefname {
@@ -31143,6 +32083,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesRightsElementType {
         type Deserializer = quick_xml_deserialize::SalesRightsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesRights",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -31195,6 +32139,10 @@ pub mod onix {
     }
     impl WithDeserializer for RowSalesRightsTypeElementType {
         type Deserializer = quick_xml_deserialize::RowSalesRightsTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ROWSalesRightsType",
+        )];
     }
     ///Work relation
     #[derive(Debug)]
@@ -31543,6 +32491,10 @@ pub mod onix {
     }
     impl WithDeserializer for WorkIdTypeElementType {
         type Deserializer = quick_xml_deserialize::WorkIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"WorkIDType",
+        )];
     }
     ///Product relation
     #[derive(Debug)]
@@ -32050,6 +33002,10 @@ pub mod onix {
     }
     impl WithDeserializer for CoverResourceElementType {
         type Deserializer = quick_xml_deserialize::CoverResourceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CoverResource",
+        )];
     }
     #[derive(Debug)]
     pub enum BodyManifestRefname {
@@ -32159,6 +33115,10 @@ pub mod onix {
     }
     impl WithDeserializer for BodyResourceElementType {
         type Deserializer = quick_xml_deserialize::BodyResourceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BodyResource",
+        )];
     }
     #[derive(Debug)]
     pub enum InsertManifestRefname {
@@ -32266,6 +33226,10 @@ pub mod onix {
     }
     impl WithDeserializer for InsertPointElementType {
         type Deserializer = quick_xml_deserialize::InsertPointElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InsertPoint",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -32318,6 +33282,10 @@ pub mod onix {
     }
     impl WithDeserializer for InsertResourceElementType {
         type Deserializer = quick_xml_deserialize::InsertResourceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InsertResource",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplementManifestRefname {
@@ -32424,6 +33392,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesOutletElementType {
         type Deserializer = quick_xml_deserialize::SalesOutletElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesOutlet",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplementManifestContent319 {
@@ -32709,6 +33681,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesRestrictionTypeElementType {
         type Deserializer = quick_xml_deserialize::SalesRestrictionTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesRestrictionType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -32769,6 +33745,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesRestrictionNoteElementType {
         type Deserializer = quick_xml_deserialize::SalesRestrictionNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesRestrictionNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -32822,6 +33802,10 @@ pub mod onix {
     }
     impl WithDeserializer for StartDateElementType {
         type Deserializer = quick_xml_deserialize::StartDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StartDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -32875,6 +33859,10 @@ pub mod onix {
     }
     impl WithDeserializer for EndDateElementType {
         type Deserializer = quick_xml_deserialize::EndDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EndDate",
+        )];
     }
     #[derive(Debug)]
     pub enum PublisherRepresentativeRefname {
@@ -32981,6 +33969,10 @@ pub mod onix {
     }
     impl WithDeserializer for AgentRoleElementType {
         type Deserializer = quick_xml_deserialize::AgentRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AgentRole",
+        )];
     }
     #[derive(Debug)]
     pub enum PublisherRepresentativeContent267 {
@@ -33378,6 +34370,10 @@ pub mod onix {
     }
     impl WithDeserializer for MarketDateRoleElementType {
         type Deserializer = quick_xml_deserialize::MarketDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MarketDateRole",
+        )];
     }
     #[derive(Debug)]
     pub enum PromotionCampaignRefname {
@@ -33776,6 +34772,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierRoleElementType {
         type Deserializer = quick_xml_deserialize::SupplierRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierRole",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplierContent322 {
@@ -33923,6 +34923,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyContactRoleElementType {
         type Deserializer = quick_xml_deserialize::SupplyContactRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyContactRole",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplyContactContent327 {
@@ -34070,6 +35074,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::SupplierCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -34127,6 +35135,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::SupplierCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierCodeTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -34179,6 +35191,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierCodeValueElementType {
         type Deserializer = quick_xml_deserialize::SupplierCodeValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierCodeValue",
+        )];
     }
     #[derive(Debug)]
     pub enum ReturnsConditionsRefname {
@@ -34287,6 +35303,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReturnsCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::ReturnsCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReturnsCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -34344,6 +35364,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReturnsCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::ReturnsCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReturnsCodeTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -34392,6 +35416,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReturnsCodeElementType {
         type Deserializer = quick_xml_deserialize::ReturnsCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReturnsCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -34445,6 +35473,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReturnsNoteElementType {
         type Deserializer = quick_xml_deserialize::ReturnsNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReturnsNote",
+        )];
     }
     ///Product availability
     #[derive(Debug)]
@@ -34815,6 +35847,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyDateRoleElementType {
         type Deserializer = quick_xml_deserialize::SupplyDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyDateRole",
+        )];
     }
     #[derive(Debug)]
     pub enum OrderTimeRefname {
@@ -35080,6 +36116,10 @@ pub mod onix {
     }
     impl WithDeserializer for LocationIdentifierElementType {
         type Deserializer = quick_xml_deserialize::LocationIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LocationIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -35135,6 +36175,10 @@ pub mod onix {
     }
     impl WithDeserializer for LocationNameElementType {
         type Deserializer = quick_xml_deserialize::LocationNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LocationName",
+        )];
     }
     #[derive(Debug)]
     pub enum StockContent308 {
@@ -35224,6 +36268,10 @@ pub mod onix {
     }
     impl WithDeserializer for OnOrderDetailElementType {
         type Deserializer = quick_xml_deserialize::OnOrderDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OnOrderDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -35274,6 +36322,10 @@ pub mod onix {
     }
     impl WithDeserializer for VelocityElementType {
         type Deserializer = quick_xml_deserialize::VelocityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Velocity",
+        )];
     }
     #[derive(Debug)]
     pub enum PackQuantityRefname {
@@ -35442,6 +36494,10 @@ pub mod onix {
     }
     impl WithDeserializer for OrderQuantityMinimumElementType {
         type Deserializer = quick_xml_deserialize::OrderQuantityMinimumElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OrderQuantityMinimum",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -35484,6 +36540,10 @@ pub mod onix {
     }
     impl WithDeserializer for OrderQuantityMultipleElementType {
         type Deserializer = quick_xml_deserialize::OrderQuantityMultipleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OrderQuantityMultiple",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -35534,6 +36594,10 @@ pub mod onix {
     }
     impl WithDeserializer for UnpricedItemTypeElementType {
         type Deserializer = quick_xml_deserialize::UnpricedItemTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"UnpricedItemType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -35601,6 +36665,8 @@ pub mod onix {
     }
     impl WithDeserializer for PriceElementType {
         type Deserializer = quick_xml_deserialize::PriceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Price")];
     }
     #[derive(Debug)]
     pub enum SenderIdTypeRefname {
@@ -37037,6 +38103,10 @@ pub mod onix {
     }
     impl WithDeserializer for QuantityElementType {
         type Deserializer = quick_xml_deserialize::QuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Quantity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -37087,6 +38157,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubUsageUnitElementType {
         type Deserializer = quick_xml_deserialize::EpubUsageUnitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubUsageUnit",
+        )];
     }
     #[derive(Debug)]
     pub enum EpubLicenseNameRefname {
@@ -37246,6 +38320,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseExpressionTypeElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseExpressionTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseExpressionType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -37295,6 +38373,10 @@ pub mod onix {
     impl WithDeserializer for EpubLicenseExpressionTypeNameElementType {
         type Deserializer =
             quick_xml_deserialize::EpubLicenseExpressionTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseExpressionTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -37338,6 +38420,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseExpressionLinkElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseExpressionLinkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseExpressionLink",
+        )];
     }
     #[derive(Debug)]
     pub enum EpubLicenseDateRefname {
@@ -37448,6 +38534,10 @@ pub mod onix {
     }
     impl WithDeserializer for EpubLicenseDateRoleElementType {
         type Deserializer = quick_xml_deserialize::EpubLicenseDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EpubLicenseDateRole",
+        )];
     }
     ///Product classification type
     #[derive(Debug)]
@@ -37981,6 +39071,10 @@ pub mod onix {
     }
     impl WithDeserializer for NumberOfCopiesElementType {
         type Deserializer = quick_xml_deserialize::NumberOfCopiesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NumberOfCopies",
+        )];
     }
     #[derive(Debug)]
     pub enum CollectionRefname {
@@ -38089,6 +39183,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionTypeElementType {
         type Deserializer = quick_xml_deserialize::CollectionTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -38141,6 +39239,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionFrequencyElementType {
         type Deserializer = quick_xml_deserialize::CollectionFrequencyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionFrequency",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -38189,6 +39291,10 @@ pub mod onix {
     }
     impl WithDeserializer for SourceNameElementType {
         type Deserializer = quick_xml_deserialize::SourceNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SourceName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -38244,6 +39350,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionIdentifierElementType {
         type Deserializer = quick_xml_deserialize::CollectionIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -38298,6 +39408,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionSequenceElementType {
         type Deserializer = quick_xml_deserialize::CollectionSequenceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionSequence",
+        )];
     }
     #[derive(Debug)]
     pub enum CollectionGpAuthorship {
@@ -38679,6 +39793,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleElementLevelElementType {
         type Deserializer = quick_xml_deserialize::TitleElementLevelElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleElementLevel",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleElementContent351 {
@@ -38784,6 +39902,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubtitleElementType {
         type Deserializer = quick_xml_deserialize::SubtitleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Subtitle",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleStatementRefname {
@@ -39328,6 +40450,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorRoleElementType {
         type Deserializer = quick_xml_deserialize::ContributorRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -39378,6 +40504,10 @@ pub mod onix {
     }
     impl WithDeserializer for FromLanguageElementType {
         type Deserializer = quick_xml_deserialize::FromLanguageElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FromLanguage",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -39426,6 +40556,10 @@ pub mod onix {
     }
     impl WithDeserializer for ToLanguageElementType {
         type Deserializer = quick_xml_deserialize::ToLanguageElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ToLanguage",
+        )];
     }
     #[derive(Debug)]
     pub enum ContributorContent125 {
@@ -39517,6 +40651,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorDateElementType {
         type Deserializer = quick_xml_deserialize::ContributorDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorDate",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -39575,6 +40713,10 @@ pub mod onix {
     }
     impl WithDeserializer for BiographicalNoteElementType {
         type Deserializer = quick_xml_deserialize::BiographicalNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BiographicalNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -39625,6 +40767,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorDescriptionElementType {
         type Deserializer = quick_xml_deserialize::ContributorDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -39677,6 +40823,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorPlaceElementType {
         type Deserializer = quick_xml_deserialize::ContributorPlaceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorPlace",
+        )];
     }
     #[derive(Debug)]
     pub enum ContributorStatementRefname {
@@ -40199,6 +41349,10 @@ pub mod onix {
     }
     impl WithDeserializer for EditionTypeElementType {
         type Deserializer = quick_xml_deserialize::EditionTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EditionType",
+        )];
     }
     #[derive(Debug)]
     pub struct DescriptiveDetailContent158 {
@@ -40296,6 +41450,10 @@ pub mod onix {
     }
     impl WithDeserializer for EditionStatementElementType {
         type Deserializer = quick_xml_deserialize::EditionStatementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EditionStatement",
+        )];
     }
     #[derive(Debug)]
     pub enum NoEditionRefname {
@@ -40462,6 +41620,10 @@ pub mod onix {
     }
     impl WithDeserializer for BibleContentsElementType {
         type Deserializer = quick_xml_deserialize::BibleContentsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BibleContents",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40512,6 +41674,10 @@ pub mod onix {
     }
     impl WithDeserializer for BibleVersionElementType {
         type Deserializer = quick_xml_deserialize::BibleVersionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BibleVersion",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40562,6 +41728,10 @@ pub mod onix {
     }
     impl WithDeserializer for StudyBibleTypeElementType {
         type Deserializer = quick_xml_deserialize::StudyBibleTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StudyBibleType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40612,6 +41782,10 @@ pub mod onix {
     }
     impl WithDeserializer for BiblePurposeElementType {
         type Deserializer = quick_xml_deserialize::BiblePurposeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BiblePurpose",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40654,6 +41828,10 @@ pub mod onix {
     }
     impl WithDeserializer for BibleTextOrganizationElementType {
         type Deserializer = quick_xml_deserialize::BibleTextOrganizationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BibleTextOrganization",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40696,6 +41874,10 @@ pub mod onix {
     }
     impl WithDeserializer for BibleReferenceLocationElementType {
         type Deserializer = quick_xml_deserialize::BibleReferenceLocationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BibleReferenceLocation",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40746,6 +41928,10 @@ pub mod onix {
     }
     impl WithDeserializer for BibleTextFeatureElementType {
         type Deserializer = quick_xml_deserialize::BibleTextFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BibleTextFeature",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40788,6 +41974,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReligiousTextIdentifierElementType {
         type Deserializer = quick_xml_deserialize::ReligiousTextIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousTextIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -40842,6 +42032,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReligiousTextFeatureElementType {
         type Deserializer = quick_xml_deserialize::ReligiousTextFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousTextFeature",
+        )];
     }
     ///Language role
     #[derive(Debug)]
@@ -44207,6 +45401,10 @@ pub mod onix {
     }
     impl WithDeserializer for ExtentValueRomanElementType {
         type Deserializer = quick_xml_deserialize::ExtentValueRomanElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ExtentValueRoman",
+        )];
     }
     ///Extent unit
     #[derive(Debug)]
@@ -44413,6 +45611,11 @@ pub mod onix {
     }
     impl WithDeserializer for DdElementType {
         type Deserializer = quick_xml_deserialize::DdElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"dd"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"div"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"li"),
+        ];
     }
     #[derive(Debug)]
     pub struct AbbrElementType {
@@ -44456,6 +45659,45 @@ pub mod onix {
     }
     impl WithDeserializer for AbbrElementType {
         type Deserializer = quick_xml_deserialize::AbbrElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"abbr"),
+            (
+                Some(b"http://ns.editeur.org/onix/3.1/reference"),
+                b"acronym",
+            ),
+            (
+                Some(b"http://ns.editeur.org/onix/3.1/reference"),
+                b"address",
+            ),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"b"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"big"),
+            (
+                Some(b"http://ns.editeur.org/onix/3.1/reference"),
+                b"caption",
+            ),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"cite"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"code"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"dfn"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"dt"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"em"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h1"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h2"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h3"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h4"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h5"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"h6"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"i"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"kbd"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"p"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"samp"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"small"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"span"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"strong"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"sub"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"sup"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"tt"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"var"),
+        ];
     }
     #[derive(Debug)]
     pub struct UlElementType {
@@ -44498,6 +45740,7 @@ pub mod onix {
     }
     impl WithDeserializer for UlElementType {
         type Deserializer = quick_xml_deserialize::UlElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"ul")];
     }
     #[derive(Debug)]
     pub struct OlElementType {
@@ -44542,6 +45785,7 @@ pub mod onix {
     }
     impl WithDeserializer for OlElementType {
         type Deserializer = quick_xml_deserialize::OlElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"ol")];
     }
     #[derive(Debug)]
     pub struct DlElementType {
@@ -44618,6 +45862,7 @@ pub mod onix {
     }
     impl WithDeserializer for DlElementType {
         type Deserializer = quick_xml_deserialize::DlElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"dl")];
     }
     impl WithDeserializer for DlElementTypeContent {
         type Deserializer = quick_xml_deserialize::DlElementTypeContentDeserializer;
@@ -44662,6 +45907,7 @@ pub mod onix {
     }
     impl WithDeserializer for HrElementType {
         type Deserializer = quick_xml_deserialize::HrElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"hr")];
     }
     #[derive(Debug)]
     pub struct PreElementType {
@@ -44704,6 +45950,8 @@ pub mod onix {
     }
     impl WithDeserializer for PreElementType {
         type Deserializer = quick_xml_deserialize::PreElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"pre")];
     }
     #[derive(Debug)]
     pub struct BlockquoteElementType {
@@ -44747,6 +45995,10 @@ pub mod onix {
     }
     impl WithDeserializer for BlockquoteElementType {
         type Deserializer = quick_xml_deserialize::BlockquoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"blockquote",
+        )];
     }
     #[derive(Debug)]
     pub struct TableElementType {
@@ -44800,6 +46052,8 @@ pub mod onix {
     }
     impl WithDeserializer for TableElementType {
         type Deserializer = quick_xml_deserialize::TableElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"table")];
     }
     #[derive(Debug)]
     pub struct AElementType {
@@ -44861,6 +46115,7 @@ pub mod onix {
     }
     impl WithDeserializer for AElementType {
         type Deserializer = quick_xml_deserialize::AElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"a")];
     }
     #[derive(Debug)]
     pub struct BdoElementType {
@@ -44904,6 +46159,8 @@ pub mod onix {
     }
     impl WithDeserializer for BdoElementType {
         type Deserializer = quick_xml_deserialize::BdoElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"bdo")];
     }
     #[derive(Debug)]
     pub struct BrElementType {
@@ -44943,6 +46200,7 @@ pub mod onix {
     }
     impl WithDeserializer for BrElementType {
         type Deserializer = quick_xml_deserialize::BrElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"br")];
     }
     #[derive(Debug)]
     pub struct QElementType {
@@ -44987,6 +46245,7 @@ pub mod onix {
     }
     impl WithDeserializer for QElementType {
         type Deserializer = quick_xml_deserialize::QElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"q")];
     }
     #[derive(Debug)]
     pub struct ImgElementType {
@@ -45035,6 +46294,8 @@ pub mod onix {
     }
     impl WithDeserializer for ImgElementType {
         type Deserializer = quick_xml_deserialize::ImgElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"img")];
     }
     #[derive(Debug)]
     pub struct MapElementType {
@@ -45112,6 +46373,8 @@ pub mod onix {
     }
     impl WithDeserializer for MapElementType {
         type Deserializer = quick_xml_deserialize::MapElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"map")];
     }
     impl WithDeserializer for MapElementTypeContent {
         type Deserializer = quick_xml_deserialize::MapElementTypeContentDeserializer;
@@ -45191,6 +46454,8 @@ pub mod onix {
     }
     impl WithDeserializer for RubyElementType {
         type Deserializer = quick_xml_deserialize::RubyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"ruby")];
     }
     impl WithDeserializer for RubyElementTypeContent {
         type Deserializer = quick_xml_deserialize::RubyElementTypeContentDeserializer;
@@ -46672,6 +47937,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectHeadingTextElementType {
         type Deserializer = quick_xml_deserialize::SubjectHeadingTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectHeadingText",
+        )];
     }
     ///Person / organization name type
     #[derive(Debug)]
@@ -47175,6 +48444,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectDateRoleElementType {
         type Deserializer = quick_xml_deserialize::SubjectDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectDateRole",
+        )];
     }
     #[derive(Debug)]
     pub enum ProfessionalAffiliationRefname {
@@ -47355,6 +48628,10 @@ pub mod onix {
     }
     impl WithDeserializer for AffiliationElementType {
         type Deserializer = quick_xml_deserialize::AffiliationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Affiliation",
+        )];
     }
     #[derive(Debug)]
     pub enum MainAudienceRefname {
@@ -47827,6 +49104,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceHeadingTextElementType {
         type Deserializer = quick_xml_deserialize::AudienceHeadingTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceHeadingText",
+        )];
     }
     ///Audience range qualifier
     #[derive(Debug)]
@@ -48937,6 +50218,8 @@ pub mod onix {
     }
     impl WithDeserializer for RatingElementType {
         type Deserializer = quick_xml_deserialize::RatingElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Rating")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -48985,6 +50268,10 @@ pub mod onix {
     }
     impl WithDeserializer for RatingLimitElementType {
         type Deserializer = quick_xml_deserialize::RatingLimitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RatingLimit",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -49038,6 +50325,10 @@ pub mod onix {
     }
     impl WithDeserializer for RatingUnitsElementType {
         type Deserializer = quick_xml_deserialize::RatingUnitsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RatingUnits",
+        )];
     }
     #[derive(Debug)]
     pub enum TextAuthorRefname {
@@ -49436,6 +50727,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContentDateRoleElementType {
         type Deserializer = quick_xml_deserialize::ContentDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContentDateRole",
+        )];
     }
     ///Cited content type
     #[derive(Debug)]
@@ -50511,6 +51806,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFeatureTypeElementType {
         type Deserializer = quick_xml_deserialize::ResourceFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFeatureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -50561,6 +51860,10 @@ pub mod onix {
     }
     impl WithDeserializer for FeatureValueElementType {
         type Deserializer = quick_xml_deserialize::FeatureValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FeatureValue",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -50617,6 +51920,10 @@ pub mod onix {
     }
     impl WithDeserializer for FeatureNoteElementType {
         type Deserializer = quick_xml_deserialize::FeatureNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FeatureNote",
+        )];
     }
     #[derive(Debug)]
     pub enum ResourceVersionRefname {
@@ -50725,6 +52032,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFormElementType {
         type Deserializer = quick_xml_deserialize::ResourceFormElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceForm",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -50769,6 +52080,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceVersionFeatureElementType {
         type Deserializer = quick_xml_deserialize::ResourceVersionFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceVersionFeature",
+        )];
     }
     #[derive(Debug)]
     pub enum PrizeIdentifierRefname {
@@ -50875,6 +52190,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrizeIdTypeElementType {
         type Deserializer = quick_xml_deserialize::PrizeIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrizeIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum PrizeNameRefname {
@@ -51640,6 +52959,10 @@ pub mod onix {
     }
     impl WithDeserializer for OccurrenceDateRoleElementType {
         type Deserializer = quick_xml_deserialize::OccurrenceDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OccurrenceDateRole",
+        )];
     }
     #[derive(Debug)]
     pub enum EventOccurrenceContent174 {
@@ -51732,6 +53055,10 @@ pub mod onix {
     }
     impl WithDeserializer for VenueNameElementType {
         type Deserializer = quick_xml_deserialize::VenueNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"VenueName",
+        )];
     }
     #[derive(Debug)]
     pub struct EventOccurrenceContent176 {
@@ -51827,6 +53154,10 @@ pub mod onix {
     }
     impl WithDeserializer for VenueNoteElementType {
         type Deserializer = quick_xml_deserialize::VenueNoteElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"VenueNote",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -51871,6 +53202,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventSponsorIdentifierElementType {
         type Deserializer = quick_xml_deserialize::EventSponsorIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventSponsorIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum CopyrightOwnerContent143 {
@@ -52620,6 +53955,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextItemTypeElementType {
         type Deserializer = quick_xml_deserialize::TextItemTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextItemType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -52674,6 +54013,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextItemIdentifierElementType {
         type Deserializer = quick_xml_deserialize::TextItemIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextItemIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -52723,6 +54066,10 @@ pub mod onix {
     }
     impl WithDeserializer for PageRunElementType {
         type Deserializer = quick_xml_deserialize::PageRunElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PageRun",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -52773,6 +54120,10 @@ pub mod onix {
     }
     impl WithDeserializer for NumberOfPagesElementType {
         type Deserializer = quick_xml_deserialize::NumberOfPagesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NumberOfPages",
+        )];
     }
     #[derive(Debug)]
     pub enum AvItemRefname {
@@ -52879,6 +54230,10 @@ pub mod onix {
     }
     impl WithDeserializer for AvItemTypeElementType {
         type Deserializer = quick_xml_deserialize::AvItemTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AVItemType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -52931,6 +54286,10 @@ pub mod onix {
     }
     impl WithDeserializer for AvItemIdentifierElementType {
         type Deserializer = quick_xml_deserialize::AvItemIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AVItemIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -52980,6 +54339,10 @@ pub mod onix {
     }
     impl WithDeserializer for TimeRunElementType {
         type Deserializer = quick_xml_deserialize::TimeRunElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TimeRun",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -53028,6 +54391,10 @@ pub mod onix {
     }
     impl WithDeserializer for AvDurationElementType {
         type Deserializer = quick_xml_deserialize::AvDurationElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AVDuration",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -53085,6 +54452,10 @@ pub mod onix {
     }
     impl WithDeserializer for ComponentTypeNameElementType {
         type Deserializer = quick_xml_deserialize::ComponentTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ComponentTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -53135,6 +54506,10 @@ pub mod onix {
     }
     impl WithDeserializer for ComponentNumberElementType {
         type Deserializer = quick_xml_deserialize::ComponentNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ComponentNumber",
+        )];
     }
     ///Publishing role
     #[derive(Debug)]
@@ -53425,6 +54800,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublisherNameElementType {
         type Deserializer = quick_xml_deserialize::PublisherNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublisherName",
+        )];
     }
     #[derive(Debug)]
     pub enum FundingRefname {
@@ -53537,6 +54916,10 @@ pub mod onix {
     }
     impl WithDeserializer for FundingIdentifierElementType {
         type Deserializer = quick_xml_deserialize::FundingIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FundingIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum CopyrightStatementRefname {
@@ -53651,6 +55034,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightTypeElementType {
         type Deserializer = quick_xml_deserialize::CopyrightTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightType",
+        )];
     }
     #[derive(Debug)]
     pub enum CopyrightStatementContent146 {
@@ -53841,6 +55228,10 @@ pub mod onix {
     }
     impl WithDeserializer for ImprintElementType {
         type Deserializer = quick_xml_deserialize::ImprintElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Imprint",
+        )];
     }
     impl WithDeserializer for ImprintElementTypeContent {
         type Deserializer = quick_xml_deserialize::ImprintElementTypeContentDeserializer;
@@ -54095,6 +55486,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContactNameElementType {
         type Deserializer = quick_xml_deserialize::ProductContactNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContactName",
+        )];
     }
     #[derive(Debug)]
     pub enum FaxNumberRefname {
@@ -54208,6 +55603,10 @@ pub mod onix {
     }
     impl WithDeserializer for StreetAddressElementType {
         type Deserializer = quick_xml_deserialize::StreetAddressElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StreetAddress",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -54256,6 +55655,10 @@ pub mod onix {
     }
     impl WithDeserializer for PostalCodeElementType {
         type Deserializer = quick_xml_deserialize::PostalCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PostalCode",
+        )];
     }
     ///Publishing status
     #[derive(Debug)]
@@ -54890,6 +56293,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesRightsTypeElementType {
         type Deserializer = quick_xml_deserialize::SalesRightsTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesRightsType",
+        )];
     }
     ///Sales rights type
     #[derive(Debug)]
@@ -55199,6 +56606,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationBundleNameElementType {
         type Deserializer = quick_xml_deserialize::SpecificationBundleNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationBundleName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -55251,6 +56662,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationDetailElementType {
         type Deserializer = quick_xml_deserialize::SpecificationDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -55305,6 +56720,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationFeatureElementType {
         type Deserializer = quick_xml_deserialize::SpecificationFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationFeature",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -55353,6 +56772,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationDescriptionElementType {
         type Deserializer = quick_xml_deserialize::SpecificationDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationDescription",
+        )];
     }
     #[derive(Debug)]
     pub enum CoverResourceRefname {
@@ -55661,6 +57084,10 @@ pub mod onix {
     }
     impl WithDeserializer for InsertPointTypeElementType {
         type Deserializer = quick_xml_deserialize::InsertPointTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InsertPointType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -55711,6 +57138,10 @@ pub mod onix {
     }
     impl WithDeserializer for InsertPointValueElementType {
         type Deserializer = quick_xml_deserialize::InsertPointValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"InsertPointValue",
+        )];
     }
     #[derive(Debug)]
     pub enum InsertResourceRefname {
@@ -55960,6 +57391,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoSupplementElementType {
         type Deserializer = quick_xml_deserialize::NoSupplementElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoSupplement",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -56012,6 +57447,10 @@ pub mod onix {
     }
     impl WithDeserializer for CountriesIncludedElementType {
         type Deserializer = quick_xml_deserialize::CountriesIncludedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CountriesIncluded",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -56062,6 +57501,10 @@ pub mod onix {
     }
     impl WithDeserializer for RegionsIncludedElementType {
         type Deserializer = quick_xml_deserialize::RegionsIncludedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RegionsIncluded",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -56112,6 +57555,10 @@ pub mod onix {
     }
     impl WithDeserializer for RegionsExcludedElementType {
         type Deserializer = quick_xml_deserialize::RegionsExcludedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"RegionsExcluded",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -56164,6 +57611,10 @@ pub mod onix {
     }
     impl WithDeserializer for CountriesExcludedElementType {
         type Deserializer = quick_xml_deserialize::CountriesExcludedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CountriesExcluded",
+        )];
     }
     ///Sales restriction type
     #[derive(Debug)]
@@ -56774,6 +58225,10 @@ pub mod onix {
     }
     impl WithDeserializer for AgentNameElementType {
         type Deserializer = quick_xml_deserialize::AgentNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AgentName",
+        )];
     }
     #[derive(Debug)]
     pub enum MarketDateRoleRefname {
@@ -57101,6 +58556,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierNameElementType {
         type Deserializer = quick_xml_deserialize::SupplierNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierName",
+        )];
     }
     ///Supply contact role
     #[derive(Debug)]
@@ -57298,6 +58757,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyContactNameElementType {
         type Deserializer = quick_xml_deserialize::SupplyContactNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyContactName",
+        )];
     }
     ///Supplier own code type
     #[derive(Debug)]
@@ -58068,6 +59531,10 @@ pub mod onix {
     }
     impl WithDeserializer for LocationIdTypeElementType {
         type Deserializer = quick_xml_deserialize::LocationIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LocationIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum LocationNameRefname {
@@ -58180,6 +59647,10 @@ pub mod onix {
     }
     impl WithDeserializer for StockQuantityCodedElementType {
         type Deserializer = quick_xml_deserialize::StockQuantityCodedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StockQuantityCoded",
+        )];
     }
     #[derive(Debug)]
     pub struct StockContent309 {
@@ -58326,6 +59797,10 @@ pub mod onix {
     }
     impl WithDeserializer for OnOrderElementType {
         type Deserializer = quick_xml_deserialize::OnOrderElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"OnOrder",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -58374,6 +59849,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProximityElementType {
         type Deserializer = quick_xml_deserialize::ProximityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Proximity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -58429,6 +59908,10 @@ pub mod onix {
     }
     impl WithDeserializer for ExpectedDateElementType {
         type Deserializer = quick_xml_deserialize::ExpectedDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ExpectedDate",
+        )];
     }
     #[derive(Debug)]
     pub enum VelocityRefname {
@@ -58537,6 +60020,10 @@ pub mod onix {
     }
     impl WithDeserializer for VelocityMetricElementType {
         type Deserializer = quick_xml_deserialize::VelocityMetricElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"VelocityMetric",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -58585,6 +60072,8 @@ pub mod onix {
     }
     impl WithDeserializer for RateElementType {
         type Deserializer = quick_xml_deserialize::RateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Rate")];
     }
     #[derive(Debug)]
     pub enum OrderQuantityMinimumRefname {
@@ -58937,6 +60426,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceIdentifierElementType {
         type Deserializer = quick_xml_deserialize::PriceIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -58985,6 +60478,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceTypeElementType {
         type Deserializer = quick_xml_deserialize::PriceTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59035,6 +60532,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceQualifierElementType {
         type Deserializer = quick_xml_deserialize::PriceQualifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceQualifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59087,6 +60588,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConstraintElementType {
         type Deserializer = quick_xml_deserialize::PriceConstraintElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConstraint",
+        )];
     }
     ///Details of an end user license agreement for a digital product
     ///
@@ -59199,6 +60704,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceTypeDescriptionElementType {
         type Deserializer = quick_xml_deserialize::PriceTypeDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceTypeDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59247,6 +60756,10 @@ pub mod onix {
     }
     impl WithDeserializer for PricePerElementType {
         type Deserializer = quick_xml_deserialize::PricePerElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PricePer",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59299,6 +60812,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConditionElementType {
         type Deserializer = quick_xml_deserialize::PriceConditionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceCondition",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59351,6 +60868,10 @@ pub mod onix {
     }
     impl WithDeserializer for MinimumOrderQuantityElementType {
         type Deserializer = quick_xml_deserialize::MinimumOrderQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"MinimumOrderQuantity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59400,6 +60921,10 @@ pub mod onix {
     }
     impl WithDeserializer for BatchBonusElementType {
         type Deserializer = quick_xml_deserialize::BatchBonusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BatchBonus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59452,6 +60977,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountCodedElementType {
         type Deserializer = quick_xml_deserialize::DiscountCodedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountCoded",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59502,6 +61031,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountElementType {
         type Deserializer = quick_xml_deserialize::DiscountElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Discount",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59550,6 +61083,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceStatusElementType {
         type Deserializer = quick_xml_deserialize::PriceStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceStatus",
+        )];
     }
     #[derive(Debug)]
     pub enum PriceContent221 {
@@ -59637,6 +61174,10 @@ pub mod onix {
     }
     impl WithDeserializer for CurrencyCodeElementType {
         type Deserializer = quick_xml_deserialize::CurrencyCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CurrencyCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59682,6 +61223,10 @@ pub mod onix {
     }
     impl WithDeserializer for ComparisonProductPriceElementType {
         type Deserializer = quick_xml_deserialize::ComparisonProductPriceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ComparisonProductPrice",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -59731,6 +61276,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceDateElementType {
         type Deserializer = quick_xml_deserialize::PriceDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceDate",
+        )];
     }
     #[derive(Debug)]
     pub struct PriceContent225 {
@@ -60480,6 +62029,10 @@ pub mod onix {
     }
     impl WithDeserializer for NumberOfItemsOfThisFormElementType {
         type Deserializer = quick_xml_deserialize::NumberOfItemsOfThisFormElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NumberOfItemsOfThisForm",
+        )];
     }
     #[derive(Debug)]
     pub enum NumberOfCopiesRefname {
@@ -60966,6 +62519,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionElementLevelElementType {
         type Deserializer = quick_xml_deserialize::CollectionElementLevelElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionElementLevel",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -61016,6 +62573,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionIdTypeElementType {
         type Deserializer = quick_xml_deserialize::CollectionIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum CollectionSequenceRefname {
@@ -61116,6 +62677,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionSequenceTypeElementType {
         type Deserializer = quick_xml_deserialize::CollectionSequenceTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionSequenceType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -61165,6 +62730,10 @@ pub mod onix {
     impl WithDeserializer for CollectionSequenceTypeNameElementType {
         type Deserializer =
             quick_xml_deserialize::CollectionSequenceTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionSequenceTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -61208,6 +62777,10 @@ pub mod onix {
     }
     impl WithDeserializer for CollectionSequenceNumberElementType {
         type Deserializer = quick_xml_deserialize::CollectionSequenceNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CollectionSequenceNumber",
+        )];
     }
     ///Title element level
     #[derive(Debug)]
@@ -61510,6 +63083,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleTextElementType {
         type Deserializer = quick_xml_deserialize::TitleTextElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleText",
+        )];
     }
     #[derive(Debug)]
     pub enum SubtitleRefname {
@@ -62653,6 +64230,10 @@ pub mod onix {
     }
     impl WithDeserializer for UnnamedPersonsElementType {
         type Deserializer = quick_xml_deserialize::UnnamedPersonsElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"UnnamedPersons",
+        )];
     }
     #[derive(Debug)]
     pub enum ContributorDateRefname {
@@ -62763,6 +64344,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorDateRoleElementType {
         type Deserializer = quick_xml_deserialize::ContributorDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorDateRole",
+        )];
     }
     #[derive(Debug)]
     pub enum BiographicalNoteRefname {
@@ -62979,6 +64564,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorPlaceRelatorElementType {
         type Deserializer = quick_xml_deserialize::ContributorPlaceRelatorElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorPlaceRelator",
+        )];
     }
     #[derive(Debug)]
     pub enum ContributorPlaceContent136 {
@@ -63408,6 +64997,10 @@ pub mod onix {
     }
     impl WithDeserializer for EditionNumberElementType {
         type Deserializer = quick_xml_deserialize::EditionNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EditionNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -63460,6 +65053,10 @@ pub mod onix {
     }
     impl WithDeserializer for EditionVersionNumberElementType {
         type Deserializer = quick_xml_deserialize::EditionVersionNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EditionVersionNumber",
+        )];
     }
     #[derive(Debug)]
     pub enum EditionStatementRefname {
@@ -65077,6 +66674,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReligiousTextFeatureTypeElementType {
         type Deserializer = quick_xml_deserialize::ReligiousTextFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousTextFeatureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -65120,6 +66721,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReligiousTextFeatureCodeElementType {
         type Deserializer = quick_xml_deserialize::ReligiousTextFeatureCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousTextFeatureCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -65172,6 +66777,10 @@ pub mod onix {
     impl WithDeserializer for ReligiousTextFeatureDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::ReligiousTextFeatureDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ReligiousTextFeatureDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -65220,6 +66829,10 @@ pub mod onix {
     }
     impl WithDeserializer for ExtentValueElementType {
         type Deserializer = quick_xml_deserialize::ExtentValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ExtentValue",
+        )];
     }
     #[derive(Debug)]
     pub enum ExtentValueRomanRefname {
@@ -65658,6 +67271,11 @@ pub mod onix {
     }
     impl WithDeserializer for TbodyElementType {
         type Deserializer = quick_xml_deserialize::TbodyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"tbody"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"tfoot"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"thead"),
+        ];
     }
     #[derive(Debug)]
     pub enum TableContent49 {
@@ -65934,6 +67552,8 @@ pub mod onix {
     }
     impl WithDeserializer for AreaElementType {
         type Deserializer = quick_xml_deserialize::AreaElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"area")];
     }
     #[derive(Debug)]
     pub struct RubyContent59 {
@@ -66057,6 +67677,10 @@ pub mod onix {
     }
     impl WithDeserializer for SubjectCodeElementType {
         type Deserializer = quick_xml_deserialize::SubjectCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SubjectCode",
+        )];
     }
     #[derive(Debug)]
     pub enum SubjectHeadingTextRefname {
@@ -66167,6 +67791,10 @@ pub mod onix {
     }
     impl WithDeserializer for NameIdentifierElementType {
         type Deserializer = quick_xml_deserialize::NameIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NameIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum NameAsSubjectContent207 {
@@ -66314,6 +67942,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitlesBeforeNamesElementType {
         type Deserializer = quick_xml_deserialize::TitlesBeforeNamesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitlesBeforeNames",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66379,6 +68011,10 @@ pub mod onix {
     }
     impl WithDeserializer for NamesBeforeKeyElementType {
         type Deserializer = quick_xml_deserialize::NamesBeforeKeyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NamesBeforeKey",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66442,6 +68078,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrefixToKeyElementType {
         type Deserializer = quick_xml_deserialize::PrefixToKeyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrefixToKey",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66505,6 +68145,10 @@ pub mod onix {
     }
     impl WithDeserializer for KeyNamesElementType {
         type Deserializer = quick_xml_deserialize::KeyNamesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"KeyNames",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66570,6 +68214,10 @@ pub mod onix {
     }
     impl WithDeserializer for NamesAfterKeyElementType {
         type Deserializer = quick_xml_deserialize::NamesAfterKeyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NamesAfterKey",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66633,6 +68281,10 @@ pub mod onix {
     }
     impl WithDeserializer for SuffixToKeyElementType {
         type Deserializer = quick_xml_deserialize::SuffixToKeyElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SuffixToKey",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66700,6 +68352,10 @@ pub mod onix {
     }
     impl WithDeserializer for LettersAfterNamesElementType {
         type Deserializer = quick_xml_deserialize::LettersAfterNamesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LettersAfterNames",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -66765,6 +68421,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitlesAfterNamesElementType {
         type Deserializer = quick_xml_deserialize::TitlesAfterNamesElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitlesAfterNames",
+        )];
     }
     #[derive(Debug)]
     pub struct AlternativeNameContent82 {
@@ -66861,6 +68521,10 @@ pub mod onix {
     }
     impl WithDeserializer for CorporateNameInvertedElementType {
         type Deserializer = quick_xml_deserialize::CorporateNameInvertedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CorporateNameInverted",
+        )];
     }
     #[derive(Debug)]
     pub struct AlternativeNameContent77 {
@@ -67133,6 +68797,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProfessionalPositionElementType {
         type Deserializer = quick_xml_deserialize::ProfessionalPositionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProfessionalPosition",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -67177,6 +68845,10 @@ pub mod onix {
     }
     impl WithDeserializer for AffiliationIdentifierElementType {
         type Deserializer = quick_xml_deserialize::AffiliationIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AffiliationIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum AffiliationRefname {
@@ -67287,6 +68959,10 @@ pub mod onix {
     }
     impl WithDeserializer for AudienceCodeValueElementType {
         type Deserializer = quick_xml_deserialize::AudienceCodeValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AudienceCodeValue",
+        )];
     }
     #[derive(Debug)]
     pub enum AudienceHeadingTextRefname {
@@ -67714,6 +69390,10 @@ pub mod onix {
     }
     impl WithDeserializer for ListNameElementType {
         type Deserializer = quick_xml_deserialize::ListNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ListName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -67764,6 +69444,10 @@ pub mod onix {
     }
     impl WithDeserializer for PositionOnListElementType {
         type Deserializer = quick_xml_deserialize::PositionOnListElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PositionOnList",
+        )];
     }
     ///Resource feature type
     #[derive(Debug)]
@@ -68230,6 +69914,10 @@ pub mod onix {
     impl WithDeserializer for ResourceVersionFeatureTypeElementType {
         type Deserializer =
             quick_xml_deserialize::ResourceVersionFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceVersionFeatureType",
+        )];
     }
     ///Prize identifier type
     #[derive(Debug)]
@@ -68728,6 +70416,10 @@ pub mod onix {
     }
     impl WithDeserializer for EventSponsorIdTypeElementType {
         type Deserializer = quick_xml_deserialize::EventSponsorIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EventSponsorIDType",
+        )];
     }
     ///Text item type
     #[derive(Debug)]
@@ -68942,6 +70634,10 @@ pub mod onix {
     }
     impl WithDeserializer for TextItemIdTypeElementType {
         type Deserializer = quick_xml_deserialize::TextItemIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TextItemIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum PageRunRefname {
@@ -69050,6 +70746,10 @@ pub mod onix {
     }
     impl WithDeserializer for FirstPageNumberElementType {
         type Deserializer = quick_xml_deserialize::FirstPageNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FirstPageNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -69100,6 +70800,10 @@ pub mod onix {
     }
     impl WithDeserializer for LastPageNumberElementType {
         type Deserializer = quick_xml_deserialize::LastPageNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"LastPageNumber",
+        )];
     }
     #[derive(Debug)]
     pub enum NumberOfPagesRefname {
@@ -69372,6 +71076,10 @@ pub mod onix {
     }
     impl WithDeserializer for AvItemIdTypeElementType {
         type Deserializer = quick_xml_deserialize::AvItemIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AVItemIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum TimeRunRefname {
@@ -69478,6 +71186,10 @@ pub mod onix {
     }
     impl WithDeserializer for StartTimeElementType {
         type Deserializer = quick_xml_deserialize::StartTimeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StartTime",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -69526,6 +71238,10 @@ pub mod onix {
     }
     impl WithDeserializer for EndTimeElementType {
         type Deserializer = quick_xml_deserialize::EndTimeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"EndTime",
+        )];
     }
     #[derive(Debug)]
     pub enum AvDurationRefname {
@@ -69754,6 +71470,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublisherIdentifierElementType {
         type Deserializer = quick_xml_deserialize::PublisherIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublisherIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum PublisherNameRefname {
@@ -69920,6 +71640,10 @@ pub mod onix {
     }
     impl WithDeserializer for FundingIdTypeElementType {
         type Deserializer = quick_xml_deserialize::FundingIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FundingIDType",
+        )];
     }
     ///Rights type
     #[derive(Debug)]
@@ -70150,6 +71874,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightOwnerElementType {
         type Deserializer = quick_xml_deserialize::CopyrightOwnerElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightOwner",
+        )];
     }
     impl WithDeserializer for CopyrightOwnerElementTypeContent {
         type Deserializer = quick_xml_deserialize::CopyrightOwnerElementTypeContentDeserializer;
@@ -70306,6 +72034,10 @@ pub mod onix {
     }
     impl WithDeserializer for ImprintNameElementType {
         type Deserializer = quick_xml_deserialize::ImprintNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ImprintName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -70351,6 +72083,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContactIdentifierElementType {
         type Deserializer = quick_xml_deserialize::ProductContactIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContactIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductContactNameRefname {
@@ -70690,6 +72426,10 @@ pub mod onix {
     impl WithDeserializer for SpecificationBundleNameTypeNameElementType {
         type Deserializer =
             quick_xml_deserialize::SpecificationBundleNameTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationBundleNameTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -70734,6 +72474,10 @@ pub mod onix {
     impl WithDeserializer for SpecificationBundleNameValueElementType {
         type Deserializer =
             quick_xml_deserialize::SpecificationBundleNameValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationBundleNameValue",
+        )];
     }
     ///Specification detail code
     #[derive(Debug)]
@@ -70985,6 +72729,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationFeatureTypeElementType {
         type Deserializer = quick_xml_deserialize::SpecificationFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationFeatureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71028,6 +72776,10 @@ pub mod onix {
     }
     impl WithDeserializer for SpecificationFeatureValueElementType {
         type Deserializer = quick_xml_deserialize::SpecificationFeatureValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationFeatureValue",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71077,6 +72829,10 @@ pub mod onix {
     impl WithDeserializer for SpecificationFeatureDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::SpecificationFeatureDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SpecificationFeatureDescription",
+        )];
     }
     #[derive(Debug)]
     pub enum SpecificationDescriptionRefname {
@@ -71184,6 +72940,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoResourceElementType {
         type Deserializer = quick_xml_deserialize::NoResourceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoResource",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71238,6 +72998,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceIdentifierElementType {
         type Deserializer = quick_xml_deserialize::ResourceIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceIdentifier",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71288,6 +73052,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceRoleElementType {
         type Deserializer = quick_xml_deserialize::ResourceRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71340,6 +73108,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileDetailElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileDetailElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileDetail",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71394,6 +73166,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileFeatureElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileFeatureElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileFeature",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71441,6 +73217,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileDescriptionElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71490,6 +73270,10 @@ pub mod onix {
     impl WithDeserializer for ResourceFileContentDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::ResourceFileContentDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileContentDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71540,6 +73324,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileLinkElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileLinkElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileLink",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -71591,6 +73379,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileDateElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileDateElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileDate",
+        )];
     }
     ///Insert point type
     #[derive(Debug)]
@@ -71847,6 +73639,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesOutletNameElementType {
         type Deserializer = quick_xml_deserialize::SalesOutletNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesOutletName",
+        )];
     }
     #[derive(Debug)]
     pub enum NoSupplementRefname {
@@ -72317,6 +74113,10 @@ pub mod onix {
     }
     impl WithDeserializer for AgentIdentifierElementType {
         type Deserializer = quick_xml_deserialize::AgentIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AgentIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum AgentNameRefname {
@@ -72429,6 +74229,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierIdentifierElementType {
         type Deserializer = quick_xml_deserialize::SupplierIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplierNameRefname {
@@ -72531,6 +74335,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyContactIdentifierElementType {
         type Deserializer = quick_xml_deserialize::SupplyContactIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyContactIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplyContactNameRefname {
@@ -72839,6 +74647,10 @@ pub mod onix {
     }
     impl WithDeserializer for StockQuantityCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::StockQuantityCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StockQuantityCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -72887,6 +74699,10 @@ pub mod onix {
     }
     impl WithDeserializer for StockQuantityCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::StockQuantityCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StockQuantityCodeTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -72939,6 +74755,10 @@ pub mod onix {
     }
     impl WithDeserializer for StockQuantityCodeElementType {
         type Deserializer = quick_xml_deserialize::StockQuantityCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"StockQuantityCode",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -72987,6 +74807,8 @@ pub mod onix {
     }
     impl WithDeserializer for OnHandElementType {
         type Deserializer = quick_xml_deserialize::OnHandElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"OnHand")];
     }
     #[derive(Debug)]
     pub struct StockContent310 {
@@ -73630,6 +75452,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceIdTypeElementType {
         type Deserializer = quick_xml_deserialize::PriceIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum PriceTypeRefname {
@@ -73998,6 +75824,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConstraintTypeElementType {
         type Deserializer = quick_xml_deserialize::PriceConstraintTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConstraintType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74040,6 +75870,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConstraintStatusElementType {
         type Deserializer = quick_xml_deserialize::PriceConstraintStatusElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConstraintStatus",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74093,6 +75927,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConstraintLimitElementType {
         type Deserializer = quick_xml_deserialize::PriceConstraintLimitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConstraintLimit",
+        )];
     }
     #[derive(Debug)]
     pub enum PriceTypeDescriptionRefname {
@@ -74353,6 +76191,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConditionTypeElementType {
         type Deserializer = quick_xml_deserialize::PriceConditionTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConditionType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74397,6 +76239,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConditionQuantityElementType {
         type Deserializer = quick_xml_deserialize::PriceConditionQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConditionQuantity",
+        )];
     }
     #[derive(Debug)]
     pub enum MinimumOrderQuantityRefname {
@@ -74563,6 +76409,10 @@ pub mod onix {
     }
     impl WithDeserializer for BatchQuantityElementType {
         type Deserializer = quick_xml_deserialize::BatchQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"BatchQuantity",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74613,6 +76463,10 @@ pub mod onix {
     }
     impl WithDeserializer for FreeQuantityElementType {
         type Deserializer = quick_xml_deserialize::FreeQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"FreeQuantity",
+        )];
     }
     #[derive(Debug)]
     pub enum DiscountCodedRefname {
@@ -74721,6 +76575,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::DiscountCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74778,6 +76636,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::DiscountCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountCodeTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -74828,6 +76690,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountCodeElementType {
         type Deserializer = quick_xml_deserialize::DiscountCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountCode",
+        )];
     }
     #[derive(Debug)]
     pub enum DiscountRefname {
@@ -74936,6 +76802,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountTypeElementType {
         type Deserializer = quick_xml_deserialize::DiscountTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountType",
+        )];
     }
     #[derive(Debug)]
     pub struct DiscountContent160 {
@@ -75307,6 +77177,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceAmountElementType {
         type Deserializer = quick_xml_deserialize::PriceAmountElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceAmount",
+        )];
     }
     #[derive(Debug)]
     pub enum PriceDateRefname {
@@ -75415,6 +77289,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceDateRoleElementType {
         type Deserializer = quick_xml_deserialize::PriceDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceDateRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -75465,6 +77343,10 @@ pub mod onix {
     }
     impl WithDeserializer for PrintedOnProductElementType {
         type Deserializer = quick_xml_deserialize::PrintedOnProductElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PrintedOnProduct",
+        )];
     }
     #[derive(Debug)]
     pub enum NumberOfItemsOfThisFormRefname {
@@ -76037,6 +77919,10 @@ pub mod onix {
     }
     impl WithDeserializer for PartNumberElementType {
         type Deserializer = quick_xml_deserialize::PartNumberElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PartNumber",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -76087,6 +77973,10 @@ pub mod onix {
     }
     impl WithDeserializer for YearOfAnnualElementType {
         type Deserializer = quick_xml_deserialize::YearOfAnnualElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"YearOfAnnual",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleElementContent353 {
@@ -76268,6 +78158,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitleWithoutPrefixElementType {
         type Deserializer = quick_xml_deserialize::TitleWithoutPrefixElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitleWithoutPrefix",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleTextRefname {
@@ -77266,6 +79160,8 @@ pub mod onix {
     }
     impl WithDeserializer for ColElementType {
         type Deserializer = quick_xml_deserialize::ColElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"col")];
     }
     #[derive(Debug)]
     pub struct ColgroupElementType {
@@ -77320,6 +79216,10 @@ pub mod onix {
     }
     impl WithDeserializer for ColgroupElementType {
         type Deserializer = quick_xml_deserialize::ColgroupElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"colgroup",
+        )];
     }
     #[derive(Debug)]
     pub enum Align {
@@ -77479,6 +79379,7 @@ pub mod onix {
     }
     impl WithDeserializer for TrElementType {
         type Deserializer = quick_xml_deserialize::TrElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"tr")];
     }
     impl WithDeserializer for TrElementTypeContent {
         type Deserializer = quick_xml_deserialize::TrElementTypeContentDeserializer;
@@ -77553,6 +79454,7 @@ pub mod onix {
     }
     impl WithDeserializer for RbElementType {
         type Deserializer = quick_xml_deserialize::RbElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"rb")];
     }
     #[derive(Debug)]
     pub enum RubyContent60 {
@@ -77632,6 +79534,8 @@ pub mod onix {
     }
     impl WithDeserializer for RbcElementType {
         type Deserializer = quick_xml_deserialize::RbcElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"rbc")];
     }
     #[derive(Debug)]
     pub struct RtcElementType {
@@ -77674,6 +79578,8 @@ pub mod onix {
     }
     impl WithDeserializer for RtcElementType {
         type Deserializer = quick_xml_deserialize::RtcElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"rtc")];
     }
     #[derive(Debug)]
     pub enum SubjectCodeRefname {
@@ -77838,6 +79744,10 @@ pub mod onix {
     }
     impl WithDeserializer for NameIdTypeElementType {
         type Deserializer = quick_xml_deserialize::NameIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NameIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum NameAsSubjectContent209 {
@@ -78640,6 +80550,10 @@ pub mod onix {
     }
     impl WithDeserializer for AffiliationIdTypeElementType {
         type Deserializer = quick_xml_deserialize::AffiliationIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AffiliationIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum AudienceCodeValueRefname {
@@ -79012,6 +80926,10 @@ pub mod onix {
     }
     impl WithDeserializer for ContributorReferenceElementType {
         type Deserializer = quick_xml_deserialize::ContributorReferenceElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ContributorReference",
+        )];
     }
     #[derive(Debug)]
     pub enum EventSponsorIdTypeRefname {
@@ -79664,6 +81582,10 @@ pub mod onix {
     }
     impl WithDeserializer for PublisherIdTypeElementType {
         type Deserializer = quick_xml_deserialize::PublisherIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PublisherIDType",
+        )];
     }
     ///Grant identifier type
     #[derive(Debug)]
@@ -79813,6 +81735,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightYearElementType {
         type Deserializer = quick_xml_deserialize::CopyrightYearElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightYear",
+        )];
     }
     #[derive(Debug)]
     pub enum CopyrightOwnerRefname {
@@ -79964,6 +81890,10 @@ pub mod onix {
     }
     impl WithDeserializer for ImprintIdentifierElementType {
         type Deserializer = quick_xml_deserialize::ImprintIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ImprintIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum ImprintNameRefname {
@@ -80136,6 +82066,10 @@ pub mod onix {
     }
     impl WithDeserializer for ProductContactIdTypeElementType {
         type Deserializer = quick_xml_deserialize::ProductContactIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ProductContactIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum SpecificationBundleNameTypeNameRefname {
@@ -80668,6 +82602,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceIdTypeElementType {
         type Deserializer = quick_xml_deserialize::ResourceIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceIDType",
+        )];
     }
     ///Resource role code
     #[derive(Debug)]
@@ -81060,6 +82998,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileFeatureTypeElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileFeatureTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileFeatureType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -81103,6 +83045,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileFeatureValueElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileFeatureValueElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileFeatureValue",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -81152,6 +83098,10 @@ pub mod onix {
     impl WithDeserializer for ResourceFileFeatureDescriptionElementType {
         type Deserializer =
             quick_xml_deserialize::ResourceFileFeatureDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileFeatureDescription",
+        )];
     }
     #[derive(Debug)]
     pub enum ResourceFileDescriptionRefname {
@@ -81438,6 +83388,10 @@ pub mod onix {
     }
     impl WithDeserializer for ResourceFileDateRoleElementType {
         type Deserializer = quick_xml_deserialize::ResourceFileDateRoleElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ResourceFileDateRole",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -81482,6 +83436,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesOutletIdentifierElementType {
         type Deserializer = quick_xml_deserialize::SalesOutletIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesOutletIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum SalesOutletNameRefname {
@@ -81646,6 +83604,10 @@ pub mod onix {
     }
     impl WithDeserializer for AgentIdTypeElementType {
         type Deserializer = quick_xml_deserialize::AgentIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"AgentIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplierIdentifierRefname {
@@ -81754,6 +83716,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplierIdTypeElementType {
         type Deserializer = quick_xml_deserialize::SupplierIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplierIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum SupplyContactIdentifierRefname {
@@ -81864,6 +83830,10 @@ pub mod onix {
     }
     impl WithDeserializer for SupplyContactIdTypeElementType {
         type Deserializer = quick_xml_deserialize::SupplyContactIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SupplyContactIDType",
+        )];
     }
     ///Stock quantity code type
     #[derive(Debug)]
@@ -82182,6 +84152,10 @@ pub mod onix {
     }
     impl WithDeserializer for ReservedElementType {
         type Deserializer = quick_xml_deserialize::ReservedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"Reserved",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -82230,6 +84204,8 @@ pub mod onix {
     }
     impl WithDeserializer for CboElementType {
         type Deserializer = quick_xml_deserialize::CboElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"CBO")];
     }
     ///Price identifier type
     #[derive(Debug)]
@@ -82670,6 +84646,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceConstraintUnitElementType {
         type Deserializer = quick_xml_deserialize::PriceConstraintUnitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConstraintUnit",
+        )];
     }
     ///Price condition type
     #[derive(Debug)]
@@ -82926,6 +84906,10 @@ pub mod onix {
     impl WithDeserializer for PriceConditionQuantityTypeElementType {
         type Deserializer =
             quick_xml_deserialize::PriceConditionQuantityTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceConditionQuantityType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -82976,6 +84960,10 @@ pub mod onix {
     }
     impl WithDeserializer for QuantityUnitElementType {
         type Deserializer = quick_xml_deserialize::QuantityUnitElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"QuantityUnit",
+        )];
     }
     #[derive(Debug)]
     pub enum BatchQuantityRefname {
@@ -83486,6 +85474,10 @@ pub mod onix {
     }
     impl WithDeserializer for ToQuantityElementType {
         type Deserializer = quick_xml_deserialize::ToQuantityElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ToQuantity",
+        )];
     }
     #[derive(Debug)]
     pub struct DiscountContent162 {
@@ -83573,6 +85565,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountAmountElementType {
         type Deserializer = quick_xml_deserialize::DiscountAmountElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountAmount",
+        )];
     }
     #[derive(Debug)]
     pub enum PriceContent223 {
@@ -84155,6 +86151,10 @@ pub mod onix {
     }
     impl WithDeserializer for TitlePrefixElementType {
         type Deserializer = quick_xml_deserialize::TitlePrefixElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TitlePrefix",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -84202,6 +86202,10 @@ pub mod onix {
     }
     impl WithDeserializer for NoPrefixElementType {
         type Deserializer = quick_xml_deserialize::NoPrefixElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"NoPrefix",
+        )];
     }
     #[derive(Debug)]
     pub enum TitleWithoutPrefixRefname {
@@ -84359,6 +86363,10 @@ pub mod onix {
     }
     impl WithDeserializer for TdElementType {
         type Deserializer = quick_xml_deserialize::TdElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"td"),
+            (Some(b"http://ns.editeur.org/onix/3.1/reference"), b"th"),
+        ];
     }
     #[derive(Debug)]
     pub enum RubyContentContent {
@@ -84442,6 +86450,7 @@ pub mod onix {
     }
     impl WithDeserializer for RtElementType {
         type Deserializer = quick_xml_deserialize::RtElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"rt")];
     }
     #[derive(Debug)]
     pub struct RubyContent61 {
@@ -84644,6 +86653,10 @@ pub mod onix {
     }
     impl WithDeserializer for PersonNameInvertedElementType {
         type Deserializer = quick_xml_deserialize::PersonNameInvertedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PersonNameInverted",
+        )];
     }
     #[derive(Debug)]
     pub enum AlternativeNameContent80 {
@@ -84960,6 +86973,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightOwnerIdentifierElementType {
         type Deserializer = quick_xml_deserialize::CopyrightOwnerIdentifierElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightOwnerIdentifier",
+        )];
     }
     #[derive(Debug)]
     pub enum ImprintIdentifierRefname {
@@ -85068,6 +87085,10 @@ pub mod onix {
     }
     impl WithDeserializer for ImprintIdTypeElementType {
         type Deserializer = quick_xml_deserialize::ImprintIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"ImprintIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum ProductContactIdTypeRefname {
@@ -85674,6 +87695,10 @@ pub mod onix {
     }
     impl WithDeserializer for SalesOutletIdTypeElementType {
         type Deserializer = quick_xml_deserialize::SalesOutletIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"SalesOutletIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum AgentIdTypeRefname {
@@ -86360,6 +88385,10 @@ pub mod onix {
     }
     impl WithDeserializer for DiscountPercentElementType {
         type Deserializer = quick_xml_deserialize::DiscountPercentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"DiscountPercent",
+        )];
     }
     #[derive(Debug)]
     pub enum DiscountAmountRefname {
@@ -86468,6 +88497,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceCodedElementType {
         type Deserializer = quick_xml_deserialize::PriceCodedElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceCoded",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -86520,6 +88553,8 @@ pub mod onix {
     }
     impl WithDeserializer for TaxElementType {
         type Deserializer = quick_xml_deserialize::TaxElementTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"Tax")];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -86567,6 +88602,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxExemptElementType {
         type Deserializer = quick_xml_deserialize::TaxExemptElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxExempt",
+        )];
     }
     #[derive(Debug)]
     pub enum TitlePrefixRefname {
@@ -86763,6 +88802,7 @@ pub mod onix {
     }
     impl WithDeserializer for RpElementType {
         type Deserializer = quick_xml_deserialize::RpElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://ns.editeur.org/onix/3.1/reference"), b"rp")];
     }
     #[derive(Debug)]
     pub enum PersonNameInvertedRefname {
@@ -86935,6 +88975,10 @@ pub mod onix {
     }
     impl WithDeserializer for CopyrightOwnerIdTypeElementType {
         type Deserializer = quick_xml_deserialize::CopyrightOwnerIdTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"CopyrightOwnerIDType",
+        )];
     }
     #[derive(Debug)]
     pub enum ImprintIdTypeRefname {
@@ -87265,6 +89309,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceCodeTypeElementType {
         type Deserializer = quick_xml_deserialize::PriceCodeTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceCodeType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -87322,6 +89370,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceCodeTypeNameElementType {
         type Deserializer = quick_xml_deserialize::PriceCodeTypeNameElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceCodeTypeName",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -87370,6 +89422,10 @@ pub mod onix {
     }
     impl WithDeserializer for PriceCodeElementType {
         type Deserializer = quick_xml_deserialize::PriceCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PriceCode",
+        )];
     }
     #[derive(Debug)]
     pub enum TaxRefname {
@@ -87485,6 +89541,10 @@ pub mod onix {
     }
     impl WithDeserializer for PricePartDescriptionElementType {
         type Deserializer = quick_xml_deserialize::PricePartDescriptionElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"PricePartDescription",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -87533,6 +89593,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxTypeElementType {
         type Deserializer = quick_xml_deserialize::TaxTypeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxType",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -87581,6 +89645,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxRateCodeElementType {
         type Deserializer = quick_xml_deserialize::TaxRateCodeElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxRateCode",
+        )];
     }
     #[derive(Debug)]
     pub enum TaxContent337 {
@@ -88347,6 +90415,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxRatePercentElementType {
         type Deserializer = quick_xml_deserialize::TaxRatePercentElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxRatePercent",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -88397,6 +90469,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxableAmountElementType {
         type Deserializer = quick_xml_deserialize::TaxableAmountElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxableAmount",
+        )];
     }
     ///Standard attributes for all ONIX data elements
     ///
@@ -88445,6 +90521,10 @@ pub mod onix {
     }
     impl WithDeserializer for TaxAmountElementType {
         type Deserializer = quick_xml_deserialize::TaxAmountElementTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"http://ns.editeur.org/onix/3.1/reference"),
+            b"TaxAmount",
+        )];
     }
     #[derive(Debug)]
     pub enum TaxRatePercentRefname {

@@ -90,6 +90,12 @@ pub enum Kind {
     #[error("Duplicated element: name={0}")]
     DuplicateElement(RawByteStr),
 
+    /// Unexpected element.
+    ///
+    /// The name of the root element does not belong to the requested type.
+    #[error("Unexpected element: name={0}")]
+    UnexpectedElement(RawByteStr),
+
     /// Unexpected attribute.
     ///
     /// The attribute was not expected for the current element.

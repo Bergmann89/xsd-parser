@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer, XsiTypeSerializer,
     },
     AsAny,
@@ -48,6 +48,7 @@ impl WithSerializer for DrawingType {
 }
 impl WithDeserializer for DrawingType {
     type Deserializer = quick_xml_deserialize::DrawingTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Drawing")];
 }
 #[derive(Debug)]
 pub struct PointType(pub Box<dyn PointTypeTrait>);

@@ -4,8 +4,8 @@ use std::{borrow::Cow, sync::LazyLock};
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper, ValidateError,
-        WithDeserializerFromBytes, WithSerializeToBytes,
+        DeserializeBytes, DeserializeHelper, Error, RootNames, SerializeBytes, SerializeHelper,
+        ValidateError, WithDeserializerFromBytes, WithSerializeToBytes,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -72,4 +72,6 @@ impl DeserializeBytes for VoltageType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for VoltageType {}
+impl WithDeserializerFromBytes for VoltageType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Voltage")];
+}

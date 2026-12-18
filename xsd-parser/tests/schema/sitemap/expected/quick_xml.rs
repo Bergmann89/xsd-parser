@@ -3,7 +3,7 @@ use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
     xml::Token,
@@ -47,6 +47,10 @@ impl WithSerializer for UrlsetType {
 }
 impl WithDeserializer for UrlsetType {
     type Deserializer = quick_xml_deserialize::UrlsetTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+        b"urlset",
+    )];
 }
 #[derive(Debug)]
 pub struct TUrlType {
