@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -196,6 +196,7 @@ impl WithSerializer for BeforeType {
 }
 impl WithDeserializer for BeforeType {
     type Deserializer = quick_xml_deserialize::BeforeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Before")];
 }
 pub type Between = BetweenType;
 #[derive(Debug)]
@@ -229,6 +230,7 @@ impl WithSerializer for BetweenType {
 }
 impl WithDeserializer for BetweenType {
     type Deserializer = quick_xml_deserialize::BetweenTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Between")];
 }
 pub type Choice = ChoiceType;
 #[derive(Debug)]
@@ -290,6 +292,7 @@ impl WithSerializer for ChoiceTypeContent {
 }
 impl WithDeserializer for ChoiceType {
     type Deserializer = quick_xml_deserialize::ChoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Choice")];
 }
 impl WithDeserializer for ChoiceTypeContent {
     type Deserializer = quick_xml_deserialize::ChoiceTypeContentDeserializer;
@@ -356,6 +359,7 @@ impl WithSerializer for ExtendedType {
 }
 impl WithDeserializer for ExtendedType {
     type Deserializer = quick_xml_deserialize::ExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Extended")];
 }
 pub type ExtendedList = ExtendedListType;
 #[derive(Debug)]
@@ -417,6 +421,7 @@ impl WithSerializer for ExtendedListTypeContent {
 }
 impl WithDeserializer for ExtendedListType {
     type Deserializer = quick_xml_deserialize::ExtendedListTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ExtendedList")];
 }
 impl WithDeserializer for ExtendedListTypeContent {
     type Deserializer = quick_xml_deserialize::ExtendedListTypeContentDeserializer;
@@ -453,6 +458,7 @@ impl WithSerializer for RequiredType {
 }
 impl WithDeserializer for RequiredType {
     type Deserializer = quick_xml_deserialize::RequiredTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Required")];
 }
 pub type RequiredAny = RequiredAnyType;
 #[derive(Debug)]
@@ -486,6 +492,7 @@ impl WithSerializer for RequiredAnyType {
 }
 impl WithDeserializer for RequiredAnyType {
     type Deserializer = quick_xml_deserialize::RequiredAnyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"RequiredAny")];
 }
 #[derive(Debug)]
 pub struct BeforeInnerType {

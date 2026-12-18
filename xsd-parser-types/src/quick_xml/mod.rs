@@ -3,6 +3,7 @@
 
 pub mod reader;
 
+mod any_root;
 mod deserialize;
 mod encoding_writer;
 mod error;
@@ -25,10 +26,11 @@ pub use crate::misc::RawByteStr;
 
 use crate::xml::{collapse_xml_whitespace, replace_xml_whitespace};
 
+pub use self::any_root::{AnyRoot, AnyRootDeserializer};
 pub use self::deserialize::{
     ContentDeserializer, DeserializeBytes, DeserializeBytesFromStr, DeserializeDocumentSync,
     DeserializeHelper, DeserializeStrError, DeserializeSync, Deserializer, DeserializerArtifact,
-    DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+    DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, RootNames,
     WithDeserializer, WithDeserializerFromBytes,
 };
 pub use self::encoding_writer::EncodingWriter;

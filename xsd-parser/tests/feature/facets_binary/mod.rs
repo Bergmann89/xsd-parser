@@ -104,7 +104,7 @@ fn write_quick_xml() {
 
     crate::utils::quick_xml_write_test(
         &obj,
-        "Values",
+        "Root",
         "tests/feature/facets_binary/example/default.xml",
     );
 }

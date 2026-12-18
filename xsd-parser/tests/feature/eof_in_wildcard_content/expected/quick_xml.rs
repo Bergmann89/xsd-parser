@@ -1,4 +1,7 @@
-use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_types::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -10,6 +13,7 @@ pub struct RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 #[derive(Debug)]
 pub struct InfoType {

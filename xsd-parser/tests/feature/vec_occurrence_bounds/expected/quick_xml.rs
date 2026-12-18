@@ -1,4 +1,7 @@
-use xsd_parser_types::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_types::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -10,6 +13,7 @@ pub struct BoundedType {
 }
 impl WithDeserializer for BoundedType {
     type Deserializer = quick_xml_deserialize::BoundedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Bounded")];
 }
 pub type Unbounded = UnboundedType;
 #[derive(Debug)]
@@ -18,6 +22,7 @@ pub struct UnboundedType {
 }
 impl WithDeserializer for UnboundedType {
     type Deserializer = quick_xml_deserialize::UnboundedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Unbounded")];
 }
 pub type DirectOptSeq = DirectOptSeqType;
 #[derive(Debug)]
@@ -30,6 +35,7 @@ pub struct DirectOptSeqTypeContent {
 }
 impl WithDeserializer for DirectOptSeqType {
     type Deserializer = quick_xml_deserialize::DirectOptSeqTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"DirectOptSeq")];
 }
 impl WithDeserializer for DirectOptSeqTypeContent {
     type Deserializer = quick_xml_deserialize::DirectOptSeqTypeContentDeserializer;
@@ -41,6 +47,7 @@ pub struct NestedOptSeqType {
 }
 impl WithDeserializer for NestedOptSeqType {
     type Deserializer = quick_xml_deserialize::NestedOptSeqTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"NestedOptSeq")];
 }
 pub type OptGroupRef = OptGroupRefType;
 #[derive(Debug)]
@@ -49,6 +56,7 @@ pub struct OptGroupRefType {
 }
 impl WithDeserializer for OptGroupRefType {
     type Deserializer = quick_xml_deserialize::OptGroupRefTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"OptGroupRef")];
 }
 pub type OptSeqWithChoice = OptSeqWithChoiceType;
 #[derive(Debug)]
@@ -62,6 +70,7 @@ pub enum OptSeqWithChoiceTypeContent {
 }
 impl WithDeserializer for OptSeqWithChoiceType {
     type Deserializer = quick_xml_deserialize::OptSeqWithChoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"OptSeqWithChoice")];
 }
 impl WithDeserializer for OptSeqWithChoiceTypeContent {
     type Deserializer = quick_xml_deserialize::OptSeqWithChoiceTypeContentDeserializer;

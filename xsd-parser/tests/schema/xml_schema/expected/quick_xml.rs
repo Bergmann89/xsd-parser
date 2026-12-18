@@ -3,7 +3,7 @@ use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
         whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr,
-        ValidateError, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, ValidateError, WithDeserializer, WithDeserializerFromBytes,
     },
     xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
@@ -66,6 +66,7 @@ impl SchemaElementType {
 }
 impl WithDeserializer for SchemaElementType {
     type Deserializer = quick_xml_deserialize::SchemaElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"schema")];
 }
 impl WithDeserializer for SchemaElementTypeContent {
     type Deserializer = quick_xml_deserialize::SchemaElementTypeContentDeserializer;
@@ -194,6 +195,7 @@ pub struct IncludeElementType {
 }
 impl WithDeserializer for IncludeElementType {
     type Deserializer = quick_xml_deserialize::IncludeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"include")];
 }
 #[derive(Debug)]
 pub struct ImportElementType {
@@ -205,6 +207,7 @@ pub struct ImportElementType {
 }
 impl WithDeserializer for ImportElementType {
     type Deserializer = quick_xml_deserialize::ImportElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"import")];
 }
 #[derive(Debug)]
 pub struct RedefineElementType {
@@ -223,6 +226,7 @@ pub enum RedefineElementTypeContent {
 }
 impl WithDeserializer for RedefineElementType {
     type Deserializer = quick_xml_deserialize::RedefineElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"redefine")];
 }
 impl WithDeserializer for RedefineElementTypeContent {
     type Deserializer = quick_xml_deserialize::RedefineElementTypeContentDeserializer;
@@ -247,6 +251,7 @@ pub enum OverrideElementTypeContent {
 }
 impl WithDeserializer for OverrideElementType {
     type Deserializer = quick_xml_deserialize::OverrideElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"override")];
 }
 impl WithDeserializer for OverrideElementTypeContent {
     type Deserializer = quick_xml_deserialize::OverrideElementTypeContentDeserializer;
@@ -264,6 +269,7 @@ pub enum AnnotationElementTypeContent {
 }
 impl WithDeserializer for AnnotationElementType {
     type Deserializer = quick_xml_deserialize::AnnotationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"annotation")];
 }
 impl WithDeserializer for AnnotationElementTypeContent {
     type Deserializer = quick_xml_deserialize::AnnotationElementTypeContentDeserializer;
@@ -289,6 +295,10 @@ impl DefaultOpenContentElementType {
 }
 impl WithDeserializer for DefaultOpenContentElementType {
     type Deserializer = quick_xml_deserialize::DefaultOpenContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2001/XMLSchema"),
+        b"defaultOpenContent",
+    )];
 }
 #[derive(Debug)]
 pub struct SimpleBaseTypeDyn {
@@ -308,6 +318,7 @@ pub enum SimpleBaseTypeDynContent {
 }
 impl WithDeserializer for SimpleBaseTypeDyn {
     type Deserializer = quick_xml_deserialize::SimpleBaseTypeDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleType")];
 }
 impl WithDeserializer for SimpleBaseTypeDynContent {
     type Deserializer = quick_xml_deserialize::SimpleBaseTypeDynContentDeserializer;
@@ -354,6 +365,7 @@ impl ComplexBaseTypeDyn {
 }
 impl WithDeserializer for ComplexBaseTypeDyn {
     type Deserializer = quick_xml_deserialize::ComplexBaseTypeDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexType")];
 }
 impl WithDeserializer for ComplexBaseTypeDynContent {
     type Deserializer = quick_xml_deserialize::ComplexBaseTypeDynContentDeserializer;
@@ -404,6 +416,14 @@ impl GroupDyn {
 }
 impl WithDeserializer for GroupDyn {
     type Deserializer = quick_xml_deserialize::GroupDynDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"all"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"choice"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"sequence"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"Group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"NamedGroupAll"),
+    ];
 }
 impl WithDeserializer for GroupDynContent {
     type Deserializer = quick_xml_deserialize::GroupDynContentDeserializer;
@@ -429,6 +449,7 @@ pub enum AttributeGroupDynContent {
 }
 impl WithDeserializer for AttributeGroupDyn {
     type Deserializer = quick_xml_deserialize::AttributeGroupDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"attributeGroup")];
 }
 impl WithDeserializer for AttributeGroupDynContent {
     type Deserializer = quick_xml_deserialize::AttributeGroupDynContentDeserializer;
@@ -499,6 +520,7 @@ impl ElementDyn {
 }
 impl WithDeserializer for ElementDyn {
     type Deserializer = quick_xml_deserialize::ElementDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"element")];
 }
 impl WithDeserializer for ElementDynContent {
     type Deserializer = quick_xml_deserialize::ElementDynContentDeserializer;
@@ -529,6 +551,7 @@ impl AttributeType {
 }
 impl WithDeserializer for AttributeType {
     type Deserializer = quick_xml_deserialize::AttributeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"attribute")];
 }
 #[derive(Debug)]
 pub struct NotationElementType {
@@ -541,6 +564,7 @@ pub struct NotationElementType {
 }
 impl WithDeserializer for NotationElementType {
     type Deserializer = quick_xml_deserialize::NotationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"notation")];
 }
 pub type BlockSetItemType = DerivationControlType;
 #[derive(Debug)]
@@ -556,6 +580,7 @@ pub struct AppinfoElementTypeContent {
 }
 impl WithDeserializer for AppinfoElementType {
     type Deserializer = quick_xml_deserialize::AppinfoElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"appinfo")];
 }
 impl WithDeserializer for AppinfoElementTypeContent {
     type Deserializer = quick_xml_deserialize::AppinfoElementTypeContentDeserializer;
@@ -574,6 +599,7 @@ pub struct DocumentationElementTypeContent {
 }
 impl WithDeserializer for DocumentationElementType {
     type Deserializer = quick_xml_deserialize::DocumentationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"documentation")];
 }
 impl WithDeserializer for DocumentationElementTypeContent {
     type Deserializer = quick_xml_deserialize::DocumentationElementTypeContentDeserializer;
@@ -658,6 +684,7 @@ pub enum RestrictionElementTypeContent {
 }
 impl WithDeserializer for RestrictionElementType {
     type Deserializer = quick_xml_deserialize::RestrictionElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"restriction")];
 }
 impl WithDeserializer for RestrictionElementTypeContent {
     type Deserializer = quick_xml_deserialize::RestrictionElementTypeContentDeserializer;
@@ -674,6 +701,7 @@ pub struct ListElementType {
 }
 impl WithDeserializer for ListElementType {
     type Deserializer = quick_xml_deserialize::ListElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"list")];
 }
 ///memberTypes attribute must be non-empty or there must be
 ///at least one simpleType child
@@ -687,6 +715,7 @@ pub struct UnionElementType {
 }
 impl WithDeserializer for UnionElementType {
     type Deserializer = quick_xml_deserialize::UnionElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"union")];
 }
 ///A utility type, not for public use
 ///
@@ -724,6 +753,7 @@ pub enum SimpleContentElementTypeContent {
 }
 impl WithDeserializer for SimpleContentElementType {
     type Deserializer = quick_xml_deserialize::SimpleContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleContent")];
 }
 impl WithDeserializer for SimpleContentElementTypeContent {
     type Deserializer = quick_xml_deserialize::SimpleContentElementTypeContentDeserializer;
@@ -744,6 +774,7 @@ pub enum ComplexContentElementTypeContent {
 }
 impl WithDeserializer for ComplexContentElementType {
     type Deserializer = quick_xml_deserialize::ComplexContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexContent")];
 }
 impl WithDeserializer for ComplexContentElementTypeContent {
     type Deserializer = quick_xml_deserialize::ComplexContentElementTypeContentDeserializer;
@@ -764,6 +795,7 @@ impl OpenContentElementType {
 }
 impl WithDeserializer for OpenContentElementType {
     type Deserializer = quick_xml_deserialize::OpenContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"openContent")];
 }
 #[derive(Debug)]
 pub struct AnyAttributeElementType {
@@ -783,6 +815,7 @@ impl AnyAttributeElementType {
 }
 impl WithDeserializer for AnyAttributeElementType {
     type Deserializer = quick_xml_deserialize::AnyAttributeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"anyAttribute")];
 }
 #[derive(Debug)]
 pub struct AssertionType {
@@ -794,6 +827,7 @@ pub struct AssertionType {
 }
 impl WithDeserializer for AssertionType {
     type Deserializer = quick_xml_deserialize::AssertionTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"assertion")];
 }
 ///for maxOccurs
 #[derive(Debug)]
@@ -842,6 +876,7 @@ impl AnyElementType {
 }
 impl WithDeserializer for AnyElementType {
     type Deserializer = quick_xml_deserialize::AnyElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"any")];
 }
 #[derive(Debug, Default)]
 pub struct EntitiesType(pub Vec<EntityType>);
@@ -886,6 +921,10 @@ pub struct KeybaseType {
 }
 impl WithDeserializer for KeybaseType {
     type Deserializer = quick_xml_deserialize::KeybaseTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"key"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"unique"),
+    ];
 }
 #[derive(Debug)]
 pub struct KeyrefElementType {
@@ -900,6 +939,7 @@ pub struct KeyrefElementType {
 }
 impl WithDeserializer for KeyrefElementType {
     type Deserializer = quick_xml_deserialize::KeyrefElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"keyref")];
 }
 #[derive(Debug)]
 pub enum AttributeUseType {
@@ -1166,6 +1206,10 @@ pub struct FieldElementType {
 }
 impl WithDeserializer for FieldElementType {
     type Deserializer = quick_xml_deserialize::FieldElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"field"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"selector"),
+    ];
 }
 ///A utility type, not for public use
 #[derive(Debug, Default)]
@@ -1211,6 +1255,24 @@ impl FacetType {
 }
 impl WithDeserializer for FacetType {
     type Deserializer = quick_xml_deserialize::FacetTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"enumeration"),
+        (
+            Some(b"http://www.w3.org/2001/XMLSchema"),
+            b"explicitTimezone",
+        ),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"fractionDigits"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"length"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxExclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxInclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxLength"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minExclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minInclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minLength"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"pattern"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"totalDigits"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"whiteSpace"),
+    ];
 }
 #[derive(Debug)]
 pub enum QnameListAItemType {

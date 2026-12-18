@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -46,6 +46,7 @@ impl WithSerializer for ComplexContentType {
 }
 impl WithDeserializer for ComplexContentType {
     type Deserializer = quick_xml_deserialize::ComplexContentTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"ComplexContent")];
 }
 pub type SimpleContent = SimpleContentType;
 #[derive(Debug)]
@@ -79,6 +80,7 @@ impl WithSerializer for SimpleContentType {
 }
 impl WithDeserializer for SimpleContentType {
     type Deserializer = quick_xml_deserialize::SimpleContentTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"SimpleContent")];
 }
 #[derive(Debug, Default)]
 pub struct EntitiesType(pub Vec<EntityType>);

@@ -97,7 +97,7 @@ fn read_quick_xml() {
 fn write_quick_xml() {
     let obj = test_obj!(quick_xml);
 
-    crate::utils::quick_xml_write_test(&obj, "Values", "tests/feature/facets/example/default.xml");
+    crate::utils::quick_xml_write_test(&obj, "Root", "tests/feature/facets/example/default.xml");
 }
 
 #[test]

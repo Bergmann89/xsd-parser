@@ -1,7 +1,8 @@
 use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, WithDeserializer, WithDeserializerFromBytes,
+        DeserializeBytes, DeserializeHelper, Error, RootNames, WithDeserializer,
+        WithDeserializerFromBytes,
     },
     xml::Token,
 };
@@ -18,6 +19,7 @@ pub struct RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 #[derive(Debug, Default)]
 pub struct NmtokensType(pub Vec<NmtokenType>);

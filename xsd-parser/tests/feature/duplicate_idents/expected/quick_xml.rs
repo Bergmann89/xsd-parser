@@ -7,7 +7,9 @@ pub const PREFIX_XS: NamespacePrefix = NamespacePrefix::new_const(b"xs");
 pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
 pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub mod bar {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::quick_xml::{
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
+    };
     pub type Inner = InnerType;
     #[derive(Debug)]
     pub struct InnerType {
@@ -44,6 +46,7 @@ pub mod bar {
     }
     impl WithDeserializer for InnerType {
         type Deserializer = quick_xml_deserialize::InnerTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"Test"), b"Inner")];
     }
     pub type Outer = OuterType;
     #[derive(Debug)]
@@ -81,6 +84,7 @@ pub mod bar {
     }
     impl WithDeserializer for OuterType {
         type Deserializer = quick_xml_deserialize::OuterTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"Test"), b"Outer")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -598,7 +602,9 @@ pub mod bar {
     }
 }
 pub mod foo {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::quick_xml::{
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
+    };
     pub type Inner = InnerType;
     #[derive(Debug)]
     pub struct InnerType {
@@ -635,6 +641,7 @@ pub mod foo {
     }
     impl WithDeserializer for InnerType {
         type Deserializer = quick_xml_deserialize::InnerTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"Test"), b"Inner")];
     }
     pub type Outer = OuterType;
     #[derive(Debug)]
@@ -672,6 +679,7 @@ pub mod foo {
     }
     impl WithDeserializer for OuterType {
         type Deserializer = quick_xml_deserialize::OuterTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"Test"), b"Outer")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

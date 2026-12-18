@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
+        DeserializeBytes, DeserializeHelper, Error, RootNames, SerializeBytes, SerializeHelper,
         WithDeserializerFromBytes, WithSerializeToBytes,
     },
 };
@@ -40,5 +40,7 @@ impl DeserializeBytes for FooType {
         Ok(Self(helper.deserialize_list(bytes)?))
     }
 }
-impl WithDeserializerFromBytes for FooType {}
+impl WithDeserializerFromBytes for FooType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
+}
 pub type StringType = String;

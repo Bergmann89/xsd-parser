@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -43,6 +43,7 @@ impl WithSerializer for WidgetType {
 }
 impl WithDeserializer for WidgetType {
     type Deserializer = quick_xml_deserialize::WidgetTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Widget")];
 }
 #[derive(Debug)]
 pub struct WidgetIdentityType {
@@ -108,6 +109,7 @@ impl WithSerializer for ContainerType {
 }
 impl WithDeserializer for ContainerType {
     type Deserializer = quick_xml_deserialize::ContainerTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Container")];
 }
 #[derive(Debug)]
 pub struct ContainerIdentityType {

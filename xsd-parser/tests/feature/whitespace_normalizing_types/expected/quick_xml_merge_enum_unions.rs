@@ -4,7 +4,7 @@ use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         whitespace_collapse, DeserializeBytes, DeserializeHelper, ElementNamespace, Error,
-        ErrorKind, RawByteStr, SerializeBytes, SerializeHelper, WithDeserializer,
+        ErrorKind, RawByteStr, RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
         WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
     },
 };
@@ -47,6 +47,7 @@ impl WithSerializer for RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 #[derive(Debug, PartialEq)]
 pub enum ColorOrSizeType {

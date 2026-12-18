@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
     xml::{Mixed, Text},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -43,6 +43,7 @@ impl WithSerializer for NormalType {
 }
 impl WithDeserializer for NormalType {
     type Deserializer = quick_xml_deserialize::NormalTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Normal")];
 }
 #[derive(Debug)]
 pub struct NormalGroupType {
@@ -109,6 +110,7 @@ impl WithSerializer for MixedType {
 }
 impl WithDeserializer for MixedType {
     type Deserializer = quick_xml_deserialize::MixedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Mixed")];
 }
 #[derive(Debug)]
 pub struct MixedGroupType {

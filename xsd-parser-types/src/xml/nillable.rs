@@ -11,7 +11,7 @@ use crate::traits::WithNamespace;
 use crate::quick_xml::{
     CollectNamespaces, DeserializeBytes, DeserializeHelper, Deserializer, DeserializerArtifact,
     DeserializerEvent, DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind,
-    SerializeHelper, Serializer, WithDeserializer, WithSerializer,
+    RootNames, SerializeHelper, Serializer, WithDeserializer, WithSerializer,
 };
 
 /// Implements a nillable XML element.
@@ -167,6 +167,8 @@ where
     T: WithDeserializer,
 {
     type Deserializer = NillableDeserializer<T>;
+
+    const ROOT_NAMES: RootNames = T::ROOT_NAMES;
 }
 
 /// Implements the [`Serializer`](crate::quick_xml::Serializer) trait for the [`Nillable`] types.

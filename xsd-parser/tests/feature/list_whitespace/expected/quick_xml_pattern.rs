@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 use xsd_parser_types::{
     misc::Namespace,
     quick_xml::{
-        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ValidateError,
+        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, RootNames, ValidateError,
         WithDeserializerFromBytes,
     },
     xml::Token,
@@ -68,5 +68,7 @@ impl DeserializeBytes for LowerTokensType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for LowerTokensType {}
+impl WithDeserializerFromBytes for LowerTokensType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
+}
 pub type NmtokenType = Token;

@@ -1,6 +1,6 @@
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -42,6 +42,7 @@ impl WithSerializer for ShiporderType {
 }
 impl WithDeserializer for ShiporderType {
     type Deserializer = quick_xml_deserialize::ShiporderTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"shiporder")];
 }
 #[derive(Debug)]
 pub struct ShiporderShiptoType {
@@ -76,6 +77,7 @@ impl WithSerializer for ShiporderShiptoType {
 }
 impl WithDeserializer for ShiporderShiptoType {
     type Deserializer = quick_xml_deserialize::ShiporderShiptoTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"ShiporderShipto")];
 }
 #[derive(Debug)]
 pub struct ShiporderItemType {
@@ -110,6 +112,7 @@ impl WithSerializer for ShiporderItemType {
 }
 impl WithDeserializer for ShiporderItemType {
     type Deserializer = quick_xml_deserialize::ShiporderItemTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"ShiporderItem")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

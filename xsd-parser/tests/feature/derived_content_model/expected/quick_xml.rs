@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -230,6 +230,7 @@ impl WithSerializer for AllExtendedType {
 }
 impl WithDeserializer for AllExtendedType {
     type Deserializer = quick_xml_deserialize::AllExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"AllExtended")];
 }
 #[derive(Debug)]
 pub struct ChoiceBaseType {
@@ -326,6 +327,7 @@ impl WithSerializer for ChoiceChoiceType {
 }
 impl WithDeserializer for ChoiceChoiceType {
     type Deserializer = quick_xml_deserialize::ChoiceChoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceChoice")];
 }
 pub type ChoiceEmpty = ChoiceEmptyType;
 #[derive(Debug)]
@@ -388,6 +390,7 @@ impl WithSerializer for ChoiceEmptyTypeContent {
 }
 impl WithDeserializer for ChoiceEmptyType {
     type Deserializer = quick_xml_deserialize::ChoiceEmptyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceEmpty")];
 }
 impl WithDeserializer for ChoiceEmptyTypeContent {
     type Deserializer = quick_xml_deserialize::ChoiceEmptyTypeContentDeserializer;
@@ -424,6 +427,7 @@ impl WithSerializer for ChoiceExtendedType {
 }
 impl WithDeserializer for ChoiceExtendedType {
     type Deserializer = quick_xml_deserialize::ChoiceExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceExtended")];
 }
 pub type ChoiceRestricted = ChoiceRestrictedType;
 #[derive(Debug)]
@@ -486,6 +490,7 @@ impl WithSerializer for ChoiceRestrictedTypeContent {
 }
 impl WithDeserializer for ChoiceRestrictedType {
     type Deserializer = quick_xml_deserialize::ChoiceRestrictedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceRestricted")];
 }
 impl WithDeserializer for ChoiceRestrictedTypeContent {
     type Deserializer = quick_xml_deserialize::ChoiceRestrictedTypeContentDeserializer;
@@ -523,6 +528,7 @@ impl WithSerializer for ChoiceTwiceType {
 }
 impl WithDeserializer for ChoiceTwiceType {
     type Deserializer = quick_xml_deserialize::ChoiceTwiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ChoiceTwice")];
 }
 #[derive(Debug)]
 pub struct GroupBaseType {
@@ -619,6 +625,7 @@ impl WithSerializer for GroupExtendedType {
 }
 impl WithDeserializer for GroupExtendedType {
     type Deserializer = quick_xml_deserialize::GroupExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"GroupExtended")];
 }
 #[derive(Debug)]
 pub struct RepeatBaseType {
@@ -715,6 +722,7 @@ impl WithSerializer for RepeatExtendedType {
 }
 impl WithDeserializer for RepeatExtendedType {
     type Deserializer = quick_xml_deserialize::RepeatExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"RepeatExtended")];
 }
 #[derive(Debug)]
 pub struct SequenceBaseType {
@@ -785,6 +793,7 @@ impl WithSerializer for SequenceExtendedType {
 }
 impl WithDeserializer for SequenceExtendedType {
     type Deserializer = quick_xml_deserialize::SequenceExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SequenceExtended")];
 }
 pub type SequenceRestricted = SequenceRestrictedType;
 pub type SequenceRestrictedEmpty = SequenceRestrictedEmptyType;
@@ -820,6 +829,7 @@ impl WithSerializer for SequenceRestrictedEmptyType {
 }
 impl WithDeserializer for SequenceRestrictedEmptyType {
     type Deserializer = quick_xml_deserialize::SequenceRestrictedEmptyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SequenceRestrictedEmpty")];
 }
 #[derive(Debug)]
 pub struct SequenceRestrictedType {
@@ -853,6 +863,7 @@ impl WithSerializer for SequenceRestrictedType {
 }
 impl WithDeserializer for SequenceRestrictedType {
     type Deserializer = quick_xml_deserialize::SequenceRestrictedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SequenceRestricted")];
 }
 #[derive(Debug)]
 pub struct ChoiceChoiceContent8Type {

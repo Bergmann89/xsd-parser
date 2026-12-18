@@ -13,8 +13,8 @@ use crate::xml::NamespacesShared;
 #[cfg(feature = "quick-xml")]
 use crate::quick_xml::{
     DeserializeBytes, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerOutput,
-    DeserializerResult, ElementNamespace, Error, SerializeBytes, SerializeHelper, WithDeserializer,
-    WithSerializer,
+    DeserializerResult, ElementNamespace, Error, RootNames, SerializeBytes, SerializeHelper,
+    WithDeserializer, WithSerializer,
 };
 
 /// A wrapper type to store the namespaces in scope for a given XML element or attribute.
@@ -163,6 +163,8 @@ where
     T: WithDeserializer,
 {
     type Deserializer = NamespaceScopeDeserializer<T>;
+
+    const ROOT_NAMES: RootNames = T::ROOT_NAMES;
 }
 
 /* NamespaceScopeDeserializer */

@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer, XsiTypeSerializer,
     },
     AsAny,
@@ -47,6 +47,7 @@ impl WithSerializer for ZooType {
 }
 impl WithDeserializer for ZooType {
     type Deserializer = quick_xml_deserialize::ZooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"zoo")];
 }
 #[derive(Debug)]
 pub struct AnimalType(pub Box<dyn AnimalTypeTrait>);

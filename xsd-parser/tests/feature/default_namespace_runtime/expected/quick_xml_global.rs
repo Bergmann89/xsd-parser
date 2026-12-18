@@ -10,7 +10,9 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_O: NamespacePrefix = NamespacePrefix::new_const(b"o");
 pub const PREFIX_TNS: NamespacePrefix = NamespacePrefix::new_const(b"tns");
 pub mod o {
-    use xsd_parser_types::quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer};
+    use xsd_parser_types::quick_xml::{
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
+    };
     pub type Wrap = WrapType;
     #[derive(Debug)]
     pub struct WrapType {
@@ -47,6 +49,7 @@ pub mod o {
     }
     impl WithDeserializer for WrapType {
         type Deserializer = quick_xml_deserialize::WrapTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"O"), b"Wrap")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -332,8 +335,8 @@ pub mod tns {
     use core::fmt::Debug;
     use xsd_parser_types::{
         quick_xml::{
-            BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
-            WithSerializer, XsiTypeSerializer,
+            BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer,
+            WithDeserializer, WithSerializer, XsiTypeSerializer,
         },
         AsAny,
     };
@@ -376,6 +379,7 @@ pub mod tns {
     }
     impl WithDeserializer for FooType {
         type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Foo")];
     }
     #[derive(Debug)]
     pub struct BarType {
@@ -569,6 +573,7 @@ pub mod tns {
     }
     impl WithDeserializer for ZooType {
         type Deserializer = quick_xml_deserialize::ZooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Zoo")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

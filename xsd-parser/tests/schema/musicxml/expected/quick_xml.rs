@@ -14118,6 +14118,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScorePartwiseElementTypeC
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwiseElementType {
     type Deserializer = quick_xml_deserialize::ScorePartwiseElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[(None, b"score-partwise")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwiseElementTypeContent {
     type Deserializer = quick_xml_deserialize::ScorePartwiseElementTypeContentDeserializer;
@@ -14211,6 +14212,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScoreTimewiseElementTypeC
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseElementType {
     type Deserializer = quick_xml_deserialize::ScoreTimewiseElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[(None, b"score-timewise")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseElementTypeContent {
     type Deserializer = quick_xml_deserialize::ScoreTimewiseElementTypeContentDeserializer;
@@ -18923,6 +18925,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for AttributesDirectiveElemen
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for AttributesDirectiveElementType {
     type Deserializer = quick_xml_deserialize::AttributesDirectiveElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[(None, b"AttributesDirective")];
 }
 #[derive(Debug)]
 pub struct ScorePartwisePartElementType {
@@ -19001,6 +19004,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScorePartwisePartElementT
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwisePartElementType {
     type Deserializer = quick_xml_deserialize::ScorePartwisePartElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[(None, b"ScorePartwisePart")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwisePartElementTypeContent {
     type Deserializer = quick_xml_deserialize::ScorePartwisePartElementTypeContentDeserializer;
@@ -19080,6 +19084,7 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScoreTimewiseMeasureEleme
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseMeasureElementType {
     type Deserializer = quick_xml_deserialize::ScoreTimewiseMeasureElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[(None, b"ScoreTimewiseMeasure")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseMeasureElementTypeContent {
     type Deserializer = quick_xml_deserialize::ScoreTimewiseMeasureElementTypeContentDeserializer;
@@ -19173,6 +19178,8 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScorePartwisePartMeasureE
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScorePartwisePartMeasureElementType {
     type Deserializer = quick_xml_deserialize::ScorePartwisePartMeasureElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+        &[(None, b"ScorePartwisePartMeasure")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer
     for ScorePartwisePartMeasureElementTypeContent
@@ -19264,6 +19271,8 @@ impl ::xsd_parser_types::quick_xml::WithSerializer for ScoreTimewiseMeasurePartE
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer for ScoreTimewiseMeasurePartElementType {
     type Deserializer = quick_xml_deserialize::ScoreTimewiseMeasurePartElementTypeDeserializer;
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames =
+        &[(None, b"ScoreTimewiseMeasurePart")];
 }
 impl ::xsd_parser_types::quick_xml::WithDeserializer
     for ScoreTimewiseMeasurePartElementTypeContent

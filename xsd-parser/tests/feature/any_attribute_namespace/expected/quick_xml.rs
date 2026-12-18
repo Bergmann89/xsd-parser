@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -260,6 +260,7 @@ impl WithSerializer for ChoiceTypeContent {
 }
 impl WithDeserializer for ChoiceType {
     type Deserializer = quick_xml_deserialize::ChoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Choice")];
 }
 impl WithDeserializer for ChoiceTypeContent {
     type Deserializer = quick_xml_deserialize::ChoiceTypeContentDeserializer;
@@ -297,6 +298,7 @@ impl WithSerializer for ExtInheritType {
 }
 impl WithDeserializer for ExtInheritType {
     type Deserializer = quick_xml_deserialize::ExtInheritTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ExtInherit")];
 }
 #[derive(Debug)]
 pub struct ExtType {
@@ -328,6 +330,7 @@ impl WithSerializer for ExtType {
 }
 impl WithDeserializer for ExtType {
     type Deserializer = quick_xml_deserialize::ExtTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Ext")];
 }
 pub type Global = String;
 pub type Groups = GroupsType;
@@ -361,6 +364,7 @@ impl WithSerializer for GroupsType {
 }
 impl WithDeserializer for GroupsType {
     type Deserializer = quick_xml_deserialize::GroupsTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Groups")];
 }
 pub type Local = LocalType;
 #[derive(Debug)]
@@ -393,6 +397,7 @@ impl WithSerializer for LocalType {
 }
 impl WithDeserializer for LocalType {
     type Deserializer = quick_xml_deserialize::LocalTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Local")];
 }
 pub type Not = NotType;
 #[derive(Debug)]
@@ -425,6 +430,7 @@ impl WithSerializer for NotType {
 }
 impl WithDeserializer for NotType {
     type Deserializer = quick_xml_deserialize::NotTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Not")];
 }
 pub type Other = OtherType;
 #[derive(Debug)]
@@ -458,6 +464,7 @@ impl WithSerializer for OtherType {
 }
 impl WithDeserializer for OtherType {
     type Deserializer = quick_xml_deserialize::OtherTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Other")];
 }
 pub type Res = ResType;
 pub type ResOwn = ResOwnType;
@@ -491,6 +498,7 @@ impl WithSerializer for ResOwnType {
 }
 impl WithDeserializer for ResOwnType {
     type Deserializer = quick_xml_deserialize::ResOwnTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ResOwn")];
 }
 #[derive(Debug)]
 pub struct ResType;
@@ -520,6 +528,7 @@ impl WithSerializer for ResType {
 }
 impl WithDeserializer for ResType {
     type Deserializer = quick_xml_deserialize::ResTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Res")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;

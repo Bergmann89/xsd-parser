@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_types::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     AsAny,
@@ -91,6 +91,13 @@ impl WithSerializer for BaseType {
 }
 impl WithDeserializer for BaseType {
     type Deserializer = quick_xml_deserialize::BaseTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://example.com"), b"Chain2"),
+        (Some(b"http://example.com"), b"Member"),
+        (Some(b"http://example.com"), b"Chain1"),
+        (Some(b"http://example.com"), b"ChainHead"),
+        (Some(b"http://example.com"), b"Head"),
+    ];
 }
 pub type Member = BaseType;
 pub type Chain2 = BaseType;
@@ -252,6 +259,7 @@ impl WithSerializer for AnyType {
 }
 impl WithDeserializer for AnyType {
     type Deserializer = quick_xml_deserialize::AnyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"UntypedMember")];
 }
 pub type UntypedMember = AnyType;
 pub mod quick_xml_deserialize {

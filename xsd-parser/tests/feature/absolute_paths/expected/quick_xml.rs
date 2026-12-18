@@ -100,7 +100,41 @@ impl ::xsd_parser_types::quick_xml::DeserializeBytes for TestType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TestType {}
+impl xsd_parser_types::quick_xml::WithDeserializerFromBytes for TestType {
+    const ROOT_NAMES: ::xsd_parser_types::quick_xml::RootNames = &[
+        (None, b"AsMut"),
+        (None, b"AsRef"),
+        (None, b"Box"),
+        (None, b"Clone"),
+        (None, b"Copy"),
+        (None, b"Debug"),
+        (None, b"Default"),
+        (None, b"Drop"),
+        (None, b"Eq"),
+        (None, b"Fn"),
+        (None, b"FnMut"),
+        (None, b"FnOnce"),
+        (None, b"From"),
+        (None, b"FromIterator"),
+        (None, b"Into"),
+        (None, b"IntoIterator"),
+        (None, b"Iterator"),
+        (None, b"Option"),
+        (None, b"Ord"),
+        (None, b"PartialEq"),
+        (None, b"PartialOrd"),
+        (None, b"Result"),
+        (None, b"Send"),
+        (None, b"Sized"),
+        (None, b"String"),
+        (None, b"Sync"),
+        (None, b"ToString"),
+        (None, b"TryFrom"),
+        (None, b"TryInto"),
+        (None, b"Unpin"),
+        (None, b"Vec"),
+    ];
+}
 pub type ToString = TestType;
 pub type TryFrom = TestType;
 pub type TryInto = TestType;
