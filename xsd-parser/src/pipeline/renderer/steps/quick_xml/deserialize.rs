@@ -1071,7 +1071,7 @@ impl SimpleData<'_> {
         );
 
         // `new` already normalizes and checks single string values
-        let validation = if self.is_single_string(ctx) {
+        let validation = if self.is_single_string(ctx, false) {
             None
         } else {
             self.constrains.render_validation(ctx, false)

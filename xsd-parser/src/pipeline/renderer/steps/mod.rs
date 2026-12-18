@@ -138,13 +138,13 @@ impl SimpleData<'_> {
 
         let validate_str = constrains.render_fn_validate_str(ctx);
         let validate_value = constrains.render_fn_validate_value(ctx, &target_type);
-        let is_single_string = self.is_single_string(ctx);
+        let is_single_string = self.is_single_string(ctx, false);
         let normalize_whitespace = match ctx.data.meta.whitespace {
             WhiteSpace::Preserve => None,
             WhiteSpace::Replace => Some("::xsd_parser_types::quick_xml::whitespace_replace"),
             WhiteSpace::Collapse => Some("::xsd_parser_types::quick_xml::whitespace_collapse"),
         }
-        .filter(|_| is_single_string)
+        .filter(|_| self.is_single_string(ctx, true))
         .map(|path| {
             let normalize = ctx.resolve_ident_path(path);
 
@@ -208,22 +208,32 @@ impl SimpleData<'_> {
     }
 
     /// Returns `true` if the value is a single string, so `new` can check the string facets.
-    fn is_single_string(&self, ctx: &Context<'_, '_>) -> bool {
+    ///
+    /// `Token` and `NormalizedString` normalize the whitespace by themselves,
+    /// `build_in_only` excludes them.
+    fn is_single_string(&self, ctx: &Context<'_, '_>, build_in_only: bool) -> bool {
+        let base = ctx.types.meta.types.get_resolved_type(&self.meta.base);
+
         self.occurs == Occurs::Single
-            && ctx
-                .types
-                .meta
-                .types
-                .get_resolved_type(&self.meta.base)
-                .is_some_and(|x| matches!(x.variant, MetaTypeVariant::BuildIn(BuildInMeta::String)))
+            && match base.map(|x| &x.variant) {
+                Some(MetaTypeVariant::BuildIn(BuildInMeta::String)) => true,
+                Some(MetaTypeVariant::Custom(x)) if !build_in_only => matches!(
+                    x.include(),
+                    Some(
+                        "::xsd_parser_types::xml::Token"
+                            | "::xsd_parser_types::xml::NormalizedString"
+                    )
+                ),
+                _ => false,
+            }
     }
 
     /// Returns `true` if `new` normalizes or checks the value.
     fn new_validates(&self, ctx: &Context<'_, '_>) -> bool {
         self.constrains.meta.need_value_validation()
-            || ((self.constrains.meta.need_string_validation()
-                || ctx.data.meta.whitespace != WhiteSpace::Preserve)
-                && self.is_single_string(ctx))
+            || (self.constrains.meta.need_string_validation() && self.is_single_string(ctx, false))
+            || (ctx.data.meta.whitespace != WhiteSpace::Preserve
+                && self.is_single_string(ctx, true))
     }
 }
 
