@@ -297,7 +297,11 @@ pub fn exec_optimizer(config: OptimizerConfig, types: MetaTypes) -> Result<MetaT
     exec!(CONVERT_DYNAMIC_TO_CHOICE, convert_dynamics_to_choices);
     exec!(FLATTEN_COMPLEX_TYPES, flatten_complex_types);
     exec!(FLATTEN_UNIONS, flatten_unions);
-    exec!(MERGE_ENUM_UNIONS, merge_enum_unions);
+    if config.flags.contains(OptimizerFlags::MERGE_ENUM_UNIONS) {
+        optimizer = optimizer.merge_enum_unions();
+    } else {
+        exec!(MERGE_PURE_ENUM_UNIONS, merge_pure_enum_unions);
+    }
     exec!(RESOLVE_TYPEDEFS, resolve_typedefs);
     exec!(
         REMOVE_DUPLICATE_UNION_VARIANTS,

@@ -67,8 +67,25 @@ impl Optimizer {
     /// This will flatten all enumeration and union types.
     ///
     /// For details see [`merge_enum_union`](Self::merge_enum_union).
-    pub fn merge_enum_unions(mut self) -> Self {
-        tracing::debug!("merge_enum_unions");
+    pub fn merge_enum_unions(self) -> Self {
+        self.merge_enum_unions_impl(false)
+    }
+
+    /// Like [`merge_enum_unions`](Self::merge_enum_unions), but only merge
+    /// unions whose members are all enumerations.
+    ///
+    /// Merging a union with a non-enumeration member (for example
+    /// `xs:string`) creates a typed fallback variant in the merged enum.
+    /// Serde cannot derive such a variant (`#[serde(other)]` requires a
+    /// unit variant), so code generated with serde support would not
+    /// compile. Leaving those unions unmerged keeps the generated code
+    /// compilable.
+    pub fn merge_pure_enum_unions(self) -> Self {
+        self.merge_enum_unions_impl(true)
+    }
+
+    fn merge_enum_unions_impl(mut self, pure_only: bool) -> Self {
+        tracing::debug!("merge_enum_unions(pure_only={pure_only})");
 
         let idents = self
             .types
@@ -85,10 +102,40 @@ impl Optimizer {
             .collect::<Vec<_>>();
 
         for ident in idents {
+            if pure_only && !self.is_pure_enum_union(&ident, &mut Vec::new()) {
+                continue;
+            }
+
             self = self.merge_enum_union(ident).unwrap();
         }
 
         self
+    }
+
+    /// Whether merging the union identified by `ident` would only produce
+    /// unit variants, i.e. every member is (possibly through nested unions
+    /// or simple references) an enumeration.
+    fn is_pure_enum_union(&self, ident: &TypeIdent, visited: &mut Vec<TypeIdent>) -> bool {
+        if visited.contains(ident) {
+            return true;
+        }
+        visited.push(ident.clone());
+
+        let Some(type_) = self.types.items.get(ident) else {
+            return false;
+        };
+
+        match &type_.variant {
+            MetaTypeVariant::Union(x) => x
+                .types
+                .iter()
+                .all(|t| self.is_pure_enum_union(&t.type_, visited)),
+            MetaTypeVariant::Enumeration(x) => x.variants.0.iter().all(|v| v.type_.is_none()),
+            MetaTypeVariant::Reference(x) if x.is_simple() => {
+                self.is_pure_enum_union(&x.type_, visited)
+            }
+            _ => false,
+        }
     }
 
     fn merge_enum_union_impl(

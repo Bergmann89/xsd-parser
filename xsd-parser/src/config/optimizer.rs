@@ -115,9 +115,14 @@ bitflags! {
 
         /// Group that contains all necessary optimization that should be applied
         /// if code with [`serde`] support should be rendered.
+        ///
+        /// This merges only pure enumeration unions: merging a union with a
+        /// non-enumeration member would create a typed fallback variant,
+        /// which serde cannot derive (`#[serde(other)]` requires a unit
+        /// variant), so such unions are left unmerged.
         const SERDE =  Self::FLATTEN_COMPLEX_TYPES.bits()
             | Self::FLATTEN_UNIONS.bits()
-            | Self::MERGE_ENUM_UNIONS.bits();
+            | Self::MERGE_PURE_ENUM_UNIONS.bits();
 
         /// Wether to merge the cardinality of a complex choice type or not.
         ///
@@ -143,5 +148,16 @@ bitflags! {
         ///
         /// See [`remove_duplicate_contents`](crate::Optimizer::remove_duplicate_contents) for details.
         const REMOVE_DUPLICATE_CONTENTS = 1 << 18;
+
+        /// Like [`MERGE_ENUM_UNIONS`](Self::MERGE_ENUM_UNIONS), but only
+        /// merge unions whose members are all enumerations.
+        ///
+        /// A union with a non-enumeration member (for example `xs:string`)
+        /// would gain a typed fallback variant when merged. That variant
+        /// cannot be derived by serde, so this variant of the optimization
+        /// leaves such unions unmerged.
+        ///
+        /// See [`merge_pure_enum_unions`](crate::Optimizer::merge_pure_enum_unions) for details.
+        const MERGE_PURE_ENUM_UNIONS = 1 << 19;
     }
 }
