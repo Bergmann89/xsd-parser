@@ -4,8 +4,8 @@ use quick_xml::events::Event;
 
 use crate::quick_xml::{
     DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent, DeserializerOutput,
-    DeserializerResult, ElementNamespace, Error, IterSerializer, SerializeHelper, Serializer,
-    WithDeserializer, WithSerializer,
+    DeserializerResult, ElementNamespace, Error, IterSerializer, RootNames, SerializeHelper,
+    Serializer, WithDeserializer, WithSerializer,
 };
 
 use super::text::TextDeserializer;
@@ -50,6 +50,8 @@ where
     T: WithDeserializer,
 {
     type Deserializer = MixedDeserializer<T>;
+
+    const ROOT_NAMES: RootNames = T::ROOT_NAMES;
 }
 
 /// Implements the [`Serializer`](crate::quick_xml::Serializer) trait for the [`Mixed`] types.

@@ -92,6 +92,12 @@ pub enum Kind {
     #[error("Duplicated element: name={0}")]
     DuplicateElement(RawByteStr),
 
+    /// Unexpected element.
+    ///
+    /// The name of the root element does not belong to the requested type.
+    #[error("Unexpected element: name={0}")]
+    UnexpectedElement(RawByteStr),
+
     /// Unexpected attribute.
     ///
     /// The attribute was not expected for the current element.
@@ -207,6 +213,11 @@ pub enum Kind {
     /// Unexpected end of element.
     #[error("Unexpected EoL!")]
     UnexpectedEoL,
+
+    /// The document has more nested elements than the
+    /// [`MaxDepthReader`](super::MaxDepthReader) allows.
+    #[error("Maximum nesting depth exceeded (max={0})")]
+    MaxDepthExceeded(usize),
 }
 
 impl Error {

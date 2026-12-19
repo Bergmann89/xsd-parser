@@ -6,6 +6,7 @@ use std::num::{
     NonZeroI128, NonZeroI16, NonZeroI32, NonZeroI64, NonZeroI8, NonZeroIsize, NonZeroU128,
     NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU8, NonZeroUsize,
 };
+use std::slice::from_ref;
 use std::str::{from_utf8, FromStr};
 
 use quick_xml::{
@@ -20,14 +21,20 @@ use quick_xml::{
 use thiserror::Error;
 
 use crate::misc::Namespace as XmlNamespace;
-use crate::xml::{NamespacesShared, QName as ResolvedQName};
+use crate::xml::{trim_xml_whitespace, NamespacesShared, QName as ResolvedQName};
 
-use super::{Error, ErrorKind, RawByteStr, XmlReader, XmlReaderSync};
+use super::{Error, ErrorKind, RawByteStr, Wildcard, XmlReader, XmlReaderSync};
 
 /// Trait that defines the [`Deserializer`] for a type.
 pub trait WithDeserializer: Sized {
     /// The deserializer to use for this type.
     type Deserializer: for<'de> Deserializer<'de, Self>;
+
+    /// Names of the root elements the type can be read from.
+    ///
+    /// Any other root element is rejected, see [`AnyRoot`](super::AnyRoot) to
+    /// avoid this. The name is not checked if the list is empty.
+    const ROOT_NAMES: RootNames = &[];
 
     /// Initializes a new deserializer for the given `event` using the given `helper`.
     ///
@@ -88,6 +95,9 @@ pub trait WithDeserializer: Sized {
         Self::default_deserializer().finish(helper)
     }
 }
+
+/// Names of root elements, as pairs of namespace and local name.
+pub type RootNames = &'static [(Option<&'static [u8]>, &'static [u8])];
 
 /// Trait that defines a deserializer that can be used to construct a type from a
 /// XML [`Event`]s.
@@ -395,6 +405,11 @@ impl<'a> DeserializerEvent<'a> {
 
 /// Trait that could be implemented by types to support deserialization from XML
 /// using the [`quick_xml`] crate.
+///
+/// Deserialization stops as soon as the root value is produced, leaving any
+/// subsequent events in the reader for streaming or fragmented reads. To
+/// validate a complete XML document up to [`Event::Eof`] and reject unexpected
+/// trailing content, use [`DeserializeDocumentSync`] instead.
 pub trait DeserializeSync<'de, R>: Sized
 where
     R: XmlReaderSync<'de>,
@@ -424,8 +439,55 @@ where
     }
 }
 
+/// Trait that can be implemented by types to support whole-document
+/// deserialization from XML using the [`quick_xml`] crate.
+///
+/// Unlike [`DeserializeSync`], which returns as soon as the root value is
+/// produced, this trait drains any remaining events up to [`Event::Eof`] and
+/// rejects trailing content other than XML whitespace, comments, and processing
+/// instructions.
+pub trait DeserializeDocumentSync<'de, R>: Sized
+where
+    R: XmlReaderSync<'de>,
+{
+    /// Error that is returned by the
+    /// [`deserialize_document`](DeserializeDocumentSync::deserialize_document) method.
+    type Error;
+
+    /// Deserializes a complete XML document from the passed `reader`.
+    ///
+    /// After the root element finishes, any remaining events up to
+    /// [`Event::Eof`] are validated to allow only XML whitespace, comments, and
+    /// processing instructions.
+    ///
+    /// # Errors
+    ///
+    /// Will return a suitable error if the operation failed or if unexpected
+    /// trailing content follows the root element.
+    fn deserialize_document(reader: &mut R) -> Result<Self, Self::Error>;
+}
+
+impl<'de, R, X> DeserializeDocumentSync<'de, R> for X
+where
+    R: XmlReaderSync<'de>,
+    X: WithDeserializer,
+{
+    type Error = Error;
+
+    fn deserialize_document(reader: &mut R) -> Result<Self, Self::Error> {
+        DeserializeImpl::new(reader)
+            .deserialize_document_sync()
+            .map_err(|error| reader.extend_error(error))
+    }
+}
+
 /// Trait that could be implemented by types to support asynchronous
 /// deserialization from XML using the [`quick_xml`] crate.
+///
+/// Deserialization stops as soon as the root value is produced, leaving any
+/// subsequent events in the reader for streaming or fragmented reads. To
+/// validate a complete XML document up to [`Event::Eof`] and reject unexpected
+/// trailing content, use [`DeserializeDocumentAsync`] instead.
 #[cfg(feature = "async")]
 pub trait DeserializeAsync<'de, R>: Sized
 where
@@ -475,6 +537,69 @@ where
     }
 }
 
+/// Trait that can be implemented by types to support asynchronous
+/// whole-document deserialization from XML using the [`quick_xml`] crate.
+///
+/// Unlike [`DeserializeAsync`], which returns as soon as the root value is
+/// produced, this trait drains any remaining events up to [`Event::Eof`] and
+/// rejects trailing content other than XML whitespace, comments, and processing
+/// instructions.
+#[cfg(feature = "async")]
+pub trait DeserializeDocumentAsync<'de, R>: Sized
+where
+    R: super::XmlReaderAsync<'de>,
+{
+    /// Future that is returned by the
+    /// [`deserialize_document_async`](DeserializeDocumentAsync::deserialize_document_async)
+    /// method.
+    type Future<'x>: std::future::Future<Output = Result<Self, Self::Error>>
+    where
+        R: 'x,
+        'de: 'x;
+
+    /// Error that is returned by the future generated by the
+    /// [`deserialize_document_async`](DeserializeDocumentAsync::deserialize_document_async)
+    /// method.
+    type Error;
+
+    /// Asynchronously deserializes a complete XML document from the passed
+    /// `reader`.
+    ///
+    /// After the root element finishes, any remaining events up to
+    /// [`Event::Eof`] are validated to allow only XML whitespace, comments, and
+    /// processing instructions.
+    fn deserialize_document_async<'x>(reader: &'x mut R) -> Self::Future<'x>
+    where
+        'de: 'x;
+}
+
+#[cfg(feature = "async")]
+impl<'de, R, X> DeserializeDocumentAsync<'de, R> for X
+where
+    R: super::XmlReaderAsync<'de>,
+    X: WithDeserializer,
+{
+    type Future<'x>
+        = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Self, Self::Error>> + 'x>>
+    where
+        R: 'x,
+        'de: 'x;
+
+    type Error = Error;
+
+    fn deserialize_document_async<'x>(reader: &'x mut R) -> Self::Future<'x>
+    where
+        'de: 'x,
+    {
+        Box::pin(async move {
+            DeserializeImpl::new(reader)
+                .deserialize_document_async()
+                .await
+                .map_err(|error| reader.extend_error(error))
+        })
+    }
+}
+
 /// Trait that could be implemented by types to support deserialization from
 /// XML byte streams using the [`quick_xml`] crate.
 ///
@@ -517,12 +642,18 @@ pub struct DeserializeStrError<E> {
 
 impl DeserializeBytes for bool {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+
+        Self::deserialize_str(helper, s)
+    }
+
+    fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
 
-        match bytes {
-            b"TRUE" | b"True" | b"true" | b"YES" | b"Yes" | b"yes" | b"1" => Ok(true),
-            b"FALSE" | b"False" | b"false" | b"NO" | b"No" | b"no" | b"0" => Ok(false),
-            _ => Err(ErrorKind::UnknownOrInvalidValue(bytes.to_owned().into()).into()),
+        match trim_xml_whitespace(s) {
+            "true" | "1" => Ok(true),
+            "false" | "0" => Ok(false),
+            _ => Err(ErrorKind::UnknownOrInvalidValue(s.as_bytes().to_owned().into()).into()),
         }
     }
 }
@@ -530,8 +661,29 @@ impl DeserializeBytes for bool {
 impl WithDeserializerFromBytes for bool {}
 
 /// Marker trait used to automatically implement [`DeserializeBytes`] for any
-/// type that implements [`FromStr`].
-pub trait DeserializeBytesFromStr: FromStr {}
+/// type that implements [`FromStr`]. Leading and trailing XML whitespace is
+/// trimmed before [`deserialize_from_str`](Self::deserialize_from_str) is
+/// called.
+pub trait DeserializeBytesFromStr: FromStr {
+    /// Parses a value from its XML string representation.
+    ///
+    /// By default this delegates directly to [`FromStr::from_str`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a suitable [`struct@Error`] if parsing fails.
+    fn deserialize_from_str(s: &str) -> Result<Self, Error>
+    where
+        Self::Err: std::error::Error + Send + Sync + 'static,
+    {
+        Self::from_str(s).map_err(|error| {
+            Error::custom(DeserializeStrError {
+                value: s.into(),
+                error,
+            })
+        })
+    }
+}
 
 impl<X> DeserializeBytes for X
 where
@@ -546,17 +698,27 @@ where
 
     fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
         let _helper = helper;
+        let trimmed = trim_xml_whitespace(s);
 
-        X::from_str(s).map_err(|error| {
-            Error::custom(DeserializeStrError {
-                value: s.into(),
-                error,
-            })
-        })
+        X::deserialize_from_str(trimmed)
     }
 }
 
-impl DeserializeBytesFromStr for String {}
+impl DeserializeBytes for String {
+    fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+
+        Self::deserialize_str(helper, s)
+    }
+
+    fn deserialize_str(helper: &mut DeserializeHelper, s: &str) -> Result<Self, Error> {
+        let _helper = helper;
+
+        Ok(s.to_owned())
+    }
+}
+
+impl WithDeserializerFromBytes for String {}
 
 impl DeserializeBytesFromStr for u8 {}
 impl DeserializeBytesFromStr for u16 {}
@@ -572,8 +734,38 @@ impl DeserializeBytesFromStr for i64 {}
 impl DeserializeBytesFromStr for i128 {}
 impl DeserializeBytesFromStr for isize {}
 
-impl DeserializeBytesFromStr for f32 {}
-impl DeserializeBytesFromStr for f64 {}
+macro_rules! impl_deserialize_float {
+    ($ty:ty) => {
+        impl DeserializeBytesFromStr for $ty {
+            fn deserialize_from_str(s: &str) -> Result<Self, Error> {
+                match s {
+                    "INF" | "+INF" => Ok(Self::INFINITY),
+                    "-INF" => Ok(Self::NEG_INFINITY),
+                    "NaN" => Ok(Self::NAN),
+                    _ => {
+                        let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
+                        if !unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+                            return Err(ErrorKind::UnknownOrInvalidValue(
+                                s.as_bytes().to_owned().into(),
+                            )
+                            .into());
+                        }
+
+                        Self::from_str(s).map_err(|error| {
+                            Error::custom(DeserializeStrError {
+                                value: s.into(),
+                                error,
+                            })
+                        })
+                    }
+                }
+            }
+        }
+    };
+}
+
+impl_deserialize_float!(f32);
+impl_deserialize_float!(f64);
 
 impl DeserializeBytesFromStr for NonZeroU8 {}
 impl DeserializeBytesFromStr for NonZeroU16 {}
@@ -597,13 +789,19 @@ impl DeserializeBytesFromStr for num::BigUint {}
 
 /// Marker trait used to automatically implement [`WithDeserializer`] for any
 /// type that implements [`DeserializeBytes`].
-pub trait WithDeserializerFromBytes: DeserializeBytes {}
+pub trait WithDeserializerFromBytes: DeserializeBytes {
+    /// Names of the root elements the type can be read from, see
+    /// [`WithDeserializer::ROOT_NAMES`].
+    const ROOT_NAMES: RootNames = &[];
+}
 
 impl<X> WithDeserializer for X
 where
     X: WithDeserializerFromBytes + Debug,
 {
     type Deserializer = ContentDeserializer<X>;
+
+    const ROOT_NAMES: RootNames = <X as WithDeserializerFromBytes>::ROOT_NAMES;
 }
 
 impl<X> WithDeserializerFromBytes for X
@@ -708,7 +906,7 @@ where
     }
 
     fn finish(self, helper: &mut DeserializeHelper) -> Result<T, Error> {
-        T::deserialize_bytes(helper, self.data.as_bytes().trim_ascii())
+        T::deserialize_bytes(helper, self.data.as_bytes())
     }
 }
 
@@ -822,13 +1020,9 @@ impl DeserializeHelper {
     where
         T: DeserializeBytes,
     {
-        let bytes = bytes.trim_ascii();
-        if bytes.is_empty() {
-            return Ok(Vec::new());
-        }
-
         let values = bytes
-            .split(|b| *b == b' ' || *b == b'\t' || *b == b'\r' || *b == b'\n')
+            .split(|b| matches!(*b, b' ' | b'\t' | b'\r' | b'\n'))
+            .filter(|bytes| !bytes.is_empty())
             .map(|bytes| T::deserialize_bytes(self, bytes))
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -847,8 +1041,8 @@ impl DeserializeHelper {
         T: DeserializeBytes,
     {
         let parts = bytes
-            .trim_ascii()
-            .split(|b| *b == b' ' || *b == b'\t' || *b == b'\r' || *b == b'\n')
+            .split(|b| matches!(*b, b' ' | b'\t' | b'\r' | b'\n'))
+            .filter(|bytes| !bytes.is_empty())
             .map(|bytes| T::deserialize_bytes(self, bytes));
         let mut arr: [Option<T>; N] = std::array::from_fn(|_| None);
         let mut index = 0;
@@ -1059,6 +1253,64 @@ impl DeserializeHelper {
         }
     }
 
+    /// Returns `true` if the element (or attribute) name is accepted by the
+    /// passed `wildcard`.
+    ///
+    /// A name without prefix is only in a namespace if it is an element and a
+    /// default namespace is in scope. A name with an unknown prefix is not
+    /// accepted.
+    #[must_use]
+    pub fn matches_wildcard(&self, name: QName<'_>, attribute: bool, wildcard: &Wildcard) -> bool {
+        let (ns, name) = self.resolve(name, attribute);
+        let ns = match &ns {
+            ResolveResult::Unbound => None,
+            ResolveResult::Bound(ns) => Some(ns.0.as_bytes()),
+            ResolveResult::Unknown(_) => return false,
+        };
+
+        wildcard.matches(ns, name.into_inner().as_bytes())
+    }
+
+    /// Returns `true` if `event` is a start or empty tag that is accepted by
+    /// one of the passed `wildcards`, or if it is any other event.
+    #[must_use]
+    pub fn is_any_allowed(&self, event: &Event<'_>, wildcards: &[Wildcard]) -> bool {
+        let (Event::Start(x) | Event::Empty(x)) = event else {
+            return true;
+        };
+
+        wildcards
+            .iter()
+            .any(|wildcard| self.matches_wildcard(x.name(), false, wildcard))
+    }
+
+    /// Try to initialize a deserializer for a `xs:any` element.
+    ///
+    /// If the tag is not accepted by the `wildcard`, the returned
+    /// `DeserializerResult` will indicate continuation.
+    ///
+    /// # Errors
+    ///
+    /// Raises an error if the deserializer could not be initialized.
+    pub fn init_any_deserializer<'a, T>(
+        &mut self,
+        event: Event<'a>,
+        wildcard: &Wildcard,
+    ) -> DeserializerResult<'a, T>
+    where
+        T: WithDeserializer,
+    {
+        if self.is_any_allowed(&event, from_ref(wildcard)) {
+            T::init(self, event)
+        } else {
+            Ok(DeserializerOutput {
+                artifact: DeserializerArtifact::None,
+                event: DeserializerEvent::Continue(event),
+                allow_any: false,
+            })
+        }
+    }
+
     /// Try to extract the type name of a dynamic type from the passed event.
     ///
     /// This method will try to extract the name of a dynamic type from
@@ -1251,7 +1503,7 @@ impl DeserializeHelper {
         max: Option<usize>,
         value: Vec<T>,
     ) -> Result<Vec<T>, Error> {
-        if value.len() < min && matches!(max, Some(max) if value.len() > max) {
+        if value.len() < min || matches!(max, Some(max) if value.len() > max) {
             return Err(ErrorKind::InsufficientSize {
                 min,
                 max,
@@ -1317,11 +1569,7 @@ impl DeserializeHelper {
     {
         let value = self.finish_vec_default(N, value)?;
 
-        if let Ok(arr) = value.try_into() {
-            Ok(arr)
-        } else {
-            unreachable!()
-        }
+        self.finish_arr(value)
     }
 
     fn local_name_in<'a>(&self, name: QName<'a>, ns: &[u8], attribute: bool) -> Option<&'a [u8]> {
@@ -1424,7 +1672,11 @@ where
         };
 
         let ret = match self.deserializer.take() {
-            None => T::Deserializer::init(&mut self.helper, event),
+            None => {
+                self.check_root_name(&event)?;
+
+                T::Deserializer::init(&mut self.helper, event)
+            }
             Some(b) => b.next(&mut self.helper, event),
         };
 
@@ -1459,6 +1711,26 @@ where
         Ok(data)
     }
 
+    fn check_root_name(&self, event: &Event<'_>) -> Result<(), Error> {
+        let (Event::Start(x) | Event::Empty(x)) = event else {
+            return Ok(());
+        };
+
+        let names = T::ROOT_NAMES;
+        let is_expected = names.is_empty()
+            || names
+                .iter()
+                .any(|(ns, name)| self.helper.check_start_tag_name(event, *ns, name));
+
+        if is_expected {
+            Ok(())
+        } else {
+            let name = RawByteStr::from_slice(x.name().0.as_bytes());
+
+            Err(ErrorKind::UnexpectedElement(name).into())
+        }
+    }
+
     fn handle_skip(&mut self, event: Event<'de>) -> Option<Event<'de>> {
         let Some(skip_depth) = self.skip_depth.as_mut() else {
             return Some(event);
@@ -1478,6 +1750,21 @@ where
 
         None
     }
+
+    fn handle_trailing_event(event: Event<'_>) -> Result<bool, Error> {
+        match event {
+            Event::Eof => Ok(true),
+            Event::Comment(_) | Event::PI(_) => Ok(false),
+            Event::Text(text)
+                if text
+                    .bytes()
+                    .all(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n')) =>
+            {
+                Ok(false)
+            }
+            event => Err(ErrorKind::UnexpectedEvent(event.into_owned()).into()),
+        }
+    }
 }
 
 impl<'de, T, R> DeserializeImpl<'_, 'de, T, R>
@@ -1485,14 +1772,37 @@ where
     T: WithDeserializer,
     R: XmlReaderSync<'de>,
 {
-    fn deserialize_sync(&mut self) -> Result<T, Error> {
+    fn read_root_sync(&mut self) -> Result<(T, bool), Error> {
         loop {
             let event = self.reader.read_event()?;
+            let is_eof = matches!(event, Event::Eof);
 
             if let Some(data) = self.handle_event(event)? {
-                return Ok(data);
+                return Ok((data, is_eof));
             }
         }
+    }
+
+    fn deserialize_sync(&mut self) -> Result<T, Error> {
+        let (data, _) = self.read_root_sync()?;
+
+        Ok(data)
+    }
+
+    fn deserialize_document_sync(&mut self) -> Result<T, Error> {
+        let (data, saw_eof) = self.read_root_sync()?;
+
+        if !saw_eof {
+            loop {
+                let event = self.reader.read_event()?;
+
+                if Self::handle_trailing_event(event)? {
+                    break;
+                }
+            }
+        }
+
+        Ok(data)
     }
 }
 #[cfg(feature = "async")]
@@ -1501,14 +1811,37 @@ where
     T: WithDeserializer,
     R: super::XmlReaderAsync<'de>,
 {
-    async fn deserialize_async(&mut self) -> Result<T, Error> {
+    async fn read_root_async(&mut self) -> Result<(T, bool), Error> {
         loop {
             let event = self.reader.read_event_async().await?;
+            let is_eof = matches!(event, Event::Eof);
 
             if let Some(data) = self.handle_event(event)? {
-                return Ok(data);
+                return Ok((data, is_eof));
             }
         }
+    }
+
+    async fn deserialize_async(&mut self) -> Result<T, Error> {
+        let (data, _) = self.read_root_async().await?;
+
+        Ok(data)
+    }
+
+    async fn deserialize_document_async(&mut self) -> Result<T, Error> {
+        let (data, saw_eof) = self.read_root_async().await?;
+
+        if !saw_eof {
+            loop {
+                let event = self.reader.read_event_async().await?;
+
+                if Self::handle_trailing_event(event)? {
+                    break;
+                }
+            }
+        }
+
+        Ok(data)
     }
 }
 
@@ -1521,7 +1854,7 @@ mod tests {
     #[derive(Debug)]
     struct Marker;
 
-    #[derive(Debug)]
+    #[derive(Debug, Default)]
     struct MarkerDeserializer;
 
     impl WithDeserializer for Marker {
@@ -1769,5 +2102,523 @@ mod tests {
         assert!(!helper.check_start_tag_name(&tag("a"), Some(b"T"), b"a"));
         assert!(helper.check_start_tag_name(&tag("a"), Some(b"O"), b"a"));
         assert!(helper.check_start_tag_name(&tag("a"), None, b"a"));
+    }
+
+    #[test]
+    fn deserialize_list_collapses_xml_whitespace() {
+        let mut helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.deserialize_list::<String>(b"").unwrap(),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            helper.deserialize_list::<String>(b"  \t\r\n  ").unwrap(),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            helper
+                .deserialize_list::<String>(b"  a   b\t\r\n  c  ")
+                .unwrap(),
+            vec!["a", "b", "c"]
+        );
+        assert_eq!(
+            helper
+                .deserialize_list::<i32>(b"  1  \t\n  2   3 ")
+                .unwrap(),
+            vec![1, 2, 3]
+        );
+    }
+
+    #[test]
+    fn deserialize_arr_collapses_xml_whitespace() {
+        let mut helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.deserialize_arr::<String, 0>(b"  \t\r\n ").unwrap(),
+            Vec::<String>::new().as_slice()
+        );
+        assert_eq!(
+            helper
+                .deserialize_arr::<String, 3>(b"  a   b\t\n  c  ")
+                .unwrap(),
+            ["a", "b", "c"]
+        );
+        assert_eq!(
+            helper
+                .deserialize_arr::<i32, 2>(b" 10  \r\n\t  20 ")
+                .unwrap(),
+            [10, 20]
+        );
+        let err = helper.deserialize_arr::<i32, 2>(b"   ").unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(2),
+                    actual: 0,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn finish_vec_enforces_min_and_max_bounds() {
+        let helper = DeserializeHelper::default();
+
+        assert_eq!(
+            helper.finish_vec(2, Some(3), vec![1, 2]).unwrap(),
+            vec![1, 2]
+        );
+        assert_eq!(
+            helper.finish_vec(2, Some(3), vec![1, 2, 3]).unwrap(),
+            vec![1, 2, 3]
+        );
+        assert_eq!(helper.finish_vec(1, None, vec![1]).unwrap(), vec![1]);
+
+        let err = helper.finish_vec(2, Some(3), vec![1]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(3),
+                    actual: 1,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+
+        let err = helper.finish_vec(2, Some(3), vec![1, 2, 3, 4]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(3),
+                    actual: 4,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+
+        let err = helper.finish_vec::<i32>(1, None, vec![]).unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 1,
+                    max: None,
+                    actual: 0,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn finish_arr_default_rejects_excess_items() {
+        let mut helper = DeserializeHelper::default();
+
+        let err = helper
+            .finish_arr_default::<Marker, 2>(vec![Marker, Marker, Marker])
+            .unwrap_err();
+        assert!(
+            matches!(
+                err.kind,
+                ErrorKind::InsufficientSize {
+                    min: 2,
+                    max: Some(2),
+                    actual: 3,
+                }
+            ),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[derive(Debug)]
+    struct EofRoot;
+
+    #[derive(Debug)]
+    struct EofRootDeserializer;
+
+    impl WithDeserializer for EofRoot {
+        type Deserializer = EofRootDeserializer;
+    }
+
+    impl<'de> Deserializer<'de, EofRoot> for EofRootDeserializer {
+        fn init(
+            _helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, EofRoot> {
+            match event {
+                Event::Eof => Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Data(EofRoot),
+                    event: DeserializerEvent::None,
+                    allow_any: false,
+                }),
+                _ => Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Deserializer(Self),
+                    event: DeserializerEvent::None,
+                    allow_any: false,
+                }),
+            }
+        }
+
+        fn next(
+            self,
+            _helper: &mut DeserializeHelper,
+            event: Event<'de>,
+        ) -> DeserializerResult<'de, EofRoot> {
+            match event {
+                Event::Eof => Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Data(EofRoot),
+                    event: DeserializerEvent::None,
+                    allow_any: false,
+                }),
+                _ => Ok(DeserializerOutput {
+                    artifact: DeserializerArtifact::Deserializer(self),
+                    event: DeserializerEvent::None,
+                    allow_any: false,
+                }),
+            }
+        }
+
+        fn finish(self, _helper: &mut DeserializeHelper) -> Result<EofRoot, Error> {
+            Ok(EofRoot)
+        }
+    }
+
+    struct EofOnceReader<'a> {
+        inner: super::super::SliceReader<'a>,
+        eof_seen: bool,
+    }
+
+    impl<'a> EofOnceReader<'a> {
+        fn new(s: &'a str) -> Self {
+            Self {
+                inner: super::super::SliceReader::new(s),
+                eof_seen: false,
+            }
+        }
+    }
+
+    impl XmlReader for EofOnceReader<'_> {
+        fn extend_error(&self, error: Error) -> Error {
+            self.inner.extend_error(error)
+        }
+    }
+
+    impl<'a> XmlReaderSync<'a> for EofOnceReader<'a> {
+        fn read_event(&mut self) -> Result<Event<'a>, Error> {
+            let event = self.inner.read_event()?;
+            if matches!(event, Event::Eof) {
+                assert!(
+                    !std::mem::replace(&mut self.eof_seen, true),
+                    "read past the end"
+                );
+            }
+            Ok(event)
+        }
+    }
+
+    #[cfg(feature = "async")]
+    impl<'a> super::super::XmlReaderAsync<'a> for EofOnceReader<'a> {
+        type ReadEventFut<'x>
+            = std::future::Ready<Result<Event<'a>, Error>>
+        where
+            Self: 'x;
+
+        fn read_event_async(&mut self) -> Self::ReadEventFut<'_> {
+            std::future::ready(self.read_event())
+        }
+    }
+
+    #[test]
+    fn deserialize_document_sync_validates_trailing_events() {
+        use super::super::SliceReader;
+
+        for xml in [
+            "<root>ok</root>",
+            "<?xml version=\"1.0\"?><!-- pre --><root>ok</root>",
+            "<root>ok</root> \t\r\n",
+            "<root>ok</root><!-- comment --><?pi target?>\n",
+        ] {
+            let value = String::deserialize_document(&mut SliceReader::new(xml)).unwrap();
+            assert_eq!(value, "ok", "input: {xml:?}");
+        }
+
+        for xml in [
+            "<root>ok</root><extra/>",
+            "<root>ok</root><extra></extra>",
+            "<root>ok</root>trailing",
+            "<root>ok</root>\u{00A0}",
+            "<root>ok</root><![CDATA[x]]>",
+            "<root>ok</root><?xml version=\"1.0\"?>",
+            "<root>ok</root><!DOCTYPE root>",
+            "<root>ok</root>&amp;",
+        ] {
+            let err = String::deserialize_document(&mut SliceReader::new(xml)).unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::UnexpectedEvent(_)),
+                "input {xml:?}: unexpected error {err:?}"
+            );
+            assert!(
+                err.position.is_some(),
+                "input {xml:?}: missing error position"
+            );
+        }
+    }
+
+    #[test]
+    fn deserialize_sync_preserves_fragment_reads() {
+        use super::super::SliceReader;
+
+        let xml = "<item>first</item><item>second</item>";
+        let mut reader = SliceReader::new(xml);
+
+        assert_eq!(String::deserialize(&mut reader).unwrap(), "first");
+        assert_eq!(String::deserialize(&mut reader).unwrap(), "second");
+
+        let err = String::deserialize_document(&mut SliceReader::new(xml)).unwrap_err();
+        assert!(
+            matches!(err.kind, ErrorKind::UnexpectedEvent(_)),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn deserialize_document_sync_does_not_reread_after_eof() {
+        for xml in ["<a/>", ""] {
+            let mut reader = EofOnceReader::new(xml);
+            EofRoot::deserialize_document(&mut reader).unwrap();
+            assert!(reader.eof_seen, "input {xml:?}: expected EOF");
+        }
+    }
+
+    #[test]
+    fn manual_deserialize_sync_impl_unaffected() {
+        use super::super::SliceReader;
+
+        #[derive(Debug, PartialEq, Eq)]
+        struct ManualRoot(usize);
+
+        impl<'de, R> DeserializeSync<'de, R> for ManualRoot
+        where
+            R: XmlReaderSync<'de>,
+        {
+            type Error = Error;
+
+            fn deserialize(reader: &mut R) -> Result<Self, Self::Error> {
+                let mut count = 0;
+                while !matches!(reader.read_event()?, Event::Eof) {
+                    count += 1;
+                }
+                Ok(Self(count))
+            }
+        }
+
+        let mut reader = SliceReader::new("<a/>");
+        assert_eq!(ManualRoot::deserialize(&mut reader).unwrap(), ManualRoot(1));
+    }
+
+    #[cfg(feature = "async")]
+    #[test]
+    fn deserialize_document_async_validates_trailing_events() {
+        use futures::executor::block_on;
+
+        use super::super::SliceReader;
+
+        block_on(async {
+            for xml in [
+                "<root>ok</root>",
+                "<?xml version=\"1.0\"?><root>ok</root> <!-- comment --> <?pi data?> \r\n",
+            ] {
+                let value = String::deserialize_document_async(&mut SliceReader::new(xml))
+                    .await
+                    .unwrap();
+                assert_eq!(value, "ok", "input: {xml:?}");
+            }
+
+            for xml in [
+                "<root>ok</root><extra/>",
+                "<root>ok</root>trailing",
+                "<root>ok</root>\u{00A0}",
+                "<root>ok</root><![CDATA[x]]>",
+                "<root>ok</root><?xml version=\"1.0\"?>",
+                "<root>ok</root><!DOCTYPE root>",
+                "<root>ok</root>&amp;",
+            ] {
+                let err = String::deserialize_document_async(&mut SliceReader::new(xml))
+                    .await
+                    .unwrap_err();
+                assert!(
+                    matches!(err.kind, ErrorKind::UnexpectedEvent(_)),
+                    "input {xml:?}: unexpected error {err:?}"
+                );
+                assert!(
+                    err.position.is_some(),
+                    "input {xml:?}: missing error position"
+                );
+            }
+        });
+    }
+
+    #[cfg(feature = "async")]
+    #[test]
+    fn deserialize_async_preserves_fragment_reads() {
+        use futures::executor::block_on;
+
+        use super::super::SliceReader;
+
+        block_on(async {
+            let xml = "<item>first</item><item>second</item>";
+            let mut reader = SliceReader::new(xml);
+
+            assert_eq!(
+                String::deserialize_async(&mut reader).await.unwrap(),
+                "first"
+            );
+            assert_eq!(
+                String::deserialize_async(&mut reader).await.unwrap(),
+                "second"
+            );
+
+            let err = String::deserialize_document_async(&mut SliceReader::new(xml))
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::UnexpectedEvent(_)),
+                "unexpected error: {err:?}"
+            );
+        });
+    }
+
+    #[cfg(feature = "async")]
+    #[test]
+    fn deserialize_document_async_does_not_reread_after_eof() {
+        use futures::executor::block_on;
+
+        block_on(async {
+            for xml in ["<a/>", ""] {
+                let mut reader = EofOnceReader::new(xml);
+                EofRoot::deserialize_document_async(&mut reader)
+                    .await
+                    .unwrap();
+                assert!(reader.eof_seen, "input {xml:?}: expected EOF");
+            }
+        });
+    }
+
+    #[test]
+    fn float_deserialize_enforces_xsd_lexical_space() {
+        fn assert_marker<T: DeserializeBytesFromStr>() {}
+        assert_marker::<f32>();
+        assert_marker::<f64>();
+
+        let mut helper = DeserializeHelper::default();
+
+        let v = f32::deserialize_str(&mut helper, "INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f32::deserialize_str(&mut helper, "+INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f32::deserialize_str(&mut helper, "-INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_negative());
+        assert!(f32::deserialize_str(&mut helper, "NaN").unwrap().is_nan());
+        let v = f32::deserialize_str(&mut helper, " \t+INF\r\n ").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+
+        let v = f64::deserialize_str(&mut helper, "INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f64::deserialize_str(&mut helper, "+INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        let v = f64::deserialize_str(&mut helper, "-INF").unwrap();
+        assert!(v.is_infinite() && v.is_sign_negative());
+        assert!(f64::deserialize_str(&mut helper, "NaN").unwrap().is_nan());
+        let v = f64::deserialize_str(&mut helper, "1e1000").unwrap();
+        assert!(v.is_infinite() && v.is_sign_positive());
+        assert!((f64::deserialize_str(&mut helper, "+.5e1").unwrap() - 5.0).abs() < f64::EPSILON);
+
+        for bad in [
+            "inf",
+            "-inf",
+            "+inf",
+            "infinity",
+            "Infinity",
+            "-Infinity",
+            "nan",
+            "NAN",
+            "+NaN",
+            "-NaN",
+            "\x0c1.0",
+            "",
+            "   ",
+            ".",
+        ] {
+            assert!(
+                f32::deserialize_str(&mut helper, bad).is_err(),
+                "f32 accepted {bad:?}"
+            );
+            assert!(
+                f64::deserialize_str(&mut helper, bad).is_err(),
+                "f64 accepted {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn bool_deserialize_enforces_xsd_lexical_space() {
+        let mut helper = DeserializeHelper::default();
+
+        for (raw, expected) in [
+            (&b"true"[..], true),
+            (b"1", true),
+            (b"false", false),
+            (b"0", false),
+            (b" \ttrue\r\n ", true),
+            (b"\n 0 \t", false),
+        ] {
+            assert_eq!(
+                bool::deserialize_bytes(&mut helper, raw).unwrap(),
+                expected,
+                "{raw:?}"
+            );
+        }
+
+        for bad in [
+            &b"TRUE"[..],
+            b"True",
+            b"FALSE",
+            b"False",
+            b"yes",
+            b"YES",
+            b"Yes",
+            b"no",
+            b"NO",
+            b"No",
+            b"",
+            b"   ",
+            b"2",
+            b"true false",
+            b"\x0ctrue",
+        ] {
+            let err = bool::deserialize_bytes(&mut helper, bad).unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::UnknownOrInvalidValue(_)),
+                "input {bad:?}: unexpected error {err:?}"
+            );
+        }
+
+        // Invalid xsi:nil value is rejected as an error instead of treated as not-nil.
+        let xml = r#"<a xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="yes">x</a>"#;
+        let err =
+            crate::xml::Nillable::<String>::deserialize(&mut super::super::SliceReader::new(xml))
+                .unwrap_err();
+        assert!(
+            matches!(err.kind, ErrorKind::UnknownOrInvalidValue(_)),
+            "unexpected error for invalid xsi:nil: {err:?}"
+        );
     }
 }

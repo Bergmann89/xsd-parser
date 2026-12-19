@@ -9,7 +9,7 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_EX: NamespacePrefix = NamespacePrefix::new_const(b"ex");
 pub mod ex {
     use xsd_parser_runtime::quick_xml::{
-        ElementNamespace, Error, WithDeserializer, WithSerializer,
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
     };
     pub type Message = MessageType;
     #[derive(Debug)]
@@ -50,6 +50,7 @@ pub mod ex {
     }
     impl WithDeserializer for MessageType {
         type Deserializer = quick_xml_deserialize::MessageTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"urn:example"), b"Message")];
     }
     ///First paragraph.
     ///
@@ -404,7 +405,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -421,7 +422,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -438,7 +439,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -455,7 +456,7 @@ pub mod ex {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

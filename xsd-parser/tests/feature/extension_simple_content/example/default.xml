@@ -1,5 +1,3 @@
 <Foo xmlns="http://example.com"
     value="an attribute value"
-    anotherValue="more attribute data">
-    AUTO
-</Foo>
+    anotherValue="more attribute data">AUTO</Foo>

@@ -4,8 +4,8 @@ use xsd_parser_runtime::{
     facets::{fraction_digits, ValidateError},
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
-        WithDeserializerFromBytes, WithSerializeToBytes,
+        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, RootNames, SerializeBytes,
+        SerializeHelper, WithDeserializerFromBytes, WithSerializeToBytes,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -59,9 +59,13 @@ impl WithSerializeToBytes for PriceType {}
 impl DeserializeBytes for PriceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
         Self::validate_str(s).map_err(|error| (bytes, error))?;
         let inner = f64::deserialize_str(helper, s)?;
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for PriceType {}
+impl WithDeserializerFromBytes for PriceType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Price")];
+}

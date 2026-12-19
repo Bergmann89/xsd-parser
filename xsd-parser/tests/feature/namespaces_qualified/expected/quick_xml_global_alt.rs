@@ -1,6 +1,6 @@
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
 };
 pub const PREFIX_XS: NamespacePrefix = NamespacePrefix::new_const(b"xs");
 pub const PREFIX_XML: NamespacePrefix = NamespacePrefix::new_const(b"xml");
@@ -21,6 +21,7 @@ pub struct FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Foo"), b"Foo")];
 }
 impl WithSerializer for FooType {
     type Serializer<'x> = quick_xml_serialize::FooTypeSerializer<'x>;
@@ -52,6 +53,7 @@ pub struct Inner1Type {
 }
 impl WithDeserializer for Inner1Type {
     type Deserializer = quick_xml_deserialize::Inner1TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Bar"), b"Inner1")];
 }
 impl WithSerializer for Inner1Type {
     type Serializer<'x> = quick_xml_serialize::Inner1TypeSerializer<'x>;
@@ -83,6 +85,7 @@ pub struct Inner2Type {
 }
 impl WithDeserializer for Inner2Type {
     type Deserializer = quick_xml_deserialize::Inner2TypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"Baz"), b"Inner2")];
 }
 impl WithSerializer for Inner2Type {
     type Serializer<'x> = quick_xml_serialize::Inner2TypeSerializer<'x>;
@@ -322,7 +325,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -339,7 +342,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -515,7 +518,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -690,7 +693,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

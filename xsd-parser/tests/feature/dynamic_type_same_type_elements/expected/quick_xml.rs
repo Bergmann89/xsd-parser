@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer, XsiTypeSerializer,
     },
     AsAny,
@@ -47,6 +47,7 @@ impl WithSerializer for ListType {
 }
 impl WithDeserializer for ListType {
     type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"list")];
 }
 #[derive(Debug)]
 pub struct AnimalType(pub Box<dyn AnimalTypeTrait>);
@@ -155,7 +156,6 @@ impl WithDeserializer for DogType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use std::borrow::Cow;
     use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
@@ -362,7 +362,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -379,7 +379,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -439,10 +439,22 @@ pub mod quick_xml_deserialize {
             };
             let type_name = type_name.into_owned();
             if helper.check_start_tag_name(&event, ns, name) {
-                let type_name = helper
+                let Some(type_name) = helper
                     .get_dynamic_type_from_attrib(&event)?
-                    .unwrap_or(Cow::Borrowed("animal"))
-                    .into_owned();
+                    .map(|x| x.into_owned())
+                else {
+                    let DeserializerOutput {
+                        artifact,
+                        event,
+                        allow_any,
+                    } = <super::AnimalDyn as WithDeserializer>::init(helper, event)?;
+                    return Ok(DeserializerOutput {
+                        artifact: artifact
+                            .map(|x| super::AnimalType(Box::new(x)), |x| Self::Animal(x)),
+                        event,
+                        allow_any,
+                    });
+                };
                 if matches!(
                     helper.resolve_element_local_name(QName(&type_name), &super::NS_TNS),
                     Some(b"animal")

@@ -11,7 +11,7 @@ pub mod tns {
     use core::str::FromStr;
     use num::BigInt;
     use xsd_parser_runtime::quick_xml::{
-        ElementNamespace, Error, WithDeserializer, WithSerializer,
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
     };
     pub type Foo = FooType;
     #[derive(Debug)]
@@ -60,6 +60,7 @@ pub mod tns {
     }
     impl WithDeserializer for FooType {
         type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;

@@ -2,9 +2,9 @@ use std::borrow::Cow;
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, SerializeBytes,
-        SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
-        WithSerializer,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RootNames,
+        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        WithSerializeToBytes, WithSerializer,
     },
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -95,6 +95,7 @@ impl WithSerializer for XcbTypeContent {
 }
 impl WithDeserializer for XcbType {
     type Deserializer = quick_xml_deserialize::XcbTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"xcb")];
 }
 impl WithDeserializer for XcbTypeContent {
     type Deserializer = quick_xml_deserialize::XcbTypeContentDeserializer;
@@ -168,6 +169,7 @@ impl WithSerializer for RequestTypeContent {
 }
 impl WithDeserializer for RequestType {
     type Deserializer = quick_xml_deserialize::RequestTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Request")];
 }
 impl WithDeserializer for RequestTypeContent {
     type Deserializer = quick_xml_deserialize::RequestTypeContentDeserializer;
@@ -238,6 +240,7 @@ impl WithSerializer for EventTypeContent {
 }
 impl WithDeserializer for EventType {
     type Deserializer = quick_xml_deserialize::EventTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Event")];
 }
 impl WithDeserializer for EventTypeContent {
     type Deserializer = quick_xml_deserialize::EventTypeContentDeserializer;
@@ -439,6 +442,7 @@ impl WithSerializer for XidtypeType {
 }
 impl WithDeserializer for XidtypeType {
     type Deserializer = quick_xml_deserialize::XidtypeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Xidtype")];
 }
 #[derive(Debug)]
 pub struct XidunionType {
@@ -471,6 +475,7 @@ impl WithSerializer for XidunionType {
 }
 impl WithDeserializer for XidunionType {
     type Deserializer = quick_xml_deserialize::XidunionTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Xidunion")];
 }
 #[derive(Debug)]
 pub struct EnumType {
@@ -532,6 +537,7 @@ impl WithSerializer for EnumTypeContent {
 }
 impl WithDeserializer for EnumType {
     type Deserializer = quick_xml_deserialize::EnumTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Enum")];
 }
 impl WithDeserializer for EnumTypeContent {
     type Deserializer = quick_xml_deserialize::EnumTypeContentDeserializer;
@@ -567,6 +573,7 @@ impl WithSerializer for TypedefType {
 }
 impl WithDeserializer for TypedefType {
     type Deserializer = quick_xml_deserialize::TypedefTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Typedef")];
 }
 #[derive(Debug)]
 pub struct PadType {
@@ -599,6 +606,7 @@ impl WithSerializer for PadType {
 }
 impl WithDeserializer for PadType {
     type Deserializer = quick_xml_deserialize::PadTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"pad")];
 }
 #[derive(Debug)]
 pub struct VarType {
@@ -634,6 +642,7 @@ impl WithSerializer for VarType {
 }
 impl WithDeserializer for VarType {
     type Deserializer = quick_xml_deserialize::VarTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"field")];
 }
 #[derive(Debug)]
 pub struct ListType {
@@ -705,6 +714,7 @@ impl WithSerializer for ListTypeContent {
 }
 impl WithDeserializer for ListType {
     type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"list")];
 }
 impl WithDeserializer for ListTypeContent {
     type Deserializer = quick_xml_deserialize::ListTypeContentDeserializer;
@@ -737,6 +747,7 @@ impl WithSerializer for AnyType {
 }
 impl WithDeserializer for AnyType {
     type Deserializer = quick_xml_deserialize::AnyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"fd")];
 }
 #[derive(Debug)]
 pub struct ExprfieldType {
@@ -808,6 +819,7 @@ impl WithSerializer for ExprfieldTypeContent {
 }
 impl WithDeserializer for ExprfieldType {
     type Deserializer = quick_xml_deserialize::ExprfieldTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"exprfield")];
 }
 impl WithDeserializer for ExprfieldTypeContent {
     type Deserializer = quick_xml_deserialize::ExprfieldTypeContentDeserializer;
@@ -844,6 +856,7 @@ impl WithSerializer for ValueparamType {
 }
 impl WithDeserializer for ValueparamType {
     type Deserializer = quick_xml_deserialize::ValueparamTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"valueparam")];
 }
 #[derive(Debug)]
 pub struct SwitchexprType {
@@ -916,6 +929,7 @@ impl WithSerializer for SwitchexprTypeContent {
 }
 impl WithDeserializer for SwitchexprType {
     type Deserializer = quick_xml_deserialize::SwitchexprTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"switch")];
 }
 impl WithDeserializer for SwitchexprTypeContent {
     type Deserializer = quick_xml_deserialize::SwitchexprTypeContentDeserializer;
@@ -984,6 +998,7 @@ impl WithSerializer for RequestReplyTypeContent {
 }
 impl WithDeserializer for RequestReplyType {
     type Deserializer = quick_xml_deserialize::RequestReplyTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"RequestReply")];
 }
 impl WithDeserializer for RequestReplyTypeContent {
     type Deserializer = quick_xml_deserialize::RequestReplyTypeContentDeserializer;
@@ -1051,6 +1066,7 @@ impl WithSerializer for DocTypeContent {
 }
 impl WithDeserializer for DocType {
     type Deserializer = quick_xml_deserialize::DocTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"doc")];
 }
 impl WithDeserializer for DocTypeContent {
     type Deserializer = quick_xml_deserialize::DocTypeContentDeserializer;
@@ -1115,6 +1131,7 @@ impl WithSerializer for EnumItemTypeContent {
 }
 impl WithDeserializer for EnumItemType {
     type Deserializer = quick_xml_deserialize::EnumItemTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"EnumItem")];
 }
 impl WithDeserializer for EnumItemTypeContent {
     type Deserializer = quick_xml_deserialize::EnumItemTypeContentDeserializer;
@@ -1185,6 +1202,7 @@ impl WithSerializer for OpTypeContent {
 }
 impl WithDeserializer for OpType {
     type Deserializer = quick_xml_deserialize::OpTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Op")];
 }
 impl WithDeserializer for OpTypeContent {
     type Deserializer = quick_xml_deserialize::OpTypeContentDeserializer;
@@ -1255,6 +1273,7 @@ impl WithSerializer for UnopTypeContent {
 }
 impl WithDeserializer for UnopType {
     type Deserializer = quick_xml_deserialize::UnopTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Unop")];
 }
 impl WithDeserializer for UnopTypeContent {
     type Deserializer = quick_xml_deserialize::UnopTypeContentDeserializer;
@@ -1290,6 +1309,7 @@ impl WithSerializer for EnumrefType {
 }
 impl WithDeserializer for EnumrefType {
     type Deserializer = quick_xml_deserialize::EnumrefTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Enumref")];
 }
 #[derive(Debug)]
 pub enum PopcountType {
@@ -1328,6 +1348,7 @@ impl WithSerializer for PopcountType {
 }
 impl WithDeserializer for PopcountType {
     type Deserializer = quick_xml_deserialize::PopcountTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Popcount")];
 }
 #[derive(Debug)]
 pub struct SumofType {
@@ -1359,6 +1380,7 @@ impl WithSerializer for SumofType {
 }
 impl WithDeserializer for SumofType {
     type Deserializer = quick_xml_deserialize::SumofTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Sumof")];
 }
 #[derive(Debug)]
 pub enum DecOrHexIntegerType {
@@ -1495,6 +1517,7 @@ impl WithSerializer for FieldType {
 }
 impl WithDeserializer for FieldType {
     type Deserializer = quick_xml_deserialize::FieldTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Field")];
 }
 #[derive(Debug)]
 pub struct ErrorType {
@@ -1527,6 +1550,7 @@ impl WithSerializer for ErrorType {
 }
 impl WithDeserializer for ErrorType {
     type Deserializer = quick_xml_deserialize::ErrorTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"Error")];
 }
 #[derive(Debug)]
 pub struct SeeType {
@@ -1559,6 +1583,7 @@ impl WithSerializer for SeeType {
 }
 impl WithDeserializer for SeeType {
     type Deserializer = quick_xml_deserialize::SeeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(None, b"See")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
@@ -2709,7 +2734,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"request", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"request", false)?;
                         match self.handle_request(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2722,7 +2747,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"event", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"event", false)?;
                         match self.handle_event(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2748,7 +2773,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"error", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"error", false)?;
                         match self.handle_error(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2774,7 +2799,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"struct", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"struct", false)?;
                         match self.handle_struct_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -2787,7 +2812,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"union", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"union", false)?;
                         match self.handle_union_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3822,7 +3847,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3865,7 +3890,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -3878,7 +3903,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"reply", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"reply", false)?;
                         match self.handle_reply(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -4577,7 +4602,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5287,7 +5312,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5953,7 +5978,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -5966,7 +5991,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -6218,7 +6243,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6595,7 +6620,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6608,7 +6633,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10233,7 +10258,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"bitcase", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"bitcase", false)?;
                         match self.handle_bitcase(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -10285,7 +10310,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -11099,7 +11124,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -11129,7 +11154,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -16489,7 +16514,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"fd", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"fd", false)?;
                         match self.handle_fd(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -16502,7 +16527,7 @@ pub mod quick_xml_deserialize {
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
                         let output =
-                            helper.init_start_tag_deserializer(event, None, b"switch", true)?;
+                            helper.init_start_tag_deserializer(event, None, b"switch", false)?;
                         match self.handle_switch(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)

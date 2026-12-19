@@ -5,6 +5,7 @@ use crate::quick_xml::{
     WithDeserializerFromBytes, WithSerializeToBytes,
 };
 
+use super::whitespace::trim_xml_whitespace_bytes;
 use super::QName;
 
 impl SerializeBytes for QName {
@@ -37,7 +38,7 @@ impl WithSerializeToBytes for QName {}
 
 impl DeserializeBytes for QName {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        Ok(helper.resolve_qname(bytes))
+        Ok(helper.resolve_qname(trim_xml_whitespace_bytes(bytes)))
     }
 }
 

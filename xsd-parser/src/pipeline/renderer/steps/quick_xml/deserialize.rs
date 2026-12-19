@@ -1,22 +1,23 @@
 #![allow(clippy::redundant_closure_for_method_calls)]
 
-use std::collections::{hash_map::Entry, BTreeMap, HashMap, HashSet};
+use std::collections::{hash_map::Entry, BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Not;
 
 use proc_macro2::{Ident as Ident2, Literal, TokenStream};
-use quote::{format_ident, quote};
+use quote::{format_ident, quote, ToTokens};
+use xsd_parser_runtime::misc::Namespace;
 
-use crate::config::TypedefMode;
+use crate::config::{GeneratorFlags, TypedefMode};
 use crate::models::{
     data::{
         ComplexBase, ComplexData, ComplexDataAttribute, ComplexDataContent, ComplexDataElement,
-        ComplexDataEnum, ComplexDataStruct, ConstrainsData, DataTypeVariant, DerivedType,
-        DynamicData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue, Occurs,
-        PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
+        ComplexDataEnum, ComplexDataStruct, ConstrainsData, DataTypeVariant, DataTypes,
+        DerivedType, DynamicData, EnumerationData, EnumerationDataVariant, EnumerationVariantValue,
+        Occurs, PathData, ReferenceData, SimpleData, StructMode, UnionData, UnionTypeVariant,
     },
     meta::{
-        ComplexMeta, DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant,
-        ElementMode, MetaTypeVariant, MetaTypes, WhiteSpace,
+        DeriveRelationship, ElementMeta, ElementMetaFlags, ElementMetaVariant, ElementMode,
+        MetaTypeVariant, MetaTypes, NamespaceConstraint, WhiteSpace, WildcardConstraint,
     },
     schema::{xs::Use, MaxOccurs, NamespaceId},
     IdentType, TypeIdent,
@@ -101,7 +102,8 @@ impl UnionData<'_> {
             ..
         } = self;
 
-        let validation = self.constrains.render_validation(ctx);
+        let root_names = render_root_names(ctx);
+        let validation = self.constrains.render_validation(ctx, false);
         let variants = variants
             .iter()
             .map(|var| var.render_deserializer_variant(ctx, validation.is_some()));
@@ -136,7 +138,9 @@ impl UnionData<'_> {
                     Err(#error::from(#error_kind::InvalidUnion(errors.into())))
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -294,9 +298,11 @@ impl DynamicData<'_> {
             .filter_map(|x| x.render_deserializer_init_element(ctx, type_ident, deserializer_ident))
             .collect::<Vec<_>>();
         let variants_init_type = variants_init_type.is_empty().not().then(|| {
-            let body = if let Some(default) = self.get_default_type_name(ctx) {
+            let body = if let Some(init_default) = self.render_deserializer_init_default(ctx) {
                 quote! {
-                    let type_name = helper.get_dynamic_type_from_attrib(&event)?.unwrap_or(#default).into_owned();
+                    let Some(type_name) = helper.get_dynamic_type_from_attrib(&event)?.map(|x| x.into_owned()) else {
+                        #init_default
+                    };
 
                     #( #variants_init_type )*
                 }
@@ -443,20 +449,15 @@ impl DynamicData<'_> {
         ctx.quick_xml_deserialize().append(code);
     }
 
-    fn get_default_type_name(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+    /// Renders the initialization for elements without `xsi:type`. Their type is
+    /// known from the schema, so it is not resolved using the document namespaces.
+    fn render_deserializer_init_default(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         let default = self.derived_types.iter().find(|x| {
             x.key.type_ == IdentType::Type
                 && x.meta.relationship == DeriveRelationship::ConcreteType
         })?;
 
-        let ident = &default.key;
-        let s_name = ident.name.to_string();
-
-        let cow = resolve_quick_xml_ident!(ctx, "::alloc::borrow::Cow");
-
-        Some(quote! {
-            #cow::Borrowed(#s_name)
-        })
+        Some(default.render_deserializer_init_body(ctx, &self.type_ident, &self.deserializer_ident))
     }
 }
 
@@ -493,9 +494,34 @@ impl DerivedType<'_> {
         type_ident: &Ident2,
         deserializer_ident: &Ident2,
     ) -> TokenStream {
+        let Self { key, b_name, .. } = self;
+
+        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::QName");
+
+        let body = self.render_deserializer_init_body(ctx, type_ident, deserializer_ident);
+
+        if let Some(ns_name) = resolve_ns_const(ctx, key.ns) {
+            quote! {
+                if matches!(helper.resolve_element_local_name(#qname(&type_name), &#ns_name), Some(#b_name)) {
+                    #body
+                }
+            }
+        } else {
+            quote! {
+                if type_name.as_bytes() == #b_name {
+                    #body
+                }
+            }
+        }
+    }
+
+    fn render_deserializer_init_body(
+        &self,
+        ctx: &Context<'_, '_>,
+        type_ident: &Ident2,
+        deserializer_ident: &Ident2,
+    ) -> TokenStream {
         let Self {
-            key,
-            b_name,
             target_type,
             variant_ident,
             ..
@@ -512,7 +538,6 @@ impl DerivedType<'_> {
 
         let box_ = resolve_build_in!(ctx, "::alloc::boxed::Box");
 
-        let qname = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::QName");
         let with_deserializer =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
         let deserializer_output =
@@ -523,7 +548,7 @@ impl DerivedType<'_> {
             ["::xsd_parser_runtime::quick_xml::Deserializer"],
         );
 
-        let body = quote! {
+        quote! {
             let #deserializer_output {
                 artifact,
                 event,
@@ -538,20 +563,6 @@ impl DerivedType<'_> {
                 event,
                 allow_any,
             });
-        };
-
-        if let Some(ns_name) = resolve_ns_const(ctx, key.ns) {
-            quote! {
-                if matches!(helper.resolve_element_local_name(#qname(&type_name), &#ns_name), Some(#b_name)) {
-                    #body
-                }
-            }
-        } else {
-            quote! {
-                if type_name.as_bytes() == #b_name {
-                    #body
-                }
-            }
         }
     }
 
@@ -659,6 +670,7 @@ impl ReferenceData<'_> {
             "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
@@ -668,13 +680,16 @@ impl ReferenceData<'_> {
                     #body
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
     }
 
     // No extra boxing needed: with `boxed_deserializer` the wrapped deserializer is boxed already.
+    #[allow(clippy::too_many_lines)]
     fn render_deserializer_delegate(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             type_ident,
@@ -702,9 +717,12 @@ impl ReferenceData<'_> {
         let with_deserializer =
             resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #with_deserializer for #type_ident {
                 type Deserializer = quick_xml_deserialize::#deserializer_ident;
+
+                #root_names
             }
         };
         ctx.current_module().append(code);
@@ -800,6 +818,7 @@ impl ReferenceData<'_> {
 /* EnumerationData */
 
 impl EnumerationData<'_> {
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn render_deserializer(&self, ctx: &mut Context<'_, '_>) {
         let Self {
             type_ident,
@@ -808,15 +827,27 @@ impl EnumerationData<'_> {
             ..
         } = self;
 
+        let advanced_enums = ctx.check_generator_flags(GeneratorFlags::ADVANCED_ENUMS);
+
         let mut others = Vec::new();
-        let validation = self.constrains.render_validation(ctx);
         let variants_matcher = variants
             .iter()
             .filter_map(|v| v.render_deserializer_variant_matcher(ctx, &mut others))
             .collect::<Vec<_>>();
+        let resolved_base = simple_base_type
+            .as_ref()
+            .map(|base| ctx.resolve_type_for_module(base));
+        let mut local_consts = Vec::new();
         let variants_simple = variants
             .iter()
-            .filter_map(EnumerationDataVariant::render_deserializer_variant_simple)
+            .filter_map(|v| {
+                v.render_deserializer_variant_simple(
+                    ctx,
+                    advanced_enums,
+                    resolved_base.as_ref(),
+                    &mut local_consts,
+                )
+            })
             .collect::<Vec<_>>();
 
         let u8_ = resolve_build_in!(ctx, "::core::primitive::u8");
@@ -834,14 +865,16 @@ impl EnumerationData<'_> {
 
         let other = Self::render_deserializer_other(ctx, &others);
 
+        let validation = self
+            .constrains
+            .render_validation(ctx, !variants_matcher.is_empty());
+
         let simple = variants_simple
             .is_empty()
             .not()
             .then_some(())
-            .and(simple_base_type.as_ref())
+            .and(resolved_base.as_ref())
             .map(|base| {
-                let base = ctx.resolve_type_for_module(base);
-
                 let deserialize = if validation.is_some() {
                     quote!(#base::deserialize_str(helper, s))
                 } else {
@@ -861,6 +894,16 @@ impl EnumerationData<'_> {
                 #simple
                 #other
             }
+        } else if validation.is_some() {
+            quote! {
+                match s.as_bytes() {
+                    #( #variants_matcher )*
+                    x => {
+                        #simple
+                        #other
+                    }
+                }
+            }
         } else {
             quote! {
                 match bytes {
@@ -873,18 +916,22 @@ impl EnumerationData<'_> {
             }
         };
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
                     helper: &mut #deserialize_helper,
                     bytes: &[#u8_],
                 ) -> #result<Self, #error> {
+                    #( #local_consts )*
                     #validation
 
                     #body
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -980,17 +1027,39 @@ impl EnumerationDataVariant<'_> {
         }
     }
 
-    fn render_deserializer_variant_simple(&self) -> Option<TokenStream> {
+    fn render_deserializer_variant_simple(
+        &self,
+        ctx: &Context<'_, '_>,
+        advanced_enums: bool,
+        resolved_base: Option<&TokenStream>,
+        local_consts: &mut Vec<TokenStream>,
+    ) -> Option<TokenStream> {
         let Self { variant_ident, .. } = self;
 
         match &self.value {
-            EnumerationVariantValue::None => None,
-            EnumerationVariantValue::ByteLiteral(_, _) => None,
-            EnumerationVariantValue::Constant(ident, _) => Some(quote! {
-                if value == *Self::#ident {
-                    return Ok(Self::#variant_ident);
+            EnumerationVariantValue::None | EnumerationVariantValue::ByteLiteral(_, _) => None,
+            EnumerationVariantValue::Constant(ident, renderer) => {
+                if advanced_enums {
+                    Some(quote! {
+                        if value == *Self::#ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
+                } else {
+                    let base = resolved_base?;
+                    let value = renderer.render(ctx);
+
+                    local_consts.push(quote! {
+                        const #ident: #base = #value;
+                    });
+
+                    Some(quote! {
+                        if value == #ident {
+                            return Ok(Self::#variant_ident);
+                        }
+                    })
                 }
-            }),
+            }
         }
     }
 }
@@ -1019,7 +1088,7 @@ impl SimpleData<'_> {
             "xsd_parser_runtime::quick_xml::WithDeserializerFromBytes"
         );
 
-        let validation = self.constrains.render_validation(ctx);
+        let validation = self.constrains.render_validation(ctx, false);
 
         let body = match (validation.is_some(), occurs) {
             (true, Occurs::Single) => {
@@ -1032,6 +1101,11 @@ impl SimpleData<'_> {
                     let inner = #target_type::deserialize_bytes(helper, bytes)?;
                 }
             }
+            (true, Occurs::DynamicList) => {
+                quote! {
+                    let inner = helper.deserialize_list(s.as_bytes())?;
+                }
+            }
             (false, Occurs::DynamicList) => {
                 quote! {
                     let inner = helper.deserialize_list(bytes)?;
@@ -1042,6 +1116,7 @@ impl SimpleData<'_> {
             }
         };
 
+        let root_names = render_root_names(ctx);
         let code = quote! {
             impl #deserialize_bytes for #type_ident {
                 fn deserialize_bytes(
@@ -1055,7 +1130,9 @@ impl SimpleData<'_> {
                     Ok(Self::new(inner).map_err(|error| (bytes, error))?)
                 }
             }
-            impl #with_deserializer_from_bytes for #type_ident { }
+            impl #with_deserializer_from_bytes for #type_ident {
+                #root_names
+            }
         };
 
         ctx.current_module().append(code);
@@ -1065,8 +1142,24 @@ impl SimpleData<'_> {
 /* ConstrainsData */
 
 impl ConstrainsData<'_> {
-    fn render_validation(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        let whitespace = self.render_whitespace(ctx);
+    /// Renders the whitespace handling and the string validation of the value.
+    ///
+    /// If the value is validated as string, or `normalize_effective` is set,
+    /// the value is normalized by the effective whitespace handling of the
+    /// type, because the facets apply to the normalized value. Otherwise only
+    /// the `xs:whiteSpace` facet of the type itself is applied, any inherited
+    /// handling is already done by the base type.
+    fn render_validation(
+        &self,
+        ctx: &Context<'_, '_>,
+        normalize_effective: bool,
+    ) -> Option<TokenStream> {
+        let whitespace = if normalize_effective || self.meta.need_string_validation() {
+            ctx.data.meta.whitespace
+        } else {
+            self.meta.whitespace
+        };
+        let whitespace = Self::render_whitespace(ctx, whitespace);
         let validate_str = self.render_validate_str();
 
         if whitespace.is_some() || validate_str.is_some() {
@@ -1084,8 +1177,8 @@ impl ConstrainsData<'_> {
         }
     }
 
-    fn render_whitespace(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
-        match &self.meta.whitespace {
+    fn render_whitespace(ctx: &Context<'_, '_>, whitespace: WhiteSpace) -> Option<TokenStream> {
+        match whitespace {
             WhiteSpace::Preserve => None,
             WhiteSpace::Replace => {
                 let whitespace_replace =
@@ -1102,7 +1195,7 @@ impl ConstrainsData<'_> {
 
                 Some(quote! {
                     let buffer = #whitespace_collapse(s);
-                    let s = buffer.trim();
+                    let s = buffer.as_str();
                 })
             }
         }
@@ -1184,9 +1277,15 @@ impl ComplexBase<'_> {
         let with_deserializer =
             resolve_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
 
+        let root_names = self
+            .represents_element()
+            .then(|| render_root_names(ctx))
+            .flatten();
         let code = quote! {
             impl #with_deserializer for #type_ident {
                 type Deserializer = #deserializer_type;
+
+                #root_names
             }
         };
 
@@ -1195,7 +1294,7 @@ impl ComplexBase<'_> {
 
     /// Whether this element deserializer decides about unknown child elements itself.
     fn skips_unknown_elements(&self, ctx: &Context<'_, '_>) -> bool {
-        skip_unknown_elements(ctx) && self.represents_element() && !self.has_any()
+        skip_unknown_elements(ctx) && self.represents_element() && !self.has_unconstrained_any()
     }
 
     /// Render the decision about a start or empty tag that the state machine
@@ -1433,7 +1532,7 @@ impl ComplexDataEnum<'_> {
         ctx: &Context<'_, '_>,
         type_keyed: bool,
     ) -> TokenStream {
-        let allow_any = self.allow_any;
+        let allow_any = AllowAny::new(ctx, &self.allow_any);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
         let result = resolve_build_in!(ctx, "::core::result::Result");
@@ -1442,7 +1541,7 @@ impl ComplexDataEnum<'_> {
         let error = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Error");
         let deserialize_helper =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializeHelper");
-        let helper_param = if self.elements.is_empty() {
+        let helper_param = if self.elements.is_empty() && allow_any.decl().is_none() {
             quote!(_)
         } else {
             quote!(helper)
@@ -1467,7 +1566,7 @@ impl ComplexDataEnum<'_> {
         let groups = self
             .elements
             .iter()
-            .filter_map(|x| x.deserializer_enum_variant_init_group(ctx, !allow_any))
+            .filter_map(|x| x.deserializer_enum_variant_init_group(ctx, !allow_any.is_always()))
             .collect::<Vec<_>>();
         let any = self
             .elements
@@ -1483,19 +1582,14 @@ impl ComplexDataEnum<'_> {
 
         let event_decl = (!groups.is_empty() || !any.is_empty() || text.is_some())
             .then(|| quote!(let mut event = event;));
-        let (allow_any_result, allow_any_decl) = if groups.is_empty() || allow_any {
-            (quote!(#allow_any), None)
-        } else {
-            (
-                quote!(allow_any_element),
-                Some(quote!(let mut allow_any_element = false;)),
-            )
-        };
+        let (allow_any_result, allow_any_decl) = allow_any.find_suitable(!groups.is_empty());
 
         let elements_by_type = elements_by_type.is_empty().not().then(|| {
-            let body = if let Some(default) = self.get_default_type_name(ctx) {
+            let body = if let Some(init_default) = self.render_deserializer_init_default(ctx) {
                 quote! {
-                    let type_name = helper.get_dynamic_type_from_attrib_bytes(x)?.unwrap_or(#default).into_owned();
+                    let Some(type_name) = helper.get_dynamic_type_from_attrib_bytes(x)?.map(|x| x.into_owned()) else {
+                        #init_default
+                    };
 
                     #( #elements_by_type )*
                 }
@@ -1556,19 +1650,17 @@ impl ComplexDataEnum<'_> {
         })
     }
 
-    fn get_default_type_name(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+    /// Renders the initialization for elements without `xsi:type`. Their type is
+    /// known from the schema, so it is not resolved using the document namespaces.
+    fn render_deserializer_init_default(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
         let default = self
             .elements
             .iter()
             .find(|x| x.meta().flags.contains(ElementMetaFlags::DEFAULT_ELEMENT))?;
 
-        let s_name = &default.s_name;
+        let call_handler = default.deserializer_enum_variant_call_handler(ctx);
 
-        let cow = resolve_quick_xml_ident!(ctx, "::alloc::borrow::Cow");
-
-        Some(quote! {
-            #cow::Borrowed(#s_name)
-        })
+        Some(default.deserializer_init_element_body(ctx, &call_handler))
     }
 
     fn render_deserializer_fn_from_bytes_start(&self, ctx: &mut Context<'_, '_>) -> TokenStream {
@@ -1603,11 +1695,12 @@ impl ComplexDataEnum<'_> {
         };
         let self_ctor = ctx.do_box(config.boxed_deserializer, self_ctor);
 
-        let attrib_loop = self.allow_any_attribute.not().then(|| {
+        let check_attrib = render_unexpected_attrib(ctx, self.allow_any_attribute.as_ref());
+        let attrib_loop = check_attrib.map(|check_attrib| {
             quote! {
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
-                    helper.raise_unexpected_attrib_checked(&attrib)?;
+                    #check_attrib
                 }
             }
         });
@@ -2119,6 +2212,7 @@ impl ComplexDataStruct<'_> {
             .iter()
             .map(|x| x.deserializer_struct_field_fn_store(ctx))
             .collect::<Vec<_>>();
+        let keep_state = skip_unknown_elements(ctx) || !self.allow_any().is_empty();
         let handle_elements = elements
             .iter()
             .enumerate()
@@ -2132,6 +2226,7 @@ impl ComplexDataStruct<'_> {
                         ctx,
                         next,
                         deserializer_state_ident,
+                        keep_state,
                     )
                 }
             })
@@ -2159,7 +2254,7 @@ impl ComplexDataStruct<'_> {
     }
 
     fn render_deserializer_fn_find_suitable(&self, ctx: &Context<'_, '_>) -> TokenStream {
-        let allow_any = self.allow_any();
+        let allow_any = AllowAny::new(ctx, self.allow_any());
         let deserializer_state_ident = &self.deserializer_state_ident;
 
         let elements = self
@@ -2169,17 +2264,10 @@ impl ComplexDataStruct<'_> {
         let groups = self
             .elements()
             .iter()
-            .filter_map(|x| x.deserializer_struct_field_init_group(ctx, !allow_any))
+            .filter_map(|x| x.deserializer_struct_field_init_group(ctx, !allow_any.is_always()))
             .collect::<Vec<_>>();
 
-        let (allow_any_result, allow_any_decl) = if groups.is_empty() || allow_any {
-            (quote!(#allow_any), None)
-        } else {
-            (
-                quote!(allow_any_element),
-                Some(quote!(let mut allow_any_element = false;)),
-            )
-        };
+        let (allow_any_result, allow_any_decl) = allow_any.find_suitable(!groups.is_empty());
 
         let fallback = self
             .elements()
@@ -2257,11 +2345,9 @@ impl ComplexDataStruct<'_> {
             .map(|x| x.deserializer_struct_field_init(ctx));
 
         let has_normal_attributes = index > 0;
-        let need_default_handler = !self.allow_any_attribute || any_attribute.is_some();
-        let default_attrib_handler = need_default_handler.then(|| {
-            let body = any_attribute
-                .unwrap_or_else(|| quote! { helper.raise_unexpected_attrib_checked(&attrib)?; });
-
+        let default_attrib_handler = any_attribute
+            .or_else(|| render_unexpected_attrib(ctx, self.allow_any_attribute.as_ref()));
+        let default_attrib_handler = default_attrib_handler.map(|body| {
             if has_normal_attributes {
                 quote! {
                     else {
@@ -2556,7 +2642,7 @@ impl ComplexDataStruct<'_> {
     fn render_deserializer_fn_next(&self, ctx: &Context<'_, '_>) -> TokenStream {
         match &self.mode {
             StructMode::Empty { allow_any } => {
-                self.render_deserializer_fn_next_empty(ctx, *allow_any)
+                self.render_deserializer_fn_next_empty(ctx, &AllowAny::new(ctx, allow_any))
             }
             StructMode::Content { content } => {
                 if content.is_simple() {
@@ -2573,9 +2659,9 @@ impl ComplexDataStruct<'_> {
     fn render_deserializer_fn_next_empty(
         &self,
         ctx: &Context<'_, '_>,
-        allow_any: bool,
+        allow_any: &AllowAny,
     ) -> TokenStream {
-        let _self = self;
+        let allow_any_decl = allow_any.decl();
         let (_, return_end_event) = self.return_end_event(ctx);
 
         let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
@@ -2603,10 +2689,24 @@ impl ComplexDataStruct<'_> {
             }
         });
 
+        // A group has to hand over elements that belong to its parent.
+        let unhandled_event = match allow_any {
+            _ if self.represents_element() => quote!(#deserializer_event::Break(event)),
+            AllowAny::Never => quote!(#deserializer_event::Continue(event)),
+            AllowAny::Always => quote!(#deserializer_event::Break(event)),
+            AllowAny::Matching(_) => quote! {
+                if #allow_any {
+                    #deserializer_event::Break(event)
+                } else {
+                    #deserializer_event::Continue(event)
+                }
+            },
+        };
+
         let unknown_element = self.base.render_deserializer_unknown_element(ctx);
         let fallthrough = match unknown_element {
             Some(unknown_element) => quote! {
-                let event = #deserializer_event::Break(event);
+                let event = #unhandled_event;
                 let allow_any = #allow_any;
                 #unknown_element
 
@@ -2619,13 +2719,15 @@ impl ComplexDataStruct<'_> {
             None => quote! {
                 Ok(#deserializer_output {
                     artifact: #deserializer_artifact::Deserializer(self),
-                    event: #deserializer_event::Break(event),
+                    event: #unhandled_event,
                     allow_any: #allow_any,
                 })
             },
         };
 
         quote! {
+            #allow_any_decl
+
             if let #event::End(_) = &event {
                 Ok(#deserializer_output {
                     artifact: #deserializer_artifact::Data(self.finish(helper)?),
@@ -2926,7 +3028,8 @@ impl ComplexDataStruct<'_> {
     #[allow(clippy::too_many_lines)]
     fn render_deserializer_fn_next_sequence(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let elements = self.elements();
-        let allow_any = self.allow_any();
+        let allow_any = AllowAny::new(ctx, self.allow_any());
+        let allow_any_decl = allow_any.decl();
         let (event_at, return_end_event) = self.return_end_event(ctx);
         let deserializer_state_ident = &self.deserializer_state_ident;
 
@@ -2948,10 +3051,11 @@ impl ComplexDataStruct<'_> {
         let handlers_continue = elements
             .iter()
             .map(|x| x.deserializer_struct_field_fn_next_sequence_continue(ctx));
+        let has_any = self.has_any();
         let handlers_create = elements.iter().enumerate().map(|(i, x)| {
             let next = elements.get(i + 1);
 
-            x.deserializer_struct_field_fn_next_sequence_create(ctx, next, allow_any)
+            x.deserializer_struct_field_fn_next_sequence_create(ctx, next, &allow_any, has_any)
         });
 
         let any_retry = self.has_any().then(|| {
@@ -2963,16 +3067,16 @@ impl ComplexDataStruct<'_> {
 
         let unconsumed_event = self.base.render_deserializer_unconsumed_event(ctx);
 
-        let init_set_any = allow_any.then(|| {
+        let init_set_any = allow_any.is_always().then(|| {
             quote! {
                 allow_any_element = true;
             }
         });
 
-        let done_allow_any = if allow_any {
-            quote!(true)
-        } else {
-            quote!(allow_any_element)
+        let done_allow_any = match &allow_any {
+            AllowAny::Never => quote!(allow_any_element),
+            AllowAny::Always => quote!(true),
+            AllowAny::Matching(_) => quote!(allow_any_element || #allow_any),
         };
 
         let mut handle_done = quote! {
@@ -3018,6 +3122,7 @@ impl ComplexDataStruct<'_> {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            #allow_any_decl
             #any_retry
 
             let (event, allow_any) = loop {
@@ -3508,8 +3613,14 @@ impl ComplexDataAttribute<'_> {
         let else_ = (*index).gt(&0).then(|| quote!(else));
 
         if self.meta.is_any() {
-            *any_attribute = Some(quote! {
-                #field_ident.push(attrib)?;
+            let check = render_unexpected_attrib(ctx, self.wildcard.as_ref())
+                .map(|check| quote!(#check else));
+
+            let push = quote!(#field_ident.push(attrib)?;);
+
+            *any_attribute = Some(match check {
+                Some(check) => quote!(#check { #push }),
+                None => push,
             });
 
             None
@@ -3615,61 +3726,6 @@ impl ComplexDataElement<'_> {
         format_ident!("handle_{ident}")
     }
 
-    fn target_type_allows_any(&self, types: &MetaTypes) -> bool {
-        fn walk(types: &MetaTypes, visit: &mut HashSet<TypeIdent>, ident: &TypeIdent) -> bool {
-            if !visit.insert(ident.clone()) {
-                return false;
-            }
-
-            match types.get_variant(ident) {
-                Some(MetaTypeVariant::All(si) | MetaTypeVariant::Choice(si)) => {
-                    for element in &*si.elements {
-                        match &element.variant {
-                            ElementMetaVariant::Text => return false,
-                            ElementMetaVariant::Any { .. } => return true,
-                            ElementMetaVariant::Type { type_, .. } => {
-                                if walk(types, visit, type_) {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-
-                    false
-                }
-                Some(MetaTypeVariant::Sequence(si)) => match si.elements.first() {
-                    None => false,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Any { .. },
-                        ..
-                    }) => true,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Text,
-                        ..
-                    }) => false,
-                    Some(ElementMeta {
-                        variant: ElementMetaVariant::Type { type_, .. },
-                        ..
-                    }) => walk(types, visit, type_),
-                },
-                Some(MetaTypeVariant::ComplexType(ComplexMeta {
-                    content: Some(content),
-                    ..
-                })) => walk(types, visit, content),
-                Some(MetaTypeVariant::Custom(x)) => x.allow_any(),
-                _ => false,
-            }
-        }
-
-        let mut visit = HashSet::new();
-
-        match &self.meta().variant {
-            ElementMetaVariant::Any { .. } => true,
-            ElementMetaVariant::Type { type_, .. } => walk(types, &mut visit, type_),
-            ElementMetaVariant::Text => false,
-        }
-    }
-
     fn deserializer_init_element(
         &self,
         ctx: &Context<'_, '_>,
@@ -3682,21 +3738,7 @@ impl ComplexDataElement<'_> {
         }
 
         let b_name = &self.b_name;
-        let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
-
-        let with_deserializer =
-            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
-
-        ctx.add_quick_xml_deserialize_usings(
-            true,
-            ["::xsd_parser_runtime::quick_xml::Deserializer"],
-        );
-
-        let body = quote! {
-            let output = <#target_type as #with_deserializer>::init(helper, event)?;
-
-            return #call_handler;
-        };
+        let body = self.deserializer_init_element_body(ctx, call_handler);
 
         if let Some(ns_name) = resolve_ns_const(ctx, self.meta().ident.ns) {
             Some(quote! {
@@ -3713,8 +3755,34 @@ impl ComplexDataElement<'_> {
         }
     }
 
+    fn deserializer_init_element_body(
+        &self,
+        ctx: &Context<'_, '_>,
+        call_handler: &TokenStream,
+    ) -> TokenStream {
+        let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
+
+        let with_deserializer =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::WithDeserializer");
+
+        ctx.add_quick_xml_deserialize_usings(
+            true,
+            ["::xsd_parser_runtime::quick_xml::Deserializer"],
+        );
+
+        quote! {
+            let output = <#target_type as #with_deserializer>::init(helper, event)?;
+
+            return #call_handler;
+        }
+    }
+
     /// Adds the tags this element contributes to `is_known_start_tag`.
     fn collect_known_start_tags(&self, ctx: &Context<'_, '_>, tags: &mut KnownStartTags) {
+        if let Some(wildcard) = self.render_wildcard(ctx) {
+            tags.add_wildcard(&wildcard);
+        }
+
         if self.treat_as_any() || self.treat_as_text() {
             return;
         }
@@ -3727,6 +3795,15 @@ impl ComplexDataElement<'_> {
         if !self.treat_as_group() {
             tags.add_name(self.meta().ident.ns, &self.b_name);
         }
+    }
+
+    /// Renders the names that are accepted by this element, `None` if it is not
+    /// a `xs:any` or if it accepts every name.
+    fn render_wildcard(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
+        self.wildcard
+            .as_ref()
+            .filter(|x| !x.is_unconstrained())
+            .map(|x| render_wildcard(ctx, x))
     }
 
     /// Renders the call of the `init` of the target deserializer. A dynamic
@@ -3872,12 +3949,17 @@ impl ComplexDataElement<'_> {
         get_qname: &TokenStream,
         get_type_name: &TokenStream,
     ) -> Option<TokenStream> {
+        let call_handler = self.deserializer_enum_variant_call_handler(ctx);
+
+        self.deserializer_init_element(ctx, &call_handler, get_qname, get_type_name)
+    }
+
+    fn deserializer_enum_variant_call_handler(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let default = resolve_build_in!(ctx, "::core::default::Default");
 
         let handler_ident = self.handler_ident();
-        let call_handler = quote!(self.#handler_ident(helper, #default::default(), None, output));
 
-        self.deserializer_init_element(ctx, &call_handler, get_qname, get_type_name)
+        quote!(self.#handler_ident(helper, #default::default(), None, output))
     }
 
     fn deserializer_enum_variant_init_group(
@@ -3907,7 +3989,17 @@ impl ComplexDataElement<'_> {
         let handler_ident = self.handler_ident();
         let call_handler = quote!(self.#handler_ident(helper, #default::default(), None, output));
 
-        Some(self.deserializer_init_group(ctx, false, &call_handler))
+        let init = self.deserializer_init_group(ctx, false, &call_handler);
+
+        Some(if let Some(wildcard) = self.render_wildcard(ctx) {
+            quote! {
+                if helper.is_any_allowed(&event, &[#wildcard]) {
+                    #init
+                }
+            }
+        } else {
+            init
+        })
     }
 
     fn deserializer_enum_variant_init_text(&self, ctx: &Context<'_, '_>) -> Option<TokenStream> {
@@ -4108,6 +4200,8 @@ impl ComplexDataElement<'_> {
             resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerArtifact");
         let element_handler_output =
             resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::ElementHandlerOutput");
+        let deserializer_event =
+            resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
 
         #[allow(clippy::match_bool)]
         let break_or_end = match represents_element {
@@ -4151,9 +4245,14 @@ impl ComplexDataElement<'_> {
                         }
                     });
 
+                    // A fresh state that did not take the event would retry it forever.
                     quote! {
                         let fresh = values.is_none() && fallback.is_none();
-                        *self.state__ = S::#variant_ident(values, None, fallback);
+                        *self.state__ = if fresh && matches!(event, #deserializer_event::Continue(_)) {
+                            S::Init__
+                        } else {
+                            S::#variant_ident(values, None, fallback)
+                        };
 
                         #after_value
                     }
@@ -4328,7 +4427,6 @@ impl ComplexDataElement<'_> {
 
     fn deserializer_enum_variant_fn_next_create(&self, ctx: &Context<'_, '_>) -> TokenStream {
         let name = &self.b_name;
-        let allow_any = self.target_type_allows_any(ctx.types.meta.types);
 
         let event = resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::Event");
 
@@ -4348,7 +4446,7 @@ impl ComplexDataElement<'_> {
             let ns_name = ns_option(ctx, self.meta().ident.ns);
 
             quote! {
-                helper.init_start_tag_deserializer(event, #ns_name, #name, #allow_any)
+                helper.init_start_tag_deserializer(event, #ns_name, #name, false)
             }
         } else {
             ctx.add_quick_xml_deserialize_usings(
@@ -4356,7 +4454,13 @@ impl ComplexDataElement<'_> {
                 ["::xsd_parser_runtime::quick_xml::Deserializer"],
             );
 
-            self.deserializer_init_call(ctx)
+            if let Some(wildcard) = self.render_wildcard(ctx) {
+                let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
+
+                quote!(helper.init_any_deserializer::<#target_type>(event, &#wildcard))
+            } else {
+                self.deserializer_init_call(ctx)
+            }
         };
 
         self.deserializer_enum_variant_fn_next(ctx, &deserializer_matcher, &event_matcher, &output)
@@ -4680,6 +4784,7 @@ impl ComplexDataElement<'_> {
         ctx: &mut Context<'_, '_>,
         next: Option<&ComplexDataElement<'_>>,
         deserializer_state_ident: &Ident2,
+        keep_state: bool,
     ) -> TokenStream {
         let target_type = ctx.resolve_type_for_deserialize_module(&self.target_type);
 
@@ -4711,7 +4816,8 @@ impl ComplexDataElement<'_> {
 
         // Remember the skipped state, so it is restored if the event is handed
         // back as unknown element and skipped.
-        let keep_state = skip_unknown_elements(ctx).then(|| {
+        let keep_state = keep_state || self.is_group_with_any(ctx.types.meta.types);
+        let keep_state = keep_state.then(|| {
             quote! {
                 fallback.get_or_insert(S::#variant_ident(None));
             }
@@ -4928,7 +5034,8 @@ impl ComplexDataElement<'_> {
         &self,
         ctx: &Context<'_, '_>,
         next: Option<&ComplexDataElement<'_>>,
-        allow_any: bool,
+        allow_any: &AllowAny,
+        has_any: bool,
     ) -> TokenStream {
         let name = &self.b_name;
         let variant_ident = &self.variant_ident;
@@ -4951,8 +5058,6 @@ impl ComplexDataElement<'_> {
             quote!(S::Done__)
         };
 
-        let allow_any = allow_any || self.target_type_allows_any(ctx.types.meta.types);
-
         let need_name_matcher = !self.target_is_dynamic
             && matches!(
                 &self.meta().variant,
@@ -4963,6 +5068,41 @@ impl ComplexDataElement<'_> {
                     }
             );
 
+        // A pending wildcard may accept what the element did not expect.
+        let retry_any = has_any.then(|| {
+            let deserializer_event =
+                resolve_quick_xml_ident!(ctx, "::xsd_parser_runtime::quick_xml::DeserializerEvent");
+
+            quote! {
+                #element_handler_output::Break {
+                    event: #deserializer_event::Continue(event) | #deserializer_event::Break(event),
+                    ..
+                } if any_fallback.is_some() => {
+                    is_any_retry = true;
+                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+
+                    event
+                },
+            }
+        });
+
+        // The element may also be accepted by a wildcard that was passed before.
+        let handle_break = match allow_any {
+            AllowAny::Always => quote! {
+                #element_handler_output::Break { event, .. } => break (event, true),
+            },
+            AllowAny::Never => quote! {
+                #element_handler_output::Break { event, allow_any } => {
+                    break (event, allow_any || allow_any_element)
+                },
+            },
+            AllowAny::Matching(_) => quote! {
+                #element_handler_output::Break { event, allow_any } => {
+                    break (event, allow_any || allow_any_element || #allow_any)
+                },
+            },
+        };
+
         let init = self.deserializer_init_call(ctx);
         let mut body = quote! {
             let output = #init?;
@@ -4972,12 +5112,27 @@ impl ComplexDataElement<'_> {
 
                     event
                 },
-                #element_handler_output::Break { event, allow_any } => break (event, allow_any),
+                #retry_any
+                #handle_break
             }
         };
 
         if self.treat_as_any() {
+            let keep_state = skip_unknown_elements(ctx)
+                .then(|| quote!(fallback.get_or_insert(S::#variant_ident(None));));
+            let name_check = self.render_wildcard(ctx).map(|wildcard| {
+                quote! {
+                    if !helper.is_any_allowed(&event, &[#wildcard]) {
+                        #keep_state
+                        *self.state__ = #next_state;
+
+                        event
+                    } else
+                }
+            });
+
             body = quote! {
+                #name_check
                 if is_any_retry {
                     #body
                 } else {
@@ -4999,7 +5154,8 @@ impl ComplexDataElement<'_> {
 
                         event
                     },
-                    #element_handler_output::Break { event, allow_any } => break (event, allow_any),
+                    #retry_any
+                    #handle_break
                 }
             }
         }
@@ -5014,6 +5170,35 @@ impl ComplexDataElement<'_> {
                 #body
             }
         }
+    }
+
+    /// Returns `true` if this is a group that contains a wildcard. It may skip
+    /// any number of elements before its actual content starts.
+    fn is_group_with_any(&self, types: &MetaTypes) -> bool {
+        fn walk<'x>(
+            types: &'x MetaTypes,
+            visited: &mut HashSet<&'x TypeIdent>,
+            element: &'x ElementMeta,
+        ) -> bool {
+            let ElementMetaVariant::Type { type_, mode } = &element.variant else {
+                return element.is_any();
+            };
+
+            if *mode != ElementMode::Group || !visited.insert(type_) {
+                return false;
+            }
+
+            match types.get_variant(type_) {
+                Some(
+                    MetaTypeVariant::All(x)
+                    | MetaTypeVariant::Choice(x)
+                    | MetaTypeVariant::Sequence(x),
+                ) => x.elements.iter().any(|x| walk(types, visited, x)),
+                _ => false,
+            }
+        }
+
+        self.treat_as_group() && walk(types, &mut HashSet::new(), self.meta())
     }
 }
 
@@ -5196,6 +5381,128 @@ impl DefaultableCache {
     }
 }
 
+/* RootNames */
+
+/// Names of the global elements for each type.
+#[derive(Default)]
+struct RootNames(HashMap<TypeIdent, Vec<(Option<Namespace>, String)>>);
+
+impl ValueKey for RootNames {
+    type Type = Self;
+}
+
+impl RootNames {
+    fn new(types: &DataTypes<'_>) -> Self {
+        let mut names = Self::default();
+        let mut dynamic = Vec::new();
+
+        for ident in types.meta.types.items.keys() {
+            if ident.type_ != IdentType::Element {
+                continue;
+            }
+
+            // Dynamic types are not checked: They also accept the names of the
+            // substitution group members and select the type on their own.
+            let target = resolve_alias(types, ident);
+            let is_dynamic = types.meta.types.is_dynamic(target);
+            let module = types.meta.types.modules.get(&ident.ns);
+            let namespace = module.and_then(|x| x.namespace.clone());
+            let name = (namespace, ident.name.to_string());
+
+            if is_dynamic {
+                dynamic.push((target, name));
+            } else {
+                names.0.entry(target.clone()).or_default().push(name);
+            }
+        }
+
+        // The actual types can be read from the dynamic element as well.
+        for (target, name) in dynamic {
+            for ident in selectable_types(types, target) {
+                let names = names.0.get_mut(resolve_alias(types, ident));
+
+                if let Some(names) = names.filter(|x| !x.contains(&name)) {
+                    names.push(name.clone());
+                }
+            }
+        }
+
+        names
+    }
+}
+
+/// Renders the `ROOT_NAMES` constant for the current type, `None` if there is
+/// no global element for it.
+fn render_root_names(ctx: &mut Context<'_, '_>) -> Option<TokenStream> {
+    let types = ctx.types;
+    let ident = ctx.ident;
+    let names = ctx.get_or_create_with::<RootNames, _>(|| RootNames::new(types));
+    let names = names.0.get(ident)?.iter().map(|(ns, name)| {
+        let ns = render_namespace(ns.as_ref());
+        let name = Literal::byte_string(name.as_bytes());
+
+        quote!((#ns, #name))
+    });
+    let names = quote!(&[ #( #names ),* ]);
+
+    let root_names = ctx.resolve_ident_path("::xsd_parser_runtime::quick_xml::RootNames");
+
+    Some(quote!(const ROOT_NAMES: #root_names = #names;))
+}
+
+/// Returns the type that is actually rendered for `ident`. An alias has no
+/// implementation on its own.
+fn resolve_alias<'a>(types: &'a DataTypes<'_>, ident: &'a TypeIdent) -> &'a TypeIdent {
+    let mut visited = Vec::new();
+    let mut ident = ident;
+
+    while types.meta.typedef_mode != TypedefMode::NewType && !visited.contains(&ident) {
+        visited.push(ident);
+
+        match types.meta.types.get_variant(ident) {
+            Some(MetaTypeVariant::Reference(x)) if x.is_single() => ident = &x.type_,
+            _ => break,
+        }
+    }
+
+    ident
+}
+
+/// Returns the types an element with the dynamic type `ident` can have: Its own
+/// type and the ones that are selected by `xsi:type`.
+fn selectable_types<'a>(types: &'a DataTypes<'_>, ident: &'a TypeIdent) -> Vec<&'a TypeIdent> {
+    let types = &types.meta.types;
+
+    match types.get_variant(ident) {
+        Some(MetaTypeVariant::Dynamic(x)) => x
+            .derived_types
+            .iter()
+            .filter(|(x, _)| x.type_ == IdentType::Type || *x == ident)
+            .map(|(_, x)| &x.type_)
+            .collect(),
+        Some(MetaTypeVariant::ComplexType(x)) => {
+            let content = x.content.as_ref().and_then(|x| types.get_variant(x));
+            let Some(MetaTypeVariant::Choice(content)) = content else {
+                return Vec::new();
+            };
+
+            content
+                .elements
+                .iter()
+                .filter(|x| {
+                    x.flags.contains(ElementMetaFlags::IDENTIFY_BY_TYPE)
+                        || (x.ident.ns == ident.ns && x.ident.name == ident.name)
+                })
+                .filter_map(|x| match &x.variant {
+                    ElementMetaVariant::Type { type_, .. } => Some(type_),
+                    _ => None,
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
 /* Helper */
 
 fn boxed_deserializer_ident(is_boxed: bool, deserializer_ident: &Ident2) -> Ident2 {
@@ -5214,6 +5521,29 @@ fn type_element_name(ctx: &Context<'_, '_>) -> (TokenStream, Literal) {
     let ns_name = ns_option(ctx, ident.ns);
 
     (ns_name, b_name)
+}
+
+/// Renders the error for attributes that are not accepted by the `wildcard`,
+/// `None` if it accepts every name.
+fn render_unexpected_attrib(
+    ctx: &Context<'_, '_>,
+    wildcard: Option<&WildcardConstraint>,
+) -> Option<TokenStream> {
+    let raise = quote!(helper.raise_unexpected_attrib_checked(&attrib)?;);
+
+    match wildcard {
+        None => Some(raise),
+        Some(x) if x.is_unconstrained() => None,
+        Some(x) => {
+            let wildcard = render_wildcard(ctx, x);
+
+            Some(quote! {
+                if !helper.matches_wildcard(attrib.key, true, &#wildcard) {
+                    #raise
+                }
+            })
+        }
+    }
 }
 
 fn skip_unknown_elements(ctx: &Context<'_, '_>) -> bool {
@@ -5235,6 +5565,119 @@ fn resolve_ns_const(ctx: &Context<'_, '_>, ns: NamespaceId) -> Option<TokenStrea
         .and_then(|x| x.make_ns_const())?;
 
     Some(ctx.resolve_type_for_deserialize_module(&path))
+}
+
+/// Renders the `Wildcard` the generated code uses to check the names.
+fn render_wildcard(ctx: &Context<'_, '_>, constraint: &WildcardConstraint) -> TokenStream {
+    let wildcard = ctx.resolve_quick_xml_deserialize_ident_path(WILDCARD);
+    let wildcard_namespaces = ctx.resolve_quick_xml_deserialize_ident_path(WILDCARD_NAMESPACES);
+
+    let namespaces = match &constraint.namespaces {
+        NamespaceConstraint::Any => quote!(Any),
+        NamespaceConstraint::OneOf(x) => {
+            let namespaces = render_namespaces(x);
+
+            quote!(OneOf(&[ #( #namespaces ),* ]))
+        }
+        NamespaceConstraint::Not(x) => {
+            let namespaces = render_namespaces(x);
+
+            quote!(Not(&[ #( #namespaces ),* ]))
+        }
+    };
+    let not_names = constraint.not_names.iter().map(|(ns, name)| {
+        let ns = render_namespace(ns.as_ref());
+        let name = Literal::byte_string(name.as_bytes());
+
+        quote!((#ns, #name))
+    });
+
+    quote! {
+        #wildcard {
+            namespaces: #wildcard_namespaces::#namespaces,
+            not_names: &[ #( #not_names ),* ],
+        }
+    }
+}
+
+fn render_namespaces(
+    namespaces: &BTreeSet<Option<Namespace>>,
+) -> impl Iterator<Item = TokenStream> + '_ {
+    namespaces.iter().map(|ns| render_namespace(ns.as_ref()))
+}
+
+fn render_namespace(ns: Option<&Namespace>) -> TokenStream {
+    if let Some(ns) = ns {
+        let ns = Literal::byte_string(ns.as_ref());
+
+        quote!(Some(#ns))
+    } else {
+        quote!(None)
+    }
+}
+
+/// Elements that are skipped, because the `xs:any` they belong to has no field.
+enum AllowAny {
+    Never,
+    Always,
+
+    /// Only elements that are accepted by one of the rendered wildcards.
+    Matching(Vec<TokenStream>),
+}
+
+impl AllowAny {
+    fn new(ctx: &Context<'_, '_>, wildcards: &[WildcardConstraint]) -> Self {
+        if wildcards.is_empty() {
+            Self::Never
+        } else if wildcards.iter().any(WildcardConstraint::is_unconstrained) {
+            Self::Always
+        } else {
+            Self::Matching(wildcards.iter().map(|x| render_wildcard(ctx, x)).collect())
+        }
+    }
+
+    fn is_always(&self) -> bool {
+        matches!(self, Self::Always)
+    }
+
+    /// Renders the result and the variables of `find_suitable`. With `has_groups`
+    /// the result also depends on the groups that were tried.
+    fn find_suitable(&self, has_groups: bool) -> (TokenStream, Option<TokenStream>) {
+        let decl = self.decl();
+
+        if has_groups && !self.is_always() {
+            let decl = quote! {
+                #decl
+                let mut allow_any_element = #self;
+            };
+
+            (quote!(allow_any_element), Some(decl))
+        } else {
+            (quote!(#self), decl)
+        }
+    }
+
+    /// Renders the variable for the current `event`. It has to be placed
+    /// before the event is moved.
+    fn decl(&self) -> Option<TokenStream> {
+        if let Self::Matching(wildcards) = self {
+            Some(quote! {
+                let skip_any = helper.is_any_allowed(&event, &[ #( #wildcards ),* ]);
+            })
+        } else {
+            None
+        }
+    }
+}
+
+impl ToTokens for AllowAny {
+    fn to_tokens(&self, tokens: &mut TokenStream) {
+        tokens.extend(match self {
+            Self::Never => quote!(false),
+            Self::Always => quote!(true),
+            Self::Matching(_) => quote!(skip_any),
+        });
+    }
 }
 
 /// Collects what the generated `is_known_start_tag` of a deserializer checks.
@@ -5265,6 +5708,14 @@ impl KnownStartTags {
 
         self.delegates.push(quote! {
             if <#target_type as #with_deserializer>::Deserializer::is_known_start_tag(helper, x) {
+                return true;
+            }
+        });
+    }
+
+    fn add_wildcard(&mut self, wildcard: &TokenStream) {
+        self.delegates.push(quote! {
+            if helper.matches_wildcard(x.name(), false, &#wildcard) {
                 return true;
             }
         });
@@ -5309,3 +5760,6 @@ impl KnownStartTags {
         }
     }
 }
+
+const WILDCARD: &str = "::xsd_parser_runtime::quick_xml::Wildcard";
+const WILDCARD_NAMESPACES: &str = "::xsd_parser_runtime::quick_xml::WildcardNamespaces";

@@ -276,7 +276,6 @@ pub mod tns {
             type Deserializer = quick_xml_deserialize::AnimalTypeDeserializer;
         }
         mod quick_xml_deserialize {
-            use std::borrow::Cow;
             use xsd_parser_runtime::quick_xml::{
                 DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
                 DeserializerOutput, DeserializerResult, Error, Event, QName, WithDeserializer,
@@ -311,10 +310,18 @@ pub mod tns {
                     };
                     let type_name = type_name.into_owned();
                     if helper.check_start_tag_name(&event, ns, name) {
-                        let type_name = helper
+                        let Some(type_name) = helper
                             .get_dynamic_type_from_attrib(&event)?
-                            .unwrap_or(Cow::Borrowed("animal"))
-                            .into_owned();
+                            .map(|x| x.into_owned())
+                        else {
+                            let DeserializerOutput { artifact , event , allow_any , } = < super :: super :: type_animal_dyn :: AnimalDyn as WithDeserializer > :: init (helper , event) ? ;
+                            return Ok(DeserializerOutput {
+                                artifact: artifact
+                                    .map(|x| super::AnimalType(Box::new(x)), |x| Self::Animal(x)),
+                                event,
+                                allow_any,
+                            });
+                        };
                         if matches!(
                             helper.resolve_element_local_name(
                                 QName(&type_name),
@@ -871,7 +878,7 @@ pub mod tns {
     }
     pub mod type_list_type {
         use xsd_parser_runtime::quick_xml::{
-            ElementNamespace, Error, WithDeserializer, WithSerializer,
+            ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
         pub struct ListType {
@@ -908,6 +915,7 @@ pub mod tns {
         }
         impl WithDeserializer for ListType {
             type Deserializer = quick_xml_deserialize::ListTypeDeserializer;
+            const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"list")];
         }
         mod quick_xml_serialize {
             use xsd_parser_runtime::quick_xml::{
@@ -1153,7 +1161,7 @@ pub mod tns {
                                         event
                                     }
                                     ElementHandlerOutput::Break { event, allow_any } => {
-                                        break (event, allow_any)
+                                        break (event, allow_any || allow_any_element)
                                     }
                                 }
                             }

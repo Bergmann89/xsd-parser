@@ -5,6 +5,8 @@ use crate::quick_xml::{
     WithDeserializerFromBytes, WithSerializeToBytes,
 };
 
+use super::whitespace::trim_xml_whitespace_bytes;
+
 #[cfg(feature = "base64")]
 use base64::{engine::general_purpose, Engine as _};
 
@@ -21,7 +23,7 @@ impl SerializeBytes for Base64String {
 
 impl DeserializeBytes for Base64String {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        let inner = String::deserialize_bytes(helper, bytes)?;
+        let inner = String::deserialize_bytes(helper, trim_xml_whitespace_bytes(bytes))?;
         Ok(Self(inner))
     }
 }
@@ -45,7 +47,7 @@ impl SerializeBytes for Base64Binary {
 impl DeserializeBytes for Base64Binary {
     fn deserialize_bytes(_helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         let inner = general_purpose::STANDARD
-            .decode(bytes)
+            .decode(trim_xml_whitespace_bytes(bytes))
             .map_err(Error::custom)?;
         Ok(Self(inner))
     }

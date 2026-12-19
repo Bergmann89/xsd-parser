@@ -3,6 +3,7 @@
     unreachable_pub,
     unused_mut,
     unused_variables,
+    clippy::collapsible_else_if,
     clippy::ignored_unit_patterns,
     clippy::large_enum_variant,
     clippy::len_zero,

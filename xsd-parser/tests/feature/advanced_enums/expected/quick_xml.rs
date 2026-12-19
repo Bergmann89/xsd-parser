@@ -3,7 +3,7 @@ use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
     xml::QName,
@@ -49,6 +49,7 @@ impl WithSerializer for FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
 }
 #[derive(Debug)]
 pub enum StringEnumType {
@@ -424,7 +425,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -441,7 +442,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -458,7 +459,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

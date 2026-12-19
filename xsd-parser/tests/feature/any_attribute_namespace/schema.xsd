@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://example.com"
+           xmlns:o="urn:o"
+           targetNamespace="http://example.com"
+           elementFormDefault="qualified">
+
+    <xs:attribute name="Global" type="xs:string"/>
+
+    <xs:complexType name="OtherType">
+        <xs:attribute name="Id" type="xs:string"/>
+        <xs:anyAttribute namespace="##other" processContents="lax"/>
+    </xs:complexType>
+
+    <xs:complexType name="LocalType">
+        <xs:anyAttribute namespace="##local" processContents="lax"/>
+    </xs:complexType>
+
+    <xs:complexType name="NotType">
+        <xs:anyAttribute notNamespace="##local" notQName="##defined o:no" processContents="lax"/>
+    </xs:complexType>
+
+    <xs:complexType name="ChoiceType">
+        <xs:choice>
+            <xs:element name="A" type="xs:string"/>
+            <xs:element name="B" type="xs:string"/>
+        </xs:choice>
+        <xs:anyAttribute namespace="##other" processContents="lax"/>
+    </xs:complexType>
+
+    <!-- Wildcards of the same type: Only names that are accepted by all of them. -->
+    <xs:attributeGroup name="G1">
+        <xs:anyAttribute namespace="urn:a urn:b" processContents="lax"/>
+    </xs:attributeGroup>
+    <xs:attributeGroup name="G2">
+        <xs:anyAttribute namespace="urn:b urn:c" processContents="lax"/>
+    </xs:attributeGroup>
+    <xs:complexType name="GroupsType">
+        <xs:attributeGroup ref="tns:G1"/>
+        <xs:attributeGroup ref="tns:G2"/>
+    </xs:complexType>
+
+    <xs:complexType name="BaseType">
+        <xs:anyAttribute namespace="urn:a" processContents="lax"/>
+    </xs:complexType>
+
+    <!-- An extension adds its names to the ones of the base. -->
+    <xs:complexType name="ExtType">
+        <xs:complexContent>
+            <xs:extension base="tns:BaseType">
+                <xs:anyAttribute namespace="urn:b" processContents="lax"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ExtInheritType">
+        <xs:complexContent>
+            <xs:extension base="tns:BaseType">
+                <xs:attribute name="Id" type="xs:string"/>
+            </xs:extension>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <!-- A restriction does not inherit the wildcard of the base. -->
+    <xs:complexType name="ResType">
+        <xs:complexContent>
+            <xs:restriction base="tns:BaseType"/>
+        </xs:complexContent>
+    </xs:complexType>
+    <xs:complexType name="ResOwnType">
+        <xs:complexContent>
+            <xs:restriction base="tns:ExtType">
+                <xs:anyAttribute namespace="urn:b" processContents="lax"/>
+            </xs:restriction>
+        </xs:complexContent>
+    </xs:complexType>
+
+    <xs:element name="Other" type="tns:OtherType"/>
+    <xs:element name="Local" type="tns:LocalType"/>
+    <xs:element name="Not" type="tns:NotType"/>
+    <xs:element name="Choice" type="tns:ChoiceType"/>
+    <xs:element name="Groups" type="tns:GroupsType"/>
+    <xs:element name="Ext" type="tns:ExtType"/>
+    <xs:element name="ExtInherit" type="tns:ExtInheritType"/>
+    <xs:element name="Res" type="tns:ResType"/>
+    <xs:element name="ResOwn" type="tns:ResOwnType"/>
+</xs:schema>

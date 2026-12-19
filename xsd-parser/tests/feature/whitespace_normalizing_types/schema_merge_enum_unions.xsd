@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://example.com"
+    targetNamespace="http://example.com"
+    elementFormDefault="qualified">
+
+    <xs:simpleType name="ColorEnum">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="light red" />
+            <xs:enumeration value="dark blue" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="SizeEnum">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="extra large" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ColorOrSize">
+        <xs:union memberTypes="tns:ColorEnum tns:SizeEnum" />
+    </xs:simpleType>
+
+    <xs:element name="Root">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Value" type="tns:ColorOrSize" maxOccurs="unbounded" />
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

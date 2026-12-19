@@ -13,7 +13,7 @@ use base64::{engine::general_purpose, Engine as _};
 ///
 /// Comparing, ordering and hashing ignore the white space anywhere in the text, but not the
 /// case, because it carries data in base64. The stored text is kept as it is.
-#[derive(Debug, Clone)]
+#[derive(Default, Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Base64String(pub String);
 

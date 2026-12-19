@@ -16,7 +16,7 @@ macro_rules! check_obj {
     ($obj:expr) => {{
         use quick_xml::MixedGroupType;
 
-        let obj = $obj;
+        let obj = $obj.0;
 
         let mut group = obj.group.into_iter();
 
@@ -70,26 +70,27 @@ fn generate_quick_xml() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_mixed() {
     use quick_xml::Mixed;
+    use xsd_parser_runtime::quick_xml::AnyRoot;
 
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text0.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text1.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text2.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text3.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text4.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text5.xml"
     ));
-    check_obj!(crate::utils::quick_xml_read_test::<Mixed, _>(
+    check_obj!(crate::utils::quick_xml_read_test::<AnyRoot<Mixed>, _>(
         "tests/feature/mixed_unexpected_text/example/text6.xml"
     ));
 }
@@ -98,28 +99,43 @@ fn read_quick_xml_mixed() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_not_mixed() {
     use quick_xml::Normal;
+    use xsd_parser_runtime::quick_xml::AnyRoot;
 
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text0.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text1.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text2.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text3.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text4.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text5.xml"
-    ));
-    check_err!(crate::utils::quick_xml_read_test_result::<Normal, _>(
-        "tests/feature/mixed_unexpected_text/example/text6.xml"
-    ));
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text0.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text1.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text2.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text3.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text4.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text5.xml"
+        )
+    );
+    check_err!(
+        crate::utils::quick_xml_read_test_result::<AnyRoot<Normal>, _>(
+            "tests/feature/mixed_unexpected_text/example/text6.xml"
+        )
+    );
 }
 
 #[cfg(not(feature = "update-expectations"))]

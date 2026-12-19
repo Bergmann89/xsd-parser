@@ -3,9 +3,10 @@ use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -46,11 +47,15 @@ impl WithSerializer for UrlsetType {
 }
 impl WithDeserializer for UrlsetType {
     type Deserializer = quick_xml_deserialize::UrlsetTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+        b"urlset",
+    )];
 }
 #[derive(Debug)]
 pub struct TUrlType {
-    pub loc: String,
-    pub lastmod: Option<String>,
+    pub loc: Token,
+    pub lastmod: Option<Token>,
     pub changefreq: Option<TChangeFreqType>,
     pub priority: Option<f64>,
 }
@@ -124,10 +129,13 @@ impl DeserializeBytes for TChangeFreqType {
 impl WithDeserializerFromBytes for TChangeFreqType {}
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_runtime::quick_xml::{
-        BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-        DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
+            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct UrlsetTypeDeserializer {
@@ -194,6 +202,7 @@ pub mod quick_xml_deserialize {
                     fallback.get_or_insert(S::Url(None));
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 } else {
+                    fallback.get_or_insert(S::Url(None));
                     *self.state__ = S::Done__;
                     return Ok(ElementHandlerOutput::from_event(event, allow_any));
                 }
@@ -232,6 +241,16 @@ pub mod quick_xml_deserialize {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
@@ -259,7 +278,6 @@ pub mod quick_xml_deserialize {
                         });
                     }
                     (S::Init__, event) => {
-                        allow_any_element = true;
                         fallback.get_or_insert(S::Init__);
                         *self.state__ = S::Url(None);
                         event
@@ -269,7 +287,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"url",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_url(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -277,13 +295,16 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), true);
+                        break (
+                            DeserializerEvent::Continue(event),
+                            allow_any_element || skip_any,
+                        );
                     }
                     (state, event) => {
                         *self.state__ = state;
@@ -311,8 +332,8 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TUrlTypeDeserializer {
-        loc: Option<String>,
-        lastmod: Option<String>,
+        loc: Option<Token>,
+        lastmod: Option<Token>,
         changefreq: Option<super::TChangeFreqType>,
         priority: Option<f64>,
         state__: Box<TUrlTypeDeserializerState>,
@@ -320,8 +341,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum TUrlTypeDeserializerState {
         Init__,
-        Loc(Option<<String as WithDeserializer>::Deserializer>),
-        Lastmod(Option<<String as WithDeserializer>::Deserializer>),
+        Loc(Option<<Token as WithDeserializer>::Deserializer>),
+        Lastmod(Option<<Token as WithDeserializer>::Deserializer>),
         Changefreq(Option<<super::TChangeFreqType as WithDeserializer>::Deserializer>),
         Priority(Option<<f64 as WithDeserializer>::Deserializer>),
         Done__,
@@ -365,14 +386,14 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_loc(&mut self, value: String) -> Result<(), Error> {
+        fn store_loc(&mut self, value: Token) -> Result<(), Error> {
             if self.loc.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"loc")))?;
             }
             self.loc = Some(value);
             Ok(())
         }
-        fn store_lastmod(&mut self, value: String) -> Result<(), Error> {
+        fn store_lastmod(&mut self, value: Token) -> Result<(), Error> {
             if self.lastmod.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"lastmod",
@@ -402,7 +423,7 @@ pub mod quick_xml_deserialize {
         fn handle_loc<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<TUrlTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use TUrlTypeDeserializerState as S;
@@ -439,7 +460,7 @@ pub mod quick_xml_deserialize {
         fn handle_lastmod<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<TUrlTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use TUrlTypeDeserializerState as S;
@@ -449,6 +470,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Lastmod(None));
                 *self.state__ = S::Changefreq(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -482,6 +504,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Changefreq(None));
                 *self.state__ = S::Priority(None);
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -515,6 +538,7 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
+                fallback.get_or_insert(S::Priority(None));
                 *self.state__ = S::Done__;
                 return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
@@ -552,6 +576,16 @@ pub mod quick_xml_deserialize {
             let mut event = event;
             let mut fallback = None;
             let mut allow_any_element = false;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.sitemaps.org/schemas/sitemap/0.9"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
@@ -615,7 +649,6 @@ pub mod quick_xml_deserialize {
                         });
                     }
                     (S::Init__, event) => {
-                        allow_any_element = true;
                         fallback.get_or_insert(S::Init__);
                         *self.state__ = S::Loc(None);
                         event
@@ -625,7 +658,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"loc",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_loc(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -633,7 +666,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -642,7 +675,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"lastmod",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_lastmod(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -650,7 +683,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -659,7 +692,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"changefreq",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_changefreq(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -667,7 +700,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
@@ -676,7 +709,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_UNNAMED_5),
                             b"priority",
-                            true,
+                            skip_any,
                         )?;
                         match self.handle_priority(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -684,13 +717,16 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element || skip_any)
                             }
                         }
                     }
                     (S::Done__, event) => {
                         *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), true);
+                        break (
+                            DeserializerEvent::Continue(event),
+                            allow_any_element || skip_any,
+                        );
                     }
                     (state, event) => {
                         *self.state__ = state;
@@ -721,9 +757,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_runtime::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct UrlsetTypeSerializer<'ser> {
@@ -805,8 +844,8 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum TUrlTypeSerializerState<'ser> {
         Init__,
-        Loc(<String as WithSerializer>::Serializer<'ser>),
-        Lastmod(IterSerializer<'ser, Option<&'ser String>, String>),
+        Loc(<Token as WithSerializer>::Serializer<'ser>),
+        Lastmod(IterSerializer<'ser, Option<&'ser Token>, Token>),
         Changefreq(
             IterSerializer<'ser, Option<&'ser super::TChangeFreqType>, super::TChangeFreqType>,
         ),

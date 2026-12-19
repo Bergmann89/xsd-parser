@@ -202,7 +202,7 @@ pub mod tns {
     }
     pub mod type_root_type {
         use xsd_parser_runtime::quick_xml::{
-            ElementNamespace, Error, WithDeserializer, WithSerializer,
+            ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
         };
         #[derive(Debug)]
         pub struct RootType {
@@ -243,6 +243,7 @@ pub mod tns {
         }
         impl WithDeserializer for RootType {
             type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+            const ROOT_NAMES: RootNames = &[(Some(b"urn:imports"), b"Root")];
         }
         mod quick_xml_serialize {
             use xsd_parser_runtime::quick_xml::{

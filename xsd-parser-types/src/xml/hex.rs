@@ -11,7 +11,7 @@ use crate::misc::is_xml_whitespace;
 /// Comparing, ordering and hashing ignore the case of the digits and the white space around
 /// the text, so `0a` equals `0A`. The stored text is kept as it is, comparing the inner
 /// [`String`] directly still compares the text.
-#[derive(Debug, Clone)]
+#[derive(Default, Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct HexString(pub String);
 

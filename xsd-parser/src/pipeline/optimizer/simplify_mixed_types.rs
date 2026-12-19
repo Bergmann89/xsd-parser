@@ -87,6 +87,7 @@ impl Optimizer {
                 let mut text_before = ElementMeta::text(ElementIdent::named("text_before"));
                 text_before.min_occurs = 0;
 
+                let mut used_names = HashSet::new();
                 let pairs = take(&mut gi.elements.0).into_iter().map(
                     |e| -> SmallVec<[Result<ElementMeta, Error>; 2]> {
                         if e.min_occurs > 1 || e.max_occurs != MaxOccurs::Bounded(1) {
@@ -95,7 +96,13 @@ impl Optimizer {
                             ))];
                         }
 
-                        let name = Name::new_named(format!("text_after_{}", e.ident.name));
+                        // Elements with equal names only differ in their display name.
+                        let mut name = e.ident.name.as_str();
+                        if !used_names.insert(name.to_owned()) {
+                            name = e.display_name.as_deref().unwrap_or(name);
+                        }
+
+                        let name = Name::new_named(format!("text_after_{name}"));
                         let ident = ElementIdent::new(name);
 
                         let mut text_after = ElementMeta::text(ident);
@@ -165,5 +172,71 @@ impl Optimizer {
         }
 
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::models::{
+        meta::{
+            ComplexMeta, ElementMeta, ElementMode, ElementsMeta, GroupMeta, MetaType,
+            MetaTypeVariant, MetaTypes,
+        },
+        schema::{xs::FormChoiceType, MaxOccurs},
+        ElementIdent, TypeIdent,
+    };
+    use crate::Optimizer;
+
+    #[test]
+    fn repeated_elements_get_unique_text_names() {
+        let first = make_element("a");
+        let mut second = make_element("a");
+        second.display_name = Some("a_2".into());
+
+        let mut types = MetaTypes::default();
+        types.items.insert(
+            TypeIdent::type_("main"),
+            MetaType::new(MetaTypeVariant::ComplexType(ComplexMeta {
+                content: Some(TypeIdent::type_("content")),
+                min_occurs: 1,
+                max_occurs: MaxOccurs::Bounded(1),
+                is_mixed: true,
+                ..ComplexMeta::default()
+            })),
+        );
+        types.items.insert(
+            TypeIdent::type_("content"),
+            MetaType::new(MetaTypeVariant::Sequence(GroupMeta {
+                is_mixed: true,
+                elements: ElementsMeta(vec![first, second]),
+                group: None,
+            })),
+        );
+
+        let types = Optimizer::new(types).simplify_mixed_types().finish();
+
+        let content = types.get_variant(&TypeIdent::type_("content")).unwrap();
+        let MetaTypeVariant::Sequence(content) = content else {
+            panic!("Wrong type");
+        };
+        let names = content
+            .elements
+            .iter()
+            .map(|e| e.ident.name.as_str())
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            names,
+            ["text_before", "a", "text_after_a", "a", "text_after_a_2"]
+        );
+    }
+
+    fn make_element(name: &'static str) -> ElementMeta {
+        ElementMeta::new(
+            ElementIdent::named(name),
+            TypeIdent::element(name),
+            ElementMode::Element,
+            FormChoiceType::Unqualified,
+        )
     }
 }

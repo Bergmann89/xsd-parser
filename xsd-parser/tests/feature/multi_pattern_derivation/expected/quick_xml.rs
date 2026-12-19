@@ -5,7 +5,7 @@ use xsd_parser_runtime::{
     facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -87,7 +87,9 @@ impl DeserializeBytes for DerivedType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for DerivedType {}
+impl WithDeserializerFromBytes for DerivedType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Value")];
+}
 pub type Inline = InlineType;
 #[derive(Debug)]
 pub struct InlineType(pub String);
@@ -152,7 +154,9 @@ impl DeserializeBytes for InlineType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for InlineType {}
+impl WithDeserializerFromBytes for InlineType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Inline")];
+}
 pub type Extended = ExtendedType;
 #[derive(Debug)]
 pub struct ExtendedType {
@@ -184,6 +188,7 @@ impl WithSerializer for ExtendedType {
 }
 impl WithDeserializer for ExtendedType {
     type Deserializer = quick_xml_deserialize::ExtendedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Extended")];
 }
 #[derive(Debug)]
 pub struct BaseType(pub String);
@@ -271,6 +276,7 @@ impl WithSerializer for RestrictedType {
 }
 impl WithDeserializer for RestrictedType {
     type Deserializer = quick_xml_deserialize::RestrictedTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Restricted")];
 }
 #[derive(Debug)]
 pub struct RestrictedContent1Type(pub String);

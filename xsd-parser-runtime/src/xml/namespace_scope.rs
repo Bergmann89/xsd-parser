@@ -7,8 +7,8 @@ use quick_xml::events::Event;
 
 use crate::quick_xml::{
     DeserializeBytes, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerOutput,
-    DeserializerResult, ElementNamespace, Error, SerializeBytes, SerializeHelper, WithDeserializer,
-    WithSerializer,
+    DeserializerResult, ElementNamespace, Error, RootNames, SerializeBytes, SerializeHelper,
+    WithDeserializer, WithSerializer,
 };
 
 use super::NamespaceScope;
@@ -78,6 +78,8 @@ where
     T: WithDeserializer,
 {
     type Deserializer = NamespaceScopeDeserializer<T>;
+
+    const ROOT_NAMES: RootNames = T::ROOT_NAMES;
 }
 
 /* NamespaceScopeDeserializer */

@@ -32,6 +32,12 @@ mod qname;
 #[cfg(feature = "quick-xml")]
 mod text;
 
+#[cfg(feature = "quick-xml")]
+mod whitespace;
+
+#[cfg(feature = "quick-xml")]
+mod whitespace_string;
+
 pub use xsd_parser_types::xml::*;
 
 #[cfg(feature = "quick-xml")]
@@ -45,3 +51,6 @@ pub use self::nillable::{NillableDeserializer, NillableSerializer};
 
 #[cfg(feature = "quick-xml")]
 pub use self::text::{TextDeserializer, TextSerializer};
+
+#[cfg(feature = "quick-xml")]
+pub(crate) use self::whitespace::trim_xml_whitespace;

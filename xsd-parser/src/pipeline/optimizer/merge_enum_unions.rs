@@ -1,5 +1,8 @@
 use crate::models::{
-    meta::{EnumerationMeta, EnumerationMetaVariant, MetaTypeVariant, UnionMeta, UnionMetaType},
+    meta::{
+        EnumerationMeta, EnumerationMetaVariant, MetaTypeVariant, UnionMeta, UnionMetaType,
+        WhiteSpace,
+    },
     TypeIdent,
 };
 use crate::traits::VecHelper;
@@ -45,12 +48,17 @@ impl Optimizer {
         };
 
         let mut next = None;
+        let mut whitespace = None;
 
-        self.merge_enum_union_impl(&ident, None, &mut next);
+        self.merge_enum_union_impl(&ident, None, &mut next, &mut whitespace);
 
         if let Some(next) = next {
             let ty = self.types.items.get_mut(&ident).unwrap();
             ty.variant = next;
+
+            if let Some(whitespace) = whitespace {
+                ty.whitespace = whitespace;
+            }
         }
 
         Ok(self)
@@ -88,18 +96,31 @@ impl Optimizer {
         ident: &TypeIdent,
         display_name: Option<&str>,
         next: &mut Option<MetaTypeVariant>,
+        whitespace: &mut Option<WhiteSpace>,
     ) {
-        let Some(type_) = self.types.get_variant(ident) else {
+        let Some(type_) = self.types.items.get(ident) else {
             return;
         };
 
-        match type_ {
+        match &type_.variant {
             MetaTypeVariant::Union(x) => {
                 for t in &*x.types {
-                    self.merge_enum_union_impl(&t.type_, t.display_name.as_deref(), next);
+                    self.merge_enum_union_impl(
+                        &t.type_,
+                        t.display_name.as_deref(),
+                        next,
+                        whitespace,
+                    );
                 }
             }
             MetaTypeVariant::Enumeration(x) => {
+                // The merged enum can only normalize the values of its
+                // variants if all merged enums agree on how to do it.
+                *whitespace = match *whitespace {
+                    Some(ws) if ws != type_.whitespace => Some(WhiteSpace::Preserve),
+                    _ => Some(type_.whitespace),
+                };
+
                 *next = match next.take() {
                     None => Some(MetaTypeVariant::Enumeration(EnumerationMeta::default())),
                     Some(MetaTypeVariant::Enumeration(ei)) => {
@@ -135,7 +156,7 @@ impl Optimizer {
                 }
             }
             MetaTypeVariant::Reference(x) if x.is_simple() => {
-                self.merge_enum_union_impl(&x.type_, display_name, next);
+                self.merge_enum_union_impl(&x.type_, display_name, next, whitespace);
             }
             _ => {
                 if next.is_none() {

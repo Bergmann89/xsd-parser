@@ -1,12 +1,12 @@
-use core::ops::Deref;
+use core::{ops::Deref, str::from_utf8};
 use xsd_parser_runtime::{
     facets::ValidateError,
     misc::Namespace,
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr, WithDeserializer,
-        WithDeserializerFromBytes,
+        whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr,
+        RootNames, WithDeserializer, WithDeserializerFromBytes,
     },
-    xml::{AnyAttributes, AnyElement, Mixed, Text},
+    xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -15,16 +15,16 @@ pub type Schema = SchemaElementType;
 #[derive(Debug)]
 pub struct SchemaElementType {
     pub any_attribute: AnyAttributes,
-    pub target_namespace: Option<String>,
-    pub version: Option<String>,
+    pub target_namespace: Option<Token>,
+    pub version: Option<Token>,
     pub final_default: FullDerivationSetType,
     pub block_default: BlockSetType,
     pub attribute_form_default: FormChoiceType,
     pub element_form_default: FormChoiceType,
-    pub default_attributes: Option<String>,
+    pub default_attributes: Option<Token>,
     pub xpath_default_namespace: XpathDefaultNamespaceType,
-    pub id: Option<String>,
-    pub lang: Option<String>,
+    pub id: Option<Token>,
+    pub lang: Option<Lang>,
     pub content: Vec<SchemaElementTypeContent>,
 }
 #[derive(Debug)]
@@ -62,11 +62,12 @@ impl SchemaElementType {
     }
     #[must_use]
     pub fn default_xpath_default_namespace() -> XpathDefaultNamespaceType {
-        XpathDefaultNamespaceType::String(String::from("##local"))
+        XpathDefaultNamespaceType::Token(Token::new_const("##local"))
     }
 }
 impl WithDeserializer for SchemaElementType {
     type Deserializer = quick_xml_deserialize::SchemaElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"schema")];
 }
 impl WithDeserializer for SchemaElementTypeContent {
     type Deserializer = quick_xml_deserialize::SchemaElementTypeContentDeserializer;
@@ -81,7 +82,10 @@ pub enum FullDerivationSetType {
 }
 impl DeserializeBytes for FullDerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -109,7 +113,10 @@ pub enum BlockSetType {
 }
 impl DeserializeBytes for BlockSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -126,7 +133,10 @@ pub enum FormChoiceType {
 }
 impl DeserializeBytes for FormChoiceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"qualified" => Ok(Self::Qualified),
             b"unqualified" => Ok(Self::Unqualified),
             x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
@@ -138,48 +148,73 @@ impl DeserializeBytes for FormChoiceType {
 impl WithDeserializerFromBytes for FormChoiceType {}
 #[derive(Debug)]
 pub enum XpathDefaultNamespaceType {
-    String(String),
+    Token(Token),
     DefaultNamespace,
     TargetNamespace,
     Local,
 }
 impl DeserializeBytes for XpathDefaultNamespaceType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defaultNamespace" => Ok(Self::DefaultNamespace),
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
 impl WithDeserializerFromBytes for XpathDefaultNamespaceType {}
 #[derive(Debug)]
+pub enum Lang {
+    Token(Token),
+    String(String),
+}
+impl DeserializeBytes for Lang {
+    fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
+        let mut errors = Vec::new();
+        match Token::deserialize_bytes(helper, bytes) {
+            Ok(value) => return Ok(Self::Token(value)),
+            Err(error) => errors.push(Box::new(error)),
+        }
+        match String::deserialize_bytes(helper, bytes) {
+            Ok(value) => return Ok(Self::String(value)),
+            Err(error) => errors.push(Box::new(error)),
+        }
+        Err(Error::from(ErrorKind::InvalidUnion(errors.into())))
+    }
+}
+impl WithDeserializerFromBytes for Lang {}
+#[derive(Debug)]
 pub struct IncludeElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub schema_location: String,
+    pub id: Option<Token>,
+    pub schema_location: Token,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for IncludeElementType {
     type Deserializer = quick_xml_deserialize::IncludeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"include")];
 }
 #[derive(Debug)]
 pub struct ImportElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub namespace: Option<String>,
-    pub schema_location: Option<String>,
+    pub id: Option<Token>,
+    pub namespace: Option<Token>,
+    pub schema_location: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for ImportElementType {
     type Deserializer = quick_xml_deserialize::ImportElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"import")];
 }
 #[derive(Debug)]
 pub struct RedefineElementType {
     pub any_attribute: AnyAttributes,
-    pub schema_location: String,
-    pub id: Option<String>,
+    pub schema_location: Token,
+    pub id: Option<Token>,
     pub content: Vec<RedefineElementTypeContent>,
 }
 #[derive(Debug)]
@@ -192,6 +227,7 @@ pub enum RedefineElementTypeContent {
 }
 impl WithDeserializer for RedefineElementType {
     type Deserializer = quick_xml_deserialize::RedefineElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"redefine")];
 }
 impl WithDeserializer for RedefineElementTypeContent {
     type Deserializer = quick_xml_deserialize::RedefineElementTypeContentDeserializer;
@@ -199,8 +235,8 @@ impl WithDeserializer for RedefineElementTypeContent {
 #[derive(Debug)]
 pub struct OverrideElementType {
     pub any_attribute: AnyAttributes,
-    pub schema_location: String,
-    pub id: Option<String>,
+    pub schema_location: Token,
+    pub id: Option<Token>,
     pub content: Vec<OverrideElementTypeContent>,
 }
 #[derive(Debug)]
@@ -216,6 +252,7 @@ pub enum OverrideElementTypeContent {
 }
 impl WithDeserializer for OverrideElementType {
     type Deserializer = quick_xml_deserialize::OverrideElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"override")];
 }
 impl WithDeserializer for OverrideElementTypeContent {
     type Deserializer = quick_xml_deserialize::OverrideElementTypeContentDeserializer;
@@ -223,7 +260,7 @@ impl WithDeserializer for OverrideElementTypeContent {
 #[derive(Debug)]
 pub struct AnnotationElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<AnnotationElementTypeContent>,
 }
 #[derive(Debug)]
@@ -233,6 +270,7 @@ pub enum AnnotationElementTypeContent {
 }
 impl WithDeserializer for AnnotationElementType {
     type Deserializer = quick_xml_deserialize::AnnotationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"annotation")];
 }
 impl WithDeserializer for AnnotationElementTypeContent {
     type Deserializer = quick_xml_deserialize::AnnotationElementTypeContentDeserializer;
@@ -240,7 +278,7 @@ impl WithDeserializer for AnnotationElementTypeContent {
 #[derive(Debug)]
 pub struct DefaultOpenContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub applies_to_empty: bool,
     pub mode: DefaultOpenContentModeType,
     pub annotation: Option<AnnotationElementType>,
@@ -258,14 +296,18 @@ impl DefaultOpenContentElementType {
 }
 impl WithDeserializer for DefaultOpenContentElementType {
     type Deserializer = quick_xml_deserialize::DefaultOpenContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2001/XMLSchema"),
+        b"defaultOpenContent",
+    )];
 }
 #[derive(Debug)]
 pub struct SimpleBaseTypeDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub final_: Option<SimpleDerivationSetType>,
     ///Can be restricted to required or forbidden
-    pub name: Option<String>,
+    pub name: Option<Token>,
     pub content: Vec<SimpleBaseTypeDynContent>,
 }
 #[derive(Debug)]
@@ -277,6 +319,7 @@ pub enum SimpleBaseTypeDynContent {
 }
 impl WithDeserializer for SimpleBaseTypeDyn {
     type Deserializer = quick_xml_deserialize::SimpleBaseTypeDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleType")];
 }
 impl WithDeserializer for SimpleBaseTypeDynContent {
     type Deserializer = quick_xml_deserialize::SimpleBaseTypeDynContentDeserializer;
@@ -284,9 +327,9 @@ impl WithDeserializer for SimpleBaseTypeDynContent {
 #[derive(Debug)]
 pub struct ComplexBaseTypeDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     ///Will be restricted to required or prohibited
-    pub name: Option<String>,
+    pub name: Option<Token>,
     ///Not allowed if simpleContent child is chosen.
     ///May be overridden by setting on complexContent child.
     pub mixed: Option<bool>,
@@ -323,6 +366,7 @@ impl ComplexBaseTypeDyn {
 }
 impl WithDeserializer for ComplexBaseTypeDyn {
     type Deserializer = quick_xml_deserialize::ComplexBaseTypeDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexType")];
 }
 impl WithDeserializer for ComplexBaseTypeDynContent {
     type Deserializer = quick_xml_deserialize::ComplexBaseTypeDynContentDeserializer;
@@ -337,9 +381,9 @@ impl WithDeserializer for ComplexBaseTypeDynContent {
 #[derive(Debug)]
 pub struct GroupDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
     pub min_occurs: usize,
     pub max_occurs: AllNniType,
     pub content: Vec<GroupDynContent>,
@@ -373,6 +417,14 @@ impl GroupDyn {
 }
 impl WithDeserializer for GroupDyn {
     type Deserializer = quick_xml_deserialize::GroupDynDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"all"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"choice"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"sequence"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"Group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"NamedGroupAll"),
+    ];
 }
 impl WithDeserializer for GroupDynContent {
     type Deserializer = quick_xml_deserialize::GroupDynContentDeserializer;
@@ -382,9 +434,9 @@ impl WithDeserializer for GroupDynContent {
 #[derive(Debug)]
 pub struct AttributeGroupDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
     pub content: Vec<AttributeGroupDynContent>,
 }
 ///for element, group and attributeGroup,
@@ -398,6 +450,7 @@ pub enum AttributeGroupDynContent {
 }
 impl WithDeserializer for AttributeGroupDyn {
     type Deserializer = quick_xml_deserialize::AttributeGroupDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"attributeGroup")];
 }
 impl WithDeserializer for AttributeGroupDynContent {
     type Deserializer = quick_xml_deserialize::AttributeGroupDynContentDeserializer;
@@ -415,10 +468,10 @@ impl WithDeserializer for AttributeGroupDynContent {
 #[derive(Debug)]
 pub struct ElementDyn {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub type_: Option<Token>,
     pub substitution_group: Option<EntitiesType>,
     pub min_occurs: usize,
     pub max_occurs: AllNniType,
@@ -429,7 +482,7 @@ pub struct ElementDyn {
     pub final_: Option<DerivationSetType>,
     pub block: Option<BlockSetType>,
     pub form: Option<FormChoiceType>,
-    pub target_namespace: Option<String>,
+    pub target_namespace: Option<Token>,
     pub content: Vec<ElementDynContent>,
 }
 ///The element element can be used either
@@ -468,6 +521,7 @@ impl ElementDyn {
 }
 impl WithDeserializer for ElementDyn {
     type Deserializer = quick_xml_deserialize::ElementDynDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"element")];
 }
 impl WithDeserializer for ElementDynContent {
     type Deserializer = quick_xml_deserialize::ElementDynContentDeserializer;
@@ -477,15 +531,15 @@ impl WithDeserializer for ElementDynContent {
 #[derive(Debug)]
 pub struct AttributeType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub type_: Option<String>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub type_: Option<Token>,
     pub use_: AttributeUseType,
     pub default: Option<String>,
     pub fixed: Option<String>,
     pub form: Option<FormChoiceType>,
-    pub target_namespace: Option<String>,
+    pub target_namespace: Option<Token>,
     pub inheritable: Option<bool>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Option<SimpleBaseTypeDyn>,
@@ -498,23 +552,25 @@ impl AttributeType {
 }
 impl WithDeserializer for AttributeType {
     type Deserializer = quick_xml_deserialize::AttributeTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"attribute")];
 }
 #[derive(Debug)]
 pub struct NotationElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: String,
-    pub public: Option<String>,
-    pub system: Option<String>,
+    pub id: Option<Token>,
+    pub name: Token,
+    pub public: Option<Token>,
+    pub system: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for NotationElementType {
     type Deserializer = quick_xml_deserialize::NotationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"notation")];
 }
 pub type BlockSetItemType = DerivationControlType;
 #[derive(Debug)]
 pub struct AppinfoElementType {
-    pub source: Option<String>,
+    pub source: Option<Token>,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub content: Vec<AppinfoElementTypeContent>,
@@ -525,14 +581,15 @@ pub struct AppinfoElementTypeContent {
 }
 impl WithDeserializer for AppinfoElementType {
     type Deserializer = quick_xml_deserialize::AppinfoElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"appinfo")];
 }
 impl WithDeserializer for AppinfoElementTypeContent {
     type Deserializer = quick_xml_deserialize::AppinfoElementTypeContentDeserializer;
 }
 #[derive(Debug)]
 pub struct DocumentationElementType {
-    pub source: Option<String>,
-    pub lang: Option<String>,
+    pub source: Option<Token>,
+    pub lang: Option<Lang>,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub content: Vec<DocumentationElementTypeContent>,
@@ -543,6 +600,7 @@ pub struct DocumentationElementTypeContent {
 }
 impl WithDeserializer for DocumentationElementType {
     type Deserializer = quick_xml_deserialize::DocumentationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"documentation")];
 }
 impl WithDeserializer for DocumentationElementTypeContent {
     type Deserializer = quick_xml_deserialize::DocumentationElementTypeContentDeserializer;
@@ -554,7 +612,10 @@ pub enum DefaultOpenContentModeType {
 }
 impl DeserializeBytes for DefaultOpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"interleave" => Ok(Self::Interleave),
             b"suffix" => Ok(Self::Suffix),
             x => Err(Error::from(ErrorKind::UnknownOrInvalidValue(
@@ -567,7 +628,7 @@ impl WithDeserializerFromBytes for DefaultOpenContentModeType {}
 #[derive(Debug)]
 pub struct WildcardType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -592,7 +653,10 @@ pub enum SimpleDerivationSetType {
 }
 impl DeserializeBytes for SimpleDerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -606,8 +670,8 @@ impl WithDeserializerFromBytes for SimpleDerivationSetType {}
 #[derive(Debug)]
 pub struct RestrictionElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: Option<String>,
+    pub id: Option<Token>,
+    pub base: Option<Token>,
     pub content: Vec<RestrictionElementTypeContent>,
 }
 ///base attribute and simpleType child are mutually
@@ -621,6 +685,7 @@ pub enum RestrictionElementTypeContent {
 }
 impl WithDeserializer for RestrictionElementType {
     type Deserializer = quick_xml_deserialize::RestrictionElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"restriction")];
 }
 impl WithDeserializer for RestrictionElementTypeContent {
     type Deserializer = quick_xml_deserialize::RestrictionElementTypeContentDeserializer;
@@ -630,26 +695,28 @@ impl WithDeserializer for RestrictionElementTypeContent {
 #[derive(Debug)]
 pub struct ListElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub item_type: Option<String>,
+    pub id: Option<Token>,
+    pub item_type: Option<Token>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Option<Box<SimpleBaseTypeDyn>>,
 }
 impl WithDeserializer for ListElementType {
     type Deserializer = quick_xml_deserialize::ListElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"list")];
 }
 ///memberTypes attribute must be non-empty or there must be
 ///at least one simpleType child
 #[derive(Debug)]
 pub struct UnionElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub member_types: Option<EntitiesType>,
     pub annotation: Option<AnnotationElementType>,
     pub simple_type: Vec<SimpleBaseTypeDyn>,
 }
 impl WithDeserializer for UnionElementType {
     type Deserializer = quick_xml_deserialize::UnionElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"union")];
 }
 ///A utility type, not for public use
 ///
@@ -661,7 +728,10 @@ pub enum DerivationSetType {
 }
 impl DeserializeBytes for DerivationSetType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"#all" => Ok(Self::All),
             x => Ok(Self::BlockSetItemList(BlockSetItemList::deserialize_bytes(
                 helper, x,
@@ -673,7 +743,7 @@ impl WithDeserializerFromBytes for DerivationSetType {}
 #[derive(Debug)]
 pub struct SimpleContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub content: Vec<SimpleContentElementTypeContent>,
 }
 #[derive(Debug)]
@@ -684,6 +754,7 @@ pub enum SimpleContentElementTypeContent {
 }
 impl WithDeserializer for SimpleContentElementType {
     type Deserializer = quick_xml_deserialize::SimpleContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleContent")];
 }
 impl WithDeserializer for SimpleContentElementTypeContent {
     type Deserializer = quick_xml_deserialize::SimpleContentElementTypeContentDeserializer;
@@ -691,7 +762,7 @@ impl WithDeserializer for SimpleContentElementTypeContent {
 #[derive(Debug)]
 pub struct ComplexContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     ///Overrides any setting on complexType parent.
     pub mixed: Option<bool>,
     pub content: Vec<ComplexContentElementTypeContent>,
@@ -704,6 +775,7 @@ pub enum ComplexContentElementTypeContent {
 }
 impl WithDeserializer for ComplexContentElementType {
     type Deserializer = quick_xml_deserialize::ComplexContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexContent")];
 }
 impl WithDeserializer for ComplexContentElementTypeContent {
     type Deserializer = quick_xml_deserialize::ComplexContentElementTypeContentDeserializer;
@@ -711,7 +783,7 @@ impl WithDeserializer for ComplexContentElementTypeContent {
 #[derive(Debug)]
 pub struct OpenContentElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub mode: OpenContentModeType,
     pub annotation: Option<AnnotationElementType>,
     pub any: Option<WildcardType>,
@@ -724,11 +796,12 @@ impl OpenContentElementType {
 }
 impl WithDeserializer for OpenContentElementType {
     type Deserializer = quick_xml_deserialize::OpenContentElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"openContent")];
 }
 #[derive(Debug)]
 pub struct AnyAttributeElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -743,17 +816,19 @@ impl AnyAttributeElementType {
 }
 impl WithDeserializer for AnyAttributeElementType {
     type Deserializer = quick_xml_deserialize::AnyAttributeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"anyAttribute")];
 }
 #[derive(Debug)]
 pub struct AssertionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub test: Option<String>,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for AssertionType {
     type Deserializer = quick_xml_deserialize::AssertionTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"assertion")];
 }
 ///for maxOccurs
 #[derive(Debug)]
@@ -763,7 +838,10 @@ pub enum AllNniType {
 }
 impl DeserializeBytes for AllNniType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"unbounded" => Ok(Self::Unbounded),
             x => Ok(Self::Usize(usize::deserialize_bytes(helper, x)?)),
         }
@@ -774,7 +852,7 @@ impl WithDeserializerFromBytes for AllNniType {}
 #[derive(Debug)]
 pub struct AnyElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub namespace: Option<NamespaceListType>,
     pub not_namespace: Option<NotNamespaceType>,
     pub process_contents: ProcessContentsType,
@@ -799,9 +877,10 @@ impl AnyElementType {
 }
 impl WithDeserializer for AnyElementType {
     type Deserializer = quick_xml_deserialize::AnyElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"any")];
 }
 #[derive(Debug, Default)]
-pub struct EntitiesType(pub Vec<String>);
+pub struct EntitiesType(pub Vec<EntityType>);
 impl DeserializeBytes for EntitiesType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
         Ok(Self(helper.deserialize_list(bytes)?))
@@ -812,9 +891,9 @@ impl WithDeserializerFromBytes for EntitiesType {}
 #[derive(Debug)]
 pub struct AltType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub test: Option<String>,
-    pub type_: Option<String>,
+    pub type_: Option<Token>,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub content: Vec<AltTypeContent>,
 }
@@ -834,25 +913,34 @@ impl WithDeserializer for AltTypeContent {
 #[derive(Debug)]
 pub struct KeybaseType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub content: Option<KeybaseContentType>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub annotation: Option<AnnotationElementType>,
+    pub selector: Option<FieldElementType>,
+    pub field: Vec<FieldElementType>,
 }
 impl WithDeserializer for KeybaseType {
     type Deserializer = quick_xml_deserialize::KeybaseTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"key"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"unique"),
+    ];
 }
 #[derive(Debug)]
 pub struct KeyrefElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub ref_: Option<String>,
-    pub refer: Option<String>,
-    pub content: Option<KeybaseContentType>,
+    pub id: Option<Token>,
+    pub name: Option<Token>,
+    pub ref_: Option<Token>,
+    pub refer: Option<Token>,
+    pub annotation: Option<AnnotationElementType>,
+    pub selector: Option<FieldElementType>,
+    pub field: Vec<FieldElementType>,
 }
 impl WithDeserializer for KeyrefElementType {
     type Deserializer = quick_xml_deserialize::KeyrefElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"keyref")];
 }
 #[derive(Debug)]
 pub enum AttributeUseType {
@@ -862,7 +950,10 @@ pub enum AttributeUseType {
 }
 impl DeserializeBytes for AttributeUseType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"prohibited" => Ok(Self::Prohibited),
             b"optional" => Ok(Self::Optional),
             b"required" => Ok(Self::Required),
@@ -884,7 +975,10 @@ pub enum DerivationControlType {
 }
 impl DeserializeBytes for DerivationControlType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"substitution" => Ok(Self::Substitution),
             b"extension" => Ok(Self::Extension),
             b"restriction" => Ok(Self::Restriction),
@@ -906,7 +1000,10 @@ pub enum NamespaceListType {
 }
 impl DeserializeBytes for NamespaceListType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##any" => Ok(Self::Any),
             b"##other" => Ok(Self::Other),
             x => Ok(Self::BasicNamespaceList(
@@ -966,7 +1063,10 @@ pub enum ProcessContentsType {
 }
 impl DeserializeBytes for ProcessContentsType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"skip" => Ok(Self::Skip),
             b"lax" => Ok(Self::Lax),
             b"strict" => Ok(Self::Strict),
@@ -1004,8 +1104,8 @@ impl WithDeserializer for Facet {
 #[derive(Debug)]
 pub struct RestrictionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: String,
+    pub id: Option<Token>,
+    pub base: Token,
     pub content: Vec<RestrictionTypeContent>,
 }
 #[derive(Debug)]
@@ -1033,8 +1133,8 @@ impl WithDeserializer for RestrictionTypeContent {
 #[derive(Debug)]
 pub struct ExtensionType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub base: String,
+    pub id: Option<Token>,
+    pub base: Token,
     pub content: Vec<ExtensionTypeContent>,
 }
 #[derive(Debug)]
@@ -1064,7 +1164,10 @@ pub enum OpenContentModeType {
 }
 impl DeserializeBytes for OpenContentModeType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"none" => Ok(Self::None),
             b"interleave" => Ok(Self::Interleave),
             b"suffix" => Ok(Self::Suffix),
@@ -1093,25 +1196,21 @@ impl DeserializeBytes for QnameListType {
     }
 }
 impl WithDeserializerFromBytes for QnameListType {}
+pub type EntityType = Token;
 #[derive(Debug)]
 pub struct FieldElementType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
-    pub xpath: String,
+    pub id: Option<Token>,
+    pub xpath: Token,
     pub xpath_default_namespace: Option<XpathDefaultNamespaceType>,
     pub annotation: Option<AnnotationElementType>,
 }
 impl WithDeserializer for FieldElementType {
     type Deserializer = quick_xml_deserialize::FieldElementTypeDeserializer;
-}
-#[derive(Debug)]
-pub struct KeybaseContentType {
-    pub annotation: Option<AnnotationElementType>,
-    pub selector: FieldElementType,
-    pub field: Vec<FieldElementType>,
-}
-impl WithDeserializer for KeybaseContentType {
-    type Deserializer = quick_xml_deserialize::KeybaseContentTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"field"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"selector"),
+    ];
 }
 ///A utility type, not for public use
 #[derive(Debug, Default)]
@@ -1124,16 +1223,19 @@ impl DeserializeBytes for BasicNamespaceListType {
 impl WithDeserializerFromBytes for BasicNamespaceListType {}
 #[derive(Debug)]
 pub enum BasicNamespaceListItemType {
-    String(String),
+    Token(Token),
     TargetNamespace,
     Local,
 }
 impl DeserializeBytes for BasicNamespaceListItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##targetNamespace" => Ok(Self::TargetNamespace),
             b"##local" => Ok(Self::Local),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
@@ -1141,7 +1243,7 @@ impl WithDeserializerFromBytes for BasicNamespaceListItemType {}
 #[derive(Debug)]
 pub struct FacetType {
     pub any_attribute: AnyAttributes,
-    pub id: Option<String>,
+    pub id: Option<Token>,
     pub value: String,
     pub fixed: bool,
     pub annotation: Option<AnnotationElementType>,
@@ -1154,33 +1256,57 @@ impl FacetType {
 }
 impl WithDeserializer for FacetType {
     type Deserializer = quick_xml_deserialize::FacetTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"enumeration"),
+        (
+            Some(b"http://www.w3.org/2001/XMLSchema"),
+            b"explicitTimezone",
+        ),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"fractionDigits"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"length"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxExclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxInclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"maxLength"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minExclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minInclusive"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"minLength"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"pattern"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"totalDigits"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"whiteSpace"),
+    ];
 }
 #[derive(Debug)]
 pub enum QnameListAItemType {
-    String(String),
+    Token(Token),
     Defined,
 }
 impl DeserializeBytes for QnameListAItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defined" => Ok(Self::Defined),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
 impl WithDeserializerFromBytes for QnameListAItemType {}
 #[derive(Debug)]
 pub enum QnameListItemType {
-    String(String),
+    Token(Token),
     Defined,
     DefinedSibling,
 }
 impl DeserializeBytes for QnameListItemType {
     fn deserialize_bytes(helper: &mut DeserializeHelper, bytes: &[u8]) -> Result<Self, Error> {
-        match bytes {
+        let s = from_utf8(bytes).map_err(Error::from)?;
+        let buffer = whitespace_collapse(s);
+        let s = buffer.as_str();
+        match s.as_bytes() {
             b"##defined" => Ok(Self::Defined),
             b"##definedSibling" => Ok(Self::DefinedSibling),
-            x => Ok(Self::String(String::deserialize_bytes(helper, x)?)),
+            x => Ok(Self::Token(Token::deserialize_bytes(helper, x)?)),
         }
     }
 }
@@ -1191,23 +1317,23 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
-        xml::{AnyAttributes, AnyElement, Mixed, Text},
+        xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
     #[derive(Debug)]
     pub struct SchemaElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        target_namespace: Option<String>,
-        version: Option<String>,
+        target_namespace: Option<Token>,
+        version: Option<Token>,
         final_default: super::FullDerivationSetType,
         block_default: super::BlockSetType,
         attribute_form_default: super::FormChoiceType,
         element_form_default: super::FormChoiceType,
-        default_attributes: Option<String>,
+        default_attributes: Option<Token>,
         xpath_default_namespace: super::XpathDefaultNamespaceType,
-        id: Option<String>,
-        lang: Option<String>,
+        id: Option<Token>,
+        lang: Option<super::Lang>,
         content: Vec<super::SchemaElementTypeContent>,
         state__: Box<SchemaElementTypeDeserializerState>,
     }
@@ -1224,16 +1350,16 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut target_namespace: Option<String> = None;
-            let mut version: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
+            let mut version: Option<Token> = None;
             let mut final_default: Option<super::FullDerivationSetType> = None;
             let mut block_default: Option<super::BlockSetType> = None;
             let mut attribute_form_default: Option<super::FormChoiceType> = None;
             let mut element_form_default: Option<super::FormChoiceType> = None;
-            let mut default_attributes: Option<String> = None;
+            let mut default_attributes: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
-            let mut id: Option<String> = None;
-            let mut lang: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut lang: Option<super::Lang> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -1303,7 +1429,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut lang, b"lang", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -2558,7 +2698,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"include",
-                            true,
+                            false,
                         )?;
                         match self.handle_include(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2575,7 +2715,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"import",
-                            true,
+                            false,
                         )?;
                         match self.handle_import(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2592,7 +2732,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"redefine",
-                            true,
+                            false,
                         )?;
                         match self.handle_redefine(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2609,7 +2749,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"override",
-                            true,
+                            false,
                         )?;
                         match self.handle_override_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2626,7 +2766,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2643,7 +2783,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"defaultOpenContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_default_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2660,7 +2800,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2677,7 +2817,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2694,7 +2834,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2711,7 +2851,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2728,7 +2868,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2745,7 +2885,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2762,7 +2902,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"notation",
-                            true,
+                            false,
                         )?;
                         match self.handle_notation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2802,8 +2942,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct IncludeElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        schema_location: String,
+        id: Option<Token>,
+        schema_location: Token,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<IncludeElementTypeDeserializerState>,
     }
@@ -2820,8 +2960,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut schema_location: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut schema_location: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -2835,7 +2975,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -2956,7 +3110,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -2964,7 +3118,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3008,9 +3162,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ImportElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        namespace: Option<String>,
-        schema_location: Option<String>,
+        id: Option<Token>,
+        namespace: Option<Token>,
+        schema_location: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<ImportElementTypeDeserializerState>,
     }
@@ -3027,9 +3181,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut namespace: Option<String> = None;
-            let mut schema_location: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut namespace: Option<Token> = None;
+            let mut schema_location: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3048,7 +3202,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -3169,7 +3337,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -3177,7 +3345,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3222,8 +3390,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RedefineElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        schema_location: String,
-        id: Option<String>,
+        schema_location: Token,
+        id: Option<Token>,
         content: Vec<super::RedefineElementTypeContent>,
         state__: Box<RedefineElementTypeDeserializerState>,
     }
@@ -3240,8 +3408,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut schema_location: Option<String> = None;
-            let mut id: Option<String> = None;
+            let mut schema_location: Option<Token> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -3255,7 +3423,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -3867,7 +4049,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3884,7 +4066,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3901,7 +4083,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3918,7 +4100,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3935,7 +4117,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3975,8 +4157,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct OverrideElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        schema_location: String,
-        id: Option<String>,
+        schema_location: Token,
+        id: Option<Token>,
         content: Vec<super::OverrideElementTypeContent>,
         state__: Box<OverrideElementTypeDeserializerState>,
     }
@@ -3993,8 +4175,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut schema_location: Option<String> = None;
-            let mut id: Option<String> = None;
+            let mut schema_location: Option<Token> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -4008,7 +4190,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -4849,7 +5045,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4866,7 +5062,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4883,7 +5079,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4900,7 +5096,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4917,7 +5113,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4934,7 +5130,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4951,7 +5147,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4968,7 +5164,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"notation",
-                            true,
+                            false,
                         )?;
                         match self.handle_notation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5008,7 +5204,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnnotationElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         content: Vec<super::AnnotationElementTypeContent>,
         state__: Box<AnnotationElementTypeDeserializerState>,
     }
@@ -5025,7 +5221,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -5034,7 +5230,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -5417,7 +5627,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"appinfo",
-                            true,
+                            false,
                         )?;
                         match self.handle_appinfo(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5434,7 +5644,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"documentation",
-                            true,
+                            false,
                         )?;
                         match self.handle_documentation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -5474,7 +5684,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct DefaultOpenContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         applies_to_empty: bool,
         mode: super::DefaultOpenContentModeType,
         annotation: Option<super::AnnotationElementType>,
@@ -5495,7 +5705,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut applies_to_empty: Option<bool> = None;
             let mut mode: Option<super::DefaultOpenContentModeType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -5516,7 +5726,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -5698,7 +5922,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -5706,7 +5930,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5715,7 +5939,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -5723,7 +5947,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5769,9 +5993,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct SimpleBaseTypeDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         final_: Option<super::SimpleDerivationSetType>,
-        name: Option<String>,
+        name: Option<Token>,
         content: Vec<super::SimpleBaseTypeDynContent>,
         state__: Box<SimpleBaseTypeDynDeserializerState>,
     }
@@ -5788,9 +6012,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut final_: Option<super::SimpleDerivationSetType> = None;
-            let mut name: Option<String> = None;
+            let mut name: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -5809,7 +6033,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut name, b"name", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -6348,7 +6586,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6365,7 +6603,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6382,7 +6620,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"list",
-                            true,
+                            false,
                         )?;
                         match self.handle_list(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6399,7 +6637,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"union",
-                            true,
+                            false,
                         )?;
                         match self.handle_union_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6439,8 +6677,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ComplexBaseTypeDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
         mixed: Option<bool>,
         abstract_: bool,
         final_: Option<super::DerivationSetType>,
@@ -6462,8 +6700,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
             let mut mixed: Option<bool> = None;
             let mut abstract_: Option<bool> = None;
             let mut final_: Option<super::DerivationSetType> = None;
@@ -6511,7 +6749,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -7666,7 +7918,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7683,7 +7935,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7700,7 +7952,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7717,7 +7969,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7734,7 +7986,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7751,7 +8003,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7768,7 +8020,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7785,7 +8037,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7802,7 +8054,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7819,7 +8071,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7836,7 +8088,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7853,7 +8105,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7893,9 +8145,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct GroupDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
         min_occurs: usize,
         max_occurs: super::AllNniType,
         content: Vec<super::GroupDynContent>,
@@ -7914,9 +8166,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             let mut min_occurs: Option<usize> = None;
             let mut max_occurs: Option<super::AllNniType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -7947,7 +8199,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -8697,7 +8963,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8714,7 +8980,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8731,7 +8997,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8748,7 +9014,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8765,7 +9031,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8782,7 +9048,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8799,7 +9065,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8836,9 +9102,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AttributeGroupDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
         content: Vec<super::AttributeGroupDynContent>,
         state__: Box<AttributeGroupDynDeserializerState>,
     }
@@ -8855,9 +9121,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -8876,7 +9142,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -9412,7 +9692,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9429,7 +9709,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9446,7 +9726,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9463,7 +9743,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -9503,10 +9783,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ElementDynDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        type_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        type_: Option<Token>,
         substitution_group: Option<super::EntitiesType>,
         min_occurs: usize,
         max_occurs: super::AllNniType,
@@ -9517,7 +9797,7 @@ pub mod quick_xml_deserialize {
         final_: Option<super::DerivationSetType>,
         block: Option<super::BlockSetType>,
         form: Option<super::FormChoiceType>,
-        target_namespace: Option<String>,
+        target_namespace: Option<Token>,
         content: Vec<super::ElementDynContent>,
         state__: Box<ElementDynDeserializerState>,
     }
@@ -9534,10 +9814,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             let mut substitution_group: Option<super::EntitiesType> = None;
             let mut min_occurs: Option<usize> = None;
             let mut max_occurs: Option<super::AllNniType> = None;
@@ -9548,7 +9828,7 @@ pub mod quick_xml_deserialize {
             let mut final_: Option<super::DerivationSetType> = None;
             let mut block: Option<super::BlockSetType> = None;
             let mut form: Option<super::FormChoiceType> = None;
-            let mut target_namespace: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -9631,7 +9911,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut target_namespace, b"targetNamespace", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -10406,7 +10700,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10423,7 +10717,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10440,7 +10734,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10457,7 +10751,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"alternative",
-                            true,
+                            false,
                         )?;
                         match self.handle_alternative(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10474,7 +10768,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"unique",
-                            true,
+                            false,
                         )?;
                         match self.handle_unique(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10491,7 +10785,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"key",
-                            true,
+                            false,
                         )?;
                         match self.handle_key(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10508,7 +10802,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"keyref",
-                            true,
+                            false,
                         )?;
                         match self.handle_keyref(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10545,15 +10839,15 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AttributeTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        type_: Option<String>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        type_: Option<Token>,
         use_: super::AttributeUseType,
         default: Option<String>,
         fixed: Option<String>,
         form: Option<super::FormChoiceType>,
-        target_namespace: Option<String>,
+        target_namespace: Option<Token>,
         inheritable: Option<bool>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Option<super::SimpleBaseTypeDyn>,
@@ -10573,15 +10867,15 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut type_: Option<Token> = None;
             let mut use_: Option<super::AttributeUseType> = None;
             let mut default: Option<String> = None;
             let mut fixed: Option<String> = None;
             let mut form: Option<super::FormChoiceType> = None;
-            let mut target_namespace: Option<String> = None;
+            let mut target_namespace: Option<Token> = None;
             let mut inheritable: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -10636,7 +10930,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut inheritable, b"inheritable", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -10822,7 +11130,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10830,7 +11138,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10839,7 +11147,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10847,7 +11155,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10897,10 +11205,10 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct NotationElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: String,
-        public: Option<String>,
-        system: Option<String>,
+        id: Option<Token>,
+        name: Token,
+        public: Option<Token>,
+        system: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<NotationElementTypeDeserializerState>,
     }
@@ -10917,10 +11225,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut public: Option<String> = None;
-            let mut system: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut public: Option<Token> = None;
+            let mut system: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -10944,7 +11252,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut system, b"system", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11066,7 +11388,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -11074,7 +11396,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11119,7 +11441,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct AppinfoElementTypeDeserializer {
-        source: Option<String>,
+        source: Option<Token>,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         content: Vec<super::AppinfoElementTypeContent>,
@@ -11138,7 +11460,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut source: Option<String> = None;
+            let mut source: Option<Token> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -11148,7 +11470,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut source, b"source", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11323,7 +11659,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11337,7 +11673,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11410,7 +11746,7 @@ pub mod quick_xml_deserialize {
         fn store_any(&mut self, value: Mixed<AnyElement>) -> Result<(), Error> {
             if self.any.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any123",
+                    b"any100",
                 )))?;
             }
             self.any = Some(value);
@@ -11530,8 +11866,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -11579,14 +11925,14 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::AppinfoElementTypeContent {
-                any: helper.finish_element("any123", self.any)?,
+                any: helper.finish_element("any100", self.any)?,
             })
         }
     }
     #[derive(Debug)]
     pub struct DocumentationElementTypeDeserializer {
-        source: Option<String>,
-        lang: Option<String>,
+        source: Option<Token>,
+        lang: Option<super::Lang>,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         content: Vec<super::DocumentationElementTypeContent>,
@@ -11605,8 +11951,8 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut source: Option<String> = None;
-            let mut lang: Option<String> = None;
+            let mut source: Option<Token> = None;
+            let mut lang: Option<super::Lang> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -11621,7 +11967,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut lang, b"lang", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -11802,7 +12162,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11817,7 +12177,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11891,7 +12251,7 @@ pub mod quick_xml_deserialize {
         fn store_any(&mut self, value: Mixed<AnyElement>) -> Result<(), Error> {
             if self.any.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any125",
+                    b"any102",
                 )))?;
             }
             self.any = Some(value);
@@ -12011,8 +12371,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -12060,14 +12430,14 @@ pub mod quick_xml_deserialize {
             );
             self.finish_state(helper, state)?;
             Ok(super::DocumentationElementTypeContent {
-                any: helper.finish_element("any125", self.any)?,
+                any: helper.finish_element("any102", self.any)?,
             })
         }
     }
     #[derive(Debug)]
     pub struct WildcardTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -12087,7 +12457,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -12114,7 +12484,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut process_contents, b"processContents", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -12237,7 +12621,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -12245,7 +12629,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12285,8 +12669,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RestrictionElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: Option<String>,
+        id: Option<Token>,
+        base: Option<Token>,
         content: Vec<super::RestrictionElementTypeContent>,
         state__: Box<RestrictionElementTypeDeserializerState>,
     }
@@ -12303,8 +12687,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -12318,7 +12702,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -12530,15 +12928,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                 };
-                event = {
-                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                    match self.handle_any(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
-                        output => {
-                            return Ok(output);
+                if helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    }],
+                ) {
+                    event = {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any(helper, Default::default(), None, output)? {
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                            output => {
+                                return Ok(output);
+                            }
                         }
-                    }
-                };
+                    };
+                }
             }
             *self.state__ = RestrictionElementTypeContentDeserializerState::Init__;
             Ok(ElementHandlerOutput::return_to_parent(
@@ -12586,7 +12995,7 @@ pub mod quick_xml_deserialize {
                         Self::store_any(&mut values, value)?;
                     }
                     Ok(super::RestrictionElementTypeContent::Any(
-                        helper.finish_element("any135", values)?,
+                        helper.finish_element("any109", values)?,
                     ))
                 }
                 S::Done__(data) => Ok(data),
@@ -12632,7 +13041,7 @@ pub mod quick_xml_deserialize {
         fn store_any(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any135",
+                    b"any109",
                 )))?;
             }
             *values = Some(value);
@@ -12721,7 +13130,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -12874,7 +13287,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12891,7 +13304,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12921,7 +13334,16 @@ pub mod quick_xml_deserialize {
                         S::Any(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        let output = helper.init_any_deserializer::<AnyElement>(
+                            event,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://www.w3.org/2001/XMLSchema"),
+                                ]),
+                                not_names: &[],
+                            },
+                        )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -12960,8 +13382,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ListElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        item_type: Option<String>,
+        id: Option<Token>,
+        item_type: Option<Token>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Option<super::SimpleBaseTypeDyn>,
         state__: Box<ListElementTypeDeserializerState>,
@@ -12980,8 +13402,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut item_type: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut item_type: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -12995,7 +13417,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut item_type, b"itemType", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -13173,7 +13609,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13181,7 +13617,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13190,7 +13626,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13198,7 +13634,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13243,7 +13679,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct UnionElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         member_types: Option<super::EntitiesType>,
         annotation: Option<super::AnnotationElementType>,
         simple_type: Vec<super::SimpleBaseTypeDyn>,
@@ -13263,7 +13699,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut member_types: Option<super::EntitiesType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -13278,7 +13714,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut member_types, b"memberTypes", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -13451,7 +13901,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13459,7 +13909,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13468,7 +13918,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -13476,7 +13926,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13521,7 +13971,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct SimpleContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         content: Vec<super::SimpleContentElementTypeContent>,
         state__: Box<SimpleContentElementTypeDeserializerState>,
     }
@@ -13538,7 +13988,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -13547,7 +13997,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -14012,7 +14476,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14029,7 +14493,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14046,7 +14510,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14086,7 +14550,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ComplexContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         mixed: Option<bool>,
         content: Vec<super::ComplexContentElementTypeContent>,
         state__: Box<ComplexContentElementTypeDeserializerState>,
@@ -14104,7 +14568,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut mixed: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -14119,7 +14583,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mixed, b"mixed", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -14586,7 +15064,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14603,7 +15081,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14620,7 +15098,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14660,7 +15138,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct OpenContentElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         mode: super::OpenContentModeType,
         annotation: Option<super::AnnotationElementType>,
         any: Option<super::WildcardType>,
@@ -14680,7 +15158,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut mode: Option<super::OpenContentModeType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -14695,7 +15173,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -14869,7 +15361,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -14877,7 +15369,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14886,7 +15378,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"any",
-                            true,
+                            false,
                         )?;
                         match self.handle_any(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -14894,7 +15386,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14939,7 +15431,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnyAttributeElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -14960,7 +15452,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -14993,7 +15485,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut not_q_name, b"notQName", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15119,7 +15625,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15127,7 +15633,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15174,7 +15680,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AssertionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         test: Option<String>,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         annotation: Option<super::AnnotationElementType>,
@@ -15193,7 +15699,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut test: Option<String> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -15218,7 +15724,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15339,7 +15859,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15347,7 +15867,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15389,7 +15909,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AnyElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         namespace: Option<super::NamespaceListType>,
         not_namespace: Option<super::NotNamespaceType>,
         process_contents: super::ProcessContentsType,
@@ -15412,7 +15932,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut namespace: Option<super::NamespaceListType> = None;
             let mut not_namespace: Option<super::NotNamespaceType> = None;
             let mut process_contents: Option<super::ProcessContentsType> = None;
@@ -15457,7 +15977,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -15583,7 +16117,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -15591,7 +16125,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15640,9 +16174,9 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct AltTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         test: Option<String>,
-        type_: Option<String>,
+        type_: Option<Token>,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         content: Vec<super::AltTypeContent>,
         state__: Box<AltTypeDeserializerState>,
@@ -15660,9 +16194,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut test: Option<String> = None;
-            let mut type_: Option<String> = None;
+            let mut type_: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -15691,7 +16225,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -16146,7 +16694,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16163,7 +16711,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16180,7 +16728,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -16217,17 +16765,21 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct KeybaseTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        content: Option<super::KeybaseContentType>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        annotation: Option<super::AnnotationElementType>,
+        selector: Option<super::FieldElementType>,
+        field: Vec<super::FieldElementType>,
         state__: Box<KeybaseTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum KeybaseTypeDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::KeybaseContentType as WithDeserializer>::Deserializer),
+        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
+        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl KeybaseTypeDeserializer {
@@ -16236,9 +16788,9 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -16257,7 +16809,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -16265,7 +16831,9 @@ pub mod quick_xml_deserialize {
                 id: id,
                 name: name,
                 ref_: ref_,
-                content: None,
+                annotation: None,
+                selector: None,
+                field: Vec::new(),
                 state__: Box::new(KeybaseTypeDeserializerState::Init__),
             })
         }
@@ -16274,22 +16842,45 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: KeybaseTypeDeserializerState,
         ) -> Result<(), Error> {
-            if let KeybaseTypeDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use KeybaseTypeDeserializerState as S;
+            match state {
+                S::Annotation(Some(deserializer)) => {
+                    self.store_annotation(deserializer.finish(helper)?)?
+                }
+                S::Selector(Some(deserializer)) => {
+                    self.store_selector(deserializer.finish(helper)?)?
+                }
+                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
+                _ => (),
             }
             Ok(())
         }
-        fn store_content(&mut self, value: super::KeybaseContentType) -> Result<(), Error> {
-            if self.content.is_some() {
-                Err(ErrorKind::DuplicateContent)?;
+        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
+            if self.annotation.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"annotation",
+                )))?;
             }
-            self.content = Some(value);
+            self.annotation = Some(value);
             Ok(())
         }
-        fn handle_content<'de>(
+        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            if self.selector.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"selector",
+                )))?;
+            }
+            self.selector = Some(value);
+            Ok(())
+        }
+        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            self.field.push(value);
+            Ok(())
+        }
+        fn handle_annotation<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::KeybaseContentType>,
+            output: DeserializerOutput<'de, super::AnnotationElementType>,
             fallback: &mut Option<KeybaseTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use KeybaseTypeDeserializerState as S;
@@ -16299,8 +16890,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Selector(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -16308,13 +16899,80 @@ pub mod quick_xml_deserialize {
             match artifact {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
-                    self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    self.store_annotation(data)?;
+                    *self.state__ = S::Selector(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *self.state__ = S::Content__(deserializer);
-                    Ok(ElementHandlerOutput::from_event_end(event, allow_any))
+                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
+                    *self.state__ = S::Selector(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_selector<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeybaseTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeybaseTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Field(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_selector(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Selector(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_field<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeybaseTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeybaseTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_field(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Field(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
         }
@@ -16334,36 +16992,120 @@ pub mod quick_xml_deserialize {
             use KeybaseTypeDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::Annotation(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Selector(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::KeybaseContentType as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Annotation(None);
+                        event
+                    }
+                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"annotation",
+                            false,
+                        )?;
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
                         }
+                    }
+                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"selector",
+                            false,
+                        )?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
+                        }
+                    }
+                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"field",
+                            false,
+                        )?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -16371,9 +17113,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -16386,25 +17127,31 @@ pub mod quick_xml_deserialize {
                 id: self.id,
                 name: self.name,
                 ref_: self.ref_,
-                content: self.content,
+                annotation: self.annotation,
+                selector: self.selector,
+                field: self.field,
             })
         }
     }
     #[derive(Debug)]
     pub struct KeyrefElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        name: Option<String>,
-        ref_: Option<String>,
-        refer: Option<String>,
-        content: Option<super::KeybaseContentType>,
+        id: Option<Token>,
+        name: Option<Token>,
+        ref_: Option<Token>,
+        refer: Option<Token>,
+        annotation: Option<super::AnnotationElementType>,
+        selector: Option<super::FieldElementType>,
+        field: Vec<super::FieldElementType>,
         state__: Box<KeyrefElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum KeyrefElementTypeDeserializerState {
         Init__,
-        Next__,
-        Content__(<super::KeybaseContentType as WithDeserializer>::Deserializer),
+        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
+        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
+        Done__,
         Unknown__,
     }
     impl KeyrefElementTypeDeserializer {
@@ -16413,10 +17160,10 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut name: Option<String> = None;
-            let mut ref_: Option<String> = None;
-            let mut refer: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut name: Option<Token> = None;
+            let mut ref_: Option<Token> = None;
+            let mut refer: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -16440,7 +17187,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut refer, b"refer", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -16449,7 +17210,9 @@ pub mod quick_xml_deserialize {
                 name: name,
                 ref_: ref_,
                 refer: refer,
-                content: None,
+                annotation: None,
+                selector: None,
+                field: Vec::new(),
                 state__: Box::new(KeyrefElementTypeDeserializerState::Init__),
             })
         }
@@ -16458,22 +17221,45 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             state: KeyrefElementTypeDeserializerState,
         ) -> Result<(), Error> {
-            if let KeyrefElementTypeDeserializerState::Content__(deserializer) = state {
-                self.store_content(deserializer.finish(helper)?)?;
+            use KeyrefElementTypeDeserializerState as S;
+            match state {
+                S::Annotation(Some(deserializer)) => {
+                    self.store_annotation(deserializer.finish(helper)?)?
+                }
+                S::Selector(Some(deserializer)) => {
+                    self.store_selector(deserializer.finish(helper)?)?
+                }
+                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
+                _ => (),
             }
             Ok(())
         }
-        fn store_content(&mut self, value: super::KeybaseContentType) -> Result<(), Error> {
-            if self.content.is_some() {
-                Err(ErrorKind::DuplicateContent)?;
+        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
+            if self.annotation.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"annotation",
+                )))?;
             }
-            self.content = Some(value);
+            self.annotation = Some(value);
             Ok(())
         }
-        fn handle_content<'de>(
+        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            if self.selector.is_some() {
+                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
+                    b"selector",
+                )))?;
+            }
+            self.selector = Some(value);
+            Ok(())
+        }
+        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
+            self.field.push(value);
+            Ok(())
+        }
+        fn handle_annotation<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::KeybaseContentType>,
+            output: DeserializerOutput<'de, super::AnnotationElementType>,
             fallback: &mut Option<KeyrefElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use KeyrefElementTypeDeserializerState as S;
@@ -16483,8 +17269,8 @@ pub mod quick_xml_deserialize {
                 allow_any,
             } = output;
             if artifact.is_none() {
-                *self.state__ = fallback.take().unwrap_or(S::Next__);
-                return Ok(ElementHandlerOutput::from_event_end(event, allow_any));
+                *self.state__ = S::Selector(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
             }
             if let Some(fallback) = fallback.take() {
                 self.finish_state(helper, fallback)?;
@@ -16492,13 +17278,80 @@ pub mod quick_xml_deserialize {
             match artifact {
                 DeserializerArtifact::None => unreachable!(),
                 DeserializerArtifact::Data(data) => {
-                    self.store_content(data)?;
-                    *self.state__ = S::Next__;
+                    self.store_annotation(data)?;
+                    *self.state__ = S::Selector(None);
                     Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
                 DeserializerArtifact::Deserializer(deserializer) => {
-                    *self.state__ = S::Content__(deserializer);
-                    Ok(ElementHandlerOutput::from_event_end(event, allow_any))
+                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
+                    *self.state__ = S::Selector(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_selector<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeyrefElementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeyrefElementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Field(None);
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_selector(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Selector(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+            }
+        }
+        fn handle_field<'de>(
+            &mut self,
+            helper: &mut DeserializeHelper,
+            output: DeserializerOutput<'de, super::FieldElementType>,
+            fallback: &mut Option<KeyrefElementTypeDeserializerState>,
+        ) -> Result<ElementHandlerOutput<'de>, Error> {
+            use KeyrefElementTypeDeserializerState as S;
+            let DeserializerOutput {
+                artifact,
+                event,
+                allow_any,
+            } = output;
+            if artifact.is_none() {
+                *self.state__ = S::Done__;
+                return Ok(ElementHandlerOutput::from_event(event, allow_any));
+            }
+            if let Some(fallback) = fallback.take() {
+                self.finish_state(helper, fallback)?;
+            }
+            match artifact {
+                DeserializerArtifact::None => unreachable!(),
+                DeserializerArtifact::Data(data) => {
+                    self.store_field(data)?;
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
+                }
+                DeserializerArtifact::Deserializer(deserializer) => {
+                    fallback.get_or_insert(S::Field(Some(deserializer)));
+                    *self.state__ = S::Field(None);
+                    Ok(ElementHandlerOutput::from_event(event, allow_any))
                 }
             }
         }
@@ -16518,36 +17371,120 @@ pub mod quick_xml_deserialize {
             use KeyrefElementTypeDeserializerState as S;
             let mut event = event;
             let mut fallback = None;
+            let mut allow_any_element = false;
             let (event, allow_any) = loop {
                 let state = replace(&mut *self.state__, S::Unknown__);
                 event = match (state, event) {
                     (S::Unknown__, _) => unreachable!(),
-                    (S::Content__(deserializer), event) => {
+                    (S::Annotation(Some(deserializer)), event) => {
                         let output = deserializer.next(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                        }
+                    }
+                    (S::Selector(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
+                        }
+                    }
+                    (S::Field(Some(deserializer)), event) => {
+                        let output = deserializer.next(helper, event)?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any)
+                            }
                         }
                     }
                     (_, Event::End(_)) => {
+                        if let Some(fallback) = fallback.take() {
+                            self.finish_state(helper, fallback)?;
+                        }
                         return Ok(DeserializerOutput {
                             artifact: DeserializerArtifact::Data(self.finish(helper)?),
                             event: DeserializerEvent::None,
                             allow_any: false,
                         });
                     }
-                    (state @ (S::Init__ | S::Next__), event) => {
-                        fallback.get_or_insert(state);
-                        let output =
-                            <super::KeybaseContentType as WithDeserializer>::init(helper, event)?;
-                        match self.handle_content(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                    (S::Init__, event) => {
+                        fallback.get_or_insert(S::Init__);
+                        *self.state__ = S::Annotation(None);
+                        event
+                    }
+                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"annotation",
+                            false,
+                        )?;
+                        match self.handle_annotation(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
                             }
-                            ElementHandlerOutput::Continue { event, .. } => event,
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
                         }
+                    }
+                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"selector",
+                            false,
+                        )?;
+                        match self.handle_selector(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
+                        }
+                    }
+                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
+                        let output = helper.init_start_tag_deserializer(
+                            event,
+                            Some(&super::NS_XS),
+                            b"field",
+                            false,
+                        )?;
+                        match self.handle_field(helper, output, &mut fallback)? {
+                            ElementHandlerOutput::Continue { event, allow_any } => {
+                                allow_any_element = allow_any_element || allow_any;
+                                event
+                            }
+                            ElementHandlerOutput::Break { event, allow_any } => {
+                                break (event, allow_any || allow_any_element)
+                            }
+                        }
+                    }
+                    (S::Done__, event) => {
+                        *self.state__ = S::Done__;
+                        break (DeserializerEvent::Continue(event), allow_any_element);
+                    }
+                    (state, event) => {
+                        *self.state__ = state;
+                        break (DeserializerEvent::Break(event), false);
                     }
                 }
             };
@@ -16555,9 +17492,8 @@ pub mod quick_xml_deserialize {
             if let Some(fallback) = fallback {
                 *self.state__ = fallback;
             }
-            let artifact = DeserializerArtifact::Deserializer(self);
             Ok(DeserializerOutput {
-                artifact,
+                artifact: DeserializerArtifact::Deserializer(self),
                 event,
                 allow_any,
             })
@@ -16577,7 +17513,9 @@ pub mod quick_xml_deserialize {
                 name: self.name,
                 ref_: self.ref_,
                 refer: self.refer,
-                content: self.content,
+                annotation: self.annotation,
+                selector: self.selector,
+                field: self.field,
             })
         }
     }
@@ -17731,7 +18669,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minExclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_exclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17748,7 +18686,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minInclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_inclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17765,7 +18703,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxExclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_exclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17782,7 +18720,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxInclusive",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_inclusive(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17799,7 +18737,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"totalDigits",
-                            true,
+                            false,
                         )?;
                         match self.handle_total_digits(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17816,7 +18754,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"fractionDigits",
-                            true,
+                            false,
                         )?;
                         match self.handle_fraction_digits(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17833,7 +18771,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"length",
-                            true,
+                            false,
                         )?;
                         match self.handle_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17850,7 +18788,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"minLength",
-                            true,
+                            false,
                         )?;
                         match self.handle_min_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17867,7 +18805,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"maxLength",
-                            true,
+                            false,
                         )?;
                         match self.handle_max_length(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17884,7 +18822,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"enumeration",
-                            true,
+                            false,
                         )?;
                         match self.handle_enumeration(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17901,7 +18839,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"whiteSpace",
-                            true,
+                            false,
                         )?;
                         match self.handle_white_space(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17918,7 +18856,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"pattern",
-                            true,
+                            false,
                         )?;
                         match self.handle_pattern(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17935,7 +18873,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assertion",
-                            true,
+                            false,
                         )?;
                         match self.handle_assertion(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17952,7 +18890,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"explicitTimezone",
-                            true,
+                            false,
                         )?;
                         match self.handle_explicit_timezone(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -17989,8 +18927,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct RestrictionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: String,
+        id: Option<Token>,
+        base: Token,
         content: Vec<super::RestrictionTypeContent>,
         state__: Box<RestrictionTypeDeserializerState>,
     }
@@ -18007,8 +18945,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -18022,7 +18960,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -18341,15 +19293,26 @@ pub mod quick_xml_deserialize {
                         }
                     }
                 };
-                event = {
-                    let output = <AnyElement as WithDeserializer>::init(helper, event)?;
-                    match self.handle_any(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
-                        output => {
-                            return Ok(output);
+                if helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    }],
+                ) {
+                    event = {
+                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        match self.handle_any(helper, Default::default(), None, output)? {
+                            ElementHandlerOutput::Continue { event, .. } => event,
+                            output => {
+                                return Ok(output);
+                            }
                         }
-                    }
-                };
+                    };
+                }
             }
             *self.state__ = RestrictionTypeContentDeserializerState::Init__;
             Ok(ElementHandlerOutput::return_to_parent(
@@ -18442,7 +19405,7 @@ pub mod quick_xml_deserialize {
                         Self::store_any(&mut values, value)?;
                     }
                     Ok(super::RestrictionTypeContent::Any(
-                        helper.finish_element("any45", values)?,
+                        helper.finish_element("any39", values)?,
                     ))
                 }
                 S::Attribute(mut values, None, deserializer) => {
@@ -18582,7 +19545,7 @@ pub mod quick_xml_deserialize {
         fn store_any(values: &mut Option<AnyElement>, value: AnyElement) -> Result<(), Error> {
             if values.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"any45",
+                    b"any39",
                 )))?;
             }
             *values = Some(value);
@@ -18889,7 +19852,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -19254,7 +20221,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19271,7 +20238,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19288,7 +20255,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19305,7 +20272,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19322,7 +20289,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19339,7 +20306,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19356,7 +20323,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19386,7 +20353,16 @@ pub mod quick_xml_deserialize {
                         S::Any(values, fallback, None),
                         event @ (Event::Start(_) | Event::Empty(_)),
                     ) => {
-                        let output = <AnyElement as WithDeserializer>::init(helper, event)?;
+                        let output = helper.init_any_deserializer::<AnyElement>(
+                            event,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"http://www.w3.org/2001/XMLSchema"),
+                                ]),
+                                not_names: &[],
+                            },
+                        )?;
                         match self.handle_any(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
                                 break (event, allow_any)
@@ -19402,7 +20378,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19419,7 +20395,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19436,7 +20412,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19453,7 +20429,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19493,8 +20469,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ExtensionTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        base: String,
+        id: Option<Token>,
+        base: Token,
         content: Vec<super::ExtensionTypeContent>,
         state__: Box<ExtensionTypeDeserializerState>,
     }
@@ -19511,8 +20487,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut base: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut base: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -19526,7 +20502,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -20506,7 +21496,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20523,7 +21513,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"openContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_open_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20540,7 +21530,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20557,7 +21547,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20574,7 +21564,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20591,7 +21581,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20608,7 +21598,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20625,7 +21615,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"attributeGroup",
-                            true,
+                            false,
                         )?;
                         match self.handle_attribute_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20642,7 +21632,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"anyAttribute",
-                            true,
+                            false,
                         )?;
                         match self.handle_any_attribute(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20659,7 +21649,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"assert",
-                            true,
+                            false,
                         )?;
                         match self.handle_assert(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -20699,8 +21689,8 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct FieldElementTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
-        xpath: String,
+        id: Option<Token>,
+        xpath: Token,
         xpath_default_namespace: Option<super::XpathDefaultNamespaceType>,
         annotation: Option<super::AnnotationElementType>,
         state__: Box<FieldElementTypeDeserializerState>,
@@ -20718,8 +21708,8 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
-            let mut xpath: Option<String> = None;
+            let mut id: Option<Token> = None;
+            let mut xpath: Option<Token> = None;
             let mut xpath_default_namespace: Option<super::XpathDefaultNamespaceType> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -20743,7 +21733,21 @@ pub mod quick_xml_deserialize {
                         &attrib.value,
                     )?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -20864,7 +21868,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -20872,7 +21876,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20915,353 +21919,9 @@ pub mod quick_xml_deserialize {
         }
     }
     #[derive(Debug)]
-    pub struct KeybaseContentTypeDeserializer {
-        annotation: Option<super::AnnotationElementType>,
-        selector: Option<super::FieldElementType>,
-        field: Vec<super::FieldElementType>,
-        state__: Box<KeybaseContentTypeDeserializerState>,
-    }
-    #[derive(Debug)]
-    enum KeybaseContentTypeDeserializerState {
-        Init__,
-        Annotation(Option<<super::AnnotationElementType as WithDeserializer>::Deserializer>),
-        Selector(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
-        Field(Option<<super::FieldElementType as WithDeserializer>::Deserializer>),
-        Done__,
-        Unknown__,
-    }
-    impl KeybaseContentTypeDeserializer {
-        fn finish_state(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            state: KeybaseContentTypeDeserializerState,
-        ) -> Result<(), Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            match state {
-                S::Annotation(Some(deserializer)) => {
-                    self.store_annotation(deserializer.finish(helper)?)?
-                }
-                S::Selector(Some(deserializer)) => {
-                    self.store_selector(deserializer.finish(helper)?)?
-                }
-                S::Field(Some(deserializer)) => self.store_field(deserializer.finish(helper)?)?,
-                _ => (),
-            }
-            Ok(())
-        }
-        fn store_annotation(&mut self, value: super::AnnotationElementType) -> Result<(), Error> {
-            if self.annotation.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"annotation",
-                )))?;
-            }
-            self.annotation = Some(value);
-            Ok(())
-        }
-        fn store_selector(&mut self, value: super::FieldElementType) -> Result<(), Error> {
-            if self.selector.is_some() {
-                Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
-                    b"selector",
-                )))?;
-            }
-            self.selector = Some(value);
-            Ok(())
-        }
-        fn store_field(&mut self, value: super::FieldElementType) -> Result<(), Error> {
-            self.field.push(value);
-            Ok(())
-        }
-        fn handle_annotation<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::AnnotationElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                *self.state__ = S::Selector(None);
-                return Ok(ElementHandlerOutput::from_event(event, allow_any));
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_annotation(data)?;
-                    *self.state__ = S::Selector(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Annotation(Some(deserializer)));
-                    *self.state__ = S::Selector(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-        fn handle_selector<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::FieldElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                fallback.get_or_insert(S::Selector(None));
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                } else {
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                }
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_selector(data)?;
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Selector(Some(deserializer)));
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-        fn handle_field<'de>(
-            &mut self,
-            helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, super::FieldElementType>,
-            fallback: &mut Option<KeybaseContentTypeDeserializerState>,
-        ) -> Result<ElementHandlerOutput<'de>, Error> {
-            use KeybaseContentTypeDeserializerState as S;
-            let DeserializerOutput {
-                artifact,
-                event,
-                allow_any,
-            } = output;
-            if artifact.is_none() {
-                if matches!(&fallback, Some(S::Init__)) {
-                    return Ok(ElementHandlerOutput::break_(event, allow_any));
-                }
-                if let Some(fallback) = fallback.take() {
-                    self.finish_state(helper, fallback)?;
-                }
-                if self.field.len() < 1usize {
-                    fallback.get_or_insert(S::Field(None));
-                    return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
-                } else {
-                    *self.state__ = S::Done__;
-                    return Ok(ElementHandlerOutput::from_event(event, allow_any));
-                }
-            }
-            if let Some(fallback) = fallback.take() {
-                self.finish_state(helper, fallback)?;
-            }
-            match artifact {
-                DeserializerArtifact::None => unreachable!(),
-                DeserializerArtifact::Data(data) => {
-                    self.store_field(data)?;
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-                DeserializerArtifact::Deserializer(deserializer) => {
-                    fallback.get_or_insert(S::Field(Some(deserializer)));
-                    *self.state__ = S::Field(None);
-                    Ok(ElementHandlerOutput::from_event(event, allow_any))
-                }
-            }
-        }
-    }
-    impl<'de> Deserializer<'de, super::KeybaseContentType> for KeybaseContentTypeDeserializer {
-        fn init(
-            helper: &mut DeserializeHelper,
-            event: Event<'de>,
-        ) -> DeserializerResult<'de, super::KeybaseContentType> {
-            let deserializer = Self {
-                annotation: None,
-                selector: None,
-                field: Vec::new(),
-                state__: Box::new(KeybaseContentTypeDeserializerState::Init__),
-            };
-            let mut output = deserializer.next(helper, event)?;
-            output.artifact = match output.artifact {
-                DeserializerArtifact::Deserializer(x)
-                    if matches!(&*x.state__, KeybaseContentTypeDeserializerState::Init__) =>
-                {
-                    DeserializerArtifact::None
-                }
-                artifact => artifact,
-            };
-            Ok(output)
-        }
-        fn next(
-            mut self,
-            helper: &mut DeserializeHelper,
-            event: Event<'de>,
-        ) -> DeserializerResult<'de, super::KeybaseContentType> {
-            use KeybaseContentTypeDeserializerState as S;
-            let mut event = event;
-            let mut fallback = None;
-            let mut allow_any_element = false;
-            let (event, allow_any) = loop {
-                let state = replace(&mut *self.state__, S::Unknown__);
-                event = match (state, event) {
-                    (S::Unknown__, _) => unreachable!(),
-                    (S::Annotation(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_annotation(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Selector(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_selector(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Field(Some(deserializer)), event) => {
-                        let output = deserializer.next(helper, event)?;
-                        match self.handle_field(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (_, event @ Event::End(_)) => {
-                        if let Some(fallback) = fallback.take() {
-                            self.finish_state(helper, fallback)?;
-                        }
-                        return Ok(DeserializerOutput {
-                            artifact: DeserializerArtifact::Data(self.finish(helper)?),
-                            event: DeserializerEvent::Continue(event),
-                            allow_any: false,
-                        });
-                    }
-                    (S::Init__, event) => {
-                        fallback.get_or_insert(S::Init__);
-                        *self.state__ = S::Annotation(None);
-                        event
-                    }
-                    (S::Annotation(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"annotation",
-                            true,
-                        )?;
-                        match self.handle_annotation(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Selector(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"selector",
-                            true,
-                        )?;
-                        match self.handle_selector(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Field(None), event @ (Event::Start(_) | Event::Empty(_))) => {
-                        let output = helper.init_start_tag_deserializer(
-                            event,
-                            Some(&super::NS_XS),
-                            b"field",
-                            true,
-                        )?;
-                        match self.handle_field(helper, output, &mut fallback)? {
-                            ElementHandlerOutput::Continue { event, allow_any } => {
-                                allow_any_element = allow_any_element || allow_any;
-                                event
-                            }
-                            ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
-                            }
-                        }
-                    }
-                    (S::Done__, event) => {
-                        *self.state__ = S::Done__;
-                        break (DeserializerEvent::Continue(event), allow_any_element);
-                    }
-                    (state, event) => {
-                        *self.state__ = state;
-                        break (DeserializerEvent::Break(event), false);
-                    }
-                }
-            };
-            if let Some(fallback) = fallback {
-                *self.state__ = fallback;
-            }
-            Ok(DeserializerOutput {
-                artifact: DeserializerArtifact::Deserializer(self),
-                event,
-                allow_any,
-            })
-        }
-        fn finish(
-            mut self,
-            helper: &mut DeserializeHelper,
-        ) -> Result<super::KeybaseContentType, Error> {
-            let state = replace(
-                &mut *self.state__,
-                KeybaseContentTypeDeserializerState::Unknown__,
-            );
-            self.finish_state(helper, state)?;
-            Ok(super::KeybaseContentType {
-                annotation: self.annotation,
-                selector: helper.finish_element("selector", self.selector)?,
-                field: helper.finish_vec(1usize, None, self.field)?,
-            })
-        }
-    }
-    #[derive(Debug)]
     pub struct FacetTypeDeserializer {
         any_attribute: AnyAttributes,
-        id: Option<String>,
+        id: Option<Token>,
         value: String,
         fixed: bool,
         annotation: Option<super::AnnotationElementType>,
@@ -21280,7 +21940,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut any_attribute = AnyAttributes::default();
-            let mut id: Option<String> = None;
+            let mut id: Option<Token> = None;
             let mut value: Option<String> = None;
             let mut fixed: Option<bool> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
@@ -21301,7 +21961,21 @@ pub mod quick_xml_deserialize {
                 ) {
                     helper.read_attrib(&mut fixed, b"fixed", &attrib.value)?;
                 } else {
-                    any_attribute.push(attrib)?;
+                    if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"http://www.w3.org/2001/XMLSchema"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
+                    } else {
+                        any_attribute.push(attrib)?;
+                    }
                 }
             }
             Ok(Self {
@@ -21422,7 +22096,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"annotation",
-                            true,
+                            false,
                         )?;
                         match self.handle_annotation(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -21430,7 +22104,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

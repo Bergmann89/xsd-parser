@@ -9,7 +9,7 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_EXAMPLE: NamespacePrefix = NamespacePrefix::new_const(b"example");
 pub mod example {
     use xsd_parser_runtime::quick_xml::{
-        ElementNamespace, Error, WithDeserializer, WithSerializer,
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
     };
     pub type Foo = FooType;
     #[derive(Debug)]
@@ -50,6 +50,7 @@ pub mod example {
     }
     impl WithDeserializer for FooType {
         type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -391,7 +392,7 @@ pub mod example {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -408,7 +409,7 @@ pub mod example {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -425,7 +426,7 @@ pub mod example {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -442,7 +443,7 @@ pub mod example {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

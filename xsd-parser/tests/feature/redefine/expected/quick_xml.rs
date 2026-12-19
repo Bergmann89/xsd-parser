@@ -60,6 +60,8 @@ pub mod tns {
         }
         impl ::xsd_parser_runtime::quick_xml::WithDeserializer for PersonType {
             type Deserializer = quick_xml_deserialize::PersonTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_runtime::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Person")];
         }
         #[derive(Debug)]
         pub enum GenderType {
@@ -353,7 +355,7 @@ pub mod tns {
                                     b"name",
                                     false,
                                 )?;
-                                match self . handle_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (
                                 S::Gender(None),
@@ -366,7 +368,7 @@ pub mod tns {
                                     b"gender",
                                     false,
                                 )?;
-                                match self . handle_gender (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_gender (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (S::Done__, event) => {
                                 *self.state__ = S::Done__;
@@ -511,6 +513,8 @@ pub mod tns {
         }
         impl ::xsd_parser_runtime::quick_xml::WithDeserializer for PersonsType {
             type Deserializer = quick_xml_deserialize::PersonsTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_runtime::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Persons")];
         }
         pub mod quick_xml_deserialize {
             use xsd_parser_runtime::quick_xml::Deserializer as _;
@@ -673,7 +677,7 @@ pub mod tns {
                                     b"Person",
                                     false,
                                 )?;
-                                match self . handle_person (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_person (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (S::Done__, event) => {
                                 *self.state__ = S::Done__;
@@ -875,6 +879,8 @@ pub mod tns {
         }
         impl ::xsd_parser_runtime::quick_xml::WithDeserializer for AdvancedPersonsType {
             type Deserializer = quick_xml_deserialize::AdvancedPersonsTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_runtime::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"AdvancedPersons")];
         }
         #[derive(Debug)]
         pub struct PersonType {
@@ -922,6 +928,8 @@ pub mod tns {
         }
         impl ::xsd_parser_runtime::quick_xml::WithDeserializer for PersonType {
             type Deserializer = quick_xml_deserialize::PersonTypeDeserializer;
+            const ROOT_NAMES: ::xsd_parser_runtime::quick_xml::RootNames =
+                &[(Some(b"http://example.com"), b"Person")];
         }
         pub mod quick_xml_deserialize {
             use xsd_parser_runtime::quick_xml::Deserializer as _;
@@ -1090,7 +1098,7 @@ pub mod tns {
                                     b"Person",
                                     false,
                                 )?;
-                                match self . handle_person (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_person (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (S::Done__, event) => {
                                 *self.state__ = S::Done__;
@@ -1563,7 +1571,7 @@ pub mod tns {
                                     b"name",
                                     false,
                                 )?;
-                                match self . handle_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (
                                 S::Gender(None),
@@ -1576,7 +1584,7 @@ pub mod tns {
                                     b"gender",
                                     false,
                                 )?;
-                                match self . handle_gender (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_gender (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (
                                 S::LastName(None),
@@ -1589,7 +1597,7 @@ pub mod tns {
                                     b"lastName",
                                     false,
                                 )?;
-                                match self . handle_last_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_last_name (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (
                                 S::Age(None),
@@ -1602,7 +1610,7 @@ pub mod tns {
                                     b"age",
                                     false,
                                 )?;
-                                match self . handle_age (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => break (event , allow_any) , }
+                                match self . handle_age (helper , output , & mut fallback) ? { :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Continue { event , allow_any } => { allow_any_element = allow_any_element || allow_any ; event } , :: xsd_parser_runtime :: quick_xml :: ElementHandlerOutput :: Break { event , allow_any } => { break (event , allow_any || allow_any_element) } , }
                             }
                             (S::Done__, event) => {
                                 *self.state__ = S::Done__;

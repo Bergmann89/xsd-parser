@@ -325,3 +325,35 @@ fn check_not_in_default_namespace(helper: &SerializeHelper, name: &QName) -> Res
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::quick_xml::{DeserializeSync, ErrorKind, SliceReader};
+
+    use super::{AnySimpleType, SimpleValue};
+
+    fn hex_binary(content: &str) -> String {
+        format!(
+            r#"<v xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:hexBinary">{content}</v>"#
+        )
+    }
+
+    #[test]
+    fn hex_binary_rejects_odd_length_and_non_ascii_without_panicking() {
+        let parsed =
+            AnySimpleType::deserialize(&mut SliceReader::new(&hex_binary("0aFF"))).unwrap();
+        assert!(
+            matches!(&parsed, AnySimpleType::Typed(x) if matches!(x.value(), SimpleValue::HexBinary(x) if x.0 == [0x0a, 0xff])),
+            "unexpected value: {parsed:?}"
+        );
+
+        for bad in ["abc", "a", "a\u{e9}", "\u{e9}", "zz"] {
+            let err =
+                AnySimpleType::deserialize(&mut SliceReader::new(&hex_binary(bad))).unwrap_err();
+            assert!(
+                matches!(err.kind, ErrorKind::InvalidData(_)),
+                "input {bad:?}: unexpected error {err:?}"
+            );
+        }
+    }
+}

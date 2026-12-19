@@ -1,6 +1,6 @@
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
     xml::{Mixed, Text},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
@@ -44,6 +44,7 @@ impl WithSerializer for MixedAllType {
 }
 impl WithDeserializer for MixedAllType {
     type Deserializer = quick_xml_deserialize::MixedAllTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"MixedAll")];
 }
 pub type MixedChoice = MixedChoiceType;
 #[derive(Debug)]
@@ -106,6 +107,7 @@ impl WithSerializer for MixedChoiceTypeContent {
 }
 impl WithDeserializer for MixedChoiceType {
     type Deserializer = quick_xml_deserialize::MixedChoiceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"MixedChoice")];
 }
 impl WithDeserializer for MixedChoiceTypeContent {
     type Deserializer = quick_xml_deserialize::MixedChoiceTypeContentDeserializer;
@@ -171,6 +173,7 @@ impl WithSerializer for MixedChoiceListTypeContent {
 }
 impl WithDeserializer for MixedChoiceListType {
     type Deserializer = quick_xml_deserialize::MixedChoiceListTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"MixedChoiceList")];
 }
 impl WithDeserializer for MixedChoiceListTypeContent {
     type Deserializer = quick_xml_deserialize::MixedChoiceListTypeContentDeserializer;
@@ -210,6 +213,7 @@ impl WithSerializer for MixedSequenceType {
 }
 impl WithDeserializer for MixedSequenceType {
     type Deserializer = quick_xml_deserialize::MixedSequenceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"MixedSequence")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
@@ -703,7 +707,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -717,7 +721,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1399,7 +1403,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Text(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Text(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -1953,7 +1961,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1970,7 +1978,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1982,7 +1990,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1999,7 +2007,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -2011,7 +2019,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

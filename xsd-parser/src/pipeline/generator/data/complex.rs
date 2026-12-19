@@ -1,9 +1,11 @@
 use std::borrow::Cow;
+use std::collections::{BTreeSet, HashSet};
 use std::mem::take;
 
 use inflector::Inflector;
 use proc_macro2::{Ident as Ident2, Literal};
 use quote::format_ident;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::config::{BoxFlags, GeneratorFlags};
 use crate::models::{
@@ -15,13 +17,13 @@ use crate::models::{
     },
     meta::{
         AttributeMeta, AttributeMetaVariant, ComplexMeta, ElementMeta, ElementMetaVariant,
-        ElementMode, GroupMeta, MetaType, MetaTypeVariant, MetaTypes,
+        ElementMode, GroupMeta, MetaType, MetaTypeVariant, MetaTypes, WildcardConstraint,
     },
     schema::{
         xs::{FormChoiceType, Use},
-        MaxOccurs, MinOccurs,
+        MaxOccurs, MinOccurs, NamespaceId,
     },
-    ElementIdent, TypeIdent,
+    ElementIdent, IdentType, TypeIdent,
 };
 use crate::pipeline::generator::ValueGeneratorMode;
 use crate::Name;
@@ -191,7 +193,7 @@ impl<'types> ComplexData<'types> {
         let content_ref = ctx.get_or_create_type_ref_for_value(simple_type, occurs.is_direct())?;
         let target_type = content_ref.path.clone();
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -202,6 +204,7 @@ impl<'types> ComplexData<'types> {
         let default_value = default
             .map(|default| ctx.make_value_renderer(simple_type, default, ValueGeneratorMode::Value))
             .transpose()?;
+        let allow_empty_text = ctx.allow_empty_text(simple_type);
 
         let content = ComplexDataContent {
             occurs,
@@ -212,6 +215,7 @@ impl<'types> ComplexData<'types> {
             target_type,
             extra_attributes: Vec::new(),
             default_value,
+            allow_empty_text,
         };
 
         let type_ = ComplexDataStruct {
@@ -239,13 +243,19 @@ impl<'types> ComplexData<'types> {
     ) -> Result<Self, Error> {
         let has_any = ctx.check_generator_flags(GeneratorFlags::ANY_TYPE_SUPPORT)
             && elements.iter().any(ElementMeta::is_any);
+        let has_unconstrained_any = has_any
+            && elements
+                .iter()
+                .filter_map(ElementMeta::as_any)
+                .any(|x| x.constraint.is_unconstrained());
         let flags = ComplexFlags::empty()
             .with(ComplexFlags::HAS_ANY, has_any)
+            .with(ComplexFlags::HAS_UNCONSTRAINED_ANY, has_unconstrained_any)
             .with(ComplexFlags::IS_MIXED, mixed_mode.is_mixed());
         let mut base = ComplexBase::new(ctx, form, flags)?;
         let occurs = Occurs::from_occurs(min_occurs, max_occurs);
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -253,13 +263,14 @@ impl<'types> ComplexData<'types> {
             })
             .collect::<Result<Vec<_>, _>>()?;
 
-        let mut allow_any = false;
+        let mut allow_any = Vec::new();
         let mut elements = elements
             .iter()
             .filter_map(|meta| {
                 ComplexDataElement::new_variant(
                     ComplexDataElementOrigin::Meta(meta),
                     ctx,
+                    elements,
                     &mut allow_any,
                     occurs.is_direct(),
                     mixed_mode.use_mixed_type(),
@@ -311,8 +322,8 @@ impl<'types> ComplexData<'types> {
             let type_ = ComplexDataEnum {
                 base: content_base,
                 elements: take(&mut elements),
-                allow_any,
-                allow_any_attribute,
+                allow_any: take(&mut allow_any),
+                allow_any_attribute: allow_any_attribute.clone(),
             };
 
             Box::new(ComplexData::Enum {
@@ -331,7 +342,7 @@ impl<'types> ComplexData<'types> {
 
             StructMode::Sequence {
                 elements,
-                allow_any: false,
+                allow_any: Vec::new(),
             }
         } else {
             let field_ident = format_ident!("{}", ctx.content_display_name);
@@ -347,6 +358,7 @@ impl<'types> ComplexData<'types> {
                 target_type,
                 extra_attributes: Vec::new(),
                 default_value: None,
+                allow_empty_text: false,
             };
 
             StructMode::Content { content }
@@ -379,15 +391,21 @@ impl<'types> ComplexData<'types> {
     ) -> Result<Self, Error> {
         let has_any = ctx.check_generator_flags(GeneratorFlags::ANY_TYPE_SUPPORT)
             && elements.iter().any(ElementMeta::is_any);
+        let has_unconstrained_any = has_any
+            && elements
+                .iter()
+                .filter_map(ElementMeta::as_any)
+                .any(|x| x.constraint.is_unconstrained());
         let flags = ComplexFlags::empty()
             .with(ComplexFlags::HAS_ANY, has_any)
+            .with(ComplexFlags::HAS_UNCONSTRAINED_ANY, has_unconstrained_any)
             .with(ComplexFlags::IS_MIXED, mixed_mode.is_mixed());
         let mut base = ComplexBase::new(ctx, form, flags)?;
         let occurs = Occurs::from_occurs(min_occurs, max_occurs);
         let flatten = occurs == Occurs::Single
             && ctx.check_generator_flags(GeneratorFlags::FLATTEN_STRUCT_CONTENT);
 
-        let mut allow_any_attribute = false;
+        let mut allow_any_attribute = None;
         let attributes = attributes
             .iter()
             .filter_map(|meta| {
@@ -395,13 +413,14 @@ impl<'types> ComplexData<'types> {
             })
             .collect::<Result<Vec<_>, _>>()?;
 
-        let mut allow_any = false;
+        let mut allow_any = Vec::new();
         let normal_fields = elements
             .iter()
             .filter_map(|meta| {
                 ComplexDataElement::new_field(
                     ComplexDataElementOrigin::Meta(meta),
                     ctx,
+                    elements,
                     &mut allow_any,
                     occurs.is_direct(),
                     mixed_mode.use_mixed_type(),
@@ -467,11 +486,11 @@ impl<'types> ComplexData<'types> {
             let mode = match type_mode {
                 TypeMode::All => StructMode::All {
                     elements,
-                    allow_any,
+                    allow_any: take(&mut allow_any),
                 },
                 TypeMode::Sequence => StructMode::Sequence {
                     elements,
-                    allow_any,
+                    allow_any: take(&mut allow_any),
                 },
                 _ => crate::unreachable!(),
             };
@@ -487,7 +506,7 @@ impl<'types> ComplexData<'types> {
                 mode,
 
                 attributes: Vec::new(),
-                allow_any_attribute: false,
+                allow_any_attribute: None,
             };
 
             Box::new(ComplexData::Struct {
@@ -506,7 +525,7 @@ impl<'types> ComplexData<'types> {
 
             StructMode::Sequence {
                 elements,
-                allow_any: false,
+                allow_any: Vec::new(),
             }
         } else {
             let field_ident = format_ident!("{}", ctx.content_display_name);
@@ -522,6 +541,7 @@ impl<'types> ComplexData<'types> {
                 target_type,
                 extra_attributes: Vec::new(),
                 default_value: None,
+                allow_empty_text: false,
             };
 
             StructMode::Content { content }
@@ -600,31 +620,50 @@ impl<'types> ComplexDataElement<'types> {
     fn new_variant(
         origin: ComplexDataElementOrigin<'types>,
         ctx: &mut Context<'_, 'types>,
-        allow_any: &mut bool,
+        siblings: &'types [ElementMeta],
+        allow_any: &mut Vec<WildcardConstraint>,
         direct_usage: bool,
         mixed: bool,
     ) -> Result<Option<Self>, Error> {
         let force_box = ctx.box_flags.intersects(BoxFlags::ENUM_ELEMENTS);
 
-        Self::new(origin, ctx, allow_any, direct_usage, force_box, mixed)
+        Self::new(
+            origin,
+            ctx,
+            siblings,
+            allow_any,
+            direct_usage,
+            force_box,
+            mixed,
+        )
     }
 
     fn new_field(
         origin: ComplexDataElementOrigin<'types>,
         ctx: &mut Context<'_, 'types>,
-        allow_any: &mut bool,
+        siblings: &'types [ElementMeta],
+        allow_any: &mut Vec<WildcardConstraint>,
         direct_usage: bool,
         mixed: bool,
     ) -> Result<Option<Self>, Error> {
         let force_box = ctx.box_flags.intersects(BoxFlags::STRUCT_ELEMENTS);
 
-        Self::new(origin, ctx, allow_any, direct_usage, force_box, mixed)
+        Self::new(
+            origin,
+            ctx,
+            siblings,
+            allow_any,
+            direct_usage,
+            force_box,
+            mixed,
+        )
     }
 
     fn new(
         origin: ComplexDataElementOrigin<'types>,
         ctx: &mut Context<'_, 'types>,
-        allow_any: &mut bool,
+        siblings: &'types [ElementMeta],
+        allow_any: &mut Vec<WildcardConstraint>,
         direct_usage: bool,
         force_box: bool,
         mixed: bool,
@@ -651,10 +690,13 @@ impl<'types> ComplexDataElement<'types> {
             .naming
             .format_variant_ident(&meta.ident.name, meta.display_name.as_deref());
 
+        let mut wildcard = None;
         let (target_type, target_is_dynamic, need_box) = match &meta.variant {
-            ElementMetaVariant::Any { .. } => {
+            ElementMetaVariant::Any { meta } => {
+                let constraint = ctx.resolve_wildcard(&meta.constraint, siblings);
+
                 if !ctx.check_generator_flags(GeneratorFlags::ANY_TYPE_SUPPORT) {
-                    *allow_any = true;
+                    allow_any.push(constraint);
 
                     return Ok(None);
                 }
@@ -667,6 +709,8 @@ impl<'types> ComplexDataElement<'types> {
 
                 let target_is_dynamic = false;
                 let need_box = false;
+
+                wildcard = Some(constraint);
 
                 (target_type, target_is_dynamic, need_box)
             }
@@ -717,6 +761,7 @@ impl<'types> ComplexDataElement<'types> {
             target_type,
             need_indirection,
             target_is_dynamic,
+            wildcard,
             extra_attributes,
         }))
     }
@@ -755,6 +800,7 @@ impl<'types> ComplexDataElement<'types> {
             target_type: ctx.path_data_text(),
             need_indirection: false,
             target_is_dynamic: false,
+            wildcard: None,
             extra_attributes,
         }
     }
@@ -803,6 +849,7 @@ impl<'types> ComplexDataElement<'types> {
             target_type,
             need_indirection: false,
             target_is_dynamic: false,
+            wildcard: None,
             extra_attributes,
         }
     }
@@ -812,7 +859,7 @@ impl<'types> ComplexDataAttribute<'types> {
     fn new_field(
         meta: &'types AttributeMeta,
         ctx: &mut Context<'_, 'types>,
-        allow_any_attribute: &mut bool,
+        allow_any_attribute: &mut Option<WildcardConstraint>,
     ) -> Result<Option<Self>, Error> {
         if meta.use_ == Use::Prohibited {
             return Ok(None);
@@ -823,10 +870,13 @@ impl<'types> ComplexDataAttribute<'types> {
             .naming
             .format_attribute_field_ident(&meta.ident.name, meta.display_name.as_deref());
 
+        let mut wildcard = None;
         let (target_type, default_value) = match &meta.variant {
-            AttributeMetaVariant::Any(_) => {
+            AttributeMetaVariant::Any(any) => {
+                let constraint = ctx.resolve_attribute_wildcard(&any.constraint);
+
                 if !ctx.check_generator_flags(GeneratorFlags::ANY_TYPE_SUPPORT) {
-                    *allow_any_attribute = true;
+                    *allow_any_attribute = Some(constraint);
 
                     return Ok(None);
                 }
@@ -834,6 +884,8 @@ impl<'types> ComplexDataAttribute<'types> {
                 let type_ = &ctx.any_attributes_type;
                 let target_type = IdentPath::from_ident(type_.ident().clone());
                 let target_type = PathData::from_path(target_type).with_using(format!("{type_}"));
+
+                wildcard = Some(constraint);
 
                 (target_type, None)
             }
@@ -876,12 +928,45 @@ impl<'types> ComplexDataAttribute<'types> {
             is_option,
             target_type,
             default_value,
+            wildcard,
             extra_attributes: Vec::new(),
         }))
     }
 }
 
 impl Context<'_, '_> {
+    /// Replaces `##defined` and `##definedSibling` by the actual names of the
+    /// elements. `siblings` are the elements next to the wildcard.
+    fn resolve_wildcard(
+        &self,
+        constraint: &WildcardConstraint,
+        siblings: &[ElementMeta],
+    ) -> WildcardConstraint {
+        let types = self.types;
+        let mut not_names = BTreeSet::new();
+
+        if constraint.not_defined {
+            not_names.extend(types.global_names(IdentType::Element));
+        }
+
+        if constraint.not_defined_sibling {
+            types.collect_element_names(siblings, &mut HashSet::new(), &mut not_names);
+        }
+
+        constraint.resolve_defined(not_names)
+    }
+
+    /// Replaces `##defined` by the actual names of the attributes.
+    fn resolve_attribute_wildcard(&self, constraint: &WildcardConstraint) -> WildcardConstraint {
+        let not_names = if constraint.not_defined {
+            self.types.global_names(IdentType::Attribute).collect()
+        } else {
+            BTreeSet::new()
+        };
+
+        constraint.resolve_defined(not_names)
+    }
+
     fn mixed_mode(&self, is_mixed: bool, mode: MixedMode) -> MixedMode {
         if is_mixed && self.check_generator_flags(GeneratorFlags::MIXED_TYPE_SUPPORT) {
             mode
@@ -920,6 +1005,51 @@ impl Context<'_, '_> {
 }
 
 impl MetaTypes {
+    fn namespace(&self, ns: NamespaceId) -> Option<&Namespace> {
+        self.modules.get(&ns)?.namespace.as_ref()
+    }
+
+    fn global_names(
+        &self,
+        type_: IdentType,
+    ) -> impl Iterator<Item = (Option<Namespace>, String)> + '_ {
+        self.items
+            .keys()
+            .filter(move |ident| ident.type_ == type_)
+            .map(|ident| (self.namespace(ident.ns).cloned(), ident.name.to_string()))
+    }
+
+    fn collect_element_names<'x>(
+        &'x self,
+        elements: &'x [ElementMeta],
+        visited: &mut HashSet<&'x TypeIdent>,
+        names: &mut BTreeSet<(Option<Namespace>, String)>,
+    ) {
+        for element in elements {
+            let ElementMetaVariant::Type { type_, mode } = &element.variant else {
+                continue;
+            };
+
+            if *mode == ElementMode::Element {
+                let ns = match element.form {
+                    FormChoiceType::Qualified => self.namespace(element.ident.ns).cloned(),
+                    FormChoiceType::Unqualified => None,
+                };
+
+                names.insert((ns, element.ident.name.to_string()));
+            } else if visited.insert(type_) {
+                if let Some(
+                    MetaTypeVariant::All(x)
+                    | MetaTypeVariant::Choice(x)
+                    | MetaTypeVariant::Sequence(x),
+                ) = self.get_variant(type_)
+                {
+                    self.collect_element_names(&x.elements, visited, names);
+                }
+            }
+        }
+    }
+
     fn is_choice_with_optional_elements_only(&self, ident: &TypeIdent) -> bool {
         fn check_type(types: &MetaTypes, ty: &MetaType) -> bool {
             match &ty.variant {

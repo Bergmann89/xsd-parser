@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use crate::misc::is_xml_whitespace;
 
+use super::whitespace::is_xml_collapsed;
 use super::DateTimeKind;
 
 /// A built-in type of XSD 1.1, from `xs:anySimpleType` down to the derived types.
@@ -127,7 +128,8 @@ pub enum WhiteSpace {
 
 impl WhiteSpace {
     /// Handles the white space of `text` as the variant says.
-    pub(super) fn apply(self, text: &str) -> Cow<'_, str> {
+    #[must_use]
+    pub fn apply(self, text: &str) -> Cow<'_, str> {
         match self {
             Self::Preserve => Cow::Borrowed(text),
             Self::Replace => Self::replace(text),
@@ -147,13 +149,13 @@ impl WhiteSpace {
     /// Replaces white space as [`replace`](Self::replace), removes it around the text and merges
     /// every run of spaces into one.
     fn collapse(text: &str) -> Cow<'_, str> {
-        let collapsed = text.split(is_xml_whitespace).filter(|x| !x.is_empty());
-        let mut words = collapsed.clone();
-
-        match (words.next(), words.next()) {
-            (Some(word), None) if word.len() == text.len() => Cow::Borrowed(text),
-            _ => Cow::Owned(collapsed.collect::<Vec<_>>().join(" ")),
+        if is_xml_collapsed(text) {
+            return Cow::Borrowed(text);
         }
+
+        let words = text.split(is_xml_whitespace).filter(|x| !x.is_empty());
+
+        Cow::Owned(words.collect::<Vec<_>>().join(" "))
     }
 }
 

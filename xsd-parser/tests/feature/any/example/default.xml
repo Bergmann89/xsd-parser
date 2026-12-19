@@ -1,8 +1,8 @@
-<tns:Foo xmlns:tns="http://example.com" any="fuu">
+<tns:Foo xmlns:tns="http://example.com" xml:lang="fuu">
   <tns:Name>abc</tns:Name>
   <AnyElement />
   <AnotherElement />
-  <tns:Choice any="bar">
+  <tns:Choice xml:lang="bar">
     <tns:Name>def</tns:Name>
   </tns:Choice>
   <tns:Choice>

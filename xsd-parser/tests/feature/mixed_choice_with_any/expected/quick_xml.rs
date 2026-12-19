@@ -9,7 +9,7 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_TNS: NamespacePrefix = NamespacePrefix::new_const(b"tns");
 pub mod tns {
     use xsd_parser_runtime::{
-        quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+        quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
         xml::Text,
     };
     pub type Sdl = RootType;
@@ -48,6 +48,7 @@ pub mod tns {
     }
     impl WithDeserializer for RootType {
         type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"SDL")];
     }
     #[derive(Debug)]
     pub struct ContainerType {
@@ -307,7 +308,7 @@ pub mod tns {
                                 event,
                                 Some(&super::super::NS_TNS),
                                 b"Container",
-                                true,
+                                false,
                             )?;
                             match self.handle_container(helper, output, &mut fallback)? {
                                 ElementHandlerOutput::Continue { event, allow_any } => {
@@ -315,7 +316,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -640,7 +641,11 @@ pub mod tns {
                 } = output;
                 if artifact.is_none() {
                     let fresh = values.is_none() && fallback.is_none();
-                    *self.state__ = S::Text(values, None, fallback);
+                    *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                        S::Init__
+                    } else {
+                        S::Text(values, None, fallback)
+                    };
                     if !fresh {
                         return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                     }

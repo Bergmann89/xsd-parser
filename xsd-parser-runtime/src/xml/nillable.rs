@@ -4,9 +4,9 @@ use quick_xml::events::{BytesStart, Event};
 
 use crate::misc::Namespace;
 use crate::quick_xml::{
-    CollectNamespaces, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-    DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind, SerializeHelper,
-    Serializer, WithDeserializer, WithSerializer,
+    CollectNamespaces, DeserializeBytes, DeserializeHelper, Deserializer, DeserializerArtifact,
+    DeserializerEvent, DeserializerOutput, DeserializerResult, ElementNamespace, Error, ErrorKind,
+    RootNames, SerializeHelper, Serializer, WithDeserializer, WithSerializer,
 };
 
 use super::Nillable;
@@ -67,6 +67,8 @@ where
     T: WithDeserializer,
 {
     type Deserializer = NillableDeserializer<T>;
+
+    const ROOT_NAMES: RootNames = T::ROOT_NAMES;
 }
 
 /// Implements the [`Serializer`](crate::quick_xml::Serializer) trait for the [`Nillable`] types.
@@ -207,10 +209,8 @@ where
             if matches!(
                 helper.resolve_attrib_local_name(attrib.key, &Namespace::XSI),
                 Some(b"nil")
-            ) && matches!(
-                &*attrib.value,
-                "TRUE" | "True" | "true" | "YES" | "Yes" | "yes" | "1"
-            ) {
+            ) && bool::deserialize_str(helper, &attrib.value)?
+            {
                 let artifact = if matches!(&event, Event::Empty(_)) {
                     DeserializerArtifact::Data(Nillable(None))
                 } else {

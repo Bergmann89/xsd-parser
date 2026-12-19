@@ -9,14 +9,17 @@ pub const PREFIX_XSI: NamespacePrefix = NamespacePrefix::new_const(b"xsi");
 pub const PREFIX_ER: NamespacePrefix = NamespacePrefix::new_const(b"er");
 pub mod er {
     use std::borrow::Cow;
-    use xsd_parser_runtime::quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
-        WithSerializeToBytes, WithSerializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
+            RootNames, SerializeBytes, SerializeHelper, WithDeserializer,
+            WithDeserializerFromBytes, WithSerializeToBytes, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct CatalogType {
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub prefer: Option<SystemOrPublicType>,
         pub content: Vec<CatalogTypeContent>,
     }
@@ -95,6 +98,10 @@ pub mod er {
     }
     impl WithDeserializer for CatalogType {
         type Deserializer = quick_xml_deserialize::CatalogTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"catalog",
+        )];
     }
     impl WithDeserializer for CatalogTypeContent {
         type Deserializer = quick_xml_deserialize::CatalogTypeContentDeserializer;
@@ -103,8 +110,8 @@ pub mod er {
     #[derive(Debug)]
     pub struct DelegatePublicType {
         pub public_id_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for DelegatePublicType {
         type Serializer<'x> = quick_xml_serialize::DelegatePublicTypeSerializer<'x>;
@@ -137,13 +144,17 @@ pub mod er {
     }
     impl WithDeserializer for DelegatePublicType {
         type Deserializer = quick_xml_deserialize::DelegatePublicTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegatePublic",
+        )];
     }
     pub type DelegatePublic = DelegatePublicType;
     #[derive(Debug)]
     pub struct DelegateSystemType {
         pub system_id_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for DelegateSystemType {
         type Serializer<'x> = quick_xml_serialize::DelegateSystemTypeSerializer<'x>;
@@ -176,13 +187,17 @@ pub mod er {
     }
     impl WithDeserializer for DelegateSystemType {
         type Deserializer = quick_xml_deserialize::DelegateSystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegateSystem",
+        )];
     }
     pub type DelegateSystem = DelegateSystemType;
     #[derive(Debug)]
     pub struct DelegateUriType {
         pub uri_start_string: String,
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for DelegateUriType {
         type Serializer<'x> = quick_xml_serialize::DelegateUriTypeSerializer<'x>;
@@ -215,12 +230,16 @@ pub mod er {
     }
     impl WithDeserializer for DelegateUriType {
         type Deserializer = quick_xml_deserialize::DelegateUriTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"delegateURI",
+        )];
     }
     pub type DelegateUri = DelegateUriType;
     #[derive(Debug)]
     pub struct GroupType {
         pub prefer: Option<SystemOrPublicType>,
-        pub id: Option<String>,
+        pub id: Option<Token>,
         pub content: Vec<GroupTypeContent>,
     }
     #[derive(Debug)]
@@ -297,6 +316,10 @@ pub mod er {
     }
     impl WithDeserializer for GroupType {
         type Deserializer = quick_xml_deserialize::GroupTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"group",
+        )];
     }
     impl WithDeserializer for GroupTypeContent {
         type Deserializer = quick_xml_deserialize::GroupTypeContentDeserializer;
@@ -304,8 +327,8 @@ pub mod er {
     pub type Group = GroupType;
     #[derive(Debug)]
     pub struct NextCatalogType {
-        pub catalog: String,
-        pub id: Option<String>,
+        pub catalog: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for NextCatalogType {
         type Serializer<'x> = quick_xml_serialize::NextCatalogTypeSerializer<'x>;
@@ -338,6 +361,10 @@ pub mod er {
     }
     impl WithDeserializer for NextCatalogType {
         type Deserializer = quick_xml_deserialize::NextCatalogTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"nextCatalog",
+        )];
     }
     pub type NextCatalog = NextCatalogType;
     pub type PartialPublicIdentifierType = String;
@@ -345,8 +372,8 @@ pub mod er {
     #[derive(Debug)]
     pub struct PublicType {
         pub public_id: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for PublicType {
         type Serializer<'x> = quick_xml_serialize::PublicTypeSerializer<'x>;
@@ -379,6 +406,10 @@ pub mod er {
     }
     impl WithDeserializer for PublicType {
         type Deserializer = quick_xml_deserialize::PublicTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"public",
+        )];
     }
     pub type Public = PublicType;
     pub type PublicIdentifierType = String;
@@ -386,7 +417,7 @@ pub mod er {
     pub struct RewriteSystemType {
         pub system_id_start_string: String,
         pub rewrite_prefix: String,
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     impl WithSerializer for RewriteSystemType {
         type Serializer<'x> = quick_xml_serialize::RewriteSystemTypeSerializer<'x>;
@@ -419,13 +450,17 @@ pub mod er {
     }
     impl WithDeserializer for RewriteSystemType {
         type Deserializer = quick_xml_deserialize::RewriteSystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"rewriteSystem",
+        )];
     }
     pub type RewriteSystem = RewriteSystemType;
     #[derive(Debug)]
     pub struct RewriteUriType {
         pub uri_start_string: String,
         pub rewrite_prefix: String,
-        pub id: Option<String>,
+        pub id: Option<Token>,
     }
     impl WithSerializer for RewriteUriType {
         type Serializer<'x> = quick_xml_serialize::RewriteUriTypeSerializer<'x>;
@@ -458,13 +493,17 @@ pub mod er {
     }
     impl WithDeserializer for RewriteUriType {
         type Deserializer = quick_xml_deserialize::RewriteUriTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"rewriteURI",
+        )];
     }
     pub type RewriteUri = RewriteUriType;
     #[derive(Debug)]
     pub struct SystemType {
         pub system_id: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for SystemType {
         type Serializer<'x> = quick_xml_serialize::SystemTypeSerializer<'x>;
@@ -497,6 +536,10 @@ pub mod er {
     }
     impl WithDeserializer for SystemType {
         type Deserializer = quick_xml_deserialize::SystemTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"system",
+        )];
     }
     pub type System = SystemType;
     #[derive(Debug)]
@@ -531,8 +574,8 @@ pub mod er {
     #[derive(Debug)]
     pub struct SystemSuffixType {
         pub system_id_suffix: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for SystemSuffixType {
         type Serializer<'x> = quick_xml_serialize::SystemSuffixTypeSerializer<'x>;
@@ -565,13 +608,17 @@ pub mod er {
     }
     impl WithDeserializer for SystemSuffixType {
         type Deserializer = quick_xml_deserialize::SystemSuffixTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"systemSuffix",
+        )];
     }
     pub type SystemSuffix = SystemSuffixType;
     #[derive(Debug)]
     pub struct UriType {
-        pub name: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub name: Token,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for UriType {
         type Serializer<'x> = quick_xml_serialize::UriTypeSerializer<'x>;
@@ -604,13 +651,15 @@ pub mod er {
     }
     impl WithDeserializer for UriType {
         type Deserializer = quick_xml_deserialize::UriTypeDeserializer;
+        const ROOT_NAMES: RootNames =
+            &[(Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"), b"uri")];
     }
     pub type Uri = UriType;
     #[derive(Debug)]
     pub struct UriSuffixType {
         pub uri_suffix: String,
-        pub uri: String,
-        pub id: Option<String>,
+        pub uri: Token,
+        pub id: Option<Token>,
     }
     impl WithSerializer for UriSuffixType {
         type Serializer<'x> = quick_xml_serialize::UriSuffixTypeSerializer<'x>;
@@ -643,18 +692,26 @@ pub mod er {
     }
     impl WithDeserializer for UriSuffixType {
         type Deserializer = quick_xml_deserialize::UriSuffixTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(
+            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+            b"uriSuffix",
+        )];
     }
     pub type UriSuffix = UriSuffixType;
     pub mod quick_xml_deserialize {
         use core::mem::replace;
-        use xsd_parser_runtime::quick_xml::{
-            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+        use xsd_parser_runtime::{
+            quick_xml::{
+                BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact,
+                DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput,
+                Error, ErrorKind, Event, RawByteStr, Wildcard, WildcardNamespaces,
+                WithDeserializer,
+            },
+            xml::Token,
         };
         #[derive(Debug)]
         pub struct CatalogTypeDeserializer {
-            id: Option<String>,
+            id: Option<Token>,
             prefer: Option<super::SystemOrPublicType>,
             content: Vec<super::CatalogTypeContent>,
             state__: Box<CatalogTypeDeserializerState>,
@@ -671,7 +728,7 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 let mut prefer: Option<super::SystemOrPublicType> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
@@ -685,6 +742,20 @@ pub mod er {
                         Some(b"prefer")
                     ) {
                         helper.read_attrib(&mut prefer, b"prefer", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -891,6 +962,16 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 event: Event<'de>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
+                let skip_any = helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                        ]),
+                        not_names: &[],
+                    }],
+                );
                 if let Event::Start(x) | Event::Empty(x) = &event {
                     if matches!(
                         helper.resolve_element_local_name(x.name(), &super::super::NS_ER),
@@ -1001,7 +1082,7 @@ pub mod er {
                     }
                 }
                 *self.state__ = CatalogTypeContentDeserializerState::Init__;
-                Ok(ElementHandlerOutput::return_to_parent(event, true))
+                Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
             }
             fn finish_state(
                 helper: &mut DeserializeHelper,
@@ -2024,7 +2105,7 @@ pub mod er {
                                 event,
                                 Some(&super::super::NS_ER),
                                 b"group",
-                                true,
+                                false,
                             )?;
                             match self.handle_group(helper, values, fallback, output)? {
                                 ElementHandlerOutput::Break { event, allow_any } => {
@@ -2064,8 +2145,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct DelegatePublicTypeDeserializer {
             public_id_start_string: String,
-            catalog: String,
-            id: Option<String>,
+            catalog: Token,
+            id: Option<Token>,
             state__: Box<DelegatePublicTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -2079,8 +2160,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut public_id_start_string: Option<String> = None;
-                let mut catalog: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut catalog: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -2102,6 +2183,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -2166,8 +2261,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct DelegateSystemTypeDeserializer {
             system_id_start_string: String,
-            catalog: String,
-            id: Option<String>,
+            catalog: Token,
+            id: Option<Token>,
             state__: Box<DelegateSystemTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -2181,8 +2276,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut system_id_start_string: Option<String> = None;
-                let mut catalog: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut catalog: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -2204,6 +2299,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -2268,8 +2377,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct DelegateUriTypeDeserializer {
             uri_start_string: String,
-            catalog: String,
-            id: Option<String>,
+            catalog: Token,
+            id: Option<Token>,
             state__: Box<DelegateUriTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -2283,8 +2392,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut uri_start_string: Option<String> = None;
-                let mut catalog: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut catalog: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -2306,6 +2415,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -2370,7 +2493,7 @@ pub mod er {
         #[derive(Debug)]
         pub struct GroupTypeDeserializer {
             prefer: Option<super::SystemOrPublicType>,
-            id: Option<String>,
+            id: Option<Token>,
             content: Vec<super::GroupTypeContent>,
             state__: Box<GroupTypeDeserializerState>,
         }
@@ -2387,7 +2510,7 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut prefer: Option<super::SystemOrPublicType> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -2400,6 +2523,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -2597,6 +2734,16 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 event: Event<'de>,
             ) -> Result<ElementHandlerOutput<'de>, Error> {
+                let skip_any = helper.is_any_allowed(
+                    &event,
+                    &[Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                        ]),
+                        not_names: &[],
+                    }],
+                );
                 if let Event::Start(x) | Event::Empty(x) = &event {
                     if matches!(
                         helper.resolve_element_local_name(x.name(), &super::super::NS_ER),
@@ -2700,7 +2847,7 @@ pub mod er {
                     }
                 }
                 *self.state__ = GroupTypeContentDeserializerState::Init__;
-                Ok(ElementHandlerOutput::return_to_parent(event, true))
+                Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
             }
             fn finish_state(
                 helper: &mut DeserializeHelper,
@@ -3681,8 +3828,8 @@ pub mod er {
         }
         #[derive(Debug)]
         pub struct NextCatalogTypeDeserializer {
-            catalog: String,
-            id: Option<String>,
+            catalog: Token,
+            id: Option<Token>,
             state__: Box<NextCatalogTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -3695,8 +3842,8 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut catalog: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut catalog: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -3709,6 +3856,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -3770,8 +3931,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct PublicTypeDeserializer {
             public_id: String,
-            uri: String,
-            id: Option<String>,
+            uri: Token,
+            id: Option<Token>,
             state__: Box<PublicTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -3785,8 +3946,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut public_id: Option<String> = None;
-                let mut uri: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut uri: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -3804,6 +3965,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -3865,7 +4040,7 @@ pub mod er {
         pub struct RewriteSystemTypeDeserializer {
             system_id_start_string: String,
             rewrite_prefix: String,
-            id: Option<String>,
+            id: Option<Token>,
             state__: Box<RewriteSystemTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -3880,7 +4055,7 @@ pub mod er {
             ) -> Result<Self, Error> {
                 let mut system_id_start_string: Option<String> = None;
                 let mut rewrite_prefix: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -3902,6 +4077,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -3967,7 +4156,7 @@ pub mod er {
         pub struct RewriteUriTypeDeserializer {
             uri_start_string: String,
             rewrite_prefix: String,
-            id: Option<String>,
+            id: Option<Token>,
             state__: Box<RewriteUriTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -3982,7 +4171,7 @@ pub mod er {
             ) -> Result<Self, Error> {
                 let mut uri_start_string: Option<String> = None;
                 let mut rewrite_prefix: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -4004,6 +4193,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -4068,8 +4271,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct SystemTypeDeserializer {
             system_id: String,
-            uri: String,
-            id: Option<String>,
+            uri: Token,
+            id: Option<Token>,
             state__: Box<SystemTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -4083,8 +4286,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut system_id: Option<String> = None;
-                let mut uri: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut uri: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -4102,6 +4305,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -4162,8 +4379,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct SystemSuffixTypeDeserializer {
             system_id_suffix: String,
-            uri: String,
-            id: Option<String>,
+            uri: Token,
+            id: Option<Token>,
             state__: Box<SystemSuffixTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -4177,8 +4394,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut system_id_suffix: Option<String> = None;
-                let mut uri: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut uri: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -4200,6 +4417,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -4262,9 +4493,9 @@ pub mod er {
         }
         #[derive(Debug)]
         pub struct UriTypeDeserializer {
-            name: String,
-            uri: String,
-            id: Option<String>,
+            name: Token,
+            uri: Token,
+            id: Option<Token>,
             state__: Box<UriTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -4277,9 +4508,9 @@ pub mod er {
                 helper: &mut DeserializeHelper,
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
-                let mut name: Option<String> = None;
-                let mut uri: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut name: Option<Token> = None;
+                let mut uri: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -4297,6 +4528,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -4353,8 +4598,8 @@ pub mod er {
         #[derive(Debug)]
         pub struct UriSuffixTypeDeserializer {
             uri_suffix: String,
-            uri: String,
-            id: Option<String>,
+            uri: Token,
+            id: Option<Token>,
             state__: Box<UriSuffixTypeDeserializerState>,
         }
         #[derive(Debug)]
@@ -4368,8 +4613,8 @@ pub mod er {
                 bytes_start: &BytesStart<'_>,
             ) -> Result<Self, Error> {
                 let mut uri_suffix: Option<String> = None;
-                let mut uri: Option<String> = None;
-                let mut id: Option<String> = None;
+                let mut uri: Option<Token> = None;
+                let mut id: Option<Token> = None;
                 for attrib in helper.filter_xmlns_attributes(bytes_start) {
                     let attrib = attrib?;
                     if matches!(
@@ -4387,6 +4632,20 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                    } else {
+                        if !helper.matches_wildcard(
+                            attrib.key,
+                            true,
+                            &Wildcard {
+                                namespaces: WildcardNamespaces::Not(&[
+                                    None,
+                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                                ]),
+                                not_names: &[],
+                            },
+                        ) {
+                            helper.raise_unexpected_attrib_checked(&attrib)?;
+                        }
                     }
                 }
                 Ok(Self {
@@ -5850,10 +6109,10 @@ pub mod xs {
             DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
             WithDeserializerFromBytes, WithSerializeToBytes,
         },
-        xml::{Base64String, HexString},
+        xml::{Base64String, HexString, NormalizedString, Token},
     };
     #[derive(Debug, Default)]
-    pub struct EntitiesType(pub Vec<String>);
+    pub struct EntitiesType(pub Vec<EntityType>);
     impl SerializeBytes for EntitiesType {
         fn serialize_bytes(
             &self,
@@ -5881,46 +6140,46 @@ pub mod xs {
         }
     }
     impl WithDeserializerFromBytes for EntitiesType {}
-    pub type EntityType = String;
-    pub type IdType = String;
-    pub type IdrefType = String;
+    pub type EntityType = Token;
+    pub type IdType = Token;
+    pub type IdrefType = Token;
     pub type IdrefsType = EntitiesType;
-    pub type NcNameType = String;
-    pub type NmtokenType = String;
+    pub type NcNameType = Token;
+    pub type NmtokenType = Token;
     pub type NmtokensType = EntitiesType;
-    pub type NotationType = String;
-    pub type NameType = String;
-    pub type QNameType = String;
+    pub type NotationType = Token;
+    pub type NameType = Token;
+    pub type QNameType = Token;
     pub type AnySimpleType = String;
-    pub type AnyUriType = String;
+    pub type AnyUriType = Token;
     pub type Base64BinaryType = Base64String;
     pub type BooleanType = bool;
     pub type ByteType = i8;
-    pub type DateType = String;
-    pub type DateTimeType = String;
+    pub type DateType = Token;
+    pub type DateTimeType = Token;
     pub type DecimalType = f64;
     pub type DoubleType = f64;
-    pub type DurationType = String;
+    pub type DurationType = Token;
     pub type FloatType = f32;
-    pub type GDayType = String;
-    pub type GMonthType = String;
-    pub type GMonthDayType = String;
-    pub type GYearType = String;
-    pub type GYearMonthType = String;
+    pub type GDayType = Token;
+    pub type GMonthType = Token;
+    pub type GMonthDayType = Token;
+    pub type GYearType = Token;
+    pub type GYearMonthType = Token;
     pub type HexBinaryType = HexString;
     pub type IntType = i32;
     pub type IntegerType = i32;
-    pub type LanguageType = String;
+    pub type LanguageType = Token;
     pub type LongType = i64;
     pub type NegativeIntegerType = isize;
     pub type NonNegativeIntegerType = usize;
     pub type NonPositiveIntegerType = isize;
-    pub type NormalizedStringType = String;
+    pub type NormalizedStringType = NormalizedString;
     pub type PositiveIntegerType = usize;
     pub type ShortType = i16;
     pub type StringType = String;
-    pub type TimeType = String;
-    pub type TokenType = String;
+    pub type TimeType = Token;
+    pub type TokenType = Token;
     pub type UnsignedByteType = u8;
     pub type UnsignedIntType = u32;
     pub type UnsignedLongType = u64;

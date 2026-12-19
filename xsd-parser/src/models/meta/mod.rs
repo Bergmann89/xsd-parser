@@ -18,6 +18,7 @@ mod type_;
 mod type_eq;
 mod types;
 mod union;
+mod wildcard;
 
 #[cfg(feature = "validator")]
 mod schematron;
@@ -39,6 +40,7 @@ pub use self::type_::{BuildInMeta, MetaType, MetaTypeVariant};
 pub use self::type_eq::TypeEq;
 pub use self::types::{MetaTypes, ModuleMeta, SchemaMeta};
 pub use self::union::{UnionMeta, UnionMetaType, UnionMetaTypes};
+pub use self::wildcard::{NamespaceConstraint, WildcardConstraint};
 
 #[cfg(feature = "validator")]
 pub use self::schematron::{

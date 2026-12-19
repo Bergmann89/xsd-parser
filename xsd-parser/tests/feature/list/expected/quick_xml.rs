@@ -4,7 +4,7 @@ use xsd_parser_runtime::{
     facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, SerializeBytes,
+        DeserializeBytes, DeserializeHelper, ElementNamespace, Error, RootNames, SerializeBytes,
         SerializeHelper, WithDeserializer, WithDeserializerFromBytes, WithSerializeToBytes,
         WithSerializer,
     },
@@ -54,6 +54,7 @@ impl WithSerializer for FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Foo")];
 }
 #[derive(Debug, Default)]
 pub struct ListType(pub Vec<StringType>);
@@ -142,7 +143,9 @@ impl DeserializeBytes for ListOfMyStringsType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for ListOfMyStringsType {}
+impl WithDeserializerFromBytes for ListOfMyStringsType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"ListOfMyStrings")];
+}
 pub type MyStringType = String;
 pub mod quick_xml_deserialize {
     use core::mem::replace;

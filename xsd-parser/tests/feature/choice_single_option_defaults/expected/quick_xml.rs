@@ -1,4 +1,7 @@
-use xsd_parser_runtime::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_runtime::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -14,6 +17,7 @@ pub enum FooTypeContent {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"foo")];
 }
 impl WithDeserializer for FooTypeContent {
     type Deserializer = quick_xml_deserialize::FooTypeContentDeserializer;
@@ -36,6 +40,7 @@ pub enum BarTypeContent {
 }
 impl WithDeserializer for BarType {
     type Deserializer = quick_xml_deserialize::BarTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"bar")];
 }
 impl WithDeserializer for BarTypeContent {
     type Deserializer = quick_xml_deserialize::BarTypeContentDeserializer;
@@ -550,7 +555,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1083,7 +1088,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

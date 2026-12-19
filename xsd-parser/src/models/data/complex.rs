@@ -7,7 +7,7 @@ use proc_macro2::{Ident as Ident2, Literal, TokenStream};
 use crate::{
     models::{
         data::TagName,
-        meta::{AttributeMeta, ElementMeta},
+        meta::{AttributeMeta, ElementMeta, WildcardConstraint},
         schema::{MaxOccurs, MinOccurs},
         TypeIdent,
     },
@@ -102,15 +102,15 @@ pub struct ComplexDataEnum<'types> {
     /// List of `xs:element`s or variants contained in this enum
     pub elements: Vec<ComplexDataElement<'types>>,
 
-    /// Whether any kind of element is allowed in the enum or not
+    /// Names of additional elements that are allowed in the enum.
     ///
-    /// This is only true if no type for `xs:any` element is defined.
-    pub allow_any: bool,
+    /// This is only used if no type for `xs:any` element is defined.
+    pub allow_any: Vec<WildcardConstraint>,
 
-    /// Whether any kind of attribute is allowed in the enum or not
+    /// Names of additional attributes that are allowed in the enum.
     ///
-    /// This is only true if no type for `xs:anyAttribute` element is defined.
-    pub allow_any_attribute: bool,
+    /// This is only used if no type for `xs:anyAttribute` element is defined.
+    pub allow_any_attribute: Option<WildcardConstraint>,
 }
 
 /// Represents a rust struct.
@@ -127,10 +127,10 @@ pub struct ComplexDataStruct<'types> {
     /// List of `xs:attribute`s contained in this struct.
     pub attributes: Vec<ComplexDataAttribute<'types>>,
 
-    /// Whether any kind of attribute is allowed in the struct or not
+    /// Names of additional attributes that are allowed in the struct.
     ///
-    /// This is only true if no type for `xs:anyAttribute` element is defined.
-    pub allow_any_attribute: bool,
+    /// This is only used if no type for `xs:anyAttribute` element is defined.
+    pub allow_any_attribute: Option<WildcardConstraint>,
 }
 
 /// Content of a rust struct.
@@ -142,10 +142,10 @@ pub struct ComplexDataStruct<'types> {
 pub enum StructMode<'types> {
     /// The struct does not contain any `xs:element`s.
     Empty {
-        /// Whether any kind of element is allowed in the struct or not
+        /// Names of additional elements that are allowed in the struct.
         ///
-        /// This is only true if no type for `xs:any` element is defined.
-        allow_any: bool,
+        /// This is only used if no type for `xs:any` element is defined.
+        allow_any: Vec<WildcardConstraint>,
     },
 
     /// The content of the struct is another generated type that contains
@@ -160,10 +160,10 @@ pub enum StructMode<'types> {
         /// List of `xs:element`s inside the group.
         elements: Vec<ComplexDataElement<'types>>,
 
-        /// Whether any kind of element is allowed in the struct or not
+        /// Names of additional elements that are allowed in the struct.
         ///
-        /// This is only true if no type for `xs:any` element is defined.
-        allow_any: bool,
+        /// This is only used if no type for `xs:any` element is defined.
+        allow_any: Vec<WildcardConstraint>,
     },
 
     /// The content of the struct is a `xs:sequence` group.
@@ -171,10 +171,10 @@ pub enum StructMode<'types> {
         /// List of `xs:element`s inside the group.
         elements: Vec<ComplexDataElement<'types>>,
 
-        /// Whether any kind of element is allowed in the struct or not
+        /// Names of additional elements that are allowed in the struct.
         ///
-        /// This is only true if no type for `xs:any` element is defined.
-        allow_any: bool,
+        /// This is only used if no type for `xs:any` element is defined.
+        allow_any: Vec<WildcardConstraint>,
     },
 }
 
@@ -209,6 +209,10 @@ pub struct ComplexDataContent<'types> {
     /// but has no text content. Derived from the `default` attribute of the
     /// enclosing `xs:element` in the XSD schema.
     pub default_value: Option<ValueRendererBox>,
+
+    /// `true` if an empty text is a valid value of the content type, so a
+    /// missing text content can fall back to the default of the type.
+    pub allow_empty_text: bool,
 }
 
 /// Contains the details of an XML element.
@@ -247,6 +251,9 @@ pub struct ComplexDataElement<'types> {
     /// `true` if the target type of this element is dynamic,
     /// `false` otherwise.
     pub target_is_dynamic: bool,
+
+    /// Names that are accepted by the element, if it is a `xs:any`.
+    pub wildcard: Option<WildcardConstraint>,
 
     /// Additional attributes that will be added to the element.
     pub extra_attributes: Vec<TokenStream>,
@@ -291,6 +298,9 @@ pub struct ComplexDataAttribute<'types> {
     /// The default value of the attribute.
     pub default_value: Option<ValueRendererBox>,
 
+    /// Names that are accepted by the attribute, if it is a `xs:anyAttribute`.
+    pub wildcard: Option<WildcardConstraint>,
+
     /// Additional attributes that will be added to the attribute.
     pub extra_attributes: Vec<TokenStream>,
 }
@@ -313,6 +323,10 @@ bitflags! {
 
         /// `true` if the type is the content type of another complex type.
         const IS_CONTENT = 1 << 4;
+
+        /// Whether the type has at least one `xs:any` element that accepts
+        /// every name or not.
+        const HAS_UNCONSTRAINED_ANY = 1 << 5;
     }
 }
 
@@ -321,6 +335,13 @@ impl<'types> ComplexBase<'types> {
     #[must_use]
     pub fn has_any(&self) -> bool {
         self.flags.contains(ComplexFlags::HAS_ANY)
+    }
+
+    /// Whether the type has at least one `xs:any` element that accepts every
+    /// name or not.
+    #[must_use]
+    pub fn has_unconstrained_any(&self) -> bool {
+        self.flags.contains(ComplexFlags::HAS_UNCONSTRAINED_ANY)
     }
 
     /// `true` if the type is a mixed type, `false` otherwise.
@@ -406,16 +427,16 @@ impl<'types> ComplexDataStruct<'types> {
         }
     }
 
-    /// Returns `true` if any kind of element is allowed in the struct, `false` otherwise.
+    /// Returns the names of additional elements that are allowed in the struct.
     #[must_use]
-    pub fn allow_any(&self) -> bool {
+    pub fn allow_any(&self) -> &[WildcardConstraint] {
         if let StructMode::Empty { allow_any }
         | StructMode::All { allow_any, .. }
         | StructMode::Sequence { allow_any, .. } = &self.mode
         {
-            *allow_any
+            allow_any
         } else {
-            false
+            &[]
         }
     }
 

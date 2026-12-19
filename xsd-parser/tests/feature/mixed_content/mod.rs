@@ -112,8 +112,9 @@ fn read_quick_xml_choice_single() {
 #[cfg(not(feature = "update-expectations"))]
 fn read_quick_xml_choice_list() {
     use quick_xml::{MixedChoiceList, MixedChoiceListTypeContent};
+    use xsd_parser_runtime::quick_xml::AnyRoot;
 
-    let obj = crate::utils::quick_xml_read_test::<MixedChoiceList, _>(
+    let AnyRoot(obj) = crate::utils::quick_xml_read_test::<AnyRoot<MixedChoiceList>, _>(
         "tests/feature/mixed_content/example/all.xml",
     );
 

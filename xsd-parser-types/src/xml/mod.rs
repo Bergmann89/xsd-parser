@@ -46,10 +46,13 @@ mod mixed;
 mod namespace_scope;
 mod namespaces;
 mod nillable;
+mod normalized_string;
 mod qname;
 mod simple_value;
 mod text;
+mod token;
 mod value;
+mod whitespace;
 
 #[cfg(feature = "quick-xml")]
 mod attribute_error;
@@ -74,9 +77,11 @@ pub use self::namespaces::{
     Key as NamespaceKey, Namespaces, NamespacesShared, Value as NamespaceValue,
 };
 pub use self::nillable::Nillable;
+pub use self::normalized_string::NormalizedString;
 pub use self::qname::QName;
 pub use self::simple_value::{SimpleValue, TypedValue};
 pub use self::text::Text;
+pub use self::token::Token;
 pub use self::value::Value;
 
 #[cfg(feature = "quick-xml")]

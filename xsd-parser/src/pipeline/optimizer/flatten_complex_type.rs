@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::mem::take;
 
 use crate::models::{
     meta::{
@@ -8,6 +9,7 @@ use crate::models::{
     schema::{MaxOccurs, MinOccurs},
     TypeIdent,
 };
+use crate::traits::Naming;
 
 use super::{Error, Optimizer};
 
@@ -98,6 +100,7 @@ impl Optimizer {
             | MetaTypeVariant::Sequence(gi) = &mut variant
             {
                 gi.group = group;
+                make_names_unique(&*self.types.naming, &mut gi.elements);
             }
 
             let type_ = MetaType::new(variant);
@@ -234,7 +237,9 @@ impl<'types> Builder<'types> {
         }
     }
 
-    fn into_mixed(mut self) -> Self {
+    /// Switches to a choice that accepts the elements in any order. Such a
+    /// choice contains every element only once.
+    fn make_mixed(&mut self) -> Result<(), Error> {
         let meta_new = self.meta_new.get_or_insert_with(|| self.meta_old.clone());
 
         self.mode_new = match self.mode_new {
@@ -271,7 +276,18 @@ impl<'types> Builder<'types> {
             mode => mode,
         };
 
-        self
+        for element in take(&mut *meta_new.elements) {
+            match meta_new
+                .elements
+                .iter()
+                .find(|x| is_same_element(x, &element))
+            {
+                Some(existing) => check_same_variant(existing, &element)?,
+                None => meta_new.elements.push(element),
+            }
+        }
+
+        Ok(())
     }
 
     fn into_meta(self) -> (Mode, GroupMeta) {
@@ -319,6 +335,20 @@ impl<'types> Builder<'types> {
         update_occurs: bool,
         element: Cow<'_, ElementMeta>,
     ) -> Result<(), Error> {
+        let Some(meta_new) = &self.meta_new else {
+            return Ok(());
+        };
+
+        // Merging a repeated element of a sequence would lose the order of the elements.
+        if matches!(self.mode_new, Mode::Sequence)
+            && meta_new
+                .elements
+                .iter()
+                .any(|x| is_same_element(x, &element))
+        {
+            self.make_mixed()?;
+        }
+
         let Some(meta_new) = &mut self.meta_new else {
             return Ok(());
         };
@@ -326,21 +356,9 @@ impl<'types> Builder<'types> {
         let existing = meta_new
             .elements
             .iter_mut()
-            .find(|x| x.ident == element.ident);
+            .find(|x| is_same_element(x, &element));
         if let Some(existing) = existing {
-            match (&existing.variant, &element.variant) {
-                (ElementMetaVariant::Text, ElementMetaVariant::Text)
-                | (ElementMetaVariant::Any { .. }, ElementMetaVariant::Any { .. }) => (),
-                (
-                    ElementMetaVariant::Type { type_: a, .. },
-                    ElementMetaVariant::Type { type_: b, .. },
-                ) if a == b => (),
-                (a, b) => {
-                    return Err(Error::Custom(format!(
-                        "Mismatching element variants: {a:?} != {b:?}"
-                    )))
-                }
-            }
+            check_same_variant(existing, &element)?;
 
             if update_occurs {
                 if let Mode::Mixed(occurs) = &mut self.mode_new {
@@ -383,8 +401,8 @@ impl<'types> Builder<'types> {
             (Mode::Choice, Mode::Choice) if el.max_occurs <= MaxOccurs::Bounded(1) => (),
             (Mode::Sequence, Mode::Sequence) if el.max_occurs <= MaxOccurs::Bounded(1) => (),
             (_, _) => {
-                self = self.into_mixed();
-                other = other.into_mixed();
+                self.make_mixed()?;
+                other.make_mixed()?;
             }
         }
 
@@ -446,11 +464,85 @@ impl ElementMeta {
     }
 }
 
+/// The names of the elements are only unique inside of the group they come from.
+/// This adds a number to the names that are already used by another group.
+fn make_names_unique(naming: &dyn Naming, elements: &mut [ElementMeta]) {
+    // Different names may be equal after they were formatted, e.g. `a2` and `a_2`.
+    let format = |name: &str| {
+        (
+            naming.format_element_field_name(name),
+            naming.format_variant_name(name),
+        )
+    };
+    let is_used = |used: &[(String, String)], (field, variant): &(String, String)| {
+        used.iter().any(|(f, v)| f == field || v == variant)
+    };
+
+    let mut names = elements
+        .iter()
+        .map(|x| format(x.display_name.as_deref().unwrap_or(x.ident.name.as_str())))
+        .collect::<Vec<_>>();
+
+    for (i, element) in elements.iter_mut().enumerate() {
+        if !is_used(&names[..i], &names[i]) {
+            continue;
+        }
+
+        let mut index = 2;
+        let display_name = loop {
+            let name = format!("{}_{index}", element.ident.name);
+            if !is_used(&names, &format(&name)) {
+                break name;
+            }
+
+            index += 1;
+        };
+
+        names[i] = format(&display_name);
+        element.display_name = Some(display_name);
+    }
+}
+
+/// Two `xs:any` from different schemas can share an `id` and with it the
+/// identifier, so they are only the same if they also accept the same names.
+fn is_same_element(a: &ElementMeta, b: &ElementMeta) -> bool {
+    let is_same_wildcard = match (a.as_any(), b.as_any()) {
+        (Some(a), Some(b)) => a.constraint == b.constraint,
+        (_, _) => true,
+    };
+
+    a.ident == b.ident && is_same_wildcard
+}
+
+/// Elements with the same identifier can only be merged if they have the same type.
+fn check_same_variant(a: &ElementMeta, b: &ElementMeta) -> Result<(), Error> {
+    match (&a.variant, &b.variant) {
+        (ElementMetaVariant::Text, ElementMetaVariant::Text)
+        | (ElementMetaVariant::Any { .. }, ElementMetaVariant::Any { .. }) => Ok(()),
+        (ElementMetaVariant::Type { type_: a, .. }, ElementMetaVariant::Type { type_: b, .. })
+            if a == b =>
+        {
+            Ok(())
+        }
+        (a, b) => Err(Error::Custom(format!(
+            "Mismatching element variants: {a:?} != {b:?}"
+        ))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use xsd_parser_runtime::misc::Namespace;
+
     use crate::models::{
-        meta::{ElementMeta, ElementMode, ElementsMeta, MetaType, MetaTypeVariant, MetaTypes},
-        schema::{xs::FormChoiceType, MaxOccurs},
+        meta::{
+            AnyMeta, ElementMeta, ElementMode, ElementsMeta, MetaType, MetaTypeVariant, MetaTypes,
+            NamespaceConstraint, WildcardConstraint,
+        },
+        schema::{
+            xs::{FormChoiceType, ProcessContentsType},
+            MaxOccurs, NamespaceId,
+        },
         ElementIdent, TypeIdent,
     };
     use crate::Optimizer;
@@ -579,6 +671,51 @@ mod tests {
         assert_element!(it, "extra", 1, 1);
 
         assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn wildcards_with_the_same_id() {
+        let any = |ns: Option<Namespace>| {
+            let constraint = WildcardConstraint::new(NamespaceConstraint::OneOf([ns].into()));
+            let meta = AnyMeta {
+                id: None,
+                namespace: None,
+                not_q_name: None,
+                not_namespace: None,
+                process_contents: ProcessContentsType::Lax,
+                constraint,
+            };
+
+            ElementMeta::any(ElementIdent::named("any"), meta)
+        };
+        let other = || Some(Namespace::new_const(b"urn:o"));
+        let flatten = |a: ElementMeta, b: ElementMeta| {
+            let mut types = MetaTypes::default();
+            make_type!(types, "main", ComplexType("content"));
+            make_type!(
+                types,
+                "content",
+                Choice { a, element_info!("inner", "inner", Group {}) }
+            );
+            make_type!(types, "inner", Choice { b });
+
+            Optimizer::new(types).flatten_complex_types().finish()
+        };
+
+        let types = flatten(any(None), any(other()));
+        let (_, content) = assert_type!(types, "main", Choice("content"));
+        let constraints = content
+            .elements
+            .iter()
+            .map(|x| &x.as_any().unwrap().constraint);
+        assert!(constraints.eq([
+            &WildcardConstraint::new(NamespaceConstraint::OneOf([None].into())),
+            &WildcardConstraint::new(NamespaceConstraint::OneOf([other()].into())),
+        ]));
+
+        let types = flatten(any(other()), any(other()));
+        let (_, content) = assert_type!(types, "main", Choice("content"));
+        assert_eq!(content.elements.len(), 1);
     }
 
     #[test]
@@ -861,5 +998,161 @@ mod tests {
         assert_element!(it, "buzz", 1, 1);
 
         assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("seq0", "seq0", Group {}),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("b", "b", Element {}),
+                element_info!("a", "a", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 3);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(3));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_after_group_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("seq0", "seq0", Group {}),
+                element_info!("a", "a", Element { min: 0, max: 2 }),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 2);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(4));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+
+    #[test]
+    fn repeated_name_before_optional_choice_expect_mixed() {
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+                element_info!("a", "a", Element {}),
+                element_info!("ch0", "ch0", Group { min: 0 }),
+            }
+        );
+        make_type!(
+            types,
+            "ch0",
+            Choice {
+                element_info!("c", "c", Element {}),
+                element_info!("d", "d", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (main, content) = assert_type!(types, "main", Choice("content"));
+
+        assert_eq!(main.min_occurs, 3);
+        assert_eq!(main.max_occurs, MaxOccurs::Bounded(4));
+
+        let mut it = content.elements.iter();
+
+        assert_element!(it, "a", 1, 1);
+        assert_element!(it, "b", 1, 1);
+        assert_element!(it, "c", 1, 1);
+        assert_element!(it, "d", 1, 1);
+
+        assert!(it.next().is_none());
+    }
+    #[test]
+    fn equal_names_of_different_groups_expect_unique_names() {
+        let mut foreign = element_info!("a", "foreign", Element {});
+        foreign.ident.ns = NamespaceId(2);
+
+        let mut types = MetaTypes::default();
+        make_type!(types, "main", ComplexType("content"));
+        make_type!(
+            types,
+            "content",
+            Sequence {
+                element_info!("a", "a", Element {}),
+                element_info!("b", "b", Element {}),
+                element_info!("seq0", "seq0", Group {}),
+                element_info!("seq1", "seq1", Group {}),
+            }
+        );
+        make_type!(
+            types,
+            "seq0",
+            Sequence {
+                element_info!("c", "c", Element {}),
+                foreign,
+            }
+        );
+        make_type!(
+            types,
+            "seq1",
+            Sequence {
+                element_info!("a2", "a2", Element {}),
+            }
+        );
+
+        let types = Optimizer::new(types).flatten_complex_types().finish();
+
+        let (_, content) = assert_type!(types, "main", Sequence("content"));
+        let names = content
+            .elements
+            .iter()
+            .map(|e| e.display_name.as_deref().unwrap_or(e.ident.name.as_str()))
+            .collect::<Vec<_>>();
+
+        assert_eq!(names, ["a", "b", "c", "a_3", "a2"]);
     }
 }

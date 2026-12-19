@@ -4,17 +4,20 @@ use std::ops::Bound;
 use std::str::from_utf8;
 
 use tracing::instrument;
+use xsd_parser_runtime::misc::Namespace;
 
 use crate::models::meta::{
-    AnyAttributeMeta, AnyMeta, AttributeMeta, Base, Constrains, DerivedTypeMeta, DynamicMeta,
-    ElementMeta, ElementMetaVariant, ElementMode, ElementsMeta, EnumerationMetaVariant, MetaType,
-    MetaTypeVariant, ReferenceMeta, SimpleMeta, UnionMetaType, WhiteSpace,
+    AnyAttributeMeta, AnyMeta, AttributeMeta, AttributeMetaVariant, Base, Constrains,
+    DerivedTypeMeta, DynamicMeta, ElementMeta, ElementMetaVariant, ElementMode, ElementsMeta,
+    EnumerationMetaVariant, GroupMeta, MetaType, MetaTypeVariant, NamespaceConstraint,
+    ReferenceMeta, SimpleMeta, UnionMetaType, WhiteSpace, WildcardConstraint,
 };
 use crate::models::schema::xs::{
     Annotation, Any, AnyAttribute, AttributeGroupType, AttributeInnerType, AttributeType,
-    ComplexBaseType, ComplexContent, ElementType, ExtensionType, Facet, FacetType, FormChoiceType,
-    GroupType, List, QNameList, Restriction, RestrictionType, SimpleBaseType, SimpleContent, Union,
-    Use,
+    BasicNamespaceListItemType, ComplexBaseType, ComplexContent, ElementType, ExtensionType, Facet,
+    FacetType, FormChoiceType, GroupType, List, NamespaceListType, NotNamespaceType, QNameList,
+    QnameListAItemType, QnameListItemType, Restriction, RestrictionType, SimpleBaseType,
+    SimpleContent, Union, Use,
 };
 use crate::models::schema::{MaxOccurs, MinOccurs};
 use crate::models::{AttributeIdent, ElementIdent, EnumerationIdent, IdentType, Name, TypeIdent};
@@ -47,6 +50,9 @@ pub(super) struct VariantProcessor<'a, 'state, 'schema> {
     /// `true` if the simple content type of a complex type was already duplicated
     /// and is now unique for this type.
     is_simple_content_unique: bool,
+
+    /// Whitespace handling the constructed type inherits from its base type.
+    whitespace: WhiteSpace,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -135,7 +141,10 @@ macro_rules! impl_with_node {
         {
             let entry = self.owner.get_node_entry(&ident);
 
-            self.owner.push_stack(StackEntry::NodeEntry { entry });
+            self.owner.push_stack(StackEntry::NodeEntry {
+                ns: ident.ns,
+                entry,
+            });
 
             let Node::$variant(x) = entry.node else {
                 unreachable!("Unexpected node type: {ident} => {:?}", entry.node);
@@ -160,6 +169,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             content_mode: ContentMode::Unknown,
             documentation: Vec::new(),
             is_simple_content_unique: false,
+            whitespace: WhiteSpace::Preserve,
         }
     }
 
@@ -173,6 +183,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         type_.form = Some(owner.current_schema().element_form_default);
         type_.schema = Some(owner.current_schema_id());
         type_.documentation = self.documentation;
+        type_.whitespace = effective_whitespace(&type_.variant, self.whitespace);
 
         Ok(type_)
     }
@@ -185,6 +196,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         let mut type_ = MetaType::new(variant);
         type_.form = Some(self.owner.current_schema().element_form_default);
         type_.schema = Some(self.owner.current_schema_id());
+        type_.whitespace = effective_whitespace(&type_.variant, self.whitespace);
         swap(&mut type_.documentation, &mut self.documentation);
 
         self.reset();
@@ -198,6 +210,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         self.type_mode = TypeMode::Unknown;
         self.content_mode = ContentMode::Unknown;
         self.is_simple_content_unique = false;
+        self.whitespace = WhiteSpace::Preserve;
 
         self.documentation.clear();
     }
@@ -621,6 +634,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
     fn apply_extension(&mut self, ty: &'schema ExtensionType) -> Result<(), Error> {
         use crate::models::schema::xs::ExtensionTypeContent as C;
 
+        let inherited = self.take_any_attribute();
+
         for c in &ty.content {
             match c {
                 C::OpenContent(_) | C::Assert(_) => (),
@@ -635,12 +650,29 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             }
         }
 
+        // An extension accepts the attributes of its base and its own ones.
+        if let Some((index, mut attribute)) = inherited {
+            let own = self.take_any_attribute();
+            if let (AttributeMetaVariant::Any(any), Some((_, own))) = (&mut attribute.variant, own)
+            {
+                if let Some(own) = own.as_any() {
+                    any.constraint = any.constraint.union(&own.constraint);
+                }
+            }
+
+            let ci = get_or_init_any!(self, ComplexType);
+            ci.attributes.insert(index, attribute);
+        }
+
         Ok(())
     }
 
     #[instrument(err, level = "trace", skip(self))]
     fn apply_restriction(&mut self, ty: &'schema RestrictionType) -> Result<(), Error> {
         use crate::models::schema::xs::RestrictionTypeContent as C;
+
+        // A restriction only accepts what its own wildcard accepts.
+        self.take_any_attribute();
 
         let mut patterns = Vec::new();
         for c in &ty.content {
@@ -788,6 +820,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
     fn apply_element_ref(&mut self, ty: &'schema ElementType) -> Result<(), Error> {
         use crate::models::schema::xs::ElementTypeContent as C;
 
+        let is_sequence = matches!(&self.variant, None | Some(MetaTypeVariant::Sequence(_)));
+
         let element = match ty {
             ElementType {
                 ref_: Some(ref_),
@@ -801,7 +835,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 let ident = ElementIdent::new(name).with_ns(type_.ns);
 
                 let ci = get_or_init_type!(self, Sequence);
-                let element = ci.elements.find_or_insert(ident, |ident| {
+                let element = ci.elements.push_or_merge(is_sequence, ident, |ident| {
                     ElementMeta::new(ident, type_, ElementMode::Element, form)
                 });
                 crate::assert!(matches!(
@@ -830,9 +864,11 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                     .unwrap_or_else(|| self.owner.current_schema().element_form_default);
 
                 let ci = get_or_init_type!(self, Sequence);
-                let element = ci.elements.find_or_insert(field_ident, |ident| {
-                    ElementMeta::new(ident, type_, ElementMode::Element, form)
-                });
+                let element = ci
+                    .elements
+                    .push_or_merge(is_sequence, field_ident, |ident| {
+                        ElementMeta::new(ident, type_, ElementMode::Element, form)
+                    });
 
                 crate::assert!(matches!(
                     element.variant,
@@ -1007,6 +1043,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             not_q_name: ty.not_q_name.clone(),
             not_namespace: ty.not_namespace.clone(),
             process_contents: ty.process_contents.clone(),
+            constraint: self.resolve_any_constraint(ty),
         };
 
         let mut el = ElementMeta::any(ident, any);
@@ -1019,6 +1056,52 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         Ok(())
     }
 
+    fn resolve_any_constraint(&self, ty: &Any) -> WildcardConstraint {
+        let mut constraint =
+            self.resolve_wildcard_constraint(ty.namespace.as_ref(), ty.not_namespace.as_ref());
+
+        for item in ty.not_q_name.iter().flat_map(|x| &x.0) {
+            match item {
+                QnameListItemType::QName(x) => constraint.exclude_name(x),
+                QnameListItemType::Defined => constraint.not_defined = true,
+                QnameListItemType::DefinedSibling => constraint.not_defined_sibling = true,
+            }
+        }
+
+        constraint
+    }
+
+    fn resolve_wildcard_constraint(
+        &self,
+        namespace: Option<&NamespaceListType>,
+        not_namespace: Option<&NotNamespaceType>,
+    ) -> WildcardConstraint {
+        let target_namespace = self.owner.current_target_namespace();
+        let resolve = |items: &[BasicNamespaceListItemType]| {
+            items
+                .iter()
+                .map(|item| match item {
+                    BasicNamespaceListItemType::String(x) => {
+                        Some(Namespace::new(x.clone().into_bytes()))
+                    }
+                    BasicNamespaceListItemType::TargetNamespace => target_namespace.cloned(),
+                    BasicNamespaceListItemType::Local => None,
+                })
+                .collect()
+        };
+
+        WildcardConstraint::new(match (namespace, not_namespace) {
+            (Some(NamespaceListType::Other), _) => {
+                NamespaceConstraint::Not([None, target_namespace.cloned()].into())
+            }
+            (Some(NamespaceListType::BasicNamespaceList(x)), _) => {
+                NamespaceConstraint::OneOf(resolve(&x.0))
+            }
+            (_, Some(x)) => NamespaceConstraint::Not(resolve(&x.0)),
+            (_, None) => NamespaceConstraint::Any,
+        })
+    }
+
     #[instrument(err, level = "trace", skip(self))]
     fn apply_any_attribute(&mut self, ty: &'schema AnyAttribute) -> Result<(), Error> {
         let name = self
@@ -1028,21 +1111,56 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             .or(&ty.id)
             .finish();
         let ident = AttributeIdent::new(name);
+        let constraint = self.resolve_any_attribute_constraint(ty);
 
         let ci = get_or_init_any!(self, ComplexType);
-        ci.attributes.find_or_insert(ident, |ident| {
+        let existing = ci.attributes.iter_mut().find_map(|x| match &mut x.variant {
+            AttributeMetaVariant::Any(x) => Some(x),
+            AttributeMetaVariant::Type(_) => None,
+        });
+
+        // Only attributes that are accepted by every wildcard of a type are allowed.
+        if let Some(existing) = existing {
+            existing.constraint = existing.constraint.intersection(&constraint);
+        } else {
             let any = AnyAttributeMeta {
                 id: ty.id.clone(),
                 namespace: ty.namespace.clone(),
                 not_q_name: ty.not_q_name.clone(),
                 not_namespace: ty.not_namespace.clone(),
                 process_contents: ty.process_contents.clone(),
+                constraint,
             };
 
-            AttributeMeta::any(ident, any)
-        });
+            ci.attributes.push(AttributeMeta::any(ident, any));
+        }
 
         Ok(())
+    }
+
+    fn resolve_any_attribute_constraint(&self, ty: &AnyAttribute) -> WildcardConstraint {
+        let mut constraint =
+            self.resolve_wildcard_constraint(ty.namespace.as_ref(), ty.not_namespace.as_ref());
+
+        for item in ty.not_q_name.iter().flat_map(|x| &x.0) {
+            match item {
+                QnameListAItemType::QName(x) => constraint.exclude_name(x),
+                QnameListAItemType::Defined => constraint.not_defined = true,
+            }
+        }
+
+        constraint
+    }
+
+    /// Removes the `xs:anyAttribute` of the current type and returns it
+    /// together with its position.
+    fn take_any_attribute(&mut self) -> Option<(usize, AttributeMeta)> {
+        let Some(MetaTypeVariant::ComplexType(ci)) = &mut self.variant else {
+            return None;
+        };
+        let index = ci.attributes.iter().position(AttributeMeta::is_any)?;
+
+        Some((index, ci.attributes.remove(index)))
     }
 
     #[instrument(err, level = "trace", skip(self))]
@@ -1299,6 +1417,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
             Complex(TypeIdent),
         }
 
+        self.whitespace = self.owner.get_whitespace(&base);
+
         let (ident, base) = match (self.type_mode, self.content_mode) {
             (TypeMode::Simple, ContentMode::Simple) => {
                 self.fixed = false;
@@ -1342,32 +1462,33 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
 
         match (self.content_mode, &mut base) {
             (ContentMode::Simple, MetaTypeVariant::Enumeration(ei)) => ei.variants.clear(),
-            (ContentMode::Complex, MetaTypeVariant::ComplexType(ci)) => {
-                if let Some(content_ident) = &ci.content {
-                    let mut content_type = self.owner.get_type(content_ident)?.clone();
-
-                    match (&mut content_type.variant, mode) {
-                        (MetaTypeVariant::All(si) | MetaTypeVariant::Choice(si) | MetaTypeVariant::Sequence(si), UpdateMode::Restriction) => {
-                            si.elements.retain(|element| element.min_occurs > 0);
-                        }
-                        (_, UpdateMode::Extension) => (),
-                        (_, _) => tracing::warn!("Complex type does not has `All`, `Choice` or `Sequence` as content: {content_ident:#?} => {content_type:#?}!"),
-                    }
-
-                    let content_name = self.owner.make_content_name();
-                    let content_ident = TypeIdent {
-                        ns: self.owner.current_ns_id(),
-                        schema: self.owner.current_schema_id(),
-                        name: content_name,
-                        type_: IdentType::Type,
-                    };
-
-                    self.owner
-                        .add_type(content_ident.clone(), content_type, false)?;
-
-                    ci.content = Some(content_ident);
+            (ContentMode::Complex, MetaTypeVariant::ComplexType(ci)) => match mode {
+                // A restriction has to repeat its whole content, so only the
+                // attributes are inherited from the base type.
+                UpdateMode::Restriction => {
+                    ci.content = None;
+                    ci.min_occurs = 1;
+                    ci.max_occurs = MaxOccurs::Bounded(1);
                 }
-            }
+                UpdateMode::Extension => {
+                    if let Some(content_ident) = &ci.content {
+                        let content_type = self.owner.get_type(content_ident)?.clone();
+
+                        let content_name = self.owner.make_content_name();
+                        let content_ident = TypeIdent {
+                            ns: self.owner.current_ns_id(),
+                            schema: self.owner.current_schema_id(),
+                            name: content_name,
+                            type_: IdentType::Type,
+                        };
+
+                        self.owner
+                            .add_type(content_ident.clone(), content_type, false)?;
+
+                        ci.content = Some(content_ident);
+                    }
+                }
+            },
             (_, _) => (),
         }
 
@@ -1483,6 +1604,7 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 };
 
                 let mut content_ident = content_ident;
+                let whitespace = self.owner.get_whitespace(&content_ident);
 
                 let content = self
                     .owner
@@ -1512,7 +1634,8 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
                 f(&mut processor)?;
 
                 let content = processor.variant.unwrap();
-                let content = MetaType::new(content);
+                let mut content = MetaType::new(content);
+                content.whitespace = effective_whitespace(&content.variant, whitespace);
 
                 self.owner.add_type(content_ident, content, true)?;
             }
@@ -1540,9 +1663,17 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         F: FnOnce(&mut VariantProcessor<'_, 'state, 'schema>) -> Result<(), Error>,
     {
         enum UpdateContentMode {
+            /// The type has no content yet.
             Unknown,
+
+            /// Add the new elements to the existing group.
             Update,
+
+            /// Add the new content as nested group to the existing group.
             Append,
+
+            /// Add the new elements to the group that wraps the content of the base type.
+            Extend,
         }
 
         #[allow(clippy::large_enum_variant)]
@@ -1565,21 +1696,34 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         let is_cached = cached_ident.is_some();
 
         let mut variant = None;
+        let mut nest_base = false;
         let mut update_content_mode = UpdateContentMode::Unknown;
 
         if let Some(MetaTypeVariant::ComplexType(ci)) = &self.variant {
             if let Some(content_ident) = &ci.content {
-                let content_ty = self.owner.get_type(content_ident)?;
-
-                match (complex_content_type, &content_ty.variant) {
+                let base = &self.owner.get_type(content_ident)?.variant;
+                let is_base_flat = matches!(base, MetaTypeVariant::Sequence(_))
+                    && is_once(ci.min_occurs, ci.max_occurs);
+                let is_new_flat = matches!(complex_content_type, ComplexContentType::Sequence)
+                    && is_once(min_occurs, max_occurs);
+                let is_all = matches!(
+                    (complex_content_type, base),
                     (ComplexContentType::All, MetaTypeVariant::All(_))
-                    | (ComplexContentType::Choice, MetaTypeVariant::Choice(_))
-                    | (ComplexContentType::Sequence, MetaTypeVariant::Sequence(_)) => {
-                        variant = Some(content_ty.variant.clone());
-                        cached_ident = None;
-                        update_content_mode = UpdateContentMode::Update;
-                    }
-                    (_, _) => update_content_mode = UpdateContentMode::Append,
+                );
+
+                update_content_mode = if is_all || (is_base_flat && is_new_flat) {
+                    variant = Some(base.clone());
+
+                    UpdateContentMode::Update
+                } else if is_new_flat {
+                    UpdateContentMode::Extend
+                } else {
+                    UpdateContentMode::Append
+                };
+                nest_base = !is_all && !is_base_flat;
+
+                if !matches!(update_content_mode, UpdateContentMode::Append) {
+                    cached_ident = None;
                 }
             }
         }
@@ -1614,12 +1758,19 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
 
             // Remember the group only for a plain copy of it, an updated content
             // also contains the elements of the complex type.
-            if !matches!(update_content_mode, UpdateContentMode::Update) {
+            if !matches!(
+                update_content_mode,
+                UpdateContentMode::Update | UpdateContentMode::Extend
+            ) {
                 si.group.clone_from(&group_ident);
             }
 
             Output::Type(ty)
         };
+
+        if nest_base {
+            self.nest_base_content()?;
+        }
 
         let ns = self.owner.current_ns_id();
 
@@ -1652,6 +1803,26 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
 
                     ci.min_occurs = ci.min_occurs.min(min_occurs);
                     ci.max_occurs = ci.max_occurs.max(max_occurs);
+                }
+                UpdateContentMode::Extend => {
+                    let (
+                        Output::Type(MetaType {
+                            variant: MetaTypeVariant::Sequence(new),
+                            ..
+                        }),
+                        Some(content_ident),
+                    ) = (output, &ci.content)
+                    else {
+                        return Err(Error::ExpectedGroupType);
+                    };
+
+                    let content = self.owner.get_type_mut(content_ident)?;
+                    let MetaTypeVariant::Sequence(si) = &mut content.variant else {
+                        return Err(Error::ExpectedGroupType);
+                    };
+
+                    si.is_mixed |= new.is_mixed;
+                    si.elements.extend(new.elements.0);
                 }
                 UpdateContentMode::Append => {
                     let element_ident = match output {
@@ -1747,6 +1918,58 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
         Ok(())
     }
 
+    /// Replaces the content of the current complex type by a sequence that
+    /// contains the old content as nested group with its own occurrence.
+    fn nest_base_content(&mut self) -> Result<(), Error> {
+        let Some(MetaTypeVariant::ComplexType(ci)) = &mut self.variant else {
+            return Ok(());
+        };
+        let Some(base_ident) = ci.content.take() else {
+            return Ok(());
+        };
+
+        let ns = self.owner.current_ns_id();
+        let field_name = self
+            .owner
+            .name_builder()
+            .generate_id()
+            .shared_name("Content")
+            .finish();
+
+        let mut element = ElementMeta::new(
+            ElementIdent::new(field_name).with_ns(ns),
+            base_ident,
+            ElementMode::Group,
+            FormChoiceType::Unqualified,
+        );
+        element.min_occurs = ci.min_occurs;
+        element.max_occurs = ci.max_occurs;
+
+        let group = GroupMeta {
+            is_mixed: self.owner.is_mixed(),
+            elements: ElementsMeta(vec![element]),
+            group: None,
+        };
+        let content_ident = TypeIdent {
+            ns,
+            schema: self.owner.current_schema_id(),
+            name: self.owner.make_content_name(),
+            type_: IdentType::Type,
+        };
+
+        self.owner.add_type(
+            content_ident.clone(),
+            MetaType::new(MetaTypeVariant::Sequence(group)),
+            false,
+        )?;
+
+        ci.content = Some(content_ident);
+        ci.min_occurs = 1;
+        ci.max_occurs = MaxOccurs::Bounded(1);
+
+        Ok(())
+    }
+
     fn make_field_name_and_type(&mut self, ty: &'schema GroupType) -> (Name, TypeIdent) {
         let name = self
             .owner
@@ -1790,6 +2013,25 @@ impl<'a, 'state, 'schema> VariantProcessor<'a, 'state, 'schema> {
 /* ElementsMeta */
 
 impl ElementsMeta {
+    /// Adds an element to the list. A sequence may contain the same element
+    /// more than once. Inside of `xs:choice` and `xs:all` this is not allowed
+    /// by XSD, so equal elements are merged there.
+    fn push_or_merge<F>(&mut self, is_sequence: bool, ident: ElementIdent, f: F) -> &mut ElementMeta
+    where
+        F: FnOnce(ElementIdent) -> ElementMeta,
+    {
+        let vec = &mut **self;
+
+        let existing = vec.iter().position(|x| !is_sequence && x.ident == ident);
+        let index = existing.unwrap_or_else(|| {
+            vec.push(f(ident));
+
+            vec.len() - 1
+        });
+
+        &mut vec[index]
+    }
+
     fn insert_checked<F>(&mut self, ident: ElementIdent, f: F) -> &mut ElementMeta
     where
         F: FnOnce(ElementIdent) -> ElementMeta,
@@ -1823,6 +2065,10 @@ impl ElementsMeta {
 }
 
 /* Helper */
+
+fn is_once(min_occurs: MinOccurs, max_occurs: MaxOccurs) -> bool {
+    min_occurs == 1 && max_occurs == MaxOccurs::Bounded(1)
+}
 
 fn prepare_substitution_group(
     processor: &mut VariantProcessor<'_, '_, '_>,
@@ -1870,4 +2116,18 @@ fn prepare_substitution_group(
     }
 
     Ok(())
+}
+
+/// Combines the inherited whitespace handling with the `xs:whiteSpace` facet
+/// of the passed `variant`, the strictest one wins.
+fn effective_whitespace(variant: &MetaTypeVariant, inherited: WhiteSpace) -> WhiteSpace {
+    let own = match variant {
+        MetaTypeVariant::SimpleType(x) if x.is_list => WhiteSpace::Collapse,
+        MetaTypeVariant::SimpleType(x) => x.constrains.whitespace,
+        MetaTypeVariant::Enumeration(x) => x.constrains.whitespace,
+        MetaTypeVariant::Union(x) => x.constrains.whitespace,
+        _ => WhiteSpace::Preserve,
+    };
+
+    inherited.max(own)
 }

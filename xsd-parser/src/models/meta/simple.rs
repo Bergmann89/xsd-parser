@@ -1,5 +1,7 @@
 use std::hash::{Hash, Hasher};
 
+use xsd_parser_runtime::quick_xml::{whitespace_collapse, whitespace_replace};
+
 use crate::models::TypeIdent;
 
 use super::{Constrains, MetaTypes, TypeEq};
@@ -23,7 +25,11 @@ pub struct SimpleMeta {
 }
 
 /// Defines how to deal with whitespaces inside a XML element.
-#[derive(Default, Debug, Clone, Copy, Hash, Eq, PartialEq)]
+///
+/// The variants are ordered from the weakest to the strictest handling, so
+/// the effective handling of a derived type is the maximum along its
+/// derivation chain.
+#[derive(Default, Debug, Clone, Copy, Hash, Eq, PartialEq, Ord, PartialOrd)]
 pub enum WhiteSpace {
     /// Whitespace is kept exactly as written.
     #[default]
@@ -35,6 +41,18 @@ pub enum WhiteSpace {
     /// All whitespace sequences are collapsed to a single space, and
     /// leading/trailing whitespace is removed.
     Collapse,
+}
+
+impl WhiteSpace {
+    /// Apply this whitespace handling to the passed `value`.
+    #[must_use]
+    pub fn normalize(self, value: &str) -> String {
+        match self {
+            Self::Preserve => value.to_owned(),
+            Self::Replace => whitespace_replace(value),
+            Self::Collapse => whitespace_collapse(value),
+        }
+    }
 }
 
 impl SimpleMeta {

@@ -32,7 +32,7 @@ impl<'types> DataType<'types> {
             M::Union(x) => D::Union(UnionData::new(x, ctx)?),
             M::Dynamic(x) => D::Dynamic(DynamicData::new(x, ctx)?),
             M::Reference(x) => D::Reference(ReferenceData::new(x, ctx)?),
-            M::Enumeration(x) => D::Enumeration(EnumerationData::new(x, ctx)?),
+            M::Enumeration(x) => D::Enumeration(EnumerationData::new(x, meta.whitespace, ctx)?),
             M::All(x) => D::Complex(ComplexData::new_all(x, ctx, meta.form())?),
             M::Choice(x) => D::Complex(ComplexData::new_choice(x, ctx, meta.form())?),
             M::Sequence(x) => D::Complex(ComplexData::new_sequence(x, ctx, meta.form())?),

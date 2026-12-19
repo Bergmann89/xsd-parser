@@ -2,7 +2,7 @@ use core::fmt::Debug;
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
+        BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer, WithDeserializer,
         WithSerializer,
     },
     xml::{AnyElement, AnySimpleType, Nillable},
@@ -55,6 +55,7 @@ impl WithSerializer for FooType {
 }
 impl WithDeserializer for FooType {
     type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Foo")];
 }
 #[derive(Debug)]
 pub struct ChildType {
@@ -186,6 +187,7 @@ impl WithSerializer for CircleType {
 }
 impl WithDeserializer for CircleType {
     type Deserializer = quick_xml_deserialize::CircleTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"O"), b"Circle")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
@@ -777,8 +779,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -794,8 +805,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -811,8 +831,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -828,8 +857,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -845,8 +883,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -862,8 +909,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -879,8 +935,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -892,8 +957,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {
@@ -1088,7 +1163,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1383,7 +1458,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1400,7 +1475,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1578,7 +1653,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

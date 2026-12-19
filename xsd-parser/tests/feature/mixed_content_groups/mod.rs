@@ -104,7 +104,7 @@ fn write_quick_xml_normal() {
 
     crate::utils::quick_xml_write_test(
         &obj,
-        "tns:Example",
+        "tns:Normal",
         "tests/feature/mixed_content_groups/example/normal.xml",
     );
 }
@@ -135,7 +135,7 @@ fn write_quick_xml_mixed() {
 
     crate::utils::quick_xml_write_test(
         &obj,
-        "tns:Example",
+        "tns:Mixed",
         "tests/feature/mixed_content_groups/example/mixed.xml",
     );
 }

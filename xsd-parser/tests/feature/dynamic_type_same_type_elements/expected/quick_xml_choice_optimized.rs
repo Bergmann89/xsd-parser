@@ -1,6 +1,6 @@
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -42,6 +42,7 @@ impl WithSerializer for ZooType {
 }
 impl WithDeserializer for ZooType {
     type Deserializer = quick_xml_deserialize::ZooTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"zoo")];
 }
 #[derive(Debug)]
 pub enum AnimalType {
@@ -140,7 +141,6 @@ impl WithDeserializer for DogType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use std::borrow::Cow;
     use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
@@ -275,7 +275,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Pet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Pet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -473,10 +477,13 @@ pub mod quick_xml_deserialize {
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if helper.check_start_tag_name(&event, ns, name) {
-                    let type_name = helper
+                    let Some(type_name) = helper
                         .get_dynamic_type_from_attrib_bytes(x)?
-                        .unwrap_or(Cow::Borrowed("animal"))
-                        .into_owned();
+                        .map(|x| x.into_owned())
+                    else {
+                        let output = <super::AnimalDyn as WithDeserializer>::init(helper, event)?;
+                        return self.handle_animal(helper, Default::default(), None, output);
+                    };
                     if matches!(
                         helper.resolve_element_local_name(QName(&type_name), &super::NS_TNS),
                         Some(b"animal")

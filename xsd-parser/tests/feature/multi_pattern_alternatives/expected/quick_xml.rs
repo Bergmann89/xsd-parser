@@ -5,7 +5,7 @@ use xsd_parser_runtime::{
     facets::ValidateError,
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
-        DeserializeBytes, DeserializeHelper, Error, SerializeBytes, SerializeHelper,
+        DeserializeBytes, DeserializeHelper, Error, RootNames, SerializeBytes, SerializeHelper,
         WithDeserializerFromBytes, WithSerializeToBytes,
     },
 };
@@ -79,4 +79,6 @@ impl DeserializeBytes for OperatingModeType {
         Ok(Self::new(inner).map_err(|error| (bytes, error))?)
     }
 }
-impl WithDeserializerFromBytes for OperatingModeType {}
+impl WithDeserializerFromBytes for OperatingModeType {
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"OperatingMode")];
+}

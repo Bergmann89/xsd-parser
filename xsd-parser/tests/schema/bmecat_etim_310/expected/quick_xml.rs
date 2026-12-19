@@ -3,9 +3,10 @@ use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
     quick_xml::{
         DeserializeBytes, DeserializeHelper, ElementNamespace, Error, ErrorKind, RawByteStr,
-        SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
+        RootNames, SerializeBytes, SerializeHelper, WithDeserializer, WithDeserializerFromBytes,
         WithSerializeToBytes, WithSerializer,
     },
+    xml::Token,
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -78,6 +79,10 @@ impl WithSerializer for BmecatElementTypeContent {
 }
 impl WithDeserializer for BmecatElementType {
     type Deserializer = quick_xml_deserialize::BmecatElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BMECAT",
+    )];
 }
 impl WithDeserializer for BmecatElementTypeContent {
     type Deserializer = quick_xml_deserialize::BmecatElementTypeContentDeserializer;
@@ -142,6 +147,10 @@ impl WithSerializer for HeaderElementType {
 }
 impl WithDeserializer for HeaderElementType {
     type Deserializer = quick_xml_deserialize::HeaderElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"HEADER",
+    )];
 }
 #[derive(Debug)]
 pub struct TNewCatalogElementType {
@@ -173,6 +182,10 @@ impl WithSerializer for TNewCatalogElementType {
 }
 impl WithDeserializer for TNewCatalogElementType {
     type Deserializer = quick_xml_deserialize::TNewCatalogElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_NEW_CATALOG",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdateProductsElementType {
@@ -205,6 +218,10 @@ impl WithSerializer for TUpdateProductsElementType {
 }
 impl WithDeserializer for TUpdateProductsElementType {
     type Deserializer = quick_xml_deserialize::TUpdateProductsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UPDATE_PRODUCTS",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdatePricesElementType {
@@ -237,6 +254,10 @@ impl WithSerializer for TUpdatePricesElementType {
 }
 impl WithDeserializer for TUpdatePricesElementType {
     type Deserializer = quick_xml_deserialize::TUpdatePricesElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UPDATE_PRICES",
+    )];
 }
 #[derive(Debug)]
 pub struct CatalogElementType {
@@ -275,6 +296,10 @@ impl WithSerializer for CatalogElementType {
 }
 impl WithDeserializer for CatalogElementType {
     type Deserializer = quick_xml_deserialize::CatalogElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CATALOG",
+    )];
 }
 #[derive(Debug)]
 pub struct BuyerElementType {
@@ -307,6 +332,10 @@ impl WithSerializer for BuyerElementType {
 }
 impl WithDeserializer for BuyerElementType {
     type Deserializer = quick_xml_deserialize::BuyerElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BUYER",
+    )];
 }
 #[derive(Debug)]
 pub struct SupplierElementType {
@@ -341,6 +370,10 @@ impl WithSerializer for SupplierElementType {
 }
 impl WithDeserializer for SupplierElementType {
     type Deserializer = quick_xml_deserialize::SupplierElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SUPPLIER",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxHeader {
@@ -422,6 +455,10 @@ impl WithSerializer for TNewCatalogProductElementType {
 }
 impl WithDeserializer for TNewCatalogProductElementType {
     type Deserializer = quick_xml_deserialize::TNewCatalogProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_NewCatalogProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdateProductsProductElementType {
@@ -466,6 +503,10 @@ impl WithSerializer for TUpdateProductsProductElementType {
 }
 impl WithDeserializer for TUpdateProductsProductElementType {
     type Deserializer = quick_xml_deserialize::TUpdateProductsProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UpdateProductsProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct TUpdatePricesProductElementType {
@@ -510,6 +551,10 @@ impl WithSerializer for TUpdatePricesProductElementType {
 }
 impl WithDeserializer for TUpdatePricesProductElementType {
     type Deserializer = quick_xml_deserialize::TUpdatePricesProductElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"T_UpdatePricesProduct",
+    )];
 }
 #[derive(Debug)]
 pub struct LanguageElementType {
@@ -542,6 +587,10 @@ impl WithSerializer for LanguageElementType {
 }
 impl WithDeserializer for LanguageElementType {
     type Deserializer = quick_xml_deserialize::LanguageElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"LANGUAGE",
+    )];
 }
 #[derive(Debug)]
 pub struct DtMlstring {
@@ -574,11 +623,142 @@ impl WithSerializer for DtMlstring {
 }
 impl WithDeserializer for DtMlstring {
     type Deserializer = quick_xml_deserialize::DtMlstringDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"ADDRESS_REMARKS",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CATALOG_NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CITY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CONTACT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"COUNTRY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DEPARTMENT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DESCRIPTION_LONG",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"DESCRIPTION_SHORT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FDESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FNAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FVALUE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"FVALUE_DETAILS",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"KEYWORD",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MANUFACTURER_TYPE_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_ALT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_ROOT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"MIME_SOURCE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME2",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"NAME3",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"REFERENCE_DESCR",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"STATE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"STREET",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"SYNONYM",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.ADDITIONAL_FACTOR_INFO",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.DESCRIPTION_VERY_SHORT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.MATERIAL_BASIS_SURCHARGE_TABLE",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PACKING_UNIT_NAME",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PRODUCT_SERIES",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.PRODUCT_VARIATION",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"UDX.EDXF.TENDER_TEXT",
+        ),
+        (Some(b"http://www.etim-international.com/bmecat/31"), b"ZIP"),
+    ];
 }
 #[derive(Debug)]
 pub struct CatalogDatetimeElementType {
     pub type_: CatalogDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -608,6 +788,10 @@ impl WithSerializer for CatalogDatetimeElementType {
 }
 impl WithDeserializer for CatalogDatetimeElementType {
     type Deserializer = quick_xml_deserialize::CatalogDatetimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CatalogDatetime",
+    )];
 }
 #[derive(Debug)]
 pub enum DtCurrencies {
@@ -1102,7 +1286,18 @@ impl DeserializeBytes for DtCurrencies {
         }
     }
 }
-impl WithDeserializerFromBytes for DtCurrencies {}
+impl WithDeserializerFromBytes for DtCurrencies {
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CURRENCY",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"PRICE_CURRENCY",
+        ),
+    ];
+}
 #[derive(Debug)]
 pub struct TypePartyId {
     pub type_: Option<String>,
@@ -1134,6 +1329,16 @@ impl WithSerializer for TypePartyId {
 }
 impl WithDeserializer for TypePartyId {
     type Deserializer = quick_xml_deserialize::TypePartyIdDeserializer;
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"BUYER_ID",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"SUPPLIER_ID",
+        ),
+    ];
 }
 #[derive(Debug)]
 pub struct SupplierAddressElementType {
@@ -1173,6 +1378,10 @@ impl WithSerializer for SupplierAddressElementType {
 }
 impl WithDeserializer for SupplierAddressElementType {
     type Deserializer = quick_xml_deserialize::SupplierAddressElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SupplierAddress",
+    )];
 }
 #[derive(Debug)]
 pub struct MimeInfoElementType {
@@ -1204,6 +1413,10 @@ impl WithSerializer for MimeInfoElementType {
 }
 impl WithDeserializer for MimeInfoElementType {
     type Deserializer = quick_xml_deserialize::MimeInfoElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME_INFO",
+    )];
 }
 #[derive(Debug)]
 pub enum TNewCatalogProductMode {
@@ -1259,6 +1472,10 @@ impl WithSerializer for SupplierPidElementType {
 }
 impl WithDeserializer for SupplierPidElementType {
     type Deserializer = quick_xml_deserialize::SupplierPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SUPPLIER_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductDetailsElementType {
@@ -1301,6 +1518,10 @@ impl WithSerializer for ProductDetailsElementType {
 }
 impl WithDeserializer for ProductDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductFeaturesElementType {
@@ -1334,6 +1555,10 @@ impl WithSerializer for ProductFeaturesElementType {
 }
 impl WithDeserializer for ProductFeaturesElementType {
     type Deserializer = quick_xml_deserialize::ProductFeaturesElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_FEATURES",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductOrderDetailsElementType {
@@ -1374,6 +1599,10 @@ impl WithSerializer for ProductOrderDetailsElementType {
 }
 impl WithDeserializer for ProductOrderDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductOrderDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_ORDER_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductPriceDetailsElementType {
@@ -1411,6 +1640,10 @@ impl WithSerializer for ProductPriceDetailsElementType {
 }
 impl WithDeserializer for ProductPriceDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_PRICE_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxProduct {
@@ -1418,8 +1651,8 @@ pub struct UdxProduct {
     pub udx_edxf_description_very_short: Vec<DtMlstring>,
     pub udx_edxf_brand_name: Option<String>,
     pub udx_edxf_tender_text: Vec<DtMlstring>,
-    pub udx_edxf_valid_from: Option<String>,
-    pub udx_edxf_expiration_date: Option<String>,
+    pub udx_edxf_valid_from: Option<Token>,
+    pub udx_edxf_expiration_date: Option<Token>,
     pub udx_edxf_discount_group: Option<UdxEdxfDiscountGroupElementType>,
     pub udx_edxf_bonus_group_supplier: Option<String>,
     pub udx_edxf_pkwiu: Option<String>,
@@ -1462,6 +1695,10 @@ impl WithSerializer for UdxProduct {
 }
 impl WithDeserializer for UdxProduct {
     type Deserializer = quick_xml_deserialize::UdxProductDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"USER_DEFINED_EXTENSIONS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductReferenceElementType {
@@ -1499,6 +1736,10 @@ impl WithSerializer for ProductReferenceElementType {
 }
 impl WithDeserializer for ProductReferenceElementType {
     type Deserializer = quick_xml_deserialize::ProductReferenceElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_REFERENCE",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductLogisticDetailsElementType {
@@ -1536,6 +1777,10 @@ impl WithSerializer for ProductLogisticDetailsElementType {
 }
 impl WithDeserializer for ProductLogisticDetailsElementType {
     type Deserializer = quick_xml_deserialize::ProductLogisticDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_LOGISTIC_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub enum TUpdateProductsProductMode {
@@ -3066,6 +3311,10 @@ impl WithSerializer for MimeElementType {
 }
 impl WithDeserializer for MimeElementType {
     type Deserializer = quick_xml_deserialize::MimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME",
+    )];
 }
 #[derive(Debug)]
 pub struct InternationalPidElementType {
@@ -3100,6 +3349,10 @@ impl WithSerializer for InternationalPidElementType {
 }
 impl WithDeserializer for InternationalPidElementType {
     type Deserializer = quick_xml_deserialize::InternationalPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"INTERNATIONAL_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct BuyerPidElementType {
@@ -3132,6 +3385,10 @@ impl WithSerializer for BuyerPidElementType {
 }
 impl WithDeserializer for BuyerPidElementType {
     type Deserializer = quick_xml_deserialize::BuyerPidElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"BUYER_PID",
+    )];
 }
 #[derive(Debug)]
 pub struct SpecialTreatmentClassElementType {
@@ -3168,6 +3425,10 @@ impl WithSerializer for SpecialTreatmentClassElementType {
 }
 impl WithDeserializer for SpecialTreatmentClassElementType {
     type Deserializer = quick_xml_deserialize::SpecialTreatmentClassElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"SPECIAL_TREATMENT_CLASS",
+    )];
 }
 #[derive(Debug)]
 pub struct RemarksElementType {
@@ -3201,6 +3462,10 @@ impl WithSerializer for RemarksElementType {
 }
 impl WithDeserializer for RemarksElementType {
     type Deserializer = quick_xml_deserialize::RemarksElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"REMARKS",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductStatusElementType {
@@ -3234,6 +3499,10 @@ impl WithSerializer for ProductStatusElementType {
 }
 impl WithDeserializer for ProductStatusElementType {
     type Deserializer = quick_xml_deserialize::ProductStatusElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_STATUS",
+    )];
 }
 #[derive(Debug)]
 pub struct TypeClassificationGroupId {
@@ -3266,6 +3535,10 @@ impl WithSerializer for TypeClassificationGroupId {
 }
 impl WithDeserializer for TypeClassificationGroupId {
     type Deserializer = quick_xml_deserialize::TypeClassificationGroupIdDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"REFERENCE_FEATURE_GROUP_ID",
+    )];
 }
 #[derive(Debug)]
 pub struct FeatureElementType {
@@ -3300,6 +3573,10 @@ impl WithSerializer for FeatureElementType {
 }
 impl WithDeserializer for FeatureElementType {
     type Deserializer = quick_xml_deserialize::FeatureElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"FEATURE",
+    )];
 }
 #[derive(Debug)]
 pub enum DtPunit {
@@ -3428,11 +3705,26 @@ impl DeserializeBytes for DtPunit {
         }
     }
 }
-impl WithDeserializerFromBytes for DtPunit {}
+impl WithDeserializerFromBytes for DtPunit {
+    const ROOT_NAMES: RootNames = &[
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"CONTENT_UNIT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"ORDER_UNIT",
+        ),
+        (
+            Some(b"http://www.etim-international.com/bmecat/31"),
+            b"PRICE_UNIT",
+        ),
+    ];
+}
 #[derive(Debug)]
 pub struct ProductPriceDetailsDatetimeElementType {
     pub type_: ProductPriceDetailsDatetimeType,
-    pub date: String,
+    pub date: Token,
     pub time: Option<String>,
     pub timezone: Option<String>,
 }
@@ -3456,6 +3748,10 @@ impl WithSerializer for ProductPriceDetailsDatetimeElementType {
 }
 impl WithDeserializer for ProductPriceDetailsDatetimeElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceDetailsDatetimeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"ProductPriceDetailsDatetime",
+    )];
 }
 #[derive(Debug)]
 pub struct ProductPriceElementType {
@@ -3493,6 +3789,10 @@ impl WithSerializer for ProductPriceElementType {
 }
 impl WithDeserializer for ProductPriceElementType {
     type Deserializer = quick_xml_deserialize::ProductPriceElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"PRODUCT_PRICE",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfDiscountGroupElementType {
@@ -3554,6 +3854,10 @@ impl WithSerializer for UdxEdxfDiscountGroupElementTypeContent {
 }
 impl WithDeserializer for UdxEdxfDiscountGroupElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfDiscountGroupElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.DISCOUNT_GROUP",
+    )];
 }
 impl WithDeserializer for UdxEdxfDiscountGroupElementTypeContent {
     type Deserializer = quick_xml_deserialize::UdxEdxfDiscountGroupElementTypeContentDeserializer;
@@ -3561,7 +3865,7 @@ impl WithDeserializer for UdxEdxfDiscountGroupElementTypeContent {
 #[derive(Debug)]
 pub struct UdxEdxfDeclarationElementType {
     pub type_: String,
-    pub date: Option<String>,
+    pub date: Option<Token>,
     pub content: String,
 }
 impl WithSerializer for UdxEdxfDeclarationElementType {
@@ -3594,6 +3898,10 @@ impl WithSerializer for UdxEdxfDeclarationElementType {
 }
 impl WithDeserializer for UdxEdxfDeclarationElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfDeclarationElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.DECLARATION",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfAdditionalFactorsElementType {
@@ -3630,6 +3938,10 @@ impl WithSerializer for UdxEdxfAdditionalFactorsElementType {
 }
 impl WithDeserializer for UdxEdxfAdditionalFactorsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfAdditionalFactorsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.ADDITIONAL_FACTORS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchNumbersElementType {
@@ -3656,6 +3968,10 @@ impl WithSerializer for UdxEdxfCountryBranchNumbersElementType {
 }
 impl WithDeserializer for UdxEdxfCountryBranchNumbersElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfCountryBranchNumbersElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.COUNTRY_BRANCH_NUMBERS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchSupplierIdsElementType {
@@ -3684,6 +4000,10 @@ impl WithSerializer for UdxEdxfCountryBranchSupplierIdsElementType {
 impl WithDeserializer for UdxEdxfCountryBranchSupplierIdsElementType {
     type Deserializer =
         quick_xml_deserialize::UdxEdxfCountryBranchSupplierIdsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.COUNTRY_BRANCH_SUPPLIER_IDS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfPackingUnitsElementType {
@@ -3719,6 +4039,10 @@ impl WithSerializer for UdxEdxfPackingUnitsElementType {
 }
 impl WithDeserializer for UdxEdxfPackingUnitsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfPackingUnitsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PACKING_UNITS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfProductLogisticDetailsElementType {
@@ -3746,10 +4070,14 @@ impl WithSerializer for UdxEdxfProductLogisticDetailsElementType {
 }
 impl WithDeserializer for UdxEdxfProductLogisticDetailsElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfProductLogisticDetailsElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PRODUCT_LOGISTIC_DETAILS",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfReachElementType {
-    pub udx_edxf_reach_listdate: Option<String>,
+    pub udx_edxf_reach_listdate: Option<Token>,
     pub udx_edxf_reach_info: String,
 }
 impl WithSerializer for UdxEdxfReachElementType {
@@ -3778,6 +4106,10 @@ impl WithSerializer for UdxEdxfReachElementType {
 }
 impl WithDeserializer for UdxEdxfReachElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfReachElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.REACH",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfSurchargeListElementType {
@@ -3813,6 +4145,10 @@ impl WithSerializer for UdxEdxfSurchargeListElementType {
 }
 impl WithDeserializer for UdxEdxfSurchargeListElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeListElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.SURCHARGE_LIST",
+    )];
 }
 #[derive(Debug)]
 pub enum ProductReferenceType {
@@ -3898,6 +4234,10 @@ impl WithSerializer for CustomsTariffNumberElementType {
 }
 impl WithDeserializer for CustomsTariffNumberElementType {
     type Deserializer = quick_xml_deserialize::CustomsTariffNumberElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"CUSTOMS_TARIFF_NUMBER",
+    )];
 }
 #[derive(Debug)]
 pub enum MimePurposeElementType {
@@ -3942,7 +4282,12 @@ impl DeserializeBytes for MimePurposeElementType {
         }
     }
 }
-impl WithDeserializerFromBytes for MimePurposeElementType {}
+impl WithDeserializerFromBytes for MimePurposeElementType {
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"MIME_PURPOSE",
+    )];
+}
 #[derive(Debug)]
 pub enum ProductStatusType {
     Bargain,
@@ -4065,6 +4410,10 @@ impl WithSerializer for UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberEle
 }
 impl WithDeserializer for UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberElementType {
     type Deserializer = quick_xml_deserialize :: UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumberElementTypeDeserializer ;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UdxEdxfCountryBranchNumbersUdxEdxfCountryBranchNumber",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementType {
@@ -4092,6 +4441,10 @@ impl WithSerializer for UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSuppl
 }
 impl WithDeserializer for UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementType {
     type Deserializer = quick_xml_deserialize :: UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierIdElementTypeDeserializer ;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UdxEdxfCountryBranchSupplierIdsUdxEdxfCountryBranchSupplierId",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfPackingUnitElementType {
@@ -4139,6 +4492,10 @@ impl WithSerializer for UdxEdxfPackingUnitElementType {
 }
 impl WithDeserializer for UdxEdxfPackingUnitElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfPackingUnitElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.PACKING_UNIT",
+    )];
 }
 #[derive(Debug)]
 pub struct UdxEdxfSurchargeElementType {
@@ -4214,16 +4571,23 @@ impl WithSerializer for UdxEdxfSurchargeElementTypeContent {
 }
 impl WithDeserializer for UdxEdxfSurchargeElementType {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeElementTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.etim-international.com/bmecat/31"),
+        b"UDX.EDXF.SURCHARGE",
+    )];
 }
 impl WithDeserializer for UdxEdxfSurchargeElementTypeContent {
     type Deserializer = quick_xml_deserialize::UdxEdxfSurchargeElementTypeContentDeserializer;
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_runtime::quick_xml::{
-        BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
-        DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
-        ErrorKind, Event, RawByteStr, WithDeserializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            BytesStart, ContentDeserializer, DeserializeHelper, Deserializer, DeserializerArtifact,
+            DeserializerEvent, DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error,
+            ErrorKind, Event, RawByteStr, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeDeserializer {
@@ -5274,7 +5638,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5291,7 +5655,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5308,7 +5672,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5325,7 +5689,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5345,7 +5709,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5540,7 +5904,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5745,7 +6109,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5949,7 +6313,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6568,7 +6932,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6585,7 +6949,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6602,7 +6966,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6619,7 +6983,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6636,7 +7000,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6653,7 +7017,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6670,7 +7034,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6687,7 +7051,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6939,7 +7303,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -6956,7 +7320,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -7325,7 +7689,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -7342,7 +7706,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -7359,7 +7723,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -7376,7 +7740,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -7564,7 +7928,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8288,7 +8652,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8305,7 +8669,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8322,7 +8686,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8339,7 +8703,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8356,7 +8720,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8373,7 +8737,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8393,7 +8757,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8410,7 +8774,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -8430,7 +8794,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9159,7 +9523,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9176,7 +9540,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9193,7 +9557,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9210,7 +9574,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9227,7 +9591,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9244,7 +9608,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9264,7 +9628,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9281,7 +9645,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9301,7 +9665,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9646,7 +10010,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9663,7 +10027,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9683,7 +10047,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -9997,7 +10361,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct CatalogDatetimeElementTypeDeserializer {
         type_: super::CatalogDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         time: Option<String>,
         timezone: Option<String>,
         state__: Box<CatalogDatetimeElementTypeDeserializerState>,
@@ -10005,7 +10369,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum CatalogDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Time(Option<<String as WithDeserializer>::Deserializer>),
         Timezone(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
@@ -10052,7 +10416,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -10078,7 +10442,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<CatalogDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use CatalogDatetimeElementTypeDeserializerState as S;
@@ -10265,7 +10629,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10282,7 +10646,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10299,7 +10663,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11010,7 +11374,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11027,7 +11391,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11044,7 +11408,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11061,7 +11425,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11078,7 +11442,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11095,7 +11459,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11112,7 +11476,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11129,7 +11493,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11322,7 +11686,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12280,7 +12644,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12297,7 +12661,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12314,7 +12678,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12331,7 +12695,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12348,7 +12712,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12365,7 +12729,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12382,7 +12746,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12402,7 +12766,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12422,7 +12786,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12439,7 +12803,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12456,7 +12820,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12473,7 +12837,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12821,7 +13185,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12845,7 +13209,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12862,7 +13226,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13361,7 +13725,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13378,7 +13742,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13395,7 +13759,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13412,7 +13776,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13429,7 +13793,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13446,7 +13810,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13784,7 +14148,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13801,7 +14165,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13818,7 +14182,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13864,8 +14228,8 @@ pub mod quick_xml_deserialize {
         udx_edxf_description_very_short: Vec<super::DtMlstring>,
         udx_edxf_brand_name: Option<String>,
         udx_edxf_tender_text: Vec<super::DtMlstring>,
-        udx_edxf_valid_from: Option<String>,
-        udx_edxf_expiration_date: Option<String>,
+        udx_edxf_valid_from: Option<Token>,
+        udx_edxf_expiration_date: Option<Token>,
         udx_edxf_discount_group: Option<super::UdxEdxfDiscountGroupElementType>,
         udx_edxf_bonus_group_supplier: Option<String>,
         udx_edxf_pkwiu: Option<String>,
@@ -13886,7 +14250,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     enum UdxProductDeserializerState {
-        Init__ , UdxEdxfManufacturerAcronym (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDescriptionVeryShort (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfBrandName (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfTenderText (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfValidFrom (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfExpirationDate (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDiscountGroup (Option << super :: UdxEdxfDiscountGroupElementType as WithDeserializer > :: Deserializer >) , UdxEdxfBonusGroupSupplier (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfPkwiu (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDeclaration (Option << super :: UdxEdxfDeclarationElementType as WithDeserializer > :: Deserializer >) , UdxEdxfAdditionalFactors (Option << super :: UdxEdxfAdditionalFactorsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductToStock (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfProductSeries (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfProductVariation (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfAtReverseChargeInfo (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchNumbers (Option << super :: UdxEdxfCountryBranchNumbersElementType as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchSupplierIds (Option << super :: UdxEdxfCountryBranchSupplierIdsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfPackingUnits (Option << super :: UdxEdxfPackingUnitsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductLogisticDetails (Option << super :: UdxEdxfProductLogisticDetailsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfReach (Option << super :: UdxEdxfReachElementType as WithDeserializer > :: Deserializer >) , UdxEdxfSurchargeList (Option << super :: UdxEdxfSurchargeListElementType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
+        Init__ , UdxEdxfManufacturerAcronym (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDescriptionVeryShort (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfBrandName (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfTenderText (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfValidFrom (Option << Token as WithDeserializer > :: Deserializer >) , UdxEdxfExpirationDate (Option << Token as WithDeserializer > :: Deserializer >) , UdxEdxfDiscountGroup (Option << super :: UdxEdxfDiscountGroupElementType as WithDeserializer > :: Deserializer >) , UdxEdxfBonusGroupSupplier (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfPkwiu (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfDeclaration (Option << super :: UdxEdxfDeclarationElementType as WithDeserializer > :: Deserializer >) , UdxEdxfAdditionalFactors (Option << super :: UdxEdxfAdditionalFactorsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductToStock (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfProductSeries (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfProductVariation (Option << super :: DtMlstring as WithDeserializer > :: Deserializer >) , UdxEdxfAtReverseChargeInfo (Option << String as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchNumbers (Option << super :: UdxEdxfCountryBranchNumbersElementType as WithDeserializer > :: Deserializer >) , UdxEdxfCountryBranchSupplierIds (Option << super :: UdxEdxfCountryBranchSupplierIdsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfPackingUnits (Option << super :: UdxEdxfPackingUnitsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfProductLogisticDetails (Option << super :: UdxEdxfProductLogisticDetailsElementType as WithDeserializer > :: Deserializer >) , UdxEdxfReach (Option << super :: UdxEdxfReachElementType as WithDeserializer > :: Deserializer >) , UdxEdxfSurchargeList (Option << super :: UdxEdxfSurchargeListElementType as WithDeserializer > :: Deserializer >) , Done__ , Unknown__ , }
     impl UdxProductDeserializer {
         fn from_bytes_start(
             helper: &mut DeserializeHelper,
@@ -14024,7 +14388,7 @@ pub mod quick_xml_deserialize {
             self.udx_edxf_tender_text.push(value);
             Ok(())
         }
-        fn store_udx_edxf_valid_from(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_valid_from(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_valid_from.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.VALID_FROM",
@@ -14033,7 +14397,7 @@ pub mod quick_xml_deserialize {
             self.udx_edxf_valid_from = Some(value);
             Ok(())
         }
-        fn store_udx_edxf_expiration_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_expiration_date(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_expiration_date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.EXPIRATION_DATE",
@@ -14327,7 +14691,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_valid_from<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxProductDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxProductDeserializerState as S;
@@ -14360,7 +14724,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_expiration_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxProductDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxProductDeserializerState as S;
@@ -15233,7 +15597,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15257,7 +15621,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15274,7 +15638,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15291,7 +15655,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15308,7 +15672,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15328,7 +15692,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15348,7 +15712,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15372,7 +15736,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15389,7 +15753,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15406,7 +15770,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15430,7 +15794,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15454,7 +15818,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15474,7 +15838,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15498,7 +15862,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15522,7 +15886,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15546,7 +15910,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15570,7 +15934,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15587,7 +15951,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15611,7 +15975,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15628,7 +15992,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15648,7 +16012,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15987,7 +16351,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16004,7 +16368,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16021,7 +16385,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16323,7 +16687,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16340,7 +16704,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16357,7 +16721,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16787,7 +17151,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16804,7 +17168,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16821,7 +17185,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16838,7 +17202,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -16855,7 +17219,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18065,7 +18429,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18082,7 +18446,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18099,7 +18463,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18116,7 +18480,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18160,7 +18524,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct ProductPriceDetailsDatetimeElementTypeDeserializer {
         type_: super::ProductPriceDetailsDatetimeType,
-        date: Option<String>,
+        date: Option<Token>,
         time: Option<String>,
         timezone: Option<String>,
         state__: Box<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
@@ -18168,7 +18532,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     enum ProductPriceDetailsDatetimeElementTypeDeserializerState {
         Init__,
-        Date(Option<<String as WithDeserializer>::Deserializer>),
+        Date(Option<<Token as WithDeserializer>::Deserializer>),
         Time(Option<<String as WithDeserializer>::Deserializer>),
         Timezone(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
@@ -18215,7 +18579,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_date(&mut self, value: String) -> Result<(), Error> {
+        fn store_date(&mut self, value: Token) -> Result<(), Error> {
             if self.date.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(b"DATE")))?;
             }
@@ -18241,7 +18605,7 @@ pub mod quick_xml_deserialize {
         fn handle_date<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<ProductPriceDetailsDatetimeElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use ProductPriceDetailsDatetimeElementTypeDeserializerState as S;
@@ -18428,7 +18792,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18445,7 +18809,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18462,7 +18826,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18954,7 +19318,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18971,7 +19335,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -18988,7 +19352,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -19005,7 +19369,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -19022,7 +19386,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -19039,7 +19403,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -19574,7 +19938,7 @@ pub mod quick_xml_deserialize {
     #[derive(Debug)]
     pub struct UdxEdxfDeclarationElementTypeDeserializer {
         type_: String,
-        date: Option<String>,
+        date: Option<Token>,
         content: Option<String>,
         state__: Box<UdxEdxfDeclarationElementTypeDeserializerState>,
     }
@@ -19590,7 +19954,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut type_: Option<String> = None;
-            let mut date: Option<String> = None;
+            let mut date: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -19949,7 +20313,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -19973,7 +20337,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20183,7 +20547,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20392,7 +20756,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20590,7 +20954,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20843,7 +21207,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20867,7 +21231,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20908,14 +21272,14 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct UdxEdxfReachElementTypeDeserializer {
-        udx_edxf_reach_listdate: Option<String>,
+        udx_edxf_reach_listdate: Option<Token>,
         udx_edxf_reach_info: Option<String>,
         state__: Box<UdxEdxfReachElementTypeDeserializerState>,
     }
     #[derive(Debug)]
     enum UdxEdxfReachElementTypeDeserializerState {
         Init__,
-        UdxEdxfReachListdate(Option<<String as WithDeserializer>::Deserializer>),
+        UdxEdxfReachListdate(Option<<Token as WithDeserializer>::Deserializer>),
         UdxEdxfReachInfo(Option<<String as WithDeserializer>::Deserializer>),
         Done__,
         Unknown__,
@@ -20952,7 +21316,7 @@ pub mod quick_xml_deserialize {
             }
             Ok(())
         }
-        fn store_udx_edxf_reach_listdate(&mut self, value: String) -> Result<(), Error> {
+        fn store_udx_edxf_reach_listdate(&mut self, value: Token) -> Result<(), Error> {
             if self.udx_edxf_reach_listdate.is_some() {
                 Err(ErrorKind::DuplicateElement(RawByteStr::from_slice(
                     b"UDX.EDXF.REACH.LISTDATE",
@@ -20973,7 +21337,7 @@ pub mod quick_xml_deserialize {
         fn handle_udx_edxf_reach_listdate<'de>(
             &mut self,
             helper: &mut DeserializeHelper,
-            output: DeserializerOutput<'de, String>,
+            output: DeserializerOutput<'de, Token>,
             fallback: &mut Option<UdxEdxfReachElementTypeDeserializerState>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             use UdxEdxfReachElementTypeDeserializerState as S;
@@ -21118,7 +21482,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -21135,7 +21499,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -21331,7 +21695,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -21518,7 +21882,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22735,7 +23099,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22752,7 +23116,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22776,7 +23140,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22800,7 +23164,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22817,7 +23181,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22834,7 +23198,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22851,7 +23215,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22868,7 +23232,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22885,7 +23249,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22902,7 +23266,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22919,7 +23283,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22936,7 +23300,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -22953,7 +23317,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -24474,9 +24838,12 @@ pub mod quick_xml_deserialize {
     }
 }
 pub mod quick_xml_serialize {
-    use xsd_parser_runtime::quick_xml::{
-        BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
-        Serializer, WithSerializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            BytesEnd, BytesStart, ElementNamespace, Error, Event, IterSerializer, SerializeHelper,
+            Serializer, WithSerializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct BmecatElementTypeSerializer<'ser> {
@@ -26062,7 +26429,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum CatalogDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         Time(IterSerializer<'ser, Option<&'ser String>, String>),
         Timezone(IterSerializer<'ser, Option<&'ser String>, String>),
         End__,
@@ -27249,8 +27616,8 @@ pub mod quick_xml_serialize {
         ),
         UdxEdxfBrandName(IterSerializer<'ser, Option<&'ser String>, String>),
         UdxEdxfTenderText(IterSerializer<'ser, &'ser [super::DtMlstring], super::DtMlstring>),
-        UdxEdxfValidFrom(IterSerializer<'ser, Option<&'ser String>, String>),
-        UdxEdxfExpirationDate(IterSerializer<'ser, Option<&'ser String>, String>),
+        UdxEdxfValidFrom(IterSerializer<'ser, Option<&'ser Token>, Token>),
+        UdxEdxfExpirationDate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         UdxEdxfDiscountGroup(
             IterSerializer<
                 'ser,
@@ -28638,7 +29005,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum ProductPriceDetailsDatetimeElementTypeSerializerState<'ser> {
         Init__,
-        Date(<String as WithSerializer>::Serializer<'ser>),
+        Date(<Token as WithSerializer>::Serializer<'ser>),
         Time(IterSerializer<'ser, Option<&'ser String>, String>),
         Timezone(IterSerializer<'ser, Option<&'ser String>, String>),
         End__,
@@ -29341,7 +29708,7 @@ pub mod quick_xml_serialize {
     #[derive(Debug)]
     pub(super) enum UdxEdxfReachElementTypeSerializerState<'ser> {
         Init__,
-        UdxEdxfReachListdate(IterSerializer<'ser, Option<&'ser String>, String>),
+        UdxEdxfReachListdate(IterSerializer<'ser, Option<&'ser Token>, Token>),
         UdxEdxfReachInfo(<String as WithSerializer>::Serializer<'ser>),
         End__,
         Done__,

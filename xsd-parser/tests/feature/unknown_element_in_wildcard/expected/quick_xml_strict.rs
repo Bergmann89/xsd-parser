@@ -1,4 +1,8 @@
-use xsd_parser_runtime::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_runtime::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+    xml::Token,
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -12,6 +16,7 @@ pub struct ReferenceType {
 }
 impl WithDeserializer for ReferenceType {
     type Deserializer = quick_xml_deserialize::ReferenceTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Reference")];
 }
 #[derive(Debug)]
 pub struct TransformsType {
@@ -22,7 +27,7 @@ impl WithDeserializer for TransformsType {
 }
 #[derive(Debug)]
 pub struct TransformType {
-    pub algorithm: String,
+    pub algorithm: Token,
     pub content: Vec<TransformTypeContent>,
 }
 #[derive(Debug)]
@@ -43,6 +48,7 @@ pub struct SignatureType {
 }
 impl WithDeserializer for SignatureType {
     type Deserializer = quick_xml_deserialize::SignatureTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Signature")];
 }
 #[derive(Debug)]
 pub struct SignedInfoType {
@@ -53,10 +59,13 @@ impl WithDeserializer for SignedInfoType {
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
-    use xsd_parser_runtime::quick_xml::{
-        BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
-        DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+    use xsd_parser_runtime::{
+        quick_xml::{
+            BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
+            DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
+        },
+        xml::Token,
     };
     #[derive(Debug)]
     pub struct ReferenceTypeDeserializer {
@@ -321,7 +330,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Transforms",
-                            true,
+                            false,
                         )?;
                         match self.handle_transforms(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -329,7 +338,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -346,7 +355,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -363,7 +372,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -541,7 +550,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Transform",
-                            true,
+                            false,
                         )?;
                         match self.handle_transform(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -549,7 +558,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -589,7 +598,7 @@ pub mod quick_xml_deserialize {
     }
     #[derive(Debug)]
     pub struct TransformTypeDeserializer {
-        algorithm: String,
+        algorithm: Token,
         content: Vec<super::TransformTypeContent>,
         state__: Box<TransformTypeDeserializerState>,
     }
@@ -605,7 +614,7 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
-            let mut algorithm: Option<String> = None;
+            let mut algorithm: Option<Token> = None;
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
                 if matches!(
@@ -764,6 +773,13 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                    not_names: &[],
+                }],
+            );
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_TNS),
@@ -774,7 +790,7 @@ pub mod quick_xml_deserialize {
                 }
             }
             *self.state__ = TransformTypeContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -1156,7 +1172,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1173,7 +1189,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -1359,7 +1375,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }

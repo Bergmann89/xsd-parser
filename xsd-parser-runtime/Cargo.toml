@@ -36,7 +36,6 @@ quick-xml = [
     "xsd-parser-types/quick-xml",
     "dep:encoding_rs",
     "dep:quick-xml",
-    "dep:regex",
     "dep:thiserror",
     "dep:const-hex",
 ]
@@ -51,7 +50,6 @@ encoding_rs = { workspace = true, optional = true }
 futures = { workspace = true, optional = true }
 num = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true, features = ["encoding"] }
-regex = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
 xsd-parser-document = { workspace = true, optional = true }

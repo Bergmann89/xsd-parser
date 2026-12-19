@@ -4,7 +4,9 @@ use std::{borrow::Cow, collections::btree_map::Entry};
 use tracing::instrument;
 use xsd_parser_runtime::{misc::Namespace, xml::QName};
 
-use crate::models::meta::{BuildInMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta};
+use crate::models::meta::{
+    BuildInMeta, MetaType, MetaTypeVariant, MetaTypes, ReferenceMeta, WhiteSpace,
+};
 use crate::models::schema::{
     xs::{FormChoiceType, Schema},
     NamespaceId, SchemaId, Schemas,
@@ -52,12 +54,14 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
             return Ok(());
         };
 
-        self.push_stack(StackEntry::NodeEntry { entry });
+        let ns = ident.ns;
+        self.push_stack(StackEntry::NodeEntry { ns, entry });
         self.process_node(ident, entry.node)?;
         self.pop_stack();
 
         while let Some((ident, entry, node)) = self.pending_nodes.pop_front() {
-            self.push_stack(StackEntry::NodeEntry { entry });
+            let ns = ident.ns;
+            self.push_stack(StackEntry::NodeEntry { ns, entry });
             self.process_node(ident, node)?;
             self.pop_stack();
         }
@@ -95,6 +99,51 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
         ident: &TypeIdent,
     ) -> Result<&mut MetaType, Error> {
         self.get_type_mut(ident)
+    }
+
+    /// Get the effective whitespace handling of the already processed type
+    /// with the passed `ident`.
+    ///
+    /// The built-in types of the XML schema namespace define the start of each
+    /// derivation chain: `xs:string` and `xs:anySimpleType` preserve
+    /// whitespace, `xs:normalizedString` replaces it and every other built-in
+    /// type collapses it. Lists always collapse whitespace. Any other type
+    /// carries its effective whitespace handling in
+    /// [`MetaType::whitespace`].
+    pub(super) fn get_whitespace(&self, ident: &TypeIdent) -> WhiteSpace {
+        let mut ident = ident;
+        let mut visit = Vec::new();
+
+        loop {
+            if visit.contains(&ident) {
+                return WhiteSpace::Preserve;
+            }
+            visit.push(ident);
+
+            let is_xs = self
+                .types
+                .modules
+                .get(&ident.ns)
+                .and_then(|module| module.namespace.as_ref())
+                .is_some_and(|ns| *ns == Namespace::XS);
+            if is_xs {
+                return match ident.name.as_str() {
+                    "string" | "anySimpleType" => WhiteSpace::Preserve,
+                    "normalizedString" => WhiteSpace::Replace,
+                    _ => WhiteSpace::Collapse,
+                };
+            }
+
+            let Some(ty) = self.types.items.get(ident) else {
+                return WhiteSpace::Preserve;
+            };
+
+            match &ty.variant {
+                MetaTypeVariant::Reference(x) if !x.is_single() => return WhiteSpace::Collapse,
+                MetaTypeVariant::Reference(x) => ident = &x.type_,
+                _ => return ty.whitespace,
+            }
+        }
     }
 
     #[instrument(level = "trace", skip(self))]
@@ -319,6 +368,17 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
         self.current_ident().ns
     }
 
+    /// Target namespace of the schema that contains the current node. Inside of
+    /// a referenced group this is the schema of the group.
+    pub(super) fn current_target_namespace(&self) -> Option<&'schema Namespace> {
+        let ns = self.stack.iter().rev().find_map(|entry| match entry {
+            StackEntry::NodeEntry { ns, .. } => Some(ns),
+            _ => None,
+        })?;
+
+        self.schemas.get_namespace_info(ns)?.namespace.as_ref()
+    }
+
     pub(super) fn current_schema_id(&self) -> SchemaId {
         self.current_ident().schema
     }
@@ -346,7 +406,7 @@ impl<'state, 'schema> TypeProcessor<'state, 'schema> {
             .iter()
             .rev()
             .find_map(|entry| match entry {
-                StackEntry::NodeEntry { entry } => Some(*entry),
+                StackEntry::NodeEntry { entry, .. } => Some(*entry),
                 _ => None,
             })
             .expect("Unable to get current node entry")

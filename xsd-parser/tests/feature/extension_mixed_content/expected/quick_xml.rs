@@ -1,7 +1,7 @@
 use xsd_parser_runtime::{
     misc::{Namespace, NamespacePrefix},
-    quick_xml::{ElementNamespace, Error, WithDeserializer, WithSerializer},
-    xml::{AnyAttributes, AnyElement, Mixed, Text},
+    quick_xml::{ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer},
+    xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
 };
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
@@ -15,7 +15,7 @@ pub type AttributeValue = AttributeValueType;
 #[derive(Debug)]
 pub struct AttributeValueType {
     pub base_attrib: String,
-    pub data_type: String,
+    pub data_type: Token,
     pub any_attribute: AnyAttributes,
     pub text_before: Option<Text>,
     pub base_element: Mixed<String>,
@@ -47,6 +47,7 @@ impl WithSerializer for AttributeValueType {
 }
 impl WithDeserializer for AttributeValueType {
     type Deserializer = quick_xml_deserialize::AttributeValueTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"AttributeValue")];
 }
 pub mod quick_xml_deserialize {
     use core::mem::replace;
@@ -56,12 +57,12 @@ pub mod quick_xml_deserialize {
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
             RawByteStr, WithDeserializer,
         },
-        xml::{AnyAttributes, AnyElement, Mixed, Text},
+        xml::{AnyAttributes, AnyElement, Mixed, Text, Token},
     };
     #[derive(Debug)]
     pub struct AttributeValueTypeDeserializer {
         base_attrib: String,
-        data_type: String,
+        data_type: Token,
         any_attribute: AnyAttributes,
         text_before: Option<Text>,
         base_element: Option<Mixed<String>>,
@@ -83,7 +84,7 @@ pub mod quick_xml_deserialize {
             bytes_start: &BytesStart<'_>,
         ) -> Result<Self, Error> {
             let mut base_attrib: Option<String> = None;
-            let mut data_type: Option<String> = None;
+            let mut data_type: Option<Token> = None;
             let mut any_attribute = AnyAttributes::default();
             for attrib in helper.filter_xmlns_attributes(bytes_start) {
                 let attrib = attrib?;
@@ -337,8 +338,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -354,8 +364,17 @@ pub mod quick_xml_deserialize {
                                 allow_any_element = allow_any_element || allow_any;
                                 event
                             }
+                            ElementHandlerOutput::Break {
+                                event:
+                                    DeserializerEvent::Continue(event) | DeserializerEvent::Break(event),
+                                ..
+                            } if any_fallback.is_some() => {
+                                is_any_retry = true;
+                                *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                event
+                            }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -368,8 +387,18 @@ pub mod quick_xml_deserialize {
                                     allow_any_element = allow_any_element || allow_any;
                                     event
                                 }
+                                ElementHandlerOutput::Break {
+                                    event:
+                                        DeserializerEvent::Continue(event)
+                                        | DeserializerEvent::Break(event),
+                                    ..
+                                } if any_fallback.is_some() => {
+                                    is_any_retry = true;
+                                    *self.state__ = any_fallback.take().unwrap_or(S::Init__);
+                                    event
+                                }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         } else {

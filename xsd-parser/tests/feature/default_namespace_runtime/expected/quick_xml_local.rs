@@ -11,7 +11,7 @@ pub const PREFIX_O: NamespacePrefix = NamespacePrefix::new_const(b"o");
 pub const PREFIX_TNS: NamespacePrefix = NamespacePrefix::new_const(b"tns");
 pub mod o {
     use xsd_parser_runtime::quick_xml::{
-        ElementNamespace, Error, WithDeserializer, WithSerializer,
+        ElementNamespace, Error, RootNames, WithDeserializer, WithSerializer,
     };
     pub type Wrap = WrapType;
     #[derive(Debug)]
@@ -49,6 +49,7 @@ pub mod o {
     }
     impl WithDeserializer for WrapType {
         type Deserializer = quick_xml_deserialize::WrapTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"O"), b"Wrap")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -200,7 +201,7 @@ pub mod o {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -317,8 +318,8 @@ pub mod tns {
     use core::fmt::Debug;
     use xsd_parser_runtime::{
         quick_xml::{
-            BoxedSerializer, ElementNamespace, Error, WithBoxedSerializer, WithDeserializer,
-            WithSerializer, XsiTypeSerializer,
+            BoxedSerializer, ElementNamespace, Error, RootNames, WithBoxedSerializer,
+            WithDeserializer, WithSerializer, XsiTypeSerializer,
         },
         AsAny,
     };
@@ -361,6 +362,7 @@ pub mod tns {
     }
     impl WithDeserializer for FooType {
         type Deserializer = quick_xml_deserialize::FooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Foo")];
     }
     #[derive(Debug)]
     pub struct BarType {
@@ -554,6 +556,7 @@ pub mod tns {
     }
     impl WithDeserializer for ZooType {
         type Deserializer = quick_xml_deserialize::ZooTypeDeserializer;
+        const ROOT_NAMES: RootNames = &[(Some(b"T"), b"Zoo")];
     }
     pub mod quick_xml_deserialize {
         use core::mem::replace;
@@ -885,7 +888,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -902,7 +905,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -919,7 +922,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -936,7 +939,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1304,7 +1307,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1321,7 +1324,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1579,7 +1582,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }
@@ -1758,7 +1761,7 @@ pub mod tns {
                                     event
                                 }
                                 ElementHandlerOutput::Break { event, allow_any } => {
-                                    break (event, allow_any)
+                                    break (event, allow_any || allow_any_element)
                                 }
                             }
                         }

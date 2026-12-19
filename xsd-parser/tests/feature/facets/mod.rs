@@ -97,7 +97,21 @@ fn read_quick_xml() {
 fn write_quick_xml() {
     let obj = test_obj!(quick_xml);
 
-    crate::utils::quick_xml_write_test(&obj, "Values", "tests/feature/facets/example/default.xml");
+    crate::utils::quick_xml_write_test(&obj, "Root", "tests/feature/facets/example/default.xml");
+}
+
+#[test]
+#[cfg(not(feature = "update-expectations"))]
+fn read_quick_xml_collapses_whitespace_before_validation() {
+    use quick_xml::NegativeDecimalType;
+    use xsd_parser_runtime::quick_xml::{DeserializeBytes, DeserializeHelper};
+
+    // `xs:decimal` collapses whitespace, so the facets are checked on the
+    // collapsed value.
+    let mut helper = DeserializeHelper::default();
+    let value = NegativeDecimalType::deserialize_bytes(&mut helper, b" \t-1234.56\n ");
+
+    assert!(matches!(value, Ok(x) if *x == -1234.56_f64));
 }
 
 #[cfg(not(feature = "update-expectations"))]

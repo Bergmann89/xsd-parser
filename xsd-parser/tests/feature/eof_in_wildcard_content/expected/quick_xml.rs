@@ -1,4 +1,7 @@
-use xsd_parser_runtime::{misc::Namespace, quick_xml::WithDeserializer};
+use xsd_parser_runtime::{
+    misc::Namespace,
+    quick_xml::{RootNames, WithDeserializer},
+};
 pub const NS_XS: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema");
 pub const NS_XML: Namespace = Namespace::new_const(b"http://www.w3.org/XML/1998/namespace");
 pub const NS_XSI: Namespace = Namespace::new_const(b"http://www.w3.org/2001/XMLSchema-instance");
@@ -10,6 +13,7 @@ pub struct RootType {
 }
 impl WithDeserializer for RootType {
     type Deserializer = quick_xml_deserialize::RootTypeDeserializer;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://example.com"), b"Root")];
 }
 #[derive(Debug)]
 pub struct InfoType {
@@ -30,7 +34,7 @@ pub mod quick_xml_deserialize {
     use xsd_parser_runtime::quick_xml::{
         BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
         DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-        RawByteStr, WithDeserializer,
+        RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
     };
     #[derive(Debug)]
     pub struct RootTypeDeserializer {
@@ -167,7 +171,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_TNS),
                             b"Info",
-                            true,
+                            false,
                         )?;
                         match self.handle_info(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -175,7 +179,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -369,6 +373,13 @@ pub mod quick_xml_deserialize {
             helper: &mut DeserializeHelper,
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                    not_names: &[],
+                }],
+            );
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_TNS),
@@ -379,7 +390,7 @@ pub mod quick_xml_deserialize {
                 }
             }
             *self.state__ = InfoTypeContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(event, skip_any))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
