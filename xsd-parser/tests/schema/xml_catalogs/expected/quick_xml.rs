@@ -742,20 +742,18 @@ pub mod er {
                         Some(b"prefer")
                     ) {
                         helper.read_attrib(&mut prefer, b"prefer", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -2183,20 +2181,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -2299,20 +2295,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -2415,20 +2409,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -2523,20 +2515,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -3856,20 +3846,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -3965,20 +3953,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4077,20 +4063,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4193,20 +4177,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4305,20 +4287,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4417,20 +4397,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4528,20 +4506,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {
@@ -4632,20 +4608,18 @@ pub mod er {
                         Some(b"id")
                     ) {
                         helper.read_attrib(&mut id, b"id", &attrib.value)?;
-                    } else {
-                        if !helper.matches_wildcard(
-                            attrib.key,
-                            true,
-                            &Wildcard {
-                                namespaces: WildcardNamespaces::Not(&[
-                                    None,
-                                    Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
-                                ]),
-                                not_names: &[],
-                            },
-                        ) {
-                            helper.raise_unexpected_attrib_checked(&attrib)?;
-                        }
+                    } else if !helper.matches_wildcard(
+                        attrib.key,
+                        true,
+                        &Wildcard {
+                            namespaces: WildcardNamespaces::Not(&[
+                                None,
+                                Some(b"urn:oasis:names:tc:entity:xmlns:xml:catalog"),
+                            ]),
+                            not_names: &[],
+                        },
+                    ) {
+                        helper.raise_unexpected_attrib_checked(&attrib)?;
                     }
                 }
                 Ok(Self {

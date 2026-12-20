@@ -1269,19 +1269,17 @@ pub mod quick_xml_deserialize {
                     Some(b"Id")
                 ) {
                     helper.read_attrib(&mut id, b"Id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::OneOf(&[Some(b"urn:a")]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 } else {
-                    if !helper.matches_wildcard(
-                        attrib.key,
-                        true,
-                        &Wildcard {
-                            namespaces: WildcardNamespaces::OneOf(&[Some(b"urn:a")]),
-                            not_names: &[],
-                        },
-                    ) {
-                        helper.raise_unexpected_attrib_checked(&attrib)?;
-                    } else {
-                        any_attribute.push(attrib)?;
-                    }
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Self {
@@ -1679,22 +1677,17 @@ pub mod quick_xml_deserialize {
                     Some(b"Id")
                 ) {
                     helper.read_attrib(&mut id, b"Id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[None, Some(b"http://example.com")]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 } else {
-                    if !helper.matches_wildcard(
-                        attrib.key,
-                        true,
-                        &Wildcard {
-                            namespaces: WildcardNamespaces::Not(&[
-                                None,
-                                Some(b"http://example.com"),
-                            ]),
-                            not_names: &[],
-                        },
-                    ) {
-                        helper.raise_unexpected_attrib_checked(&attrib)?;
-                    } else {
-                        any_attribute.push(attrib)?;
-                    }
+                    any_attribute.push(attrib)?;
                 }
             }
             Ok(Self {

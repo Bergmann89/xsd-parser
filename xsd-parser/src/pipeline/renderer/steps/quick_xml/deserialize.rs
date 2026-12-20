@@ -3,7 +3,7 @@
 use std::collections::{hash_map::Entry, BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Not;
 
-use proc_macro2::{Ident as Ident2, Literal, TokenStream};
+use proc_macro2::{Ident as Ident2, Literal, TokenStream, TokenTree};
 use quote::{format_ident, quote, ToTokens};
 use xsd_parser_runtime::misc::Namespace;
 
@@ -2348,14 +2348,17 @@ impl ComplexDataStruct<'_> {
         let default_attrib_handler = any_attribute
             .or_else(|| render_unexpected_attrib(ctx, self.allow_any_attribute.as_ref()));
         let default_attrib_handler = default_attrib_handler.map(|body| {
-            if has_normal_attributes {
-                quote! {
-                    else {
-                        #body
-                    }
-                }
-            } else {
+            let starts_with_if = matches!(
+                body.clone().into_iter().next(),
+                Some(TokenTree::Ident(x)) if x == "if"
+            );
+
+            if !has_normal_attributes {
                 body
+            } else if starts_with_if {
+                quote!(else #body)
+            } else {
+                quote!(else { #body })
             }
         });
 

@@ -5,7 +5,7 @@ use xsd_parser_runtime::{
     misc::Namespace,
     quick_xml::{
         whitespace_collapse, DeserializeBytes, DeserializeHelper, Error, ErrorKind, RawByteStr,
-        WithDeserializer, WithDeserializerFromBytes,
+        RootNames, WithDeserializer, WithDeserializerFromBytes,
     },
     xml::{AnyElement, NamespaceScope},
 };
@@ -66,6 +66,7 @@ impl Schema {
 }
 impl WithDeserializer for Schema {
     type Deserializer = Box<quick_xml_deserialize::SchemaDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"schema")];
 }
 impl WithDeserializer for SchemaContent {
     type Deserializer = Box<quick_xml_deserialize::SchemaContentDeserializer>;
@@ -165,6 +166,7 @@ pub struct Include {
 }
 impl WithDeserializer for Include {
     type Deserializer = Box<quick_xml_deserialize::IncludeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"include")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Import {
@@ -175,6 +177,7 @@ pub struct Import {
 }
 impl WithDeserializer for Import {
     type Deserializer = Box<quick_xml_deserialize::ImportDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"import")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Redefine {
@@ -192,6 +195,7 @@ pub enum RedefineContent {
 }
 impl WithDeserializer for Redefine {
     type Deserializer = Box<quick_xml_deserialize::RedefineDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"redefine")];
 }
 impl WithDeserializer for RedefineContent {
     type Deserializer = Box<quick_xml_deserialize::RedefineContentDeserializer>;
@@ -215,6 +219,7 @@ pub enum OverrideContent {
 }
 impl WithDeserializer for Override {
     type Deserializer = Box<quick_xml_deserialize::OverrideDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"override")];
 }
 impl WithDeserializer for OverrideContent {
     type Deserializer = Box<quick_xml_deserialize::OverrideContentDeserializer>;
@@ -231,6 +236,7 @@ pub enum AnnotationContent {
 }
 impl WithDeserializer for Annotation {
     type Deserializer = Box<quick_xml_deserialize::AnnotationDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"annotation")];
 }
 impl WithDeserializer for AnnotationContent {
     type Deserializer = Box<quick_xml_deserialize::AnnotationContentDeserializer>;
@@ -255,6 +261,10 @@ impl DefaultOpenContent {
 }
 impl WithDeserializer for DefaultOpenContent {
     type Deserializer = Box<quick_xml_deserialize::DefaultOpenContentDeserializer>;
+    const ROOT_NAMES: RootNames = &[(
+        Some(b"http://www.w3.org/2001/XMLSchema"),
+        b"defaultOpenContent",
+    )];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SimpleBaseType {
@@ -272,6 +282,7 @@ pub enum SimpleBaseTypeContent {
 }
 impl WithDeserializer for SimpleBaseType {
     type Deserializer = Box<quick_xml_deserialize::SimpleBaseTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleType")];
 }
 impl WithDeserializer for SimpleBaseTypeContent {
     type Deserializer = Box<quick_xml_deserialize::SimpleBaseTypeContentDeserializer>;
@@ -314,6 +325,7 @@ impl ComplexBaseType {
 }
 impl WithDeserializer for ComplexBaseType {
     type Deserializer = Box<quick_xml_deserialize::ComplexBaseTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexType")];
 }
 impl WithDeserializer for ComplexBaseTypeContent {
     type Deserializer = Box<quick_xml_deserialize::ComplexBaseTypeContentDeserializer>;
@@ -349,6 +361,14 @@ impl GroupType {
 }
 impl WithDeserializer for GroupType {
     type Deserializer = Box<quick_xml_deserialize::GroupTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"all"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"choice"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"sequence"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"Group"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"NamedGroupAll"),
+    ];
 }
 impl WithDeserializer for GroupTypeContent {
     type Deserializer = Box<quick_xml_deserialize::GroupTypeContentDeserializer>;
@@ -369,6 +389,7 @@ pub enum AttributeGroupTypeContent {
 }
 impl WithDeserializer for AttributeGroupType {
     type Deserializer = Box<quick_xml_deserialize::AttributeGroupTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"attributeGroup")];
 }
 impl WithDeserializer for AttributeGroupTypeContent {
     type Deserializer = Box<quick_xml_deserialize::AttributeGroupTypeContentDeserializer>;
@@ -418,6 +439,7 @@ impl ElementType {
 }
 impl WithDeserializer for ElementType {
     type Deserializer = Box<quick_xml_deserialize::ElementTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"element")];
 }
 impl WithDeserializer for ElementTypeContent {
     type Deserializer = Box<quick_xml_deserialize::ElementTypeContentDeserializer>;
@@ -457,6 +479,7 @@ pub struct Notation {
 }
 impl WithDeserializer for Notation {
     type Deserializer = Box<quick_xml_deserialize::NotationDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"notation")];
 }
 pub type BlockSetItemType = DerivationControlType;
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -529,6 +552,7 @@ pub enum RestrictionContent {
 }
 impl WithDeserializer for Restriction {
     type Deserializer = Box<quick_xml_deserialize::RestrictionDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"restriction")];
 }
 impl WithDeserializer for RestrictionContent {
     type Deserializer = Box<quick_xml_deserialize::RestrictionContentDeserializer>;
@@ -542,6 +566,7 @@ pub struct List {
 }
 impl WithDeserializer for List {
     type Deserializer = Box<quick_xml_deserialize::ListDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"list")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Union {
@@ -552,6 +577,7 @@ pub struct Union {
 }
 impl WithDeserializer for Union {
     type Deserializer = Box<quick_xml_deserialize::UnionDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"union")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DerivationSetType {
@@ -585,6 +611,7 @@ pub enum SimpleContentContent {
 }
 impl WithDeserializer for SimpleContent {
     type Deserializer = Box<quick_xml_deserialize::SimpleContentDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"simpleContent")];
 }
 impl WithDeserializer for SimpleContentContent {
     type Deserializer = Box<quick_xml_deserialize::SimpleContentContentDeserializer>;
@@ -603,6 +630,7 @@ pub enum ComplexContentContent {
 }
 impl WithDeserializer for ComplexContent {
     type Deserializer = Box<quick_xml_deserialize::ComplexContentDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"complexContent")];
 }
 impl WithDeserializer for ComplexContentContent {
     type Deserializer = Box<quick_xml_deserialize::ComplexContentContentDeserializer>;
@@ -622,6 +650,7 @@ impl OpenContent {
 }
 impl WithDeserializer for OpenContent {
     type Deserializer = Box<quick_xml_deserialize::OpenContentDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"openContent")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AnyAttribute {
@@ -640,6 +669,7 @@ impl AnyAttribute {
 }
 impl WithDeserializer for AnyAttribute {
     type Deserializer = Box<quick_xml_deserialize::AnyAttributeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"anyAttribute")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AssertionType {
@@ -650,6 +680,7 @@ pub struct AssertionType {
 }
 impl WithDeserializer for AssertionType {
     type Deserializer = Box<quick_xml_deserialize::AssertionTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"assertion")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Any {
@@ -678,6 +709,7 @@ impl Any {
 }
 impl WithDeserializer for Any {
     type Deserializer = Box<quick_xml_deserialize::AnyDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"any")];
 }
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct QNameList(pub Vec<QName>);
@@ -718,6 +750,10 @@ pub struct KeybaseType {
 }
 impl WithDeserializer for KeybaseType {
     type Deserializer = Box<quick_xml_deserialize::KeybaseTypeDeserializer>;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"key"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"unique"),
+    ];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Keyref {
@@ -731,6 +767,7 @@ pub struct Keyref {
 }
 impl WithDeserializer for Keyref {
     type Deserializer = Box<quick_xml_deserialize::KeyrefDeserializer>;
+    const ROOT_NAMES: RootNames = &[(Some(b"http://www.w3.org/2001/XMLSchema"), b"keyref")];
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AttributeUseType {
@@ -984,6 +1021,10 @@ pub struct Field {
 }
 impl WithDeserializer for Field {
     type Deserializer = Box<quick_xml_deserialize::FieldDeserializer>;
+    const ROOT_NAMES: RootNames = &[
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"field"),
+        (Some(b"http://www.w3.org/2001/XMLSchema"), b"selector"),
+    ];
 }
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct BasicNamespaceListType(pub Vec<BasicNamespaceListItemType>);
@@ -1072,7 +1113,7 @@ pub mod quick_xml_deserialize {
         quick_xml::{
             BytesStart, DeserializeHelper, Deserializer, DeserializerArtifact, DeserializerEvent,
             DeserializerOutput, DeserializerResult, ElementHandlerOutput, Error, ErrorKind, Event,
-            RawByteStr, WithDeserializer,
+            RawByteStr, Wildcard, WildcardNamespaces, WithDeserializer,
         },
         xml::AnyElement,
     };
@@ -1181,6 +1222,18 @@ pub mod quick_xml_deserialize {
                     Some(b"lang")
                 ) {
                     helper.read_attrib(&mut lang, b"lang", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -2480,7 +2533,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"redefine",
-                            true,
+                            false,
                         )?;
                         match self.handle_redefine(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2497,7 +2550,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"override",
-                            true,
+                            false,
                         )?;
                         match self.handle_override_(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2548,7 +2601,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2565,7 +2618,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2582,7 +2635,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2616,7 +2669,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -2717,6 +2770,18 @@ pub mod quick_xml_deserialize {
                     Some(b"schemaLocation")
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -2844,7 +2909,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -2918,6 +2983,18 @@ pub mod quick_xml_deserialize {
                     Some(b"schemaLocation")
                 ) {
                     helper.read_attrib(&mut schema_location, b"schemaLocation", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -3045,7 +3122,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -3113,6 +3190,18 @@ pub mod quick_xml_deserialize {
                     Some(b"id")
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -3739,7 +3828,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3756,7 +3845,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3773,7 +3862,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -3857,6 +3946,18 @@ pub mod quick_xml_deserialize {
                     Some(b"id")
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -4720,7 +4821,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4737,7 +4838,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4754,7 +4855,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4788,7 +4889,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -4882,6 +4983,18 @@ pub mod quick_xml_deserialize {
                     Some(b"id")
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -5341,6 +5454,18 @@ pub mod quick_xml_deserialize {
                     Some(b"mode")
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -5530,7 +5655,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5547,7 +5672,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -5629,6 +5754,18 @@ pub mod quick_xml_deserialize {
                     Some(b"name")
                 ) {
                     helper.read_attrib(&mut name, b"name", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -6188,7 +6325,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -6331,6 +6468,18 @@ pub mod quick_xml_deserialize {
                         b"defaultAttributesApply",
                         &attrib.value,
                     )?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -7542,7 +7691,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7559,7 +7708,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexContent",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_content(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7593,7 +7742,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7610,7 +7759,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7627,7 +7776,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7644,7 +7793,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -7803,6 +7952,18 @@ pub mod quick_xml_deserialize {
                     Some(b"maxOccurs")
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -8585,7 +8746,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"element",
-                            true,
+                            false,
                         )?;
                         match self.handle_element(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8602,7 +8763,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8619,7 +8780,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8636,7 +8797,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8653,7 +8814,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -8744,6 +8905,18 @@ pub mod quick_xml_deserialize {
                     Some(b"ref")
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -9518,6 +9691,18 @@ pub mod quick_xml_deserialize {
                     Some(b"targetNamespace")
                 ) {
                     helper.read_attrib(&mut target_namespace, b"targetNamespace", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -10327,7 +10512,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10344,7 +10529,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10361,7 +10546,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"alternative",
-                            true,
+                            false,
                         )?;
                         match self.handle_alternative(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -10540,6 +10725,18 @@ pub mod quick_xml_deserialize {
                     Some(b"inheritable")
                 ) {
                     helper.read_attrib(&mut inheritable, b"inheritable", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -10735,7 +10932,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10744,7 +10941,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -10752,7 +10949,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -10848,6 +11045,18 @@ pub mod quick_xml_deserialize {
                     Some(b"system")
                 ) {
                     helper.read_attrib(&mut system, b"system", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -10976,7 +11185,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11059,6 +11268,18 @@ pub mod quick_xml_deserialize {
                     Some(b"processContents")
                 ) {
                     helper.read_attrib(&mut process_contents, b"processContents", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -11191,7 +11412,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -11260,6 +11481,18 @@ pub mod quick_xml_deserialize {
                     Some(b"base")
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -11421,6 +11654,17 @@ pub mod quick_xml_deserialize {
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             let mut event = event;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.w3.org/2001/XMLSchema"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
+            let mut allow_any_element = skip_any;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_XS),
@@ -11444,7 +11688,10 @@ pub mod quick_xml_deserialize {
                         b"facet",
                     )?;
                     match self.handle_facet(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
+                        ElementHandlerOutput::Continue { event, allow_any } => {
+                            allow_any_element = allow_any_element || allow_any;
+                            event
+                        }
                         output => {
                             return Ok(output);
                         }
@@ -11452,7 +11699,10 @@ pub mod quick_xml_deserialize {
                 };
             }
             *self.state__ = RestrictionContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(
+                event,
+                allow_any_element,
+            ))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -11617,7 +11867,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -11742,7 +11996,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -11831,6 +12085,18 @@ pub mod quick_xml_deserialize {
                     Some(b"itemType")
                 ) {
                     helper.read_attrib(&mut item_type, b"itemType", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -12015,7 +12281,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12024,7 +12290,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -12032,7 +12298,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12102,6 +12368,18 @@ pub mod quick_xml_deserialize {
                     Some(b"memberTypes")
                 ) {
                     helper.read_attrib(&mut member_types, b"memberTypes", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -12281,7 +12559,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12290,7 +12568,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, output, &mut fallback)? {
                             ElementHandlerOutput::Continue { event, allow_any } => {
@@ -12298,7 +12576,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -12359,6 +12637,18 @@ pub mod quick_xml_deserialize {
                     Some(b"id")
                 ) {
                     helper.read_attrib(&mut id, b"id", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -12834,7 +13124,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12851,7 +13141,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -12921,6 +13211,18 @@ pub mod quick_xml_deserialize {
                     Some(b"mixed")
                 ) {
                     helper.read_attrib(&mut mixed, b"mixed", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -13404,7 +13706,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"restriction",
-                            true,
+                            false,
                         )?;
                         match self.handle_restriction(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -13421,7 +13723,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"extension",
-                            true,
+                            false,
                         )?;
                         match self.handle_extension(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -13493,6 +13795,18 @@ pub mod quick_xml_deserialize {
                     Some(b"mode")
                 ) {
                     helper.read_attrib(&mut mode, b"mode", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -13676,7 +13990,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13693,7 +14007,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13782,6 +14096,18 @@ pub mod quick_xml_deserialize {
                     Some(b"notQName")
                 ) {
                     helper.read_attrib(&mut not_q_name, b"notQName", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -13915,7 +14241,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -13996,6 +14322,18 @@ pub mod quick_xml_deserialize {
                         b"xpathDefaultNamespace",
                         &attrib.value,
                     )?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -14126,7 +14464,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14232,6 +14570,18 @@ pub mod quick_xml_deserialize {
                     Some(b"maxOccurs")
                 ) {
                     helper.read_attrib(&mut max_occurs, b"maxOccurs", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -14364,7 +14714,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -14454,6 +14804,18 @@ pub mod quick_xml_deserialize {
                         b"xpathDefaultNamespace",
                         &attrib.value,
                     )?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -14929,7 +15291,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -14946,7 +15308,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"complexType",
-                            true,
+                            false,
                         )?;
                         match self.handle_complex_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -15024,6 +15386,18 @@ pub mod quick_xml_deserialize {
                     Some(b"ref")
                 ) {
                     helper.read_attrib(&mut ref_, b"ref", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -15263,7 +15637,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15280,7 +15654,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15297,7 +15671,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15385,6 +15759,18 @@ pub mod quick_xml_deserialize {
                     Some(b"refer")
                 ) {
                     helper.read_attrib(&mut refer, b"refer", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -15622,7 +16008,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15639,7 +16025,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -15656,7 +16042,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -17162,6 +17548,18 @@ pub mod quick_xml_deserialize {
                     Some(b"base")
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -17375,6 +17773,17 @@ pub mod quick_xml_deserialize {
             event: Event<'de>,
         ) -> Result<ElementHandlerOutput<'de>, Error> {
             let mut event = event;
+            let skip_any = helper.is_any_allowed(
+                &event,
+                &[Wildcard {
+                    namespaces: WildcardNamespaces::Not(&[
+                        None,
+                        Some(b"http://www.w3.org/2001/XMLSchema"),
+                    ]),
+                    not_names: &[],
+                }],
+            );
+            let mut allow_any_element = skip_any;
             if let Event::Start(x) | Event::Empty(x) = &event {
                 if matches!(
                     helper.resolve_element_local_name(x.name(), &super::NS_XS),
@@ -17462,7 +17871,10 @@ pub mod quick_xml_deserialize {
                         b"facet",
                     )?;
                     match self.handle_facet(helper, Default::default(), None, output)? {
-                        ElementHandlerOutput::Continue { event, .. } => event,
+                        ElementHandlerOutput::Continue { event, allow_any } => {
+                            allow_any_element = allow_any_element || allow_any;
+                            event
+                        }
                         output => {
                             return Ok(output);
                         }
@@ -17470,7 +17882,10 @@ pub mod quick_xml_deserialize {
                 };
             }
             *self.state__ = RestrictionTypeContentDeserializerState::Init__;
-            Ok(ElementHandlerOutput::return_to_parent(event, true))
+            Ok(ElementHandlerOutput::return_to_parent(
+                event,
+                allow_any_element,
+            ))
         }
         fn finish_state(
             helper: &mut DeserializeHelper,
@@ -18013,7 +18428,11 @@ pub mod quick_xml_deserialize {
             } = output;
             if artifact.is_none() {
                 let fresh = values.is_none() && fallback.is_none();
-                *self.state__ = S::Facet(values, None, fallback);
+                *self.state__ = if fresh && matches!(event, DeserializerEvent::Continue(_)) {
+                    S::Init__
+                } else {
+                    S::Facet(values, None, fallback)
+                };
                 if !fresh {
                     return Ok(ElementHandlerOutput::return_to_root(event, allow_any));
                 }
@@ -18386,7 +18805,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18403,7 +18822,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18420,7 +18839,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18437,7 +18856,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18454,7 +18873,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"simpleType",
-                            true,
+                            false,
                         )?;
                         match self.handle_simple_type(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -18609,6 +19028,18 @@ pub mod quick_xml_deserialize {
                     Some(b"base")
                 ) {
                     helper.read_attrib(&mut base, b"base", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -19653,7 +20084,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"group",
-                            true,
+                            false,
                         )?;
                         match self.handle_group(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19670,7 +20101,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"all",
-                            true,
+                            false,
                         )?;
                         match self.handle_all(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19687,7 +20118,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"choice",
-                            true,
+                            false,
                         )?;
                         match self.handle_choice(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19704,7 +20135,7 @@ pub mod quick_xml_deserialize {
                             event,
                             Some(&super::NS_XS),
                             b"sequence",
-                            true,
+                            false,
                         )?;
                         match self.handle_sequence(helper, values, fallback, output)? {
                             ElementHandlerOutput::Break { event, allow_any } => {
@@ -19853,6 +20284,18 @@ pub mod quick_xml_deserialize {
                         b"xpathDefaultNamespace",
                         &attrib.value,
                     )?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -19980,7 +20423,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
@@ -20055,6 +20498,18 @@ pub mod quick_xml_deserialize {
                     Some(b"fixed")
                 ) {
                     helper.read_attrib(&mut fixed, b"fixed", &attrib.value)?;
+                } else if !helper.matches_wildcard(
+                    attrib.key,
+                    true,
+                    &Wildcard {
+                        namespaces: WildcardNamespaces::Not(&[
+                            None,
+                            Some(b"http://www.w3.org/2001/XMLSchema"),
+                        ]),
+                        not_names: &[],
+                    },
+                ) {
+                    helper.raise_unexpected_attrib_checked(&attrib)?;
                 }
             }
             Ok(Box::new(Self {
@@ -20185,7 +20640,7 @@ pub mod quick_xml_deserialize {
                                 event
                             }
                             ElementHandlerOutput::Break { event, allow_any } => {
-                                break (event, allow_any)
+                                break (event, allow_any || allow_any_element)
                             }
                         }
                     }
