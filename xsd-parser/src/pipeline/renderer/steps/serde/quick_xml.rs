@@ -1,5 +1,5 @@
 use proc_macro2::{Ident as Ident2, TokenStream};
-use quote::quote;
+use quote::{format_ident, quote};
 
 use crate::config::{RendererFlags, TypedefMode};
 use crate::models::{
@@ -393,10 +393,11 @@ impl ComplexDataStruct<'_> {
             .attributes
             .iter()
             .map(|x| x.render_field_serde_quick_xml(ctx, type_ident, options));
+        let mut deserializers = TokenStream::new();
         let fields = self
             .elements()
             .iter()
-            .map(|x| x.render_field_serde_quick_xml(ctx, options));
+            .map(|x| x.render_field_serde_quick_xml(ctx, type_ident, options, &mut deserializers));
         let content = self
             .content()
             .as_ref()
@@ -414,6 +415,13 @@ impl ComplexDataStruct<'_> {
             }
         };
 
+        let deserializers = (!deserializers.is_empty()).then(|| {
+            quote! {
+                impl #type_ident {
+                    #deserializers
+                }
+            }
+        });
         let code = quote! {
             #docs
             #derive
@@ -421,6 +429,7 @@ impl ComplexDataStruct<'_> {
             pub struct #type_ident
                 #struct_data
 
+            #deserializers
             #( #trait_impls )*
         };
 
@@ -502,7 +511,9 @@ impl ComplexDataElement<'_> {
     fn render_field_serde_quick_xml(
         &self,
         ctx: &Context<'_, '_>,
+        type_ident: &Ident2,
         options: SerdeOptions,
+        deserializers: &mut TokenStream,
     ) -> TokenStream {
         let Self {
             s_name,
@@ -528,19 +539,62 @@ impl ComplexDataElement<'_> {
             &self.meta().documentation[..],
         );
 
-        let serde_attribute = SerdeAttribute::new(&self.extra_attributes)
+        let field = self.serde_field(options);
+        let mut serde_attribute = SerdeAttribute::new(&self.extra_attributes)
             .with_default(matches!(
                 self.occurs,
                 Occurs::Optional | Occurs::DynamicList
             ))
-            .with_rename(name)
-            .with_field(ctx, options, self.serde_field(options));
+            .with_rename(name);
+
+        if !self.meta().is_text() && field.is_enum_list(ctx, options) {
+            serde_attribute = serde_attribute.with_deserializer(|| {
+                let method = format_ident!("__deserialize_{}", field_ident);
+                deserializers.extend(self.render_enum_list_deserializer(
+                    ctx,
+                    options,
+                    &method,
+                    &target_type,
+                ));
+                format!("{type_ident}::{method}")
+            });
+        }
+        let serde_attribute = serde_attribute.with_field(ctx, options, field);
 
         quote! {
             #docs
             #( #[#extra_attributes] )*
             #serde_attribute
             pub #field_ident: #target_type,
+        }
+    }
+
+    // In a sequence quick-xml uses the tag as the enum discriminant.
+    // Read the text first, then let Serde apply the enum's renames.
+    fn render_enum_list_deserializer(
+        &self,
+        ctx: &Context<'_, '_>,
+        options: SerdeOptions,
+        method: &Ident2,
+        target_type: &TokenStream,
+    ) -> TokenStream {
+        let alloc = &ctx.alloc_crate;
+        let deserialize = match self.occurs {
+            Occurs::StaticList(n) if n > 32 && options.large_arrays => {
+                quote!(::serde_with::As::<[::serde_with::Same; #n]>::deserialize)
+            }
+            _ => quote!(::serde::Deserialize::deserialize),
+        };
+        quote! {
+            fn #method<'de, __D: ::serde::Deserializer<'de>>(
+                deserializer: __D,
+            ) -> ::core::result::Result<#target_type, __D::Error> {
+                if !deserializer.is_human_readable() {
+                    return #deserialize(deserializer);
+                }
+                let values = <::#alloc::vec::Vec<::#alloc::string::String> as ::serde::Deserialize>::deserialize(deserializer)?;
+                #deserialize(::serde::de::IntoDeserializer::into_deserializer(values))
+            }
         }
     }
 

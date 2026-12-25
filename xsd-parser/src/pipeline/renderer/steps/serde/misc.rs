@@ -98,6 +98,7 @@ pub(super) struct SerdeAttribute {
     overrides: FieldOverrides,
     has_schema_default: bool,
     with: Option<TokenStream>,
+    deserialize_with: Option<TokenStream>,
     default: Option<TokenStream>,
     skip_serializing_if: Option<TokenStream>,
     rename: Option<TokenStream>,
@@ -109,6 +110,7 @@ impl SerdeAttribute {
             overrides: FieldOverrides::new(extra_attributes),
             has_schema_default: false,
             with: None,
+            deserialize_with: None,
             default: None,
             skip_serializing_if: None,
             rename: None,
@@ -133,6 +135,15 @@ impl SerdeAttribute {
     pub(super) fn with_rename(mut self, name: impl AsRef<str>) -> Self {
         let name = name.as_ref();
         self.rename = Some(quote!(rename = #name));
+        self
+    }
+
+    pub(super) fn with_deserializer(mut self, path: impl FnOnce() -> String) -> Self {
+        if !self.overrides.deserialize {
+            let path = path();
+            self.deserialize_with = Some(quote!(deserialize_with = #path));
+            self.overrides.deserialize = true;
+        }
         self
     }
 
@@ -172,6 +183,7 @@ impl ToTokens for SerdeAttribute {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         let arguments: Vec<_> = [
             &self.with,
+            &self.deserialize_with,
             &self.default,
             &self.skip_serializing_if,
             &self.rename,
@@ -198,6 +210,24 @@ impl SerdeField<'_> {
     pub(super) fn as_payload(mut self) -> Self {
         self.named = false;
         self
+    }
+
+    pub(super) fn is_enum_list(&self, ctx: &Context<'_, '_>, options: SerdeOptions) -> bool {
+        if !matches!(self.occurs, Occurs::DynamicList | Occurs::StaticList(_)) {
+            return false;
+        }
+        let fields = resolve_aliases(ctx, options, self);
+        if fields
+            .iter()
+            .skip(1)
+            .any(|field| field.occurs != Occurs::Single)
+        {
+            return false;
+        }
+        let target = fields.last().and_then(|field| field.target);
+        let item = target.and_then(|ident| ctx.meta.types.items.get(ident));
+        matches!(item.map(|item| &item.variant), Some(DataTypeVariant::Enumeration(data))
+            if data.variants.iter().all(|variant| variant.target_type.is_none()))
     }
 }
 

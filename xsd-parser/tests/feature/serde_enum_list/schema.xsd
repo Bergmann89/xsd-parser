@@ -1,0 +1,21 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:simpleType name="ColorType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="RED"/>
+            <xs:enumeration value="BLUE"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:element name="Palette">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Color" type="ColorType" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:complexType name="ColorChart">
+        <xs:sequence>
+            <xs:element name="Pair" type="ColorType" minOccurs="2" maxOccurs="2"/>
+            <xs:element name="Swatch" type="ColorType" minOccurs="33" maxOccurs="33"/>
+        </xs:sequence>
+    </xs:complexType>
+</xs:schema>
