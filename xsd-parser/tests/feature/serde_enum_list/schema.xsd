@@ -12,4 +12,10 @@
             </xs:sequence>
         </xs:complexType>
     </xs:element>
+    <xs:complexType name="ColorChart">
+        <xs:sequence>
+            <xs:element name="Pair" type="ColorType" minOccurs="2" maxOccurs="2"/>
+            <xs:element name="Swatch" type="ColorType" minOccurs="33" maxOccurs="33"/>
+        </xs:sequence>
+    </xs:complexType>
 </xs:schema>

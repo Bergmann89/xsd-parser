@@ -8,9 +8,12 @@ fn generate_serde_quick_xml() {
         "tests/feature/serde_enum_list/schema.xsd",
         "tests/feature/serde_enum_list/expected/serde_quick_xml.rs",
         Config::test_default()
-            .with_generate([(IdentType::Element, "Palette")])
+            .with_generate([
+                (IdentType::Element, "Palette"),
+                (IdentType::Type, "ColorChart"),
+            ])
             .with_derive(["Debug", "PartialEq"])
-            .with_serde_quick_xml(),
+            .with_serde_quick_xml_config(true, false, false),
     );
 }
 
@@ -21,14 +24,35 @@ mod serde_quick_xml {
     #[test]
     fn repeated_enum_elements_use_their_text() {
         let xml = "<Palette><Color>RED</Color><Color>BLUE</Color></Palette>";
-        let result = quick_xml::de::from_str::<Palette>(xml);
-        assert!(result.is_ok(), "{result:?}");
-        let palette = result.unwrap();
+        let palette = quick_xml::de::from_str::<Palette>(xml).unwrap();
         assert_eq!(palette.color, [ColorType::Red, ColorType::Blue]);
         assert_eq!(
             quick_xml::se::to_string_with_root("Palette", &palette).unwrap(),
             xml
         );
+    }
+
+    #[test]
+    fn single_enum_element_uses_its_text() {
+        let xml = "<Palette><Color>BLUE</Color></Palette>";
+        let palette = quick_xml::de::from_str::<Palette>(xml).unwrap();
+        assert_eq!(palette.color, [ColorType::Blue]);
+    }
+
+    #[test]
+    fn fixed_arrays_keep_their_length_and_large_array_adapter() {
+        let swatches = "<Swatch>BLUE</Swatch>".repeat(33);
+        let xml = format!("<Chart><Pair>RED</Pair><Pair>BLUE</Pair>{swatches}</Chart>");
+        let chart = quick_xml::de::from_str::<ColorChartType>(&xml).unwrap();
+        assert_eq!(chart.pair, [ColorType::Red, ColorType::Blue]);
+        assert!(chart.swatch.iter().all(|color| *color == ColorType::Blue));
+        assert_eq!(
+            quick_xml::se::to_string_with_root("Chart", &chart).unwrap(),
+            xml
+        );
+
+        let short = xml.replace("<Pair>BLUE</Pair>", "");
+        assert!(quick_xml::de::from_str::<ColorChartType>(&short).is_err());
     }
 
     #[test]
